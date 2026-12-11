@@ -1,0 +1,4 @@
+vocaltractlab-cython==0.0.17
+numpy
+scipy
+soundfile
