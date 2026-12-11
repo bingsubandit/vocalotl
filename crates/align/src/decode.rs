@@ -3,7 +3,7 @@
 //! Graph: boundary i (0..=N) sits before word i. Each boundary has a silence state and a garbage state (both self-looping).
 //! Word i has one or more pronunciation variants, each a chain of phones, each phone `d` states (min duration d frames,
 //! the last state self-loops). "Ready for word i" R_i collects: silence i, garbage i, the end of word i-1, the end of
-//! word k >= i (a repeat: jump back, cost `rep_pen`, at most `rep_back` words back) and R_{i-1} (skip word i-1, cost
+//! word k >= i or the silence / garbage after it (a repeat: jump back, cost `rep_pen`, at most `rep_back` words back) and R_{i-1} (skip word i-1, cost
 //! `skip_pen`). Garbage is a free phone loop: its emission is the best class emission minus `garb_pen` per frame, and
 //! entering it costs `garb_enter`. A missed word is therefore either skipped or covered by garbage; extra speech is garbage.
 //!
@@ -105,6 +105,7 @@ pub fn compile(words: &Words, d: usize) -> Compiled {
 #[derive(Default)]
 pub struct Scratch {
     endbest: Vec<(f32, u32)>,
+    rep: Vec<(f32, u32)>,
 }
 
 impl Compiled {
@@ -132,6 +133,17 @@ impl Compiled {
                 }
             }
             sc.endbest.push(best);
+        }
+        // sources of a repeat jump back: the end of word k or the silence / garbage that follows it
+        sc.rep.clear();
+        for k in 0..self.nw {
+            let mut best = sc.endbest[k];
+            for s in [self.sil[k + 1], self.gar[k + 1]] {
+                if prev[s] > best.0 {
+                    best = (prev[s], s as u32);
+                }
+            }
+            sc.rep.push(best);
         }
         let mut r_prev = (NEG, s_v);
         for i in 0..=self.nw {
@@ -183,10 +195,10 @@ impl Compiled {
             if p.rep_back > 0 {
                 let hi = (i + p.rep_back + 1).min(self.nw);
                 for k in i..hi {
-                    let c = sc.endbest[k].0 - p.rep_pen;
+                    let c = sc.rep[k].0 - p.rep_pen;
                     if c > rb {
                         rb = c;
-                        rf = sc.endbest[k].1;
+                        rf = sc.rep[k].1;
                     }
                 }
             }

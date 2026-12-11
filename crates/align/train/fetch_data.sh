@@ -1,9 +1,9 @@
 #!/bin/sh
 # Download the corpora into DEST (default ./data). Skips what is already there. About 7 GB for LibriSpeech, 1.3 GB RIRs, 1.8 GB DEMAND zips (kept: ch01 only).
-# usage: sh fetch_data.sh DEST [what...]   what: libri evalsets rirs demand cmudict (default: all)
+# usage: sh fetch_data.sh DEST [what...]   what: libri evalsets rirs demand cmudict fleurs (default: all)
 set -e
 D=${1:-data}; shift || true
-W=${*:-libri evalsets rirs demand cmudict}
+W=${*:-libri evalsets rirs demand cmudict fleurs}
 M=https://openslr.elda.org/resources      # OpenSLR mirror (www.openslr.org is slower)
 HF=https://huggingface.co/datasets/anyspeech/librispeech_MFA_alignments/resolve/main/data
 mkdir -p "$D"
@@ -47,5 +47,11 @@ if have demand && [ ! -f "$D/demand/DONE" ]; then
     mkdir -p "$D/demand/$n"; unzip -q -o -j "$D/demand/$n.zip" '*ch01.wav' -d "$D/demand/$n"; rm -f "$D/demand/$n.zip"
   done
   touch "$D/demand/DONE"
+fi
+if have fleurs && [ ! -f "$D/fleurs/DONE" ]; then
+  mkdir -p "$D/fleurs"
+  curl -sSL --retry 5 -o "$D/fleurs/test.tsv" https://huggingface.co/datasets/google/fleurs/resolve/main/data/en_us/test.tsv
+  curl -sSL --retry 5 -o "$D/fleurs/test.tar.gz" https://huggingface.co/datasets/google/fleurs/resolve/main/data/en_us/audio/test.tar.gz
+  tar xzf "$D/fleurs/test.tar.gz" -C "$D/fleurs"; rm -f "$D/fleurs/test.tar.gz"; touch "$D/fleurs/DONE"
 fi
 echo fetched

@@ -102,6 +102,12 @@ jobs:
           PY
           python3 robust_eval.py --split dev --libri "$DATA/dev/LibriSpeech/dev-clean" --parquet "$DATA/ref/dev.parquet" --pools "$WORK/pools" \
             --cmudict "$DATA/cmudict/cmudict.dict" --model "$WORK/model/align.bin" --cli $CLI --work "$WORK" --out "$WORK/res" --base "$BASE" --params "$(cat "$WORK/res/robust_params.txt")"
+      - name: Real crowd-sourced recordings (FLEURS, no reference)
+        working-directory: crates/align/train
+        run: |
+          python3 real_eval.py --fleurs "$DATA/fleurs" --cmudict "$DATA/cmudict/cmudict.dict" --model "$WORK/model/align.bin" --cli ../target/release/align_cli \
+            --m0 ../../../spikes/alignment/model_cnn --m0scripts ../../../spikes/alignment/scripts --pools "$WORK/pools" --work "$WORK" --out "$WORK/res" \
+            --base "$(cat "$WORK/res/strict_params.txt")" --params "$(cat "$WORK/res/robust_params.txt")"
       - name: Test evaluation (locked test speakers, once)
         if: ${{ inputs.final }}
         working-directory: crates/align/train
@@ -112,12 +118,15 @@ jobs:
             --model "$WORK/model/align.bin" --cli $CLI --work "$WORK" --out "$WORK/res" --params "$BASE"
           python3 robust_eval.py --split test --libri "$DATA/test/LibriSpeech/test-clean" --parquet "$DATA/ref/test.parquet" --pools "$WORK/pools" \
             --cmudict "$DATA/cmudict/cmudict.dict" --model "$WORK/model/align.bin" --cli $CLI --work "$WORK" --out "$WORK/res" --base "$BASE" --params "$(cat "$WORK/res/robust_params.txt")"
+      - name: Collect outputs
+        if: always()
+        run: |
+          mkdir -p out
+          cp -r "$WORK/res" out/res || true
+          cp "$WORK/model/align.bin" "$WORK/model/train_info.json" out/ || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: align-model-and-results
-          path: |
-            ${{ env.WORK }}/model/align.bin
-            ${{ env.WORK }}/model/train_info.json
-            ${{ env.WORK }}/res
+          name: align-${{ inputs.width }}-${{ inputs.dil }}-${{ github.run_id }}
+          path: out
           retention-days: 30
