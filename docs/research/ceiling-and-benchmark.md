@@ -63,6 +63,8 @@ This is the researcher's conclusion, adopted by the lead as the M1 plan. Sources
   - Synthesise with `synthesis_add_tube`.
 
 ### Truth
+- CHANGED 2026-12-11 (lead): the oral chain-matrix truth failed its 1% gate against VTL's own transfer function (worst 10.7%, `bench/vtlgen/GATE-NOTES.md`). Truth is now measured on the TDS model that synthesises the audio (`bench/README.md`, "Truth definition"), because the estimator must recover the resonances present in the audio, including glottal and subglottal coupling. The chain matrix remains only the labelling prior.
+- Original text:
 - Use a frequency-domain chain-matrix transfer function (Sondhi & Schroeter 1987) for the oral tract with the velum closed.
 - Gate: it must match VTL's `tract_state_to_transfer_function` on JD3 at k = 1 within 1% for F1 to F3. If it does not, stop and report.
 - `s_true` is the geometric mean of (true F / reference F). Also report against tract length.
