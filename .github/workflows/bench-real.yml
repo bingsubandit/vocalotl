@@ -1,0 +1,56 @@
+# Real-voice features for the formant-ceiling benchmark (bench/): DAP formants on a ceiling grid. No audio is stored.
+#   dev : the M0 spike speakers (VCTK 12 + 28, LibriSpeech test-clean 32), alignments from spikes/formants-real/vowels.tsv.gz
+#   test: the fresh locked list bench/real/test_list.json (VCTK 30, LibriSpeech dev-clean 30); MFA alignment; WORLD variants
+name: bench-real
+on:
+  workflow_dispatch:
+    inputs:
+      which:
+        description: "dev, test or both"
+        default: "both"
+jobs:
+  dev:
+    if: ${{ inputs.which != 'test' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+        with: { lfs: false }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - run: pip install numpy scipy praat-parselmouth soundfile remotezip
+      - run: python3 spikes/formants-real/fetch.py data
+      - run: python3 bench/real/real_features.py data spikes/formants-real/vowels.tsv.gz out_dev.pkl --procs 4
+      - uses: actions/upload-artifact@v4
+        with: { name: bench-real-dev, path: out_dev.pkl, retention-days: 14 }
+  test:
+    if: ${{ inputs.which != 'dev' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+        with: { lfs: false }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - run: pip install numpy scipy praat-parselmouth soundfile remotezip pyworld "setuptools<81"
+      - run: python3 bench/real/fetch_test.py bench/real/test_list.json data
+      - uses: mamba-org/setup-micromamba@v2
+        with:
+          environment-name: mfa
+          create-args: python=3.12 montreal-forced-aligner
+          cache-environment: true
+      - name: align (MFA, english_us_arpa v3.0.0)
+        shell: bash -el {0}
+        run: |
+          curl -sSL -o english_us_arpa.zip https://github.com/MontrealCorpusTools/mfa-models/releases/download/acoustic-english_us_arpa-v3.0.0/english_us_arpa.zip
+          curl -sSL -o english_us_arpa.dict https://github.com/MontrealCorpusTools/mfa-models/releases/download/dictionary-english_us_arpa-v3.0.0/english_us_arpa.dict
+          mkdir -p work && cd work && python3 ../spikes/formants-real/align.py ../data ../work_mfa ../english_us_arpa.zip ../english_us_arpa.dict && cp vowels.tsv.gz ../vowels_test.tsv.gz
+      - run: python3 bench/real/real_features.py data vowels_test.tsv.gz out_test.pkl --world --procs 4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bench-real-test
+          path: |
+            out_test.pkl
+            vowels_test.tsv.gz
+            data/manifest.json
+          retention-days: 14
