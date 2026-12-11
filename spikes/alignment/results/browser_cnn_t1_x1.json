@@ -1,0 +1,43 @@
+{
+ "throttle": 1,
+ "baselineRssMB": 400,
+ "peakRssMB_allChromium": 615,
+ "runs": [
+  {
+   "audioSec": 62.21,
+   "wasmBytes": 50621,
+   "modelBytes": 496532,
+   "load_ms": 15,
+   "posteriors_ms": 613,
+   "viterbi_ms": 144,
+   "T": 6219,
+   "jsHeapMB": 10,
+   "within20": 0.8583460949464012,
+   "within40": 0.9709035222052067
+  },
+  {
+   "audioSec": 62.21,
+   "wasmBytes": 50621,
+   "modelBytes": 496532,
+   "load_ms": 15,
+   "posteriors_ms": 601,
+   "viterbi_ms": 143,
+   "T": 6219,
+   "jsHeapMB": 10,
+   "within20": 0.8583460949464012,
+   "within40": 0.9709035222052067
+  },
+  {
+   "audioSec": 62.21,
+   "wasmBytes": 50621,
+   "modelBytes": 496532,
+   "load_ms": 12,
+   "posteriors_ms": 491,
+   "viterbi_ms": 97,
+   "T": 6219,
+   "jsHeapMB": 10,
+   "within20": 0.8583460949464012,
+   "within40": 0.9709035222052067
+  }
+ ]
+}

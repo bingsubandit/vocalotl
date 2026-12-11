@@ -1,0 +1,4 @@
+{'audioSec': 62.21, 'wasmBytes': 50621, 'modelBytes': 496532, 'load_ms': 53, 'posteriors_ms': 2741, 'viterbi_ms': 604, 'T': 6219, 'jsHeapMB': 10, 'within20': 0.8583460949464012, 'within40': 0.9709035222052067}
+{'audioSec': 62.21, 'wasmBytes': 50621, 'modelBytes': 496532, 'load_ms': 34, 'posteriors_ms': 2102, 'viterbi_ms': 514, 'T': 6219, 'jsHeapMB': 10, 'within20': 0.8583460949464012, 'within40': 0.9709035222052067}
+{'audioSec': 62.21, 'wasmBytes': 50621, 'modelBytes': 496532, 'load_ms': 44, 'posteriors_ms': 2331, 'viterbi_ms': 412, 'T': 6219, 'jsHeapMB': 10, 'within20': 0.8583460949464012, 'within40': 0.9709035222052067}
+615 401

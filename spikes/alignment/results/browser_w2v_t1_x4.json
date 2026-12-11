@@ -1,0 +1,20 @@
+{
+ "model": "w2v_int8.onnx",
+ "threads": 1,
+ "throttle": 4,
+ "peakRssMB_allChromium": 1656,
+ "runs": [
+  {
+   "audioSec": 62.21,
+   "modelBytes": 121994890,
+   "fetch_ms": 875,
+   "create_ms": 2334,
+   "infer_ms": 173950,
+   "viterbi_ms": 90,
+   "T": 3110,
+   "jsHeapMB": 139,
+   "within20": 0.781010719754977,
+   "within40": 0.9333843797856048
+  }
+ ]
+}

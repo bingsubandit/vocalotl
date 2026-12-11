@@ -1,0 +1,27 @@
+<!doctype html><meta charset="utf-8"><title>alignment bench</title>
+<script type="module">
+import * as ort from './node_modules/onnxruntime-web/dist/ort.wasm.min.mjs';
+import { ctcViterbi, segments } from './ctc.js';
+window.runBench = async ({ modelUrl, audioUrl, tokens, threads }) => {
+  ort.env.wasm.numThreads = threads;
+  ort.env.wasm.wasmPaths = '/node_modules/onnxruntime-web/dist/';
+  const t0 = performance.now();
+  const buf = await (await fetch(modelUrl)).arrayBuffer();
+  const t1 = performance.now();
+  const sess = await ort.InferenceSession.create(new Uint8Array(buf), { executionProviders: ['wasm'], graphOptimizationLevel: 'all' });
+  const t2 = performance.now();
+  const x = new Float32Array(await (await fetch(audioUrl)).arrayBuffer());
+  let m = 0; for (const v of x) m += v; m /= x.length;
+  let va = 0; for (const v of x) va += (v - m) * (v - m); va /= x.length;
+  const sd = Math.sqrt(va + 1e-7); const xn = x.map((v) => (v - m) / sd);
+  const t3 = performance.now();
+  const out = await sess.run({ audio: new ort.Tensor('float32', xn, [1, xn.length]) });
+  const t4 = performance.now();
+  const lp = out.logp; const [, T, V] = lp.dims;
+  const path = ctcViterbi(lp.data, T, V, Int32Array.from(tokens));
+  const seg = segments(path, tokens.length);
+  const t5 = performance.now();
+  return { audioSec: x.length / 16000, modelBytes: buf.byteLength, fetch_ms: t1 - t0, create_ms: t2 - t1, infer_ms: t4 - t3, viterbi_ms: t5 - t4, T, seg, jsHeapMB: (performance.memory?.usedJSHeapSize || 0) / 1e6 };
+};
+window.ready = true;
+</script>

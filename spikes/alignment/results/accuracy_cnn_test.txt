@@ -1,0 +1,6 @@
+ALL                n_bd= 13266  <=20ms  87.5%  <=40ms  96.6%  median   7.5 ms | vowels n= 2609 mid-in  97.9%
+sex F              n_bd=  5212  <=20ms  89.3%  <=40ms  96.7%  median   7.5 ms | vowels n= 1039 mid-in  97.0%
+sex M              n_bd=  8054  <=20ms  86.3%  <=40ms  96.5%  median   7.5 ms | vowels n= 1570 mid-in  98.5%
+F0 0-150           n_bd=  6880  <=20ms  86.3%  <=40ms  96.5%  median   7.5 ms | vowels n= 1340 mid-in  98.3%
+F0 150-200         n_bd=  4988  <=20ms  87.7%  <=40ms  96.4%  median   7.5 ms | vowels n=  985 mid-in  97.9%
+F0 200-999         n_bd=  1398  <=20ms  92.4%  <=40ms  97.6%  median   7.5 ms | vowels n=  284 mid-in  96.1%

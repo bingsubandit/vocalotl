@@ -1,0 +1,32 @@
+{
+ "model": "w2v_int8.onnx",
+ "threads": 4,
+ "throttle": 1,
+ "peakRssMB_allChromium": 1914,
+ "runs": [
+  {
+   "audioSec": 62.21,
+   "modelBytes": 121994890,
+   "fetch_ms": 319,
+   "create_ms": 675,
+   "infer_ms": 11087,
+   "viterbi_ms": 21,
+   "T": 3110,
+   "jsHeapMB": 139,
+   "within20": 0.781010719754977,
+   "within40": 0.9333843797856048
+  },
+  {
+   "audioSec": 62.21,
+   "modelBytes": 121994890,
+   "fetch_ms": 343,
+   "create_ms": 186,
+   "infer_ms": 12662,
+   "viterbi_ms": 17,
+   "T": 3110,
+   "jsHeapMB": 139,
+   "within20": 0.781010719754977,
+   "within40": 0.9333843797856048
+  }
+ ]
+}
