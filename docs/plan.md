@@ -141,10 +141,29 @@ The full texts of these studies have not been retrieved yet. Extracting their ta
 ## Milestones
 
 - **M0, spikes:**
-  - forced alignment in the browser (a small phoneme model via ONNX; the main technical risk);
+  - forced alignment in the browser (the main technical risk);
   - a benchmark of formant estimators on synthetic vowels;
   - a check of which browsers really give unprocessed audio.
+- **M0 results (2026-12-11):**
+  - **Alignment:** a custom Rust WASM aligner (0.49M-parameter CNN plus HMM Viterbi; 0.55 MB download) beat wav2vec2 run through ONNX.
+    - Accuracy: 87.5% of boundaries within 20 ms and 97.9% of vowel midpoints in the right vowel, against 68.4% and 94.9%.
+    - Speed: about 0.6 s to align 60 s of speech, against about 40 s.
+    - The reference is MFA, not hand labels, and it favours the custom model, which was trained on MFA labels. Only clean audiobook speech was tested.
+    - Code and results: `spikes/alignment/`.
+  - **Formants, synthetic:** a per-speaker ceiling beats fixed 5000/5500 Hz ceilings (scale RMSE 1.4–1.7% against 3.2–5.4%). Per-frame error grows with F0. The ranking among SWLP, AME, DAP and Burg with a selected ceiling is within noise. See `spikes/formants/`.
+  - **Formants, real voices** (VCTK, LibriSpeech; consistency checks):
+    - DAP (order 10) with a selected ceiling is the weak favourite: test-retest ICC 0.97 on VCTK and 0.93 on LibriSpeech.
+    - The two microphones agree within about 1% for every estimator.
+    - On LibriSpeech the scale estimate rises slightly with F0 (log-log slope 0.05–0.07).
+    - Fixed ceilings were as consistent as the selected ones, or more. Consistency cannot detect a consistent bias, but the current ceiling-selection criterion is noisy.
+    - VTR-Formants is unusable: it needs the licensed TIMIT audio. See `spikes/formants-real/`.
+  - **Unprocessed audio:** desktop Chromium honours the constraints. A test page is live at https://bingsubandit.github.io/scratch-pages/vocalotl/mic-test/. Results from real devices are pending. See `spikes/raw-audio/`.
 - **M1:** measurement core plus the measurement validation report (section 5).
+  - Provisional estimator: DAP with a per-speaker ceiling.
+  - M1 starts with three tasks:
+    1. a sound ceiling-selection method, and a realistic (articulatory-synthesiser) benchmark that measures bias and consistency together;
+    2. the Rust/WASM measurement-core crate;
+    3. hardening the aligner for noise, devices, the Rainbow Passage and per-phone confidence.
 - **M2:** cue extraction over the open datasets; licence review; reference voice set.
 - **M3:** core prediction model and challenger; build and register the evaluation suite; score both once.
 - **M4:** web app with map, recording flow and live exercises.
