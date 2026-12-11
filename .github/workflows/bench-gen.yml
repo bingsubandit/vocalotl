@@ -1,0 +1,33 @@
+# Generates the realistic formant benchmark (bench/): truth, synthetic utterances, DAP features. No audio is stored.
+# GPL-3.0 VocalTractLab runs here only; nothing from this job ships in the app.
+name: bench-gen
+on:
+  workflow_dispatch:
+    inputs:
+      shards:
+        description: "number of shards (must match the matrix below)"
+        default: "30"
+jobs:
+  gen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -r bench/vtlgen/requirements.txt praat-parselmouth
+      - run: python3 bench/freeze.py --check
+      - name: generate shard
+        run: python3 bench/vtlgen/shard.py bench/vtlgen/manifest.json out ${{ matrix.shard }}/30 --procs 2
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bench-shard-${{ matrix.shard }}
+          path: out/*.pkl
+          retention-days: 14

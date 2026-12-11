@@ -1,0 +1,11 @@
+{
+ "vtlgen/gen.py": "9d048728dbfe3bf64134bc4d3ec2b2c1f84206cc261d2a31f286736aaf2ede7c",
+ "vtlgen/truth.py": "7565361de958532c78b5d5796aebe068b58db489eb3305b236ac62186554b595",
+ "vtlgen/truth_tds.py": "a8e0449bd8b48b0821a0e2558c2fb3547184f91549b100610d8de924473dc635",
+ "vtlgen/shard.py": "bc672730f38e8860a6ed5381cc5ef104ffee5280cdbc8ae7443bfd90116fb958",
+ "vtlgen/make_manifest.py": "01839484d694df320b94abd2cbbdb61efcf7c1423d3489f8c4cdada2b90c3b8e",
+ "features.py": "97e7e3b2888adbccac90b9429c0b588473a1992184595839968ee0a97f5fab72",
+ "metrics.py": "14b74203c3355fb8b4af75c18ec5e94fda0f9f73aeb1b1811a7806c5320cce33",
+ "vtlgen/manifest.json": "2f36c98cb2d65dd8c7db78a75612bb53a7679719cd9bad8169ff12b413525af1",
+ "manifest_canonical_sha256": "ee6f8cfac2b5bff62396afd824b265937dafa45fd5d134769150f817e2320833"
+}
