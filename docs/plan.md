@@ -1,0 +1,178 @@
+# vocalotl: project plan
+
+Status: agreed with the owner on 2026-12-11. Nothing is built yet.
+
+## Goal
+
+A free, public voice-training web app for feminization and masculinization. It does four things:
+
+- measures pitch, resonance and weight more accurately than existing apps, with an uncertainty for every reading;
+- predicts perceived voice gender with a transparent, validated model;
+- places the user on a map among real reference voices;
+- gives guidance that says what to change next.
+
+Recordings stay on the user's device.
+
+## Why existing apps fall short (survey, Dec 2026)
+
+Existing apps fall into three families:
+
+- **Pitch only:** Voice Tools, Voice Pitch Analyzer, Vocal Pitch Monitor, EVA.
+- **Hand-built resonance scores:** Acoustic Gender, Simple Voice Tool, TruVox, Braat, InFormant.
+  - All use LPC formant tracking with one fixed order and ceiling, then compare against cis male/female vowel norms.
+  - Acoustic Gender uses a 5000 Hz ceiling for everyone (Praat's value for male voices).
+  - Its weights were tuned on the same data they are scored on: F1 0.73, F2 0.27, F3 0.
+- **Black-box machine-learning gender scores:** Genderfluent, TransVoice.App, Voice Whiz.
+  - These are binary classifiers trained on cis-labelled data, with no published evaluation on trans voices.
+
+Shared failures:
+
+- LPC formant estimates are pulled towards harmonics at high F0 (Shadle et al. 2016; Alku et al. 2013), so raising pitch can change the resonance reading by itself.
+- Vowel choice gets mixed up with vocal-tract size.
+- Nothing corrects for the device or the room.
+- No reading shows its uncertainty.
+- TruVox's own authors report that their F2 readout is unstable (Interspeech 2025).
+
+## Scope of v1
+
+- English only, read speech. The user records a fixed passage (the Rainbow Passage) plus a few vowels.
+- Feminization and masculinization share the same measures and map; the exercises and targets point in opposite directions.
+- No server. The app is a static site on GitHub Pages.
+  - Recordings and history live in IndexedDB, with file export and import.
+  - Optional sync to Google Drive, Dropbox or similar, signed in from the browser (OAuth in the browser, Drive app-data folder).
+- No collection of listener ratings and no user-contributed voices in v1.
+
+## 1. Measurement core
+
+Every measure carries an uncertainty.
+
+### Pitch (F0)
+- Tracker from the YIN/pYIN family, or a small neural tracker.
+- Reported: median, upper range (90th percentile, in semitones) and variability.
+- Reason: Gelfer & Schofield 2000 found the upper F0 limit predicted femininity ratings.
+
+### Resonance
+- One speaker-level vocal-tract scale `s`, pooled over every aligned vowel of the passage.
+- Model: `log F_ijv = log s + log mu_i(v) + e`, fitted over F1 to F3, where `mu_i(v)` is the norm for formant `i` in vowel `v`.
+  - Robust (Huber) weights come from the per-frame variances of a Kalman tracker (KARMA, Mehta et al. 2012).
+  - Under uniform scaling of formants, `s` is the maximum-likelihood speaker parameter. It is equivalent to ΔF, i.e. apparent vocal-tract length (Reby & McComb 2003; Nearey log-mean).
+  - Reported with a bootstrap confidence interval over vowel tokens.
+- F2 is also reported on its own, normalised per vowel. Leung et al. 2021 and Kawitzky & McAllister 2020 single out F2.
+- Forced alignment against the known text gives vowel identity, so vowel choice is not read as size.
+- The formant ceiling is chosen per speaker from a grid (4500 to 6500 Hz) by how smooth the tracks are and how well the model fits (Fast Track, Barreda 2021). It is never chosen from an assumed gender.
+- Frames above 200 Hz F0 use estimators suited to high pitch: weighted LP (Alku 2013) or discrete all-pole modelling.
+- Pooling across intonation means the harmonics sample the vocal-tract envelope at different frequencies, which reduces the high-F0 bias.
+
+### Weight
+- Measures: H1\*–H2\* (with Iseli/Alwan corrections), CPPS and H1–A3.
+- Shown only as change against the user's own baseline on the same device. Phones bias these measures (Jannetts et al. 2019), and a fixed device response cancels in a difference.
+
+### Articulation and intonation cues
+- Spectral peak of /s/, vowel-space spread, and the pitch range and variability above.
+
+### Input quality
+- Ask the browser for unprocessed audio: `getUserMedia` with echoCancellation, noiseSuppression and autoGainControl all set to false.
+- Estimate signal-to-noise ratio and reverberation from pauses and sound decay.
+- Flag poor input or refuse it; never report a confident number from bad audio.
+
+### Live mode
+- Downsample to about 11 kHz; LPC of order 12–14; 25 ms frames with a 10 ms hop; processing in an AudioWorklet with WASM.
+- Live displays: F0 and per-vowel F2. Speaker-level scores come from each finished utterance.
+
+## 2. Gender prediction (the most important part)
+
+The design was chosen with the owner on 2026-12-11. It uses no listener-rated data of our own.
+
+### Core model: Bayesian ideal listener
+- Fit the joint distribution of the cues for each self-reported gender, on thousands of speakers from open read-speech datasets (LibriSpeech, VCTK, Common Voice), measured with our own pipeline.
+- Cues: F0 median, upper range and variability; `s`; normalised F2; the /s/ spectral peak; vowel-space spread; weight.
+- Prediction: the posterior P(female | cues) and P(male | cues), with an uncertainty range.
+- The model also reports how typical the voice is (its density under each gender's distribution). If a voice is unusual for both genders, it shows "less certain" instead of a confident number.
+- Why this method:
+  - Studies suggest listeners judge a voice against learned population statistics, so the pitch × resonance interaction they found should come out of the model without being added by hand. Pernet & Belin 2012 found formants matter most when F0 is ambiguous; Gelfer & Bennett 2013 located that ambiguous zone at 145 to 165 Hz.
+  - Every input is a cue the user can train, and the map can draw the same distributions the model uses.
+
+### Challenger: neural model
+- A neural model trained on the same data and labels, using speaker embeddings or a small fine-tuned wav2vec-class model.
+- It can capture cues the core leaves out, but it risks learning cues that are imperceptible, untrainable or tied to one dataset. It also extrapolates unpredictably on trans voices (Netzorg et al. 2024; Doukhan et al. 2023).
+- It ships only if it clearly beats the core on the tests below. Even then the core's cues still drive the feedback.
+
+### Evaluation (honest: never score on data used to fit or select)
+1. **Holdout of the training data.**
+   - Speakers are disjoint from training, and one whole dataset is held out, which also tests a change of device and room.
+   - Metrics: calibration (reliability, interval coverage), log loss and per-group error.
+2. **Re-runs of published perception experiments.**
+   - Resynthesise open-dataset voices as each paper describes and compare the predictions with the published listener results:
+     - Hillenbrand & Clark 2009: joint F0 and formant shifts changed perceived sex in about 82% of cases; single shifts mostly failed.
+     - Gelfer & Bennett 2013: the ambiguous zone and the asymmetry between male and female speakers.
+     - Skuk & Schweinberger 2014: the cue ranking F0 > formants > spectrum level.
+   - Both models are scored on these.
+3. **Published per-speaker trans voice data.**
+   - Gelfer & Schofield 2000 and Dahl & Mahler 2020 tabulate acoustic measures next to ratings.
+   - Only the core model can be scored here, since the papers give measures, not audio. Their measurement methods differ from ours, so this is noted as a caveat.
+
+Rules:
+- Model choices and settings are made on the development split only. Tests 2 and 3 are never used for tuning.
+- Every test is scored once per model change and reported as it comes out.
+- The test expectations are written down (pre-registered) before the tests are run.
+
+The full texts of these studies have not been retrieved yet. Extracting their tables is part of milestone M3.
+
+## 3. Map and reference voices
+
+- A 2D map (pitch × resonance scale) showing the user, the predicted perception range, and reference voices from the open datasets (self-reported gender, licences checked).
+- "Voices similar to yours" are the user's nearest neighbours on the map, and can be played.
+- The map can show each gender's distribution as the core model sees it.
+
+## 4. Guidance
+
+- **Hear-it-shifted demos:** the user's own recording with pitch only, resonance only, or both shifted, using a vocoder (WORLD or similar, compiled to WASM).
+- **Next-step suggestion:** comes from the model: which cue moves the prediction most for the least change ("pitch is in range; resonance is the gap"). Each suggestion links to an exercise.
+- **Exercise library:** pitch glides, F2/resonance vowel drills and weight drills, with live meters and targets the user sets. Exercises are mirrored for masculinization.
+- **Progress history:** sessions on the same device, compared with the user's own baseline.
+
+## 5. Validation of the measurements (no listener data needed)
+
+- **Synthetic vowels:** vowels with known vocal-tract length, generated with an articulatory synthesiser (VocalTractLab), with F0 from 100 to 350 Hz. Estimator error and bias are measured per F0 band.
+- **Hand-labelled data:** the VTR-Formants database, plus a small hand-labelled set of high-F0 voices.
+- **Baselines:** Praat defaults and Acoustic Gender's method, run on the same inputs.
+- **Device tests:** the same speech recorded on several phones and laptops, to measure how far readings shift between devices.
+
+## Milestones
+
+- **M0, spikes:**
+  - forced alignment in the browser (a small phoneme model via ONNX; the main technical risk);
+  - a benchmark of formant estimators on synthetic vowels;
+  - a check of which browsers really give unprocessed audio.
+- **M1:** measurement core plus the measurement validation report (section 5).
+- **M2:** cue extraction over the open datasets; licence review; reference voice set.
+- **M3:** core prediction model and challenger; build and register the evaluation suite; score both once.
+- **M4:** web app with map, recording flow and live exercises.
+- **M5:** shifted demos and next-step suggestions.
+- **M6:** progress history and sync.
+
+## Open items
+
+- Licences of LibriSpeech, VCTK and Common Voice for redistributing audio clips (as opposed to only extracting measures from them).
+- Full texts and per-speaker tables of the published studies.
+- Whether the authors of Liebig et al. 2022 or Doukhan et al. 2023 would share audio for testing only (optional, later).
+- Validated acoustic definition of "vocal weight" (the evidence is thin).
+- Whether iOS Safari honours raw-capture constraints.
+
+## Key sources
+
+- Hillenbrand & Clark 2009, doi:10.3758/APP.71.5.1150
+- Skuk & Schweinberger 2014, doi:10.1044/1092-4388(2013/12-0314)
+- Pernet & Belin 2012, doi:10.3389/fpsyg.2012.00023
+- Gelfer & Bennett 2013, doi:10.1016/j.jvoice.2012.11.008
+- Gelfer & Schofield 2000, doi:10.1016/S0892-1997(00)80092-2
+- Leung, Oates & Chan 2018, doi:10.1044/2017_JSLHR-S-17-0067
+- Leung et al. 2021, doi:10.1044/2021_JSLHR-20-00747
+- Dahl & Mahler 2020, doi:10.1016/j.jvoice.2019.05.012
+- Kawitzky & McAllister 2020, doi:10.1016/j.jvoice.2018.07.017
+- Shadle, Nam & Whalen 2016, doi:10.1121/1.4940665
+- Mehta, Rudoy & Wolfe 2012 (KARMA), doi:10.1121/1.4739462
+- Barreda 2021 (Fast Track), doi:10.1515/lingvan-2020-0051
+- Reby & McComb 2003; Pisanski et al. 2014, doi:10.1016/j.anbehav.2014.06.011
+- Jannetts et al. 2019, doi:10.1111/1460-6984.12457
+- Doukhan et al. 2023, arXiv:2404.15176; Netzorg et al. 2024, arXiv:2407.07235
