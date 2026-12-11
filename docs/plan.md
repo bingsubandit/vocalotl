@@ -131,6 +131,30 @@ The full texts of these studies have not been retrieved yet. Extracting their ta
 - **Exercise library:** pitch glides, F2/resonance vowel drills and weight drills, with live meters and targets the user sets. Exercises are mirrored for masculinization.
 - **Progress history:** sessions on the same device, compared with the user's own baseline.
 
+### Targets and progress: what training can achieve
+Source: `docs/research/resonance-trainability.md`.
+- **Realistic magnitudes:**
+  - The adult male/female gap in formant spacing is 15–18%.
+  - Untrained voluntary shifts are 2–5% in each direction.
+  - About 10 weeks of training gives roughly +5% in read speech, kept at 1 year.
+  - Testosterone changes formants a little and inconsistently.
+  - Targets are therefore personal and relative, not a cis female or male band.
+- **Show what a change is worth:** how much a given change in `s` (for example +3%) would move the prediction at the user's current pitch.
+- **Keep F2 per vowel next to `s`:** training moves open and back vowels far more than /i/, which the speaker-level scale hides.
+- **Range exercise ("smallest to largest"):**
+  - Words heed, who'd, hod and had, each in neutral, small and large versions.
+  - Every token at one fixed pitch; tokens more than 1 semitone off are rejected.
+  - Repeated on a second day.
+  - No validated protocol exists, so the exercise is validated on fresh data.
+- **Progress display:**
+  - Show a change only when it is larger than the smallest change detectable between repeat recordings.
+  - Show F0 on the same timeline.
+  - Flag sessions where F0 rose by more than about 2 semitones. Formant estimates read high at higher F0, so a pitch rise can masquerade as a resonance gain.
+- **Framing:**
+  - Progress is the share of the user's own range they use in everyday speech.
+  - Say plainly that anatomy sets part of the gap, and that pitch carries more weight in perception.
+- **Strain:** warn when raised-larynx effort is sustained. A high larynx is associated with muscle tension dysphonia; this is an association only, with no injury data.
+
 ## 5. Validation of the measurements (no listener data needed)
 
 - **Synthetic vowels:** vowels with known vocal-tract length, generated with an articulatory synthesiser (VocalTractLab), with F0 from 100 to 350 Hz. Estimator error and bias are measured per F0 band.
