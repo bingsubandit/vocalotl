@@ -1,0 +1,246 @@
+//! End-to-end analysis: PCM + vowel intervals + vowel norms -> F0 summary, speaker scale, weight measures.
+
+use crate::ceiling::{select_ceiling, CeilingCandidate, CeilingCriterion, FitCriterion, TokenFit};
+use crate::f0::{track_f0, F0Track};
+use crate::formants::{frame_times, Method, Tracker, CEILINGS};
+use crate::json::{self, num, string, Value};
+use crate::scale::{fit_scale, median};
+use crate::weight::token_weight;
+
+#[derive(Clone, Debug)]
+pub struct Interval {
+    pub label: String,
+    pub start: f64,
+    pub end: f64,
+}
+
+#[derive(Clone, Debug)]
+pub struct Request {
+    pub intervals: Vec<Interval>,
+    /// Vowel norms mu: label -> (F1, F2, F3) in Hz of the reference speaker (s = 1).
+    pub norms: Vec<(String, [f64; 3])>,
+    pub method: Method,
+    pub order: usize,
+    pub ceilings: Vec<f64>,
+    pub n_boot: usize,
+    pub seed: u64,
+    pub min_dur: f64,
+}
+
+impl Default for Request {
+    fn default() -> Self {
+        Request {
+            intervals: vec![],
+            norms: vec![],
+            method: Method::Dap,
+            order: 10,
+            ceilings: CEILINGS.to_vec(),
+            n_boot: 500,
+            seed: 1,
+            min_dur: 0.08,
+        }
+    }
+}
+
+impl Request {
+    pub fn from_json(s: &str) -> Result<Request, String> {
+        let v = json::parse(s)?;
+        let mut r = Request::default();
+        for iv in v.get("intervals").and_then(Value::as_arr).unwrap_or(&[]) {
+            r.intervals.push(Interval {
+                label: iv
+                    .get("label")
+                    .and_then(Value::as_str)
+                    .ok_or("interval needs label")?
+                    .to_string(),
+                start: iv.get("start").and_then(Value::as_f64).ok_or("interval needs start")?,
+                end: iv.get("end").and_then(Value::as_f64).ok_or("interval needs end")?,
+            });
+        }
+        if let Some(Value::Obj(o)) = v.get("norms") {
+            for (k, val) in o {
+                let a = val.as_arr().ok_or("norm must be [F1,F2,F3]")?;
+                if a.len() < 3 {
+                    return Err("norm must be [F1,F2,F3]".into());
+                }
+                let f = |i: usize| a[i].as_f64().ok_or("norm values must be numbers");
+                r.norms.push((k.clone(), [f(0)?, f(1)?, f(2)?]));
+            }
+        }
+        if let Some(m) = v.get("method").and_then(Value::as_str) {
+            r.method = Method::parse(m).ok_or("unknown method (lp, burg, dap)")?;
+        }
+        if let Some(x) = v.get("order").and_then(Value::as_f64) {
+            r.order = x as usize;
+        }
+        if let Some(a) = v.get("ceilings").and_then(Value::as_arr) {
+            r.ceilings = a.iter().filter_map(Value::as_f64).collect();
+        }
+        if let Some(x) = v.get("bootstrap").and_then(Value::as_f64) {
+            r.n_boot = x as usize;
+        }
+        if let Some(x) = v.get("seed").and_then(Value::as_f64) {
+            r.seed = x as u64;
+        }
+        if let Some(x) = v.get("min_dur").and_then(Value::as_f64) {
+            r.min_dur = x;
+        }
+        Ok(r)
+    }
+}
+
+/// Per-frame F0 (Hz) at the frame centres of a token starting at `t0` in the recording.
+pub fn token_f0(f0: &F0Track, t0: f64, dur: f64) -> Vec<f64> {
+    let times = frame_times(dur);
+    let v: Vec<f64> = times.iter().map(|t| f0.f0_at(t0 + t)).collect();
+    let mut fin: Vec<f64> = v.iter().cloned().filter(|x| x.is_finite()).collect();
+    let fallback = median(&mut fin);
+    v.into_iter()
+        .map(|x| if x.is_finite() { x } else { fallback })
+        .collect()
+}
+
+pub struct Analysis {
+    pub f0: crate::f0::F0Summary,
+    pub method: Method,
+    pub criterion: &'static str,
+    pub ceilings: Vec<f64>,
+    pub scores: Vec<f64>,
+    pub chosen_ceiling: f64,
+    pub scale: crate::scale::ScaleFit,
+    pub tokens_used: usize,
+    pub tokens_skipped: usize,
+    /// Formant frames solved (tokens x frames x ceilings).
+    pub frames_tracked: usize,
+    pub h1h2_db: f64,
+    pub cpps_db: f64,
+    pub weight_tokens: usize,
+    pub n_samples: usize,
+    pub sample_rate: u32,
+}
+
+pub fn analyze(pcm: &[f32], fs: u32, req: &Request, crit: &dyn CeilingCriterion) -> Analysis {
+    let x: Vec<f64> = pcm.iter().map(|&v| v as f64).collect();
+    let f0 = track_f0(&x, fs);
+    let mut segs: Vec<(usize, f64, &[f64])> = Vec::new(); // (norm index, start time, samples)
+    let mut skipped = 0;
+    for iv in &req.intervals {
+        let ni = req.norms.iter().position(|(l, _)| *l == iv.label);
+        let (a, b) = (
+            (iv.start * fs as f64) as usize,
+            ((iv.end * fs as f64) as usize).min(x.len()),
+        );
+        match ni {
+            Some(ni) if iv.end - iv.start >= req.min_dur && b > a => segs.push((ni, iv.start, &x[a..b])),
+            _ => skipped += 1,
+        }
+    }
+    let lmu: Vec<[f64; 3]> = req
+        .norms
+        .iter()
+        .map(|(_, m)| [m[0].ln(), m[1].ln(), m[2].ln()])
+        .collect();
+    let mut tracker = Tracker::default();
+    let f0s: Vec<Vec<f64>> = segs
+        .iter()
+        .map(|(_, t0, s)| token_f0(&f0, *t0, s.len() as f64 / fs as f64))
+        .collect();
+    let cands: Vec<CeilingCandidate> = req
+        .ceilings
+        .iter()
+        .map(|&c| CeilingCandidate {
+            ceiling: c,
+            tokens: segs
+                .iter()
+                .zip(&f0s)
+                .map(|((ni, _, s), f0f)| {
+                    let track = tracker.track(s, fs, c, req.method, req.order, f0f);
+                    let m = lmu[*ni];
+                    let d = track
+                        .f
+                        .iter()
+                        .flat_map(|f| (0..3).map(move |k| f[k].ln() - m[k]))
+                        .collect();
+                    TokenFit { vowel: *ni, track, d }
+                })
+                .collect(),
+        })
+        .collect();
+    let (best, scores) = select_ceiling(crit, &cands);
+    let d: Vec<Vec<f64>> = cands[best].tokens.iter().map(|t| t.d.clone()).collect();
+    let scale = fit_scale(&d, req.n_boot, req.seed);
+    let (mut h, mut c) = (Vec::new(), Vec::new());
+    for (_, t0, s) in &segs {
+        if let Some(w) = token_weight(s, fs, *t0, &f0) {
+            h.push(w.h1h2_db);
+            c.push(w.cpps_db);
+        }
+    }
+    let nw = h.len();
+    Analysis {
+        f0: f0.summary(),
+        method: req.method,
+        criterion: crit.name(),
+        ceilings: req.ceilings.clone(),
+        scores,
+        chosen_ceiling: req.ceilings.get(best).copied().unwrap_or(f64::NAN),
+        scale,
+        tokens_used: segs.len(),
+        tokens_skipped: skipped,
+        frames_tracked: cands
+            .iter()
+            .map(|c| c.tokens.iter().map(|t| t.track.f.len()).sum::<usize>())
+            .sum(),
+        h1h2_db: median(&mut h),
+        cpps_db: median(&mut c),
+        weight_tokens: nw,
+        n_samples: pcm.len(),
+        sample_rate: fs,
+    }
+}
+
+impl Analysis {
+    pub fn to_json(&self) -> String {
+        let f = &self.f0;
+        format!(
+            concat!(
+                "{{\"duration_s\":{},\"sample_rate\":{},",
+                "\"f0\":{{\"median_hz\":{},\"median_st_re100\":{},\"p90_st_re100\":{},\"sd_st\":{},\"voiced_frac\":{},\"n_voiced\":{}}},",
+                "\"formants\":{{\"method\":{},\"criterion\":{},\"ceilings\":[{}],\"scores\":[{}],\"ceiling\":{},",
+                "\"scale\":{},\"scale_ci95\":[{},{}],\"tokens_used\":{},\"tokens_skipped\":{},\"frames_tracked\":{},\"n_values\":{}}},",
+                "\"weight\":{{\"h1h2_db_uncorrected\":{},\"cpps_db\":{},\"n_tokens\":{}}}}}"
+            ),
+            num(self.n_samples as f64 / self.sample_rate as f64),
+            self.sample_rate,
+            num(f.median_hz),
+            num(f.median_st),
+            num(f.p90_st),
+            num(f.sd_st),
+            num(f.voiced_frac),
+            f.n_voiced,
+            string(self.method.name()),
+            string(self.criterion),
+            self.ceilings.iter().map(|v| num(*v)).collect::<Vec<_>>().join(","),
+            self.scores.iter().map(|v| num(*v)).collect::<Vec<_>>().join(","),
+            num(self.chosen_ceiling),
+            num(self.scale.s),
+            num(self.scale.ci_lo),
+            num(self.scale.ci_hi),
+            self.tokens_used,
+            self.tokens_skipped,
+            self.frames_tracked,
+            self.scale.n_values,
+            num(self.h1h2_db),
+            num(self.cpps_db),
+            self.weight_tokens,
+        )
+    }
+}
+
+/// JSON in, JSON out, default criterion. Errors come back as `{"error": "..."}`.
+pub fn analyze_json(pcm: &[f32], fs: u32, request: &str) -> String {
+    match Request::from_json(request) {
+        Ok(r) => analyze(pcm, fs, &r, &FitCriterion).to_json(),
+        Err(e) => format!("{{\"error\":{}}}", string(&e)),
+    }
+}

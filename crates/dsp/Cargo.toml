@@ -1,0 +1,20 @@
+[package]
+name = "vocalotl-dsp"
+version = "0.1.0"
+edition = "2021"
+description = "Measurement core of vocalotl: F0, formants, speaker scale, weight measures (dependency-free, WASM-ready)"
+license = "MIT"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+
+[profile.release]
+opt-level = 3
+lto = true
+panic = "abort"
+codegen-units = 1
+
+[profile.bench]
+inherits = "release"

@@ -1,0 +1,295 @@
+//! pYIN-style F0 tracker (de Cheveigne and Kawahara 2002; Mauch and Dixon 2014): YIN difference function with
+//! cumulative mean normalisation, a distribution over threshold-dependent trough candidates, and a Viterbi
+//! search over pitch bins plus an unvoiced state. Reports a voicing probability per frame.
+//!
+//! Output F0 is in Hz; summary statistics are in semitones re 100 Hz (`12 log2(f / 100)`).
+
+use crate::resample::resample_to;
+use crate::scale::{median, percentile};
+
+pub const F0_MIN: f64 = 60.0;
+pub const F0_MAX: f64 = 500.0;
+const FS_TRACK: u32 = 8000;
+const BIN_ST: f64 = 0.2; // pitch-bin width (semitones); the output F0 is the exact candidate frequency inside the bin
+const MAX_RATE_OCT_S: f64 = 35.92; // librosa's default maximum pitch transition rate
+const SWITCH_PROB: f64 = 0.01;
+const N_THRESH: usize = 100;
+const BOLTZMANN: f64 = 2.0;
+const NO_TROUGH_PROB: f64 = 0.01;
+
+#[derive(Clone, Debug, Default)]
+pub struct F0Track {
+    /// Hop between frames (s); frame i is centred at i * hop.
+    pub hop: f64,
+    /// F0 in Hz per frame (0 = unvoiced).
+    pub f0: Vec<f64>,
+    /// Probability that the frame is voiced (sum of candidate probabilities).
+    pub voiced_prob: Vec<f64>,
+}
+
+#[derive(Clone, Debug)]
+pub struct F0Summary {
+    pub median_hz: f64,
+    pub median_st: f64,
+    /// 90th percentile of voiced F0, semitones re 100 Hz.
+    pub p90_st: f64,
+    /// Standard deviation of voiced F0 in semitones (variability).
+    pub sd_st: f64,
+    pub voiced_frac: f64,
+    pub n_voiced: usize,
+}
+
+pub fn hz_to_st(f: f64) -> f64 {
+    12.0 * (f / 100.0).log2()
+}
+
+fn beta_pdf_weights() -> Vec<f64> {
+    // Beta(2, 18) pdf at the threshold grid, normalised to sum to 1 (a discrete prior over thresholds).
+    let th: Vec<f64> = (1..=N_THRESH).map(|i| i as f64 / N_THRESH as f64).collect();
+    let w: Vec<f64> = th.iter().map(|&t| t * (1.0 - t).powi(17)).collect();
+    let s: f64 = w.iter().sum();
+    w.iter().map(|v| v / s).collect()
+}
+
+/// Candidate (lag, cmnd height) troughs of one frame.
+fn troughs(cmnd: &[f64], tau_min: usize) -> Vec<(f64, f64)> {
+    let mut out = Vec::new();
+    for t in tau_min.max(1)..cmnd.len() - 1 {
+        if cmnd[t] < cmnd[t - 1] && cmnd[t] <= cmnd[t + 1] {
+            let (a, b, c) = (cmnd[t - 1], cmnd[t], cmnd[t + 1]);
+            let den = a - 2.0 * b + c;
+            let off = if den.abs() > 1e-12 { 0.5 * (a - c) / den } else { 0.0 };
+            out.push((t as f64 + off.clamp(-1.0, 1.0), b));
+        }
+    }
+    out
+}
+
+pub fn track_f0(pcm: &[f64], fs: u32) -> F0Track {
+    let x = if fs == FS_TRACK {
+        pcm.to_vec()
+    } else {
+        resample_to(pcm, fs, FS_TRACK)
+    };
+    let sr = FS_TRACK as f64;
+    let hop = 80usize; // 10 ms
+    let tau_max = (sr / F0_MIN).ceil() as usize + 1;
+    let tau_min = (sr / F0_MAX).floor() as usize;
+    let w = 400usize; // integration window (50 ms)
+    let nfr = x.len() / hop + 1;
+    let n_bins = ((12.0 * (F0_MAX / F0_MIN).log2()) / BIN_ST).ceil() as usize + 1;
+    let beta = beta_pdf_weights();
+    let thresholds: Vec<f64> = (1..=N_THRESH).map(|i| i as f64 / N_THRESH as f64).collect();
+    // observation: candidate probability per bin, per frame (sparse)
+    let mut cand: Vec<Vec<(usize, f64, f64)>> = Vec::with_capacity(nfr);
+    let mut vprob = Vec::with_capacity(nfr);
+    let mut d = vec![0.0; tau_max + 1];
+    let mut cmnd = vec![1.0; tau_max + 1];
+    let at = |i: isize| -> f64 {
+        if i >= 0 && (i as usize) < x.len() {
+            x[i as usize]
+        } else {
+            0.0
+        }
+    };
+    for fi in 0..nfr {
+        let start = (fi * hop) as isize - (w / 2) as isize;
+        let seg: Vec<f64> = (0..w + tau_max).map(|j| at(start + j as isize)).collect();
+        let energy: f64 = seg[..w].iter().map(|v| v * v).sum();
+        let mut probs: Vec<(usize, f64, f64)> = Vec::new();
+        if energy > 1e-10 * w as f64 {
+            // d(tau) = E(0..w) + E(tau..tau+w) - 2 r(tau), energies by running sum, r by dot product
+            let mut e_lag: f64 = seg[..w].iter().map(|v| v * v).sum();
+            let e0 = e_lag;
+            for tau in 1..=tau_max {
+                e_lag += seg[w + tau - 1] * seg[w + tau - 1] - seg[tau - 1] * seg[tau - 1];
+                d[tau] = (e0 + e_lag - 2.0 * crate::lpc::dot(&seg[..w], &seg[tau..tau + w])).max(0.0);
+            }
+            cmnd[0] = 1.0;
+            let mut run = 0.0;
+            for tau in 1..=tau_max {
+                run += d[tau];
+                cmnd[tau] = if run > 0.0 { d[tau] * tau as f64 / run } else { 1.0 };
+            }
+            let tr = troughs(&cmnd[..tau_max + 1], tau_min);
+            let tr: Vec<(f64, f64)> = tr
+                .into_iter()
+                .filter(|(lag, _)| sr / lag >= F0_MIN && sr / lag <= F0_MAX)
+                .collect();
+            if !tr.is_empty() {
+                let mut p = vec![0.0; tr.len()];
+                for (ti, &th) in thresholds.iter().enumerate() {
+                    let below: Vec<usize> = (0..tr.len()).filter(|&k| tr[k].1 < th).collect();
+                    let n = below.len();
+                    if n == 0 {
+                        continue;
+                    }
+                    let norm = (1.0 - (-BOLTZMANN * n as f64).exp()).max(1e-300);
+                    for (rank, &k) in below.iter().enumerate() {
+                        p[k] += beta[ti] * (1.0 - (-BOLTZMANN).exp()) * (-BOLTZMANN * rank as f64).exp() / norm;
+                    }
+                }
+                let gmin = (0..tr.len())
+                    .min_by(|&a, &b| tr[a].1.partial_cmp(&tr[b].1).unwrap())
+                    .unwrap();
+                let below_min: f64 = thresholds
+                    .iter()
+                    .zip(&beta)
+                    .filter(|(&th, _)| th <= tr[gmin].1)
+                    .map(|(_, b)| *b)
+                    .sum();
+                p[gmin] += NO_TROUGH_PROB * below_min;
+                for (k, &(lag, _)) in tr.iter().enumerate() {
+                    let f = sr / lag;
+                    let bin = (12.0 * (f / F0_MIN).log2() / BIN_ST)
+                        .round()
+                        .clamp(0.0, (n_bins - 1) as f64) as usize;
+                    probs.push((bin, p[k], f));
+                }
+            }
+        }
+        let tot: f64 = probs.iter().map(|p| p.1).sum::<f64>().min(1.0);
+        vprob.push(tot);
+        cand.push(probs);
+    }
+    // Viterbi over n_bins voiced states plus ONE unvoiced state (the unvoiced pitch bin carries no information, so
+    // librosa's per-bin unvoiced states are collapsed: every V<->U transition costs SWITCH and the unvoiced emission is (1-p)/n_bins, as in the per-bin chain).
+    let maxd = ((MAX_RATE_OCT_S * 12.0 * (hop as f64 / sr)) / BIN_ST).round() as isize;
+    let tri: Vec<f64> = (0..=maxd).map(|k| (maxd + 1 - k) as f64).collect();
+    let trisum: f64 = tri[0] + 2.0 * tri[1..].iter().sum::<f64>();
+    let ltri: Vec<f64> = tri.iter().map(|t| (t / trisum).ln()).collect();
+    let (lstay, lswitch) = ((1.0 - SWITCH_PROB).ln(), SWITCH_PROB.ln());
+    let lenter = lswitch + ltri[0];
+    let u = n_bins; // index of the unvoiced state
+    let ns = n_bins + 1;
+    let mut delta = vec![f64::NEG_INFINITY; ns];
+    let mut back: Vec<Vec<u16>> = Vec::with_capacity(nfr);
+    let mut best_f: Vec<Vec<f64>> = Vec::with_capacity(nfr); // exact candidate frequency of the best candidate per bin
+    let obs = |fi: usize, out: &mut Vec<f64>, bf: &mut Vec<f64>| {
+        out.clear();
+        out.resize(ns, 0.0);
+        bf.clear();
+        bf.resize(n_bins, 0.0);
+        let mut bp = vec![0.0; n_bins];
+        for &(b, p, f) in &cand[fi] {
+            out[b] += p;
+            if p > bp[b] {
+                bp[b] = p;
+                bf[b] = f;
+            }
+        }
+        out[u] = (1.0 - vprob[fi]).max(0.0) / n_bins as f64;
+        for v in out.iter_mut() {
+            *v = (*v + 1e-12).ln();
+        }
+    };
+    let mut o = Vec::new();
+    let mut bf = Vec::new();
+    obs(0, &mut o, &mut bf);
+    for s in 0..ns {
+        delta[s] = o[s] - (ns as f64).ln();
+    }
+    back.push(vec![0; ns]);
+    best_f.push(bf.clone());
+    let mut nd = vec![0.0; ns];
+    for fi in 1..nfr {
+        obs(fi, &mut o, &mut bf);
+        let mut bp = vec![0u16; ns];
+        for b in 0..n_bins as isize {
+            let lo = (b - maxd).max(0);
+            let hi = (b + maxd).min(n_bins as isize - 1);
+            let mut best = delta[u] + lenter;
+            let mut arg = u as u16;
+            for pb in lo..=hi {
+                let v = delta[pb as usize] + lstay + ltri[(pb - b).unsigned_abs()];
+                if v > best {
+                    best = v;
+                    arg = pb as u16;
+                }
+            }
+            nd[b as usize] = best + o[b as usize];
+            bp[b as usize] = arg;
+        }
+        let mut best = delta[u] + lstay + ltri[0];
+        let mut arg = u as u16;
+        for pb in 0..n_bins {
+            let v = delta[pb] + lswitch + ltri[0];
+            if v > best {
+                best = v;
+                arg = pb as u16;
+            }
+        }
+        nd[u] = best + o[u];
+        bp[u] = arg;
+        delta.copy_from_slice(&nd);
+        back.push(bp);
+        best_f.push(bf.clone());
+    }
+    let mut s = (0..ns)
+        .max_by(|&a, &b| delta[a].partial_cmp(&delta[b]).unwrap())
+        .unwrap();
+    let mut path = vec![0usize; nfr];
+    for fi in (0..nfr).rev() {
+        path[fi] = s;
+        s = back[fi][s] as usize;
+    }
+    let f0 = path
+        .iter()
+        .enumerate()
+        .map(|(fi, &s)| {
+            if s < n_bins {
+                let f = best_f[fi][s];
+                if f > 0.0 {
+                    f
+                } else {
+                    F0_MIN * 2f64.powf(s as f64 * BIN_ST / 12.0)
+                }
+            } else {
+                0.0
+            }
+        })
+        .collect();
+    F0Track {
+        hop: hop as f64 / sr,
+        f0,
+        voiced_prob: vprob,
+    }
+}
+
+impl F0Track {
+    /// F0 (Hz) at time t by linear interpolation between voiced frames (clamped at the ends, as `np.interp`);
+    /// NaN if the track has no voiced frame in [t0, t1].
+    pub fn f0_at(&self, t: f64) -> f64 {
+        let pos = t / self.hop;
+        let i = pos.floor() as isize;
+        let get = |k: isize| -> Option<f64> {
+            if k >= 0 && (k as usize) < self.f0.len() && self.f0[k as usize] > 0.0 {
+                Some(self.f0[k as usize])
+            } else {
+                None
+            }
+        };
+        match (get(i), get(i + 1)) {
+            (Some(a), Some(b)) => a + (pos - i as f64) * (b - a),
+            (Some(a), None) if pos - (i as f64) < 0.5 => a,
+            (None, Some(b)) if (i as f64 + 1.0) - pos < 0.5 => b,
+            _ => f64::NAN,
+        }
+    }
+
+    pub fn summary(&self) -> F0Summary {
+        let mut v: Vec<f64> = self.f0.iter().cloned().filter(|f| *f > 0.0).collect();
+        let n = v.len();
+        let mut st: Vec<f64> = v.iter().map(|f| hz_to_st(*f)).collect();
+        let mean = st.iter().sum::<f64>() / n.max(1) as f64;
+        let sd = (st.iter().map(|s| (s - mean).powi(2)).sum::<f64>() / n.max(1) as f64).sqrt();
+        F0Summary {
+            median_hz: median(&mut v),
+            median_st: median(&mut st.clone()),
+            p90_st: percentile(&mut st, 90.0),
+            sd_st: if n > 0 { sd } else { f64::NAN },
+            voiced_frac: n as f64 / self.f0.len().max(1) as f64,
+            n_voiced: n,
+        }
+    }
+}

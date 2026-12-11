@@ -1,0 +1,20 @@
+//! vocalotl measurement core: F0, formants, speaker scale, weight measures. Dependency-free, compiles to WASM.
+//!
+//! Pipeline (see `analysis::analyze`): pYIN F0 over the recording; per vowel interval, formants at a grid of
+//! ceilings (resample to 2 x ceiling, pre-emphasis 50 Hz, 25 ms frames, 10 ms hop, middle 70% of the token);
+//! a swappable [`ceiling::CeilingCriterion`] picks the ceiling; the Huber-pooled scale model gives `s` with a
+//! bootstrap CI over tokens; H1-H2 and CPPS per token.
+
+#![allow(clippy::needless_range_loop)]
+
+pub mod analysis;
+pub mod ceiling;
+pub mod f0;
+pub mod ffi;
+pub mod fft;
+pub mod formants;
+pub mod json;
+pub mod lpc;
+pub mod resample;
+pub mod scale;
+pub mod weight;

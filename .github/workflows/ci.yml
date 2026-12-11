@@ -1,0 +1,26 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  crates:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+      - name: Rust toolchain
+        run: |
+          rustup toolchain install stable --profile minimal --target wasm32-unknown-unknown
+          rustup default stable
+      - name: Test and WASM build of every crate
+        run: |
+          set -e
+          for d in crates/*/; do
+            echo "== $d"
+            (cd "$d" && cargo test --release && cargo build --release --target wasm32-unknown-unknown)
+          done
+      - name: WASM smoke test and benchmark (dsp)
+        run: node crates/dsp/bench/bench.mjs

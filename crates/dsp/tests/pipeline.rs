@@ -1,0 +1,160 @@
+//! F0 tracker and end-to-end API checks on the parity fixtures.
+
+use vocalotl_dsp::analysis::analyze_json;
+use vocalotl_dsp::f0::track_f0;
+use vocalotl_dsp::json::{parse, Value};
+
+fn f32s(path: &str) -> Vec<f32> {
+    std::fs::read(path)
+        .unwrap()
+        .chunks_exact(4)
+        .map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]]))
+        .collect()
+}
+
+const DIR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures");
+
+#[test]
+fn f0_synthetic_matches_truth() {
+    let meta = parse(&std::fs::read_to_string(format!("{DIR}/synth.json")).unwrap()).unwrap();
+    let audio = f32s(&format!("{DIR}/synth.f32"));
+    let (mut worst_med, mut worst_p90) = (0.0f64, 0.0f64);
+    let mut n = 0;
+    for t in meta.get("tokens").unwrap().as_arr().unwrap() {
+        let o = t.get("offset").unwrap().as_f64().unwrap() as usize;
+        let len = t.get("n").unwrap().as_f64().unwrap() as usize;
+        let x: Vec<f64> = audio[o..o + len].iter().map(|&v| v as f64).collect();
+        let s = track_f0(&x, 16000).summary();
+        let tm = t.get("f0_median").unwrap().as_f64().unwrap();
+        let tp = t.get("f0_p90").unwrap().as_f64().unwrap();
+        worst_med = worst_med.max((s.median_hz / tm - 1.0).abs());
+        // p90 of the voiced track in Hz vs truth
+        let p90_hz = 100.0 * 2f64.powf(s.p90_st / 12.0);
+        worst_p90 = worst_p90.max((p90_hz / tp - 1.0).abs());
+        n += 1;
+    }
+    println!(
+        "F0 synth ({n} tokens, 100-350 Hz): worst median error {:.2}%  worst p90 error {:.2}%",
+        worst_med * 100.0,
+        worst_p90 * 100.0
+    );
+    assert!(worst_med < 0.02 && worst_p90 < 0.03);
+}
+
+#[test]
+fn f0_real_vs_praat() {
+    let meta = parse(&std::fs::read_to_string(format!("{DIR}/real.json")).unwrap()).unwrap();
+    let p = meta.get("praat_f0").unwrap();
+    let x: Vec<f64> = f32s(&format!("{DIR}/real_clip.f32"))
+        .iter()
+        .map(|&v| v as f64)
+        .collect();
+    let s = track_f0(&x, 16000).summary();
+    let g = |k: &str| p.get(k).unwrap().as_f64().unwrap();
+    println!(
+        "F0 real 15 s: median {:.2} Hz (Praat {:.2}), median st {:.2} ({:.2}), p90 st {:.2} ({:.2}), sd st {:.2} ({:.2}), voiced {:.2} ({:.2})",
+        s.median_hz, g("median_hz"), s.median_st, g("median_st"), s.p90_st, g("p90_st"), s.sd_st, g("sd_st"), s.voiced_frac, g("voiced_frac")
+    );
+    assert!((s.median_st - g("median_st")).abs() < 0.5);
+    assert!((s.p90_st - g("p90_st")).abs() < 1.0);
+}
+
+#[test]
+fn api_end_to_end_synthetic_speaker() {
+    let meta = parse(&std::fs::read_to_string(format!("{DIR}/synth.json")).unwrap()).unwrap();
+    let audio = f32s(&format!("{DIR}/synth.f32"));
+    let mut pcm: Vec<f32> = Vec::new();
+    let mut ivs = Vec::new();
+    let mut s_true = 0.0;
+    for t in meta.get("tokens").unwrap().as_arr().unwrap() {
+        if t.get("group").unwrap().as_f64().unwrap() != 1.0 {
+            continue;
+        }
+        s_true = t.get("s_true").unwrap().as_f64().unwrap();
+        let o = t.get("offset").unwrap().as_f64().unwrap() as usize;
+        let n = t.get("n").unwrap().as_f64().unwrap() as usize;
+        pcm.extend(std::iter::repeat_n(0.0, 1600));
+        let st = pcm.len() as f64 / 16000.0;
+        pcm.extend_from_slice(&audio[o..o + n]);
+        ivs.push(format!(
+            "{{\"label\":\"{}\",\"start\":{st},\"end\":{}}}",
+            t.get("vowel").unwrap().as_str().unwrap(),
+            st + n as f64 / 16000.0
+        ));
+    }
+    let mut norms = String::new();
+    if let Some(Value::Obj(o)) = meta.get("norms") {
+        for (k, v) in o {
+            let a = v.as_arr().unwrap();
+            norms += &format!(
+                "\"{k}\":[{},{},{}],",
+                a[0].as_f64().unwrap(),
+                a[1].as_f64().unwrap(),
+                a[2].as_f64().unwrap()
+            );
+        }
+    }
+    let req = format!(
+        "{{\"intervals\":[{}],\"norms\":{{{}}},\"method\":\"dap\",\"bootstrap\":200}}",
+        ivs.join(","),
+        norms.trim_end_matches(',')
+    );
+    let out = analyze_json(&pcm, 16000, &req);
+    println!("{out}");
+    let v = parse(&out).unwrap();
+    let f = v.get("formants").unwrap();
+    let s = f.get("scale").unwrap().as_f64().unwrap();
+    let ci = f.get("scale_ci95").unwrap().as_arr().unwrap();
+    let (lo, hi) = (ci[0].as_f64().unwrap(), ci[1].as_f64().unwrap());
+    println!("s = {s:.4} [{lo:.4}, {hi:.4}] true {s_true:.4}");
+    assert!((s / s_true - 1.0).abs() < 0.04, "scale off by more than 4%");
+    assert!(lo <= s && s <= hi);
+    assert!(v.get("f0").unwrap().get("median_hz").unwrap().as_f64().unwrap() > 90.0);
+    assert!(v.get("weight").unwrap().get("n_tokens").unwrap().as_f64().unwrap() > 0.0);
+}
+
+#[test]
+fn api_reports_bad_request() {
+    let out = analyze_json(&[0.0; 100], 16000, "{not json");
+    assert!(out.contains("error"));
+}
+
+#[test]
+fn weight_measures_sanity() {
+    use vocalotl_dsp::f0::F0Track;
+    use vocalotl_dsp::weight::token_weight;
+    let fs = 16000u32;
+    let f0 = 150.0;
+    // harmonic tone: H1 12 dB above H2, harmonics decaying 12 dB/octave
+    let x: Vec<f64> = (0..8000)
+        .map(|i| {
+            let t = i as f64 / fs as f64;
+            (1..=20)
+                .map(|h| {
+                    10f64.powf(-12.0 * (h as f64).log2() / 20.0)
+                        * (2.0 * std::f64::consts::PI * f0 * h as f64 * t).sin()
+                })
+                .sum()
+        })
+        .collect();
+    let track = F0Track {
+        hop: 0.01,
+        f0: vec![f0; 60],
+        voiced_prob: vec![1.0; 60],
+    };
+    let w = token_weight(&x, fs, 0.0, &track).unwrap();
+    let mut seed = 12345u64;
+    let noise: Vec<f64> = (0..8000)
+        .map(|_| {
+            seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+            (seed >> 33) as f64 / (1u64 << 31) as f64 - 0.5
+        })
+        .collect();
+    let wn = token_weight(&noise, fs, 0.0, &track).unwrap();
+    println!(
+        "H1-H2 {:.2} dB (set 12), CPPS tone {:.2} dB vs noise {:.2} dB",
+        w.h1h2_db, w.cpps_db, wn.cpps_db
+    );
+    assert!((w.h1h2_db - 12.0).abs() < 1.0);
+    assert!(w.cpps_db > wn.cpps_db + 5.0);
+}
