@@ -1,0 +1,1 @@
+{"chosen": {"lp": ["lp", {"order": 10}], "swlp": ["swlp", {"order": 10, "M": 16}], "ame": ["ame", {"order": 12, "DQ": 0.2}], "dap": ["dap", {"order": 10}]}, "criterion": "fit"}
