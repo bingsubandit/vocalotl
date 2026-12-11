@@ -1,0 +1,621 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>vocalotl: raw microphone check</title>
+    <style>
+      body {
+        font:
+          16px/1.4 system-ui,
+          sans-serif;
+        max-width: 46rem;
+        margin: 1rem auto;
+        padding: 0 1rem;
+        color: #222;
+      }
+      button {
+        font-size: 1rem;
+        padding: 0.6rem 1rem;
+        margin: 0.3rem 0.3rem 0.3rem 0;
+      }
+      pre {
+        background: #f4f4f4;
+        padding: 0.6rem;
+        overflow: auto;
+        font-size: 0.8rem;
+      }
+      .pass {
+        color: #0a6b2d;
+      }
+      .suspect {
+        color: #b00020;
+        font-weight: 600;
+      }
+      .inconclusive {
+        color: #8a6d00;
+      }
+      canvas {
+        width: 100%;
+        height: 120px;
+        background: #fafafa;
+        border: 1px solid #ddd;
+      }
+      li {
+        margin: 0.3rem 0;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Raw microphone check</h1>
+    <p>
+      Asks the browser for unprocessed audio (no echo cancellation, noise
+      suppression or automatic gain control), shows what it says it gave,
+      records 10 s and looks for processing that was applied anyway. Nothing is
+      uploaded; the audio stays in this page.
+    </p>
+    <p>
+      <b>How to do the take (10 s):</b> stay silent for about 2 s, hum one
+      steady vowel ("aaah") starting soft and getting clearly louder, then
+      softer, then stay silent for the last 3 s. Quiet room, phone about 20 cm
+      from your mouth, no music.
+    </p>
+    <div id="support"></div>
+    <button id="go">1. Record 10 s (raw request)</button>
+    <button id="ab">2. Optional A/B: 2 x 4 s of silence</button>
+    <label
+      ><input type="checkbox" id="wantDefault" /> request browser defaults
+      instead (control run)</label
+    >
+    <div id="status" aria-live="polite"></div>
+    <canvas id="cv" width="900" height="120"></canvas>
+    <h2>Verdict</h2>
+    <div id="verdict">No recording yet.</div>
+    <h2>What the browser reports</h2>
+    <pre id="settings"></pre>
+    <h2>Measurements</h2>
+    <pre id="meas"></pre>
+    <button id="dl" disabled>Download JSON report</button>
+    <h3>Analyse a WAV or audio file instead</h3>
+    <input type="file" id="file" accept="audio/*" />
+    <script>
+      'use strict';
+      const $ = (id) => document.getElementById(id);
+      const REC_S = 10;
+
+      // ---------- analysis (pure functions, also used by the Playwright test) ----------
+      function fft(re, im) {
+        // in-place radix-2
+        const n = re.length;
+        for (let i = 1, j = 0; i < n; i++) {
+          let bit = n >> 1;
+          for (; j & bit; bit >>= 1) j ^= bit;
+          j ^= bit;
+          if (i < j) {
+            [re[i], re[j]] = [re[j], re[i]];
+            [im[i], im[j]] = [im[j], im[i]];
+          }
+        }
+        for (let len = 2; len <= n; len <<= 1) {
+          const ang = (-2 * Math.PI) / len,
+            wr = Math.cos(ang),
+            wi = Math.sin(ang);
+          for (let i = 0; i < n; i += len) {
+            let cr = 1,
+              ci = 0;
+            for (let k = 0; k < len / 2; k++) {
+              const a = i + k,
+                b = a + len / 2;
+              const tr = re[b] * cr - im[b] * ci,
+                ti = re[b] * ci + im[b] * cr;
+              re[b] = re[a] - tr;
+              im[b] = im[a] - ti;
+              re[a] += tr;
+              im[a] += ti;
+              const t = cr * wr - ci * wi;
+              ci = cr * wi + ci * wr;
+              cr = t;
+            }
+          }
+        }
+      }
+      const db = (x) => 10 * Math.log10(Math.max(x, 1e-20));
+      const pct = (a, p) => {
+        const s = [...a].sort((x, y) => x - y);
+        return s[Math.min(s.length - 1, Math.floor(p * s.length))];
+      };
+      const mean = (a) => a.reduce((s, x) => s + x, 0) / Math.max(a.length, 1);
+
+      function analyze(x, sr) {
+        const out = {
+          sampleRateAnalysed: sr,
+          seconds: x.length / sr,
+          findings: [],
+        };
+        const add = (id, status, text) =>
+          out.findings.push({ id, status, text });
+        // 20 ms RMS frames
+        const fl = Math.round(0.02 * sr),
+          nf = Math.floor(x.length / fl);
+        const rms = new Float64Array(nf);
+        for (let f = 0; f < nf; f++) {
+          let s = 0;
+          for (let i = 0; i < fl; i++) s += x[f * fl + i] ** 2;
+          rms[f] = db(s / fl);
+        }
+        const peak = pct(rms, 0.95);
+        out.peakDb = +peak.toFixed(1);
+        if (peak < -60) {
+          add(
+            'level',
+            'suspect',
+            `Signal is very quiet (95th percentile ${peak.toFixed(0)} dBFS). Hum louder or move closer.`,
+          );
+        }
+        const p05 = pct(rms, 0.05),
+          pauseThr = p05 + 0.3 * (peak - p05); // 30% of the way from the quietest frames to the peak
+        out.pauseThresholdDb = +pauseThr.toFixed(1);
+        const isPause = Array.from(rms, (v) => v < pauseThr);
+        // pause runs of at least 0.6 s
+        const runs = [];
+        let st = -1;
+        for (let f = 0; f <= nf; f++) {
+          if (f < nf && isPause[f]) {
+            if (st < 0) st = f;
+          } else if (st >= 0) {
+            if ((f - st) * 0.02 >= 0.6) runs.push([st, f]);
+            st = -1;
+          }
+        }
+        out.pauseRuns = runs.map(([a, b]) => [
+          +(a * 0.02).toFixed(2),
+          +(b * 0.02).toFixed(2),
+        ]);
+        const voicedFrames = [];
+        for (let f = 0; f < nf; f++)
+          if (rms[f] > peak - 20) voicedFrames.push(rms[f]);
+        out.voicedSeconds = +(voicedFrames.length * 0.02).toFixed(1);
+        if (voicedFrames.length * 0.02 < 2)
+          add(
+            'voice',
+            'inconclusive',
+            'Less than 2 s of voice found; AGC checks are unreliable.',
+          );
+
+        if (!runs.length) {
+          add(
+            'pause',
+            'inconclusive',
+            'No silent stretch of 0.6 s or more found; noise-suppression, gating and AGC-recovery checks need a pause.',
+          );
+        } else {
+          const pf = [];
+          for (const [a, b] of runs)
+            for (let f = a; f < b; f++) pf.push(rms[f]);
+          const floor = pct(pf, 0.5);
+          out.noiseFloorDb = +floor.toFixed(1);
+          // gating / digital silence
+          const zeroFrac = pf.filter((v) => v < -90).length / pf.length;
+          out.digitalSilenceFraction = +zeroFrac.toFixed(2);
+          if (zeroFrac > 0.5)
+            add(
+              'gate',
+              'suspect',
+              `Pauses are digital silence (${(zeroFrac * 100).toFixed(0)}% of pause frames below -90 dBFS). A real microphone always has some noise: a noise gate or heavy noise suppression is active.`,
+            );
+          else
+            add(
+              'gate',
+              'pass',
+              `Pauses keep a noise floor (median ${floor.toFixed(0)} dBFS), no gating.`,
+            );
+          // floor collapse right after voice and floor trend (AGC release)
+          let drops = [],
+            slopes = [];
+          for (const [a, b] of runs) {
+            const len = (b - a) * 0.02;
+            if (a > 0) {
+              // pause preceded by voice
+              const early = mean(Array.from(rms.slice(a + 5, a + 15))); // 0.1-0.3 s after offset
+              const late = mean(
+                Array.from(rms.slice(Math.max(a + 15, b - 25), b)),
+              );
+              if (len >= 1.2) {
+                drops.push(early - late);
+                slopes.push(late - early);
+              }
+            }
+          }
+          if (slopes.length) {
+            const sl = mean(slopes);
+            out.pauseFloorChangeDb = +sl.toFixed(1);
+            if (sl > 3)
+              add(
+                'agc-release',
+                'suspect',
+                `Noise floor rises ${sl.toFixed(1)} dB during the pause after voice: typical of automatic gain control recovering (gain creeping back up).`,
+              );
+            else if (sl < -12)
+              add(
+                'nr-hangover',
+                'suspect',
+                `Noise floor falls ${(-sl).toFixed(1)} dB during the pause after voice: typical of a noise gate or suppressor closing; room reverb alone seldom exceeds about 12 dB.`,
+              );
+            else
+              add(
+                'agc-release',
+                'pass',
+                `Noise floor stable in pauses (${sl.toFixed(1)} dB change); no gain recovery seen.`,
+              );
+          } else
+            add(
+              'agc-release',
+              'inconclusive',
+              'No pause of 1.2 s or more after voice; gain-recovery check skipped.',
+            );
+
+          // band-limiting from pause spectrum
+          const N = 2048,
+            nb = Math.floor(sr / 2 / 500);
+          const bandP = new Float64Array(nb),
+            cnt = new Float64Array(nb);
+          const frames = [];
+          for (const [a, b] of runs) for (let f = a; f < b; f++) frames.push(f);
+          const step = Math.max(1, Math.floor(frames.length / 60));
+          const win = new Float64Array(N).map(
+            (_, i) => 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / N),
+          );
+          let nspec = 0;
+          for (let k = 0; k < frames.length; k += step) {
+            const s0 = frames[k] * fl;
+            if (s0 + N > x.length) continue;
+            const re = new Float64Array(N),
+              im = new Float64Array(N);
+            for (let i = 0; i < N; i++) re[i] = x[s0 + i] * win[i];
+            fft(re, im);
+            nspec++;
+            for (let k2 = 1; k2 < N / 2; k2++) {
+              const b = Math.floor((k2 * sr) / N / 500);
+              if (b < nb) {
+                bandP[b] += re[k2] ** 2 + im[k2] ** 2;
+                cnt[b]++;
+              }
+            }
+          }
+          const bands = Array.from(bandP, (p, i) =>
+            db(p / Math.max(cnt[i], 1)),
+          );
+          out.pauseBandDb = bands.map((v) => +v.toFixed(1));
+          if (zeroFrac > 0.5 || nspec < 3)
+            add(
+              'bandlimit',
+              'inconclusive',
+              'Pause is digital silence or too short, so its spectrum cannot be used for the band-limit check.',
+            );
+          else {
+            const ref = mean(bands.slice(2, 6)); // 1-3 kHz
+            let cut = null; // first band (>= 3 kHz) after which everything stays > 25 dB under the 1-3 kHz level, with a real cliff before it
+            for (let b = 6; b < nb - 3; b++) {
+              // stop 1.5 kHz short of Nyquist (resampler roll-off there is normal)
+              if (
+                bands[b] < ref - 25 &&
+                bands[b - 1] >= ref - 25 &&
+                bands[b - 4] >= ref - 20 &&
+                bands.slice(b).every((v) => v < ref - 25)
+              ) {
+                cut = b * 500;
+                break;
+              }
+            }
+            const hi = nb >= 15 ? mean(bands.slice(14)) - ref : null; // above 7 kHz relative to 1-3 kHz
+            out.above7kHzRelDb = hi === null ? null : +hi.toFixed(1);
+            if (cut !== null)
+              add(
+                'bandlimit',
+                'suspect',
+                `Pause noise falls more than 25 dB below its 1-3 kHz level from about ${cut} Hz upward and stays low: the signal was low-passed or resampled from a lower rate.`,
+              );
+            else if (nb < 15)
+              add(
+                'bandlimit',
+                'inconclusive',
+                `Sample rate ${sr} Hz: nothing above ${(sr / 2000).toFixed(1)} kHz can be seen. Resonance work needs about 8 kHz; this is fine only if the browser did not downsample on purpose.`,
+              );
+            else
+              add(
+                'bandlimit',
+                'pass',
+                `Pause noise reaches ${(sr / 2000).toFixed(0)} kHz (above 7 kHz is ${hi.toFixed(0)} dB re 1-3 kHz); no sharp low-pass.`,
+              );
+          }
+        }
+        // weak AGC hint: compressed loudness range in voice
+        if (voicedFrames.length * 0.02 >= 2) {
+          const spread = pct(voicedFrames, 0.9) - pct(voicedFrames, 0.1);
+          out.voicedSpreadDb = +spread.toFixed(1);
+          if (spread < 4)
+            add(
+              'agc-range',
+              'suspect',
+              `Loudness barely varied while you hummed (${spread.toFixed(1)} dB, 10th to 90th percentile). Either the soft-loud-soft instruction was not followed or gain control flattened it. Weak evidence.`,
+            );
+          else
+            add(
+              'agc-range',
+              'pass',
+              `Loudness varied ${spread.toFixed(1)} dB in voiced frames (not flattened). Weak evidence only: AGC can still act slowly.`,
+            );
+        }
+        return out;
+      }
+
+      function verdictOf(report) {
+        const f = report.analysis.findings,
+          bad = f.filter(
+            (x) => x.status === 'suspect' && !/^(level|agc-range)$/.test(x.id),
+          );
+        const s = report.settings || {},
+          req = report.requested || {};
+        const ignored = [
+          'echoCancellation',
+          'noiseSuppression',
+          'autoGainControl',
+        ].filter((k) => req[k] === false && s[k] !== false);
+        let head;
+        if (req.defaults)
+          head =
+            'Control run with browser defaults (processing expected). Use it to compare against the raw run, not as a verdict on raw capture. ' +
+            (bad.length
+              ? 'Processing signs found: ' +
+                bad.map((x) => x.id).join(', ') +
+                '.'
+              : 'No processing signs found by the detectors.');
+        else if (ignored.length)
+          head = `The browser says it did NOT turn off: ${ignored.join(', ')}. Treat this device as processed.`;
+        else if (bad.length)
+          head =
+            'The browser says processing is off, but the audio shows signs of processing anyway. Treat as processed.';
+        else if (f.some((x) => x.status === 'inconclusive'))
+          head =
+            'No sign of processing, but some checks could not run (see below). Repeat with a proper pause.';
+        else head = 'No sign of processing found. The audio looks unprocessed.';
+        return head;
+      }
+
+      // ---------- capture ----------
+      const WORKLET = `class R extends AudioWorkletProcessor{process(i){const c=i[0][0];if(c)this.port.postMessage(c.slice(0));return true}}registerProcessor('rec',R);`;
+      let last = null;
+
+      function rawConstraints(wantDefault) {
+        if (wantDefault) return { audio: true };
+        const sup = navigator.mediaDevices.getSupportedConstraints();
+        const a = {
+          echoCancellation: false,
+          noiseSuppression: false,
+          autoGainControl: false,
+          channelCount: 1,
+        };
+        if (sup.voiceIsolation) a.voiceIsolation = false;
+        return { audio: a };
+      }
+
+      async function capture(seconds, constraints, onLevel) {
+        const stream = await navigator.mediaDevices.getUserMedia(constraints);
+        const track = stream.getAudioTracks()[0];
+        const info = {
+          label: track.label,
+          settings: track.getSettings(),
+          capabilities: track.getCapabilities ? track.getCapabilities() : null,
+          appliedConstraints: track.getConstraints(),
+        };
+        const ctx = new AudioContext();
+        await ctx.resume();
+        const url = URL.createObjectURL(
+          new Blob([WORKLET], { type: 'text/javascript' }),
+        );
+        await ctx.audioWorklet.addModule(url);
+        const src = ctx.createMediaStreamSource(stream);
+        const node = new AudioWorkletNode(ctx, 'rec', {
+          numberOfInputs: 1,
+          numberOfOutputs: 1,
+          outputChannelCount: [1],
+        });
+        const mute = ctx.createGain();
+        mute.gain.value = 0;
+        src.connect(node);
+        node.connect(mute);
+        mute.connect(ctx.destination);
+        const chunks = [];
+        let n = 0;
+        node.port.onmessage = (e) => {
+          chunks.push(e.data);
+          n += e.data.length;
+          onLevel && onLevel(e.data);
+        };
+        info.contextSampleRate = ctx.sampleRate;
+        info.baseLatency = ctx.baseLatency;
+        await new Promise((r) => setTimeout(r, seconds * 1000));
+        src.disconnect();
+        node.disconnect();
+        stream.getTracks().forEach((t) => t.stop());
+        await ctx.close();
+        const x = new Float32Array(n);
+        let o = 0;
+        for (const c of chunks) {
+          x.set(c, o);
+          o += c.length;
+        }
+        return { x, sr: info.contextSampleRate, info };
+      }
+
+      function drawWave(x, sr) {
+        const cv = $('cv'),
+          g = cv.getContext('2d');
+        g.clearRect(0, 0, cv.width, cv.height);
+        const fl = Math.round(0.05 * sr),
+          nf = Math.floor(x.length / fl);
+        g.fillStyle = '#36c';
+        for (let f = 0; f < nf; f++) {
+          let s = 0;
+          for (let i = 0; i < fl; i++) s += x[f * fl + i] ** 2;
+          const d = Math.max(0, (db(s / fl) + 90) / 90),
+            h = d * cv.height;
+          g.fillRect(
+            (f * cv.width) / nf,
+            cv.height - h,
+            Math.max(1, cv.width / nf - 1),
+            h,
+          );
+        }
+      }
+
+      function render(report) {
+        last = report;
+        $('settings').textContent = JSON.stringify(
+          {
+            requested: report.requested,
+            settings: report.settings,
+            appliedConstraints: report.appliedConstraints,
+            contextSampleRate: report.contextSampleRate,
+            label: report.label,
+            capabilities: report.capabilities,
+          },
+          null,
+          1,
+        );
+        const a = report.analysis;
+        $('meas').textContent = JSON.stringify(
+          {
+            ...a,
+            findings: undefined,
+            pauseBandDb:
+              a.pauseBandDb &&
+              a.pauseBandDb.join(' ') + ' (dB per 500 Hz band)',
+          },
+          null,
+          1,
+        );
+        $('verdict').innerHTML =
+          `<p><b>${verdictOf(report)}</b></p><ul>` +
+          a.findings
+            .map((f) => `<li class="${f.status}">[${f.status}] ${f.text}</li>`)
+            .join('') +
+          '</ul>';
+        $('dl').disabled = false;
+      }
+
+      $('support').textContent =
+        'Supported constraints: ' +
+        Object.entries(
+          navigator.mediaDevices?.getSupportedConstraints?.() || {},
+        )
+          .filter((e) => e[1])
+          .map((e) => e[0])
+          .join(', ') +
+        ' | secure context: ' +
+        isSecureContext;
+
+      async function runMain() {
+        $('status').textContent = 'Recording 10 s...';
+        $('dl').disabled = true;
+        const wantDefault = $('wantDefault').checked,
+          constraints = rawConstraints(wantDefault);
+        try {
+          const { x, sr, info } = await capture(REC_S, constraints);
+          drawWave(x, sr);
+          const analysis = analyze(x, sr);
+          render({
+            tool: 'vocalotl raw-audio spike',
+            when: new Date().toISOString(),
+            userAgent: navigator.userAgent,
+            platform: navigator.userAgentData?.platform || navigator.platform,
+            isSecureContext,
+            supportedConstraints:
+              navigator.mediaDevices.getSupportedConstraints(),
+            requested:
+              constraints.audio === true
+                ? { defaults: true }
+                : constraints.audio,
+            settings: info.settings,
+            appliedConstraints: info.appliedConstraints,
+            capabilities: info.capabilities,
+            label: info.label,
+            contextSampleRate: sr,
+            analysis,
+          });
+          $('status').textContent = 'Done.';
+        } catch (e) {
+          $('status').textContent =
+            'Capture failed: ' + e.name + ': ' + e.message;
+          window.__error = String(e);
+        }
+      }
+      $('go').onclick = runMain;
+
+      // A/B: same silence recorded with raw and default constraints
+      async function runAB() {
+        const res = {};
+        for (const [name, wd] of [
+          ['raw', false],
+          ['defaults', true],
+        ]) {
+          $(
+            'status',
+          ).textContent = `A/B: stay silent, recording ${name} (4 s)...`;
+          const { x, sr, info } = await capture(4, rawConstraints(wd));
+          const fl = Math.round(0.02 * sr),
+            v = [];
+          for (let f = 5; f * fl + fl <= x.length; f++) {
+            let s = 0;
+            for (let i = 0; i < fl; i++) s += x[f * fl + i] ** 2;
+            v.push(db(s / fl));
+          }
+          res[name] = {
+            floorDb: +pct(v, 0.1).toFixed(1),
+            settings: info.settings,
+          };
+        }
+        const d = res.raw.floorDb - res.defaults.floorDb;
+        res.rawMinusDefaultsDb = +d.toFixed(1);
+        res.text =
+          d > 3
+            ? `Raw floor is ${d.toFixed(1)} dB above the default (processed) floor: the default path does suppress noise, and the raw request bypasses it. Good evidence the raw request is honoured.`
+            : Math.abs(d) <= 3
+              ? `Raw and default floors match within 3 dB (${d.toFixed(1)}): either this device applies no noise processing to the default path either, or the raw request is ignored. Check the getSettings values.`
+              : `Raw floor is ${(-d).toFixed(1)} dB BELOW the default floor: unexpected; repeat in a quieter room.`;
+        window.__ab = res;
+        $('status').textContent = 'A/B: ' + res.text;
+        if (last) last.ab = res;
+      }
+      $('ab').onclick = () =>
+        runAB().catch((e) => {
+          $('status').textContent = 'A/B failed: ' + e.message;
+        });
+
+      $('dl').onclick = () => {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(
+          new Blob([JSON.stringify(last, null, 1)], {
+            type: 'application/json',
+          }),
+        );
+        a.download = 'vocalotl-raw-audio-' + Date.now() + '.json';
+        a.click();
+      };
+      $('file').onchange = async (e) => {
+        const f = e.target.files[0];
+        if (!f) return;
+        const ctx = new AudioContext(),
+          buf = await ctx.decodeAudioData(await f.arrayBuffer());
+        drawWave(buf.getChannelData(0), buf.sampleRate);
+        render({
+          requested: { file: f.name },
+          settings: {},
+          contextSampleRate: buf.sampleRate,
+          analysis: analyze(buf.getChannelData(0), buf.sampleRate),
+        });
+      };
+      window.VocalotlRaw = { analyze, runMain, runAB };
+    </script>
+  </body>
+</html>
