@@ -1,0 +1,23 @@
+[package]
+name = "vocalotl-align"
+version = "0.2.0"
+edition = "2021"
+description = "Forced aligner for read passages: log-mel CNN phone classifier plus word-graph Viterbi (skips, repeats, garbage) with per-phone confidence. No dependencies."
+publish = false
+
+[lib]
+name = "vocalotl_align"
+crate-type = ["cdylib", "rlib"]
+
+[[bin]]
+name = "align_cli"
+path = "src/bin/align_cli.rs"
+
+[profile.release]
+opt-level = 3
+lto = true
+panic = "abort"
+codegen-units = 1
+
+# Standalone: do not join a workspace at the repository root (crates/dsp is built separately).
+[workspace]

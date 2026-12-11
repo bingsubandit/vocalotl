@@ -1,0 +1,20 @@
+<!doctype html><meta charset="utf-8"><title>aligner bench</title>
+<script type="module">
+import { loadAligner, STRICT, DEFAULTS } from './align.js';
+window.runBench = async ({ wasmUrl, modelUrl, audioUrl, strictGraph, wordGraph, alpha, d, robust }) => {
+  const t0 = performance.now();
+  const eng = await loadAligner(wasmUrl, modelUrl);
+  const t1 = performance.now();
+  const x = new Float32Array(await (await fetch(audioUrl)).arrayBuffer());
+  const t2 = performance.now();
+  const { T, lp } = eng.posteriors(x);
+  const t3 = performance.now();
+  const out = {};
+  for (const [name, graph, par] of [['strict', strictGraph, { ...STRICT, alpha, d }], ['robust', wordGraph, { ...DEFAULTS, ...robust, alpha, d }]]) {
+    const a = performance.now(); const states = eng.setGraph(graph, d); const b = performance.now(); const r = eng.align(lp, T, par); const c = performance.now();
+    out[name] = { states, graph_ms: b - a, decode_ms: c - b, decodeBytes: r.decodeBytes, segs: r.segs.filter((s) => s.kind === 'phone'), visits: r.visits };
+  }
+  return { audioSec: x.length / 16000, wasmBytes: eng.wasmBytes, modelBytes: eng.modelBytes, load_ms: t1 - t0, posteriors_ms: t3 - t2, T, nClasses: eng.nClasses, wasmMemoryMB: eng.memoryBytes() / 1048576, jsHeapMB: (performance.memory?.usedJSHeapSize || 0) / 1e6, out };
+};
+window.ready = true;
+</script>

@@ -1,0 +1,123 @@
+name: train-align
+
+# Trains the forced-aligner CNN of crates/align on augmented LibriSpeech train-clean-100 (MFA labels), selects the decoder settings on the
+# dev speakers, optionally scores the locked test speakers ONCE (final=true), and uploads the model and every result as an artifact.
+# Dispatch from any branch:  gh workflow run train-align.yml --ref <branch> -f minutes=40
+on:
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: training time in minutes (steps are not fixed; cosine schedule over the time)
+        default: '40'
+      width:
+        description: CNN width
+        default: '192'
+      dil:
+        description: dilations of the residual layers
+        default: '1,2,4,8'
+      batch:
+        description: batch size (4 s segments)
+        default: '24'
+      codec_n:
+        description: number of pre-rendered augmented + codec segments
+        default: '4000'
+      final:
+        description: 'score the locked test speakers (once, with the settings chosen on dev)'
+        type: boolean
+        default: false
+      seed:
+        default: '0'
+
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    env:
+      DATA: ${{ github.workspace }}/../align-data
+      WORK: ${{ github.workspace }}/../align-work
+      OMP_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache/CodeQL || true
+          df -h / | tail -1
+      - name: Tools
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q ffmpeg unzip
+          ffmpeg -hide_banner -encoders 2>/dev/null | grep -cE "libmp3lame|libopus|libgsm|g722|pcm_mulaw|libvorbis|libspeex| aac "
+          python3 -m pip install --quiet numpy scipy soundfile pandas pyarrow
+          python3 -m pip install --quiet torch --index-url https://download.pytorch.org/whl/cpu
+          rustup target add wasm32-unknown-unknown
+      - name: Rust tests and native CLI
+        working-directory: crates/align
+        run: |
+          cargo test
+          cargo build --release
+      - name: Fetch corpora
+        run: sh crates/align/train/fetch_data.sh "$DATA"; df -h / | tail -1
+      - name: Restore pools
+        id: pools
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ env.WORK }}/pools
+          key: align-pools-v1-${{ hashFiles('crates/align/train/prep_pools.py', 'crates/align/train/augment.py', 'crates/align/train/codec.py', 'crates/align/train/data.py') }}-${{ inputs.codec_n }}
+      - name: Build pools (noise, RIR, codec)
+        if: steps.pools.outputs.cache-hit != 'true'
+        working-directory: crates/align/train
+        run: |
+          mkdir -p "$WORK/pools"
+          python3 prep_pools.py noise --demand "$DATA/demand" --rirs "$DATA/rirs" --out "$WORK/pools"
+          python3 prep_pools.py rir --rirs "$DATA/rirs" --out "$WORK/pools"
+          python3 prep_pools.py codec --libri "$DATA/train/LibriSpeech/train-clean-100" --parquet "$DATA/ref/train100.parquet" --out "$WORK/pools" --n "${{ inputs.codec_n }}" --procs 2
+      - name: Save pools
+        if: steps.pools.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ env.WORK }}/pools
+          key: align-pools-v1-${{ hashFiles('crates/align/train/prep_pools.py', 'crates/align/train/augment.py', 'crates/align/train/codec.py', 'crates/align/train/data.py') }}-${{ inputs.codec_n }}
+      - name: Train
+        working-directory: crates/align/train
+        run: |
+          mkdir -p "$WORK/model" "$WORK/res"
+          python3 train.py --libri "$DATA/train/LibriSpeech/train-clean-100" --parquet "$DATA/ref/train100.parquet" --pools "$WORK/pools" \
+            --out "$WORK/model" --minutes "${{ inputs.minutes }}" --width "${{ inputs.width }}" --dil "${{ inputs.dil }}" --batch "${{ inputs.batch }}" \
+            --seed "${{ inputs.seed }}" 2>&1 | tee "$WORK/res/train.log"
+      - name: Dev evaluation and decoder settings (dev speakers only)
+        working-directory: crates/align/train
+        run: |
+          CLI=../target/release/align_cli
+          python3 run_eval.py --split dev --libri "$DATA/dev/LibriSpeech/dev-clean" --parquet "$DATA/ref/dev.parquet" --pools "$WORK/pools" \
+            --model "$WORK/model/align.bin" --cli $CLI --work "$WORK" --out "$WORK/res" --grid | tee "$WORK/res/dev_strict.log"
+          BASE=$(cat "$WORK/res/strict_params.txt")
+          python3 run_eval.py --split dev --libri "$DATA/dev/LibriSpeech/dev-clean" --parquet "$DATA/ref/dev.parquet" --pools "$WORK/pools" \
+            --model "$WORK/model/align.bin" --cli $CLI --work "$WORK" --out "$WORK/res" --params "$BASE" > "$WORK/res/dev_strict_final.log"
+          python3 robust_eval.py --split dev --libri "$DATA/dev/LibriSpeech/dev-clean" --parquet "$DATA/ref/dev.parquet" --pools "$WORK/pools" \
+            --cmudict "$DATA/cmudict/cmudict.dict" --model "$WORK/model/align.bin" --cli $CLI --work "$WORK" --out "$WORK/res" --base "$BASE" --search | tee "$WORK/res/dev_search.log"
+          python3 - <<'PY'
+          import json, os
+          w = os.environ['WORK']
+          b = json.load(open(f'{w}/res/robust_search_dev.json'))['best']
+          open(f'{w}/res/robust_params.txt', 'w').write(' '.join(f'{k}={v}' for k, v in b.items()) + '\n')
+          PY
+          python3 robust_eval.py --split dev --libri "$DATA/dev/LibriSpeech/dev-clean" --parquet "$DATA/ref/dev.parquet" --pools "$WORK/pools" \
+            --cmudict "$DATA/cmudict/cmudict.dict" --model "$WORK/model/align.bin" --cli $CLI --work "$WORK" --out "$WORK/res" --base "$BASE" --params "$(cat "$WORK/res/robust_params.txt")"
+      - name: Test evaluation (locked test speakers, once)
+        if: ${{ inputs.final }}
+        working-directory: crates/align/train
+        run: |
+          CLI=../target/release/align_cli
+          BASE=$(cat "$WORK/res/strict_params.txt")
+          python3 run_eval.py --split test --libri "$DATA/test/LibriSpeech/test-clean" --parquet "$DATA/ref/test.parquet" --pools "$WORK/pools" \
+            --model "$WORK/model/align.bin" --cli $CLI --work "$WORK" --out "$WORK/res" --params "$BASE"
+          python3 robust_eval.py --split test --libri "$DATA/test/LibriSpeech/test-clean" --parquet "$DATA/ref/test.parquet" --pools "$WORK/pools" \
+            --cmudict "$DATA/cmudict/cmudict.dict" --model "$WORK/model/align.bin" --cli $CLI --work "$WORK" --out "$WORK/res" --base "$BASE" --params "$(cat "$WORK/res/robust_params.txt")"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: align-model-and-results
+          path: |
+            ${{ env.WORK }}/model/align.bin
+            ${{ env.WORK }}/model/train_info.json
+            ${{ env.WORK }}/res
+          retention-days: 30
