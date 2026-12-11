@@ -117,6 +117,8 @@ def label(f, h, predicted, ambig=AMBIG):
                 c = (lp[i] - lq[0]) ** 2 + (lp[j] - lq[1]) ** 2 + (lp[k] - lq[2]) ** 2
                 if c < best:
                     best, bi = c, (i, j, k)
+    if bi is None:  # fewer than 3 peaks: nothing to label, the vowel is excluded as ambiguous
+        return np.full(3, np.nan), np.ones(3, bool)
     out = pk[list(bi)]
     amb = np.zeros(3, bool)
     for m in range(3):
