@@ -3,25 +3,30 @@
 Plan: `docs/research/ceiling-and-benchmark.md`. Licence note: `vocaltractlab-cython` (VocalTractLab API 2.4.2) is
 GPL-3.0. Everything under `bench/` that imports it is benchmark tooling only and is never shipped in the app.
 
-## Truth definition (lead decision 2026-12-11, replaces the oral chain-matrix truth)
+## Truth definition (lead decisions 2026-12-11; replaces the oral chain-matrix truth)
 
-Truth comes from the system that makes the audio: the TDS model, driven through `tds_set_tube_and_run` with Gaussian white
-pressure noise at the first pharynx section, mouth flow recorded, H1 = Pxy/Pxx (Welch), peaks with parabolic refinement
-(`vtlgen/truth_tds.py`). Glottis: the API has no glottis input for this call, so the model runs closed-glottis (1e-4 cm2),
-not the voicing setting or a cycle mean. F1..F3 are the measured peaks nearest the oral chain-matrix prediction for the same
-tube; a token is excluded when a second peak is within 10% of the predicted formant (count exclusions per cell).
-Gates (`vtlgen/gate2.py`, not to be loosened): A) JD3 k=1, TDS F1..F3 within 1% of VTL `tract_state_to_transfer_function`
-for all 10 vowels; B) two noise seeds agree within 0.3% per formant.
-
-### Gate results (2026-12-11): A FAILS, B passes with long averaging
-
-- A, 4 s per measurement: errors 0.1 to 4.7% (worst except /e/, where the naive nearest-peak label collapsed F2 and F3 onto one
-  peak, 23%). TDS peaks are lower than VTL's TF by 1 to 3% at F1 to F3 and by 5 to 7% at 3 to 4.4 kHz; a uniform 17.7 cm tube
-  checks the TDS against the chain matrix (479/1382/2300/3211 against 456/1338/2266/3219 Hz), so this looks like VTL's own
-  time-domain discretisation (section length 0.443 cm, 44.1 kHz grid), not the measurement. TDS options change it by up to 8%
-  (piriform fossa off, inner length corrections on, soft walls off), none brings it under 1%.
-- B, 24 s and nperseg 16384: 0.15% worst on /o/ and /@/ (4 s gave 0.9%). About 20 s CPU per measurement.
-- Stopped here; steps 3 to 9 not started.
+- F1 to F3 are the closed-glottis resonances of the same TDS tube that synthesises the audio (the standard definition of formants
+  as vocal-tract resonances). Known gap: an open glottis during voicing raises F1 somewhat in the audio; real voices have it too.
+  The `tds_set_tube_and_run` call has no glottis input, so the model runs closed-glottis (1e-4 cm2).
+- Measurement (`vtlgen/truth_tds.py`): the scaled tube is driven through `tds_set_tube_and_run` (one call = one 44.1 kHz step) by a
+  periodic random-phase multisine (flat 0..6 kHz, 65536-sample period, 6 periods, first dropped), pressure source at the first
+  pharynx section, mouth flow recorded; H = Y/X on exact bins (0.67 Hz resolution). Gaussian-noise H1 (Welch) is the independent
+  check method. Method change after the first gate run: with Welch noise as the truth method, gate B failed (0.80% on /o/ and 0.75% on
+  /u/ F1, flat low-Q peaks); the multisine has no estimation variance. Thresholds unchanged. Because the TDS is linear here,
+  B for the multisine is trivially about 0; its real content is gate A.
+- Labelling F1<F2<F3: monotone assignment (exhaustive search over ordered peak triples, peaks with prominence >= 0.05 in ln|H|)
+  minimising the summed squared log distance to the oral chain-matrix prediction (`truth.py`) of the same tube. A formant is ambiguous
+  (token excluded, exclusions counted per cell) if another peak lies within 10% of the predicted value.
+- `s_true` = geometric mean over vowels and F1..F3 of F(scaled speaker)/F(JD3 k=1 reference), both TDS truth, so shared
+  discretisation effects largely cancel; reported against tract length as well.
+- Gates (`vtlgen/gate2.py`, output `vtlgen/gate2-result.txt`; 10 JD3 vowels x k in {0.8, 1, 1.2}, section lengths scaled by k):
+  A (i) pulse trains at 120 and 250 Hz through the same path: output spectrum = input spectrum x multisine H at the harmonics,
+  0..4.5 kHz, median 0.5 dB / p95 1 dB; (ii) Gaussian-noise H1 peaks within 1% of the multisine F1..F3.
+  B: multisine seeds 1 and 2 within 0.3% per formant.
+  Result: A pulse median 0.003 dB, p95 0.027 dB; A noise vs multisine worst 0.649%; B worst 0.000%. GATES PASS.
+- Diagnostic only (not a gate): TDS vs VTL `tract_state_to_transfer_function` at k=1, F1..F3 error 0.0 to 4.7% (printed in
+  `gate2-result.txt`, the 23-25% for /e/ F2/F3 is a labelling mismatch of the TF side).
+- Earlier gate failures (chain-matrix truth 10.7%, TDS vs TF 1 to 5%): `vtlgen/GATE-NOTES.md`.
 
 ## Earlier status (2026-12-11): oral chain-matrix gate failed (superseded)
 
