@@ -321,7 +321,7 @@ def labels(spk_dev, corpus):
         c = collections.Counter()
         for r in spk_dev:
             m = r["meta"]
-            maj = m.get("libritts_p_majority")
+            maj = r.get("libritts_p_majority")
             c[
                 (
                     "agree"

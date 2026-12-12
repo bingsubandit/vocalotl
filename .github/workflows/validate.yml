@@ -152,7 +152,7 @@ jobs:
           import glob, os, shutil
           for f in glob.glob("art/mfa/*/*"):
               spk, name = f.split("/")[-2:]
-              corpus = "vctk" if spk.startswith("p") and not spk.isdigit() else "librispeech"
+              corpus = "librispeech" if spk.isdigit() else "vctk"
               dst = "ours" if name.endswith(".ours.json") else "mfa_in"
               os.makedirs(f"{dst}/{corpus}/{spk}", exist_ok=True)
               shutil.copy(f, f"{dst}/{corpus}/{spk}/{name}")

@@ -1,0 +1,36 @@
+== librispeech
+failure: 636/225249 dev utterances (0.0028); F 0.0024 M 0.0032; F-M -0.0007 CI [-0.0014, -0.0001]
+spearman fail-rate vs F0: {'F': (0.023, 0.49), 'M': (-0.013, 0.68)}
+s F: p2.5 0.987 p50 1.087 p97.5 1.190; median log-CI width 0.022; MAD outliers 2
+s M: p2.5 0.839 p50 0.926 p97.5 1.027; median log-CI width 0.024; MAD outliers 8
+channel: SNR p50 29.1 dB (p2.5 7.3), clip>=1e-3 81 utts, no /s/ 0.032, robust-graph utts 84864
+band limit: 767/22992 sampled files (0.0334), cutoff<7kHz 240, speakers with every sampled file limited 25
+pitch: octave-jump rate speakers>1%: ours 0, praat 51; low-F0 (<=75 Hz) frames mean ours 0.044; speakers>1% 998/1916
+pitch vs Praat: gross 0.0236 octave 0.0078; speaker median corr 0.955, p90 corr 0.907
+formants vs Praat Burg: |ln diff| median F1 0.034 F2 0.018; speaker f2n corr 0.985 rmse 0.016
+vowel label: mismatch 0.424 gross 0.139 (without AH 0.080); speakers excess 78/1916
+split-half (Spearman-Brown, all): {'f0_median_st_re100': 1.0, 'f0_p90_st_re100': 0.997, 'f0_sd_st': 0.996, 'f0_voiced_frac': 0.995, 'f2_norm_median': 0.99, 's_cog_hz_median': 0.999, 's_peak_edge_frac': 0.98, 's_peak_hz_median': 0.998, 'scale': 0.991, 'vowel_dispersion': 0.986, 'vowel_hull_area': 0.974}
+libritts-p dev: {'agree': 1846, 'annotated_dev_speakers': 1882, 'disagree': 36, 'disagree_rate_among_annotated': 0.0191, 'none': 31, 'tie': 3}
+flip rate from cues 0.0099 CI [0.0037, 0.0154], speakers with label posterior<0.05: 25/1916
+== vctk
+failure: 3660/42684 dev utterances (0.0857); F 0.0662 M 0.1118; F-M -0.0456 CI [-0.0666, -0.0223]
+spearman fail-rate vs F0: {'F': (-0.121, 0.36), 'M': (-0.056, 0.72)}
+s F: p2.5 1.000 p50 1.083 p97.5 1.163; median log-CI width 0.022; MAD outliers 0
+s M: p2.5 0.862 p50 0.922 p97.5 0.984; median log-CI width 0.028; MAD outliers 0
+channel: SNR p50 22.8 dB (p2.5 14.3), clip>=1e-3 0 utts, no /s/ 0.338, robust-graph utts 605
+band limit: 5/1260 sampled files (0.0040), cutoff<7kHz 5, speakers with every sampled file limited 0
+pitch: octave-jump rate speakers>1%: ours 0, praat 9; low-F0 (<=75 Hz) frames mean ours 0.016; speakers>1% 16/105
+pitch vs Praat: gross 0.0229 octave 0.0078; speaker median corr 0.998, p90 corr 0.681
+formants vs Praat Burg: |ln diff| median F1 0.035 F2 0.018; speaker f2n corr 0.960 rmse 0.024
+vowel label: mismatch 0.386 gross 0.112 (without AH 0.066); speakers excess 1/105
+split-half (Spearman-Brown, all): {'f0_median_st_re100': 1.0, 'f0_p90_st_re100': 0.997, 'f0_sd_st': 0.984, 'f0_voiced_frac': 0.982, 'f2_norm_median': 0.996, 's_cog_hz_median': 0.998, 's_peak_edge_frac': 0.983, 's_peak_hz_median': 0.992, 'scale': 0.998, 'vowel_dispersion': 0.975, 'vowel_hull_area': 0.975}
+flip rate from cues 0.0000 CI [0.0, 0.0], speakers with label posterior<0.05: 0/105
+== embeddings
+speakers 2342, utterance embeddings 28104; genuine median 0.955, impostor mean 0.104; thresholds bayes 0.758 fwer 0.586
+duplicate pairs (bayes, >= 0.758): 33, straddling dev/test 14, dev folds 14, cross-corpus 0
+duplicate pairs (fwer, >= 0.586): 318, straddling dev/test 79, dev folds 177, cross-corpus 8
+  bayes pairs cos>=0.9: 14, dev/test straddling 6, dev folds straddling 5
+  bayes pairs cos>=0.85: 23, dev/test straddling 9, dev folds straddling 10
+  bayes pairs cos>=0.8: 31, dev/test straddling 14, dev folds straddling 12
+wrong/multiple speaker: threshold 0.511, miss 0.0048, flagged 11/2342, dev 8
+== MFA {'librispeech': (0.95, 0.854, 204), 'vctk': (0.945, 0.851, 196)}

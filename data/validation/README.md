@@ -1,0 +1,100 @@
+# M2 data validation (LibriSpeech, VCTK)
+
+Plan: `docs/plan.md`, section "M2 data validation". Run on 2026-12-12 on the two extracted corpora (tables `data/cues/`, per-utterance release `cues-v1`).
+Common Voice is not fetched yet: see "Pending for Common Voice".
+
+**Honest evaluation.** Every statistic that reads a cue value, a label or an alignment is computed on the 5 dev folds only (`data/splits/m3_speakers.json`).
+Test-fold speakers are used for counts, for their ids in the selection file, and for audio embeddings (the label-free split-integrity checks: duplicates,
+wrong speaker). No test-fold cue, quality field, alignment or distribution was read (`select_samples.py`, `table_checks.py`, `audio_shard.py` have the guards;
+`audio_shard.py measure` returns right after the embedding for a test-fold utterance). `eval_human/` (TIMIT, Hillenbrand) was not used, only cited.
+Nothing below was applied to any data. All rules are **proposed, for lead approval**.
+
+## Reproduce
+
+`.github/workflows/validate.yml` (run 48992569409 for the numbers below; smoke runs 48991323698 and 48991768863 were plumbing fixes). Jobs: `unit` (pytest,
+12 tests), `tables`, 35 `shard` jobs (about 20 concurrent; the three VCTK shards took 1.5 to 2.3 h each because of the split-half pipeline runs and the
+range-request download), `mfa`, `merge`. Results: `results/tables.json`, `results/audio.json`, `results/mfa.json`; `python3 scripts/summarize.py` prints every number quoted here
+(`results/summary.txt`). The table checks were re-run locally from the committed script after the CI run (a field-name fix in the LibriTTS-P check, see Open items); the
+`tables.json` here is that re-run, from the same release asset (sha256 checked by the workflow). Sample: `selection.v1.tsv` (committed, seeded hash): up to 12 ok dev utterances of at
+least 2 s per dev speaker (4 of them for the second-method checks), 12 ids per test speaker (embedding only), 200 dev utterances per corpus for MFA, and the whole
+utterance list of 60 LibriSpeech and 30 VCTK dev speakers for split-half reliability.
+Code added outside `data/validation/`: `crates/pipeline/src/bin/dump.rs` and `process::dump_utt` (print alignment, tokens and F0 frames of the production code; estimators unchanged).
+
+## Methods chosen
+
+| check                                  | method                                                                                                                                                                  | why                                                                                                                        |
+| -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| aligner vs another aligner             | Montreal Forced Aligner 3.4.5, `english_us_arpa` v3.0.0 (same pin as `eval_human`)                                                                                      | the established forced aligner, already the reference in `eval_human/RESULTS.md`                                           |
+| vowel label vs acoustics               | per-vowel Gaussians on (ln F1, ln F2) minus ln s, fitted on the other folds, trimmed refit (confident-learning style, Northcutt et al. 2021)                            | no new model: Gaussian discriminant, cross-fitted so a token never helps classify itself                                   |
+| second F0 tracker                      | Praat autocorrelation `To Pitch (ac)` (Boersma 1993), 60 to 500 Hz                                                                                                      | the pipeline tracker is pYIN, so a second pYIN or YIN would share its failure modes; autocorrelation is a different family |
+| second formant method                  | Praat Burg (parselmouth), 5 formants, at the ceiling the pipeline chose for the utterance                                                                               | the standard reference method; pipeline uses DAP-style LPC                                                                 |
+| speaker embedding                      | ECAPA-TDNN `speechbrain/spkrec-ecapa-voxceleb`, cosine                                                                                                                  | off-the-shelf, trained on VoxCeleb (no LibriSpeech or VCTK)                                                                |
+| duplicate and wrong-speaker thresholds | genuine vs impostor score densities of the data itself (Gaussian fit): the Bayes point for equal priors, and the point where one false pair is expected among all pairs | stated derivation, no constant                                                                                             |
+| band limit                             | long-term average spectrum, largest 300 Hz cliff of at least 15 dB from 3 kHz, spectrum stays low above it                                                              | MP3 and resampler low-passes are brick-wall; speech roll-off is not                                                        |
+| split-half reliability                 | utterances alternate into two halves by seeded hash, the real pipeline run on both, Pearson r stepped up by Spearman-Brown                                              | the textbook reliability of a pooled estimator                                                                             |
+| label noise                            | noisy-label logistic regression (Lawrence and Schoelkopf 2001) on F0, ln s, F2n; flip rate e fitted jointly, speaker bootstrap                                          | the flip term of the model, estimated on the same cues                                                                     |
+
+## Results (as printed by `scripts/summarize.py`; LibriSpeech / VCTK)
+
+**Alignment.**
+
+1. MFA agreement (200 dev utterances per corpus; 204/196 after a corpus-attribution slip of the arrange step for VCTK speaker ids such as `s5`, fixed in the workflow, not re-run): vowel midpoint of the
+   pipeline inside MFA's interval 0.950 [0.944, 0.955] / 0.945 [0.935, 0.955] (speaker-cluster CI); the reverse direction 0.969 / 0.971; onset within 20 ms 0.854 / 0.851; 94% of the
+   pipeline's vowels matched to an MFA vowel by label sequence. Agreement, not accuracy.
+2. Acoustic vowel-label check (286,795 / 3,078 tokens): mismatch 0.424 / 0.386, gross mismatch 0.139 / 0.112 (0.080 / 0.066 without AH). These are upper bounds: vowel overlap is natural
+   (AH, the reduced vowel, is 0.63 gross), so the absolute rate says little; it is useful per speaker: 78 of 1916 / 1 of 105 speakers have more gross mismatches than the
+   binomial 99.9% bound at the corpus rate (ids in the json).
+3. Split-half reliability (Spearman-Brown, all speakers; within label in the json, lower for F2n 0.94 to 0.97 and s 0.95 to 0.98 in LibriSpeech): F0 median 1.00, F0 p90 0.997 / 0.997, s 0.991 / 0.998, F2n 0.990 / 0.996,
+   /s/ peak 0.998 / 0.992, dispersion 0.986 / 0.975, hull area 0.974 / 0.975, voiced fraction 0.995 / 0.982. All cues are reliable at the speaker level; the weakest are the vowel-space cues.
+4. Human labels: `eval_human/RESULTS.md` (done, cited: 94.3% on TIMIT vowel midpoints; MFA 95.7%).
+
+**Pitch.** Octave jumps between adjacent frames: 0 speakers above 1% for the pipeline tracker in both corpora (Praat ac: 51 / 9 speakers). Against Praat on 7,663 / 420 utterances: gross pitch error
+(>20%) 0.0236 / 0.0229, octave error 0.0078 / 0.0078; speaker medians correlate 0.955 / 0.998 (differences in the json, median about 0.06 st), speaker p90 0.907 / 0.681. Creak proxy
+(voiced frames at or below 75 Hz, not Kane et al. creak detection): mean 0.044 / 0.016; 998 of 1916 and 16 of 105 speakers exceed 1% of frames (mostly men; per-speaker rates in `audio.json`).
+
+**Resonance.** s (p2.5, median, p97.5): F 0.987, 1.087, 1.190 / 1.000, 1.083, 1.163; M 0.839, 0.926, 1.027 / 0.862, 0.922, 0.984. Median 95% interval width (in ln s) 0.022 to 0.028; MAD-rule outliers
+(|M| > 3.5) 10 speakers in LibriSpeech, 0 in VCTK. Against Praat Burg on 95,624 / 1,033 tokens: median |ln F2 ratio| 0.018 / 0.018, |ln F1| 0.034 / 0.035; 91% / 92% of F2 within 10%; speaker normalised-F2 medians correlate 0.985 / 0.960 (RMSE 0.016 / 0.024 ln).
+
+**Failure bias.** Failed utterances 636 of 225,249 (0.28%) / 3,660 of 42,684 (8.6%), all "no vowel token long enough" (plus 28 "no word in the dictionary" in LibriSpeech). Women minus men: -0.07 pp [-0.14, -0.01] / -4.6 pp [-6.7, -2.2]:
+the failures lose men, not high voices; no trend with pitch within label (Spearman 0.02, -0.01 / -0.12, -0.06; all p > 0.3). VCTK failures are short, silence-trimmed utterances; 34% of VCTK utterances have no /s/ (3% in LibriSpeech).
+
+**Channel and corpus shift.** SNR median 29.1 / 22.8 dB; LibriSpeech SNR 2.5th percentile 7.3 dB. Clipping at 0.1% of samples in 81 / 0 utterances. Band limit (sampled files): 3.3% / 0.4% are
+low-passed; 240 / 5 below 7 kHz (the /s/ band is 3 to 7 kHz); 25 LibriSpeech speakers have every sampled file low-passed (MP3 corners near 7.2 to 7.6 kHz). 38% of LibriSpeech utterances use the robust graph (a word not in CMUdict). Quality does not change the noise of
+utterance s (MAD of ln s_utt - ln s_speaker 0.030 to 0.033 across quintiles of SNR, phone confidence, garbage, clipping). Shift between corpora within label (median difference in pooled-SD units, LibriSpeech minus VCTK; F / M): F0 median -0.11 / 0.63, s 0.07 / 0.10 (CI contains 0),
+F2n 0.45 / 0.48, /s/ peak -0.85 / -0.56, /s/ CoG -0.77 / -0.59, voiced fraction 4.6 / 3.3, hull area 0.72 / 1.07, F0 sd 1.5 / 1.0: s is corpus-invariant, the /s/ cues, voiced fraction and the vowel-space cues are not (channel and speaker-population effects are confounded here). Full table in `tables.json`.
+
+**Labels (dev only).** LibriTTS-P against SPEAKERS.TXT: 36 disagreements, 3 ties, 31 not annotated among 1,916 dev speakers (1.9% of 1,882 annotated; inflated by the split, which put all 40 disputed speakers in dev; corpus-wide 1.5%). Flip rate the cues support
+(noisy-label logistic on F0, ln s, F2n): 0.99% [0.37, 1.54] LibriSpeech, 0 VCTK (CI [0, 4e-8]); 25 LibriSpeech speakers have a label posterior below 0.05 (an upper bound: class overlap is not separable from flips). Common Voice conflicts: pending.
+
+**Leakage.** 2,342 speakers, 28,104 utterance embeddings. Genuine (half vs half of one speaker) cosine median 0.955; impostor mean 0.104. Bayes threshold (equal priors) 0.758: 33 speaker pairs, **14 straddle dev and test**, 14 straddle dev folds, none cross-corpus; 14 pairs are at 0.90 or above
+(6 straddle dev/test). Pairs: (1054 test, 1760), (1054 test, 1474), (1097, 2288 test), (5484, 6583 test), (726, 886 test), (3816, 3852 test), (1472 test, 1765), (2694 test, 3157), (2694 test, 8193), (2504, 2730 test), (1724 test, 1809), (7848, 8316 test), (1414, 2694 test),
+(3179 test, 5660) (cosines 0.94 to 0.81, all in `audio.json`). The one-false-pair threshold (0.586, Gaussian tail of impostor scores, probably too loose) gives 318 pairs, 8 cross-corpus. **The committed splits are not changed (stop condition); the lead decides.** Same-voice pairs are the known LibriVox readers with several ids; the embedding cannot tell a recording-condition
+match from the same person, so a listening or metadata check of the top pairs is advisable.
+
+**Wrong or multiple speakers per id.** Utterance vs leave-one-out centroid: threshold 0.511 (Bayes point), genuine miss rate 0.48%; 11 of 2,342 speakers exceed the binomial 99.9% bound (8 dev, 3 test; ids in `audio.json`).
+
+**Coverage (dev).** LibriSpeech 924 F (362 h) / 992 M (389 h); VCTK 60 F (22.2 h) / 45 M (15.0 h); accent and age counts in `tables.json` (VCTK: Scottish 14 of 45 men; 58 of 60 women and 44 of 45 men aged 18 to 29; LibriSpeech has no age or accent). F0 bands (4 st) per label: very few
+speakers beyond 20 st or below -8 st. Test folds: 317 / 4 speakers, 38,579 / 1,599 utterances (counts only).
+
+## Proposed rules (proposed, for lead approval; none applied)
+
+1. **Duplicate groups.** Merge speaker pairs with cosine at least 0.758 (33 pairs, derived as the equal-prior Bayes point) into one group for fold assignment; pairs straddling dev and test (14) need the lead's decision (drop the dev side from training, or accept). Count: 33 pairs, 14 dev/test.
+2. **Wrong-speaker ids.** Exclude the 8 flagged dev speakers (binomial rule above) from training, or down-weight to zero their flagged utterances. Count: 8 speakers.
+3. **Band-limited /s/.** Set the two /s/ cues missing for speakers whose sampled files have a cutoff below 7 kHz (the cue band's upper edge): 240 of 22,992 / 5 of 1,260 sampled files; the speaker-level count needs the full pass (only a 12-utterance sample was measured, not every file as the plan says; a full pass costs the corpus download again).
+4. **Vowel-mismatch speakers.** Down-weight the 78 LibriSpeech and 1 VCTK speakers with excess gross mismatch (weight 0.5 is a placeholder; the lead picks, or fit it in M3 as a nuisance term).
+5. **Label noise.** Put the flip prior at the cue-supported 1% (CI 0.4 to 1.5%) for LibriSpeech, in line with the 1.5% from LibriTTS-P; keep the 40 disputed speakers flagged and review the 25 with label posterior below 0.05.
+6. **No quality exclusion.** SNR, clipping and aligner confidence do not change the noise of s (MAD flat at 0.030 to 0.033), so no data-driven cut exists. Weight speakers by the inverse variance from `scale_ci95` (the established heteroscedastic weighting) instead of excluding.
+7. **VCTK failures** lose men more (11.2% vs 6.6% of utterances); speaker-level cues use the remaining utterances, so no rule, but M3 should carry the per-speaker utterance count.
+8. **Corpus term.** The shift table supports a per-corpus term for the /s/ cues, voiced fraction, hull area and F0 sd; s needs none.
+
+## Pending for Common Voice
+
+Every script takes a corpus name: add the adapter branch in `audio_shard.py fetch`, the name to `validate.yml` (`corpora`, plan job) and rerun `select_samples.py`. Not possible without the data: conflicting `client_id` gender values (label check), several client_ids per user
+(speaker-embedding leakage across `client_id`s, the same duplicate check but with the embeddings of all Common Voice speakers), band-limit and channel checks on phone-recorded audio, failure bias, coverage by age and accent, shift against the other corpora.
+`table_checks.py`, `audio_merge.py` and `mfa_compare.py` already run on any corpus present in the tables and shard outputs.
+
+## Open items
+
+- The `tables` CI job ran with a bug (LibriTTS-P field read from `meta` instead of the line top level; every speaker counted as disagreeing). Fixed in `table_checks.py`; tables re-run locally; the CI job was not repeated.
+- Total Actions wall time was about 2 h 40 min for the full run (the three VCTK shards), above the 2 h target; LibriSpeech shards took 20 to 30 min each.
+- ECAPA threshold fits are Gaussian; the 0.586 threshold depends on the tail shape.
