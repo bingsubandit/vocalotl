@@ -131,7 +131,11 @@ pub fn m0avg(tokens: &[&Token], nm: &Norms, tw: Option<&[f64]>) -> Option<M0> {
         None => {
             let r: Residuals = d.iter().map(|c| c.iter().map(|v| v.as_slice()).collect()).collect();
             let e = estimate(&AveragedFitCriterion, &r);
-            e.log_s.is_finite().then_some(M0 { log_s: e.log_s, best: e.best, weights: e.weights })
+            e.log_s.is_finite().then_some(M0 {
+                log_s: e.log_s,
+                best: e.best,
+                weights: e.weights,
+            })
         }
         Some(tw) => {
             let scores: Vec<f64> = d.iter().map(|c| wscore(c, tw)).collect();
@@ -158,7 +162,11 @@ pub fn m0avg(tokens: &[&Token], nm: &Norms, tw: Option<&[f64]>) -> Option<M0> {
                 return None;
             }
             let best = (0..wts.len()).fold(0, |b, i| if wts[i] > wts[b] { i } else { b });
-            Some(M0 { log_s: swx / sw, best, weights: wts })
+            Some(M0 {
+                log_s: swx / sw,
+                best,
+                weights: wts,
+            })
         }
     }
 }
@@ -198,7 +206,10 @@ pub fn fit_norms(units: &[Vec<&Token>], group: &[usize], names: &[String], iters
             mu[v][k] = median(&mut x);
         }
     }
-    let mut nm = Norms { names: names.to_vec(), mu };
+    let mut nm = Norms {
+        names: names.to_vec(),
+        mu,
+    };
     let ng = group.iter().max().map_or(0, |m| m + 1);
     for _ in 0..iters {
         let est: Vec<Option<M0>> = units.iter().map(|u| m0avg(u, &nm, None)).collect();
@@ -295,15 +306,24 @@ impl WeightModel {
         let p = N_COV + 1;
         let z: Vec<Vec<f64>> = x
             .iter()
-            .map(|r| std::iter::once(1.0).chain((0..N_COV).map(|k| (r[k] - mean[k]) / sd[k])).collect())
+            .map(|r| {
+                std::iter::once(1.0)
+                    .chain((0..N_COV).map(|k| (r[k] - mean[k]) / sd[k]))
+                    .collect()
+            })
             .collect();
         let yy: Vec<f64> = rows.iter().map(|&i| y[i] + 1e-8).collect();
         let mut beta = vec![0.0; p];
         beta[0] = (yy.iter().sum::<f64>() / n).ln();
         for _ in 0..25 {
-            let eta: Vec<f64> = z.iter().map(|r| r.iter().zip(&beta).map(|(a, b)| a * b).sum::<f64>().clamp(-30.0, 30.0)).collect();
+            let eta: Vec<f64> = z
+                .iter()
+                .map(|r| r.iter().zip(&beta).map(|(a, b)| a * b).sum::<f64>().clamp(-30.0, 30.0))
+                .collect();
             // working response eta + (y - mu)/mu, weights 1
-            let wz: Vec<f64> = (0..z.len()).map(|i| eta[i] + (yy[i] - eta[i].exp()) / eta[i].exp()).collect();
+            let wz: Vec<f64> = (0..z.len())
+                .map(|i| eta[i] + (yy[i] - eta[i].exp()) / eta[i].exp())
+                .collect();
             let mut a = vec![0.0; p * p];
             let mut b = vec![0.0; p];
             for i in 0..z.len() {
@@ -326,10 +346,23 @@ impl WeightModel {
                 break;
             }
         }
-        let eta: Vec<f64> = z.iter().map(|r| r.iter().zip(&beta).map(|(a, b)| a * b).sum()).collect();
-        let (lo, hi) = (eta.iter().cloned().fold(f64::INFINITY, f64::min), eta.iter().cloned().fold(f64::NEG_INFINITY, f64::max));
+        let eta: Vec<f64> = z
+            .iter()
+            .map(|r| r.iter().zip(&beta).map(|(a, b)| a * b).sum())
+            .collect();
+        let (lo, hi) = (
+            eta.iter().cloned().fold(f64::INFINITY, f64::min),
+            eta.iter().cloned().fold(f64::NEG_INFINITY, f64::max),
+        );
         let norm = eta.iter().map(|e| (-e).exp()).sum::<f64>() / n;
-        Some(WeightModel { beta, mean, sd, lo, hi, norm })
+        Some(WeightModel {
+            beta,
+            mean,
+            sd,
+            lo,
+            hi,
+            norm,
+        })
     }
 
     pub fn weight(&self, t: &Token) -> f64 {
@@ -573,7 +606,10 @@ impl Models {
         let hs = self.hs_one(&rows, &all_sp, None);
         let m0w = tw.as_ref().and_then(|w| m0avg(toks, &self.norms, Some(w)));
         let hsw = roww.as_ref().map_or(f64::NAN, |r| self.hs_one(r, &all_sp, None));
-        let (m0v, m0wv) = (m0.as_ref().map_or(f64::NAN, |e| e.log_s), m0w.as_ref().map_or(f64::NAN, |e| e.log_s));
+        let (m0v, m0wv) = (
+            m0.as_ref().map_or(f64::NAN, |e| e.log_s),
+            m0w.as_ref().map_or(f64::NAN, |e| e.log_s),
+        );
         let mut rng = Rng(seed);
         let (mut a, mut b, mut aw, mut bw) = (vec![], vec![], vec![], vec![]);
         if m0v.is_finite() && hs.is_finite() {
@@ -582,7 +618,10 @@ impl Models {
                 let sub: Vec<&Token> = idx.iter().map(|&i| toks[i]).collect();
                 let sel = hstw::spans_of(&rows, &idx);
                 let r = (hs - 0.12, hs + 0.12);
-                let (x, y) = (m0avg(&sub, &self.norms, None).map(|e| e.log_s), hstw::fit(&rows, &self.tmpl, &sel, Some(r)).map(|f| f.theta));
+                let (x, y) = (
+                    m0avg(&sub, &self.norms, None).map(|e| e.log_s),
+                    hstw::fit(&rows, &self.tmpl, &sel, Some(r)).map(|f| f.theta),
+                );
                 if let (Some(x), Some(y)) = (x, y) {
                     a.push(x);
                     b.push(y);
@@ -625,7 +664,9 @@ impl Models {
             sd_m0,
             sd_hs,
             corr,
-            neff_ceil: m0.as_ref().map_or(f64::NAN, |e| 1.0 / e.weights.iter().map(|w| w * w).sum::<f64>()),
+            neff_ceil: m0
+                .as_ref()
+                .map_or(f64::NAN, |e| 1.0 / e.weights.iter().map(|w| w * w).sum::<f64>()),
             ceil: m0.as_ref().map_or(f64::NAN, |e| CEILINGS[e.best]),
             mf: f64::NAN,
         }
@@ -653,12 +694,20 @@ fn arr(v: &[f64]) -> String {
 
 impl Norms {
     pub fn to_json(&self) -> String {
-        let o: Vec<String> = self.names.iter().zip(&self.mu).map(|(n, m)| format!("{}:{}", crate::json::string(n), arr(m))).collect();
+        let o: Vec<String> = self
+            .names
+            .iter()
+            .zip(&self.mu)
+            .map(|(n, m)| format!("{}:{}", crate::json::string(n), arr(m)))
+            .collect();
         format!("{{{}}}", o.join(","))
     }
     pub fn from_value(v: &crate::json::Value) -> Option<Norms> {
         let crate::json::Value::Obj(o) = v else { return None };
-        let mut n = Norms { names: vec![], mu: vec![] };
+        let mut n = Norms {
+            names: vec![],
+            mu: vec![],
+        };
         for (k, a) in o {
             let a = a.as_arr()?;
             n.names.push(k.clone());
@@ -734,5 +783,57 @@ impl Models {
             wm: v.get("weights").and_then(WeightModel::from_value),
             mf_norms: v.get("mf_norms").and_then(Norms::from_value),
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::hstw::tests::token;
+
+    #[test]
+    fn weighted_huber_with_equal_weights_is_the_plain_huber() {
+        let x: Vec<f64> = (0..41)
+            .map(|i| ((i * 37 % 41) as f64 - 20.0) / 7.0 + if i == 5 { 40.0 } else { 0.0 })
+            .collect();
+        let w = vec![2.0; x.len()];
+        assert!((whuber(&x, &w) - huber(&x)).abs() < 1e-6);
+    }
+
+    #[test]
+    fn blue_weights() {
+        assert!((blue(1.0, 1.0, 0.0) - 0.5).abs() < 1e-12);
+        assert!((blue(1.0, 3.0, 0.0) - 0.75).abs() < 1e-12);
+        assert_eq!(blue(1.0, 1.0, 1.0), 0.5); // identical estimators: any weight
+        assert_eq!(blue(1.0, 4.0, 2.0), 1.0); // b adds nothing beyond a: clipped
+    }
+
+    #[test]
+    fn weight_model_downweights_noisy_covariates() {
+        // squared deviation grows with 1/duration: short tokens must get less weight
+        let mut toks = vec![];
+        let mut y = vec![];
+        for i in 0..400 {
+            let mut t = token("a", 1.0, &[120.0], 700.0, 1200.0, 0.0, 50.0);
+            t.dur = 0.04 + 0.0006 * i as f64;
+            y.push(0.01 / (t.dur * 10.0).powi(2) * (1.0 + 0.3 * ((i * 7 % 11) as f64 / 11.0 - 0.5)));
+            toks.push(t);
+        }
+        let refs: Vec<&Token> = toks.iter().collect();
+        let wm = WeightModel::fit(&refs, &y, 1e-4).unwrap();
+        assert!(wm.weight(&toks[0]) < 0.5 * wm.weight(&toks[399]));
+        let mean = wm.weights(&refs).iter().sum::<f64>() / 400.0;
+        assert!((mean - 1.0).abs() < 0.05, "{mean}");
+    }
+
+    #[test]
+    fn multi_frame_dap_finds_the_first_formant_at_high_f0() {
+        // two resonances at 700 and 1200 Hz (scale 1), F0 280 Hz drifting across frames: single frames hold only a few harmonics
+        let f0s: Vec<f64> = (0..8).map(|i| 250.0 + 8.0 * i as f64).collect();
+        let t = token("a", 1.0, &f0s, 700.0, 1200.0, 0.0, 50.0);
+        let mut sc = DapScratch::default();
+        let f = mf_dap_formants(&t, &mut sc).expect("fit");
+        let f1 = f[2][0][0];
+        assert!(f1 > 550.0 && f1 < 850.0, "F1 {f1}");
     }
 }

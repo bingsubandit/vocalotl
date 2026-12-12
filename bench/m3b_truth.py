@@ -1,6 +1,7 @@
 """Truth of the synthetic dev speakers for the M3b round: s_true = median over formants and vowels of log(F_true / F_ref) (the M1 v2 primary
 reference, `m1v2_truth.s_ref`), centred on the mean over the dev speakers.  Input: the truth_*.pkl files of bench-gen run 48908362881
 (artifacts bench-truth-N).   python3 m3b_truth.py TRUTH_DIR OUT.json"""
+
 import glob, json, pickle, sys
 import numpy as np
 

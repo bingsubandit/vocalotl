@@ -12,7 +12,16 @@ use crate::hstw::{harmonic_frame, HFrame, HarmonicScratch};
 use crate::json::{num, parse, string, Value};
 
 /// Phone classes of the neighbours of a vowel (consonant context, Stevens and House 1963).
-pub const CTX_NAMES: [&str; 8] = ["none", "vowel", "stop", "fricative", "nasal", "liquid", "glide", "pause"];
+pub const CTX_NAMES: [&str; 8] = [
+    "none",
+    "vowel",
+    "stop",
+    "fricative",
+    "nasal",
+    "liquid",
+    "glide",
+    "pause",
+];
 
 /// One vowel interval to extract, with the covariates the aligner and the dictionary give.
 #[derive(Clone, Debug)]
@@ -58,7 +67,10 @@ pub fn extract_tokens(pcm: &[f32], fs: u32, ivs: &[TokenIn], min_dur: f64) -> Ve
     let mut hs = HarmonicScratch::default();
     let mut out = Vec::new();
     for iv in ivs {
-        let (a, b) = ((iv.start * fs as f64) as usize, ((iv.end * fs as f64) as usize).min(x.len()));
+        let (a, b) = (
+            (iv.start * fs as f64) as usize,
+            ((iv.end * fs as f64) as usize).min(x.len()),
+        );
         if iv.end - iv.start < min_dur || b <= a {
             continue;
         }
@@ -113,7 +125,15 @@ impl Token {
             .map(|c| {
                 let v: Vec<String> = c
                     .iter()
-                    .flat_map(|f| f.iter().map(|&x| if x.is_finite() { format!("{}", x.round() as i32) } else { "0".into() }))
+                    .flat_map(|f| {
+                        f.iter().map(|&x| {
+                            if x.is_finite() {
+                                format!("{}", x.round() as i32)
+                            } else {
+                                "0".into()
+                            }
+                        })
+                    })
                     .collect();
                 format!("[{}]", v.join(","))
             })
@@ -152,7 +172,12 @@ impl Token {
             .as_arr()?
             .iter()
             .map(|c| {
-                let a: Vec<f32> = c.as_arr().unwrap_or(&[]).iter().map(|x| x.as_f64().unwrap_or(0.0) as f32).collect();
+                let a: Vec<f32> = c
+                    .as_arr()
+                    .unwrap_or(&[])
+                    .iter()
+                    .map(|x| x.as_f64().unwrap_or(0.0) as f32)
+                    .collect();
                 a.chunks_exact(3)
                     .map(|q| {
                         let g = |x: f32| if x > 0.0 { x } else { f32::NAN };
@@ -167,9 +192,23 @@ impl Token {
             .iter()
             .filter_map(|h| {
                 let h = h.as_arr()?;
-                let db: Vec<f32> = h.get(1)?.as_arr()?.iter().map(|x| x.as_f64().unwrap_or(0.0) as f32 / 10.0).collect();
-                let snr: Vec<f32> = h.get(2)?.as_arr()?.iter().map(|x| x.as_f64().unwrap_or(0.0) as f32 / 10.0).collect();
-                Some(HFrame { f0: h.first()?.as_f64()? as f32, db, snr })
+                let db: Vec<f32> = h
+                    .get(1)?
+                    .as_arr()?
+                    .iter()
+                    .map(|x| x.as_f64().unwrap_or(0.0) as f32 / 10.0)
+                    .collect();
+                let snr: Vec<f32> = h
+                    .get(2)?
+                    .as_arr()?
+                    .iter()
+                    .map(|x| x.as_f64().unwrap_or(0.0) as f32 / 10.0)
+                    .collect();
+                Some(HFrame {
+                    f0: h.first()?.as_f64()? as f32,
+                    db,
+                    snr,
+                })
             })
             .collect();
         Some(Token {
@@ -213,7 +252,11 @@ mod tests {
             half: 1,
             f0: 120.5,
             formants: vec![vec![[700.0, 1200.0, f32::NAN]]; 5],
-            frames: vec![HFrame { f0: 120.4, db: vec![40.5, 38.0], snr: vec![20.0, 15.5] }],
+            frames: vec![HFrame {
+                f0: 120.4,
+                db: vec![40.5, 38.0],
+                snr: vec![20.0, 15.5],
+            }],
         };
         let b = parse_token_line(&t.to_json()).unwrap();
         assert_eq!(b.label, "AA");

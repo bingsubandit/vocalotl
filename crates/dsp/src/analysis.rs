@@ -1,12 +1,12 @@
 //! End-to-end analysis: PCM + vowel intervals + vowel norms -> F0 summary, speaker scale, weight measures.
 
 use crate::ceiling::{AveragedFitCriterion, CeilingCandidate, CeilingCriterion, TokenFit};
+use crate::cpps::{cpps, Cpps, CppsSettings, TrendFit};
 use crate::estimate::{bootstrap_draws, scale_with_ci, Residuals, ScaleResult};
 use crate::f0::{track_f0, F0Track};
 use crate::formants::{frame_times, Method, Tracker, CEILINGS};
 use crate::json::{self, num, string, Value};
 use crate::scale::median;
-use crate::cpps::{cpps, Cpps, CppsSettings, TrendFit};
 use crate::weight::{median_of, token_weight, FrameWeight};
 
 #[derive(Clone, Debug)]
@@ -333,7 +333,10 @@ pub fn analyze(pcm: &[f32], fs: u32, req: &Request, crit: &dyn CeilingCriterion)
         h1a3_star_db: median_of(&all_frames, FrameWeight::h1a3_star),
         h2h4_db: median_of(&all_frames, FrameWeight::h2h4),
         weight_frames_total: all_frames.len(),
-        weight_frames_corrected: all_frames.iter().filter(|f| f.h1_star.is_finite() && f.h2_star.is_finite()).count(),
+        weight_frames_corrected: all_frames
+            .iter()
+            .filter(|f| f.h1_star.is_finite() && f.h2_star.is_finite())
+            .count(),
         frames: if req.weight_frames { Some(listed) } else { None },
         cpps_all_db: pr.as_ref().map_or(f64::NAN, |p| p.cpps_db),
         cpps_vowels_db: pr.as_ref().map_or(f64::NAN, |p| p.mean_within(&ivs)),

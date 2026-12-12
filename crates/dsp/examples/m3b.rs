@@ -41,7 +41,10 @@ struct Unit {
 }
 
 fn load_units(files: &str) -> Vec<Unit> {
-    let min_dur: f64 = std::env::var("M3B_MIN_DUR").ok().and_then(|v| v.parse().ok()).unwrap_or(0.08);
+    let min_dur: f64 = std::env::var("M3B_MIN_DUR")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(0.08);
     let mut out = vec![];
     for f in files.split(',') {
         let txt = std::fs::read_to_string(f).unwrap_or_else(|e| panic!("{f}: {e}"));
@@ -49,8 +52,23 @@ fn load_units(files: &str) -> Vec<Unit> {
             let v = parse(l).expect("token line");
             let s = |k: &str| v.get(k).and_then(Value::as_str).unwrap_or("").to_string();
             let n = |k: &str| v.get(k).and_then(Value::as_f64).unwrap_or(f64::NAN);
-            let tokens: Vec<Token> = v.get("tokens").and_then(Value::as_arr).unwrap_or(&[]).iter().filter_map(Token::from_json).filter(|t| t.dur >= min_dur).collect();
-            out.push(Unit { name: s("unit"), id: s("id"), arm: s("arm"), band: n("band") as i64, f0c: n("f0c"), variant: s("variant"), tokens });
+            let tokens: Vec<Token> = v
+                .get("tokens")
+                .and_then(Value::as_arr)
+                .unwrap_or(&[])
+                .iter()
+                .filter_map(Token::from_json)
+                .filter(|t| t.dur >= min_dur)
+                .collect();
+            out.push(Unit {
+                name: s("unit"),
+                id: s("id"),
+                arm: s("arm"),
+                band: n("band") as i64,
+                f0c: n("f0c"),
+                variant: s("variant"),
+                tokens,
+            });
         }
     }
     out
@@ -61,10 +79,19 @@ fn cmd_extract_synth(a: &[String]) {
     let dirs: Vec<&String> = a.iter().skip(1).take_while(|x| !x.starts_with("--")).collect();
     let mut jobs: Vec<(std::path::PathBuf, Value)> = vec![];
     for d in dirs {
-        let mut files: Vec<_> = std::fs::read_dir(d).unwrap().filter_map(|e| e.ok()).map(|e| e.path()).filter(|p| p.file_name().unwrap().to_string_lossy().starts_with("index_")).collect();
+        let mut files: Vec<_> = std::fs::read_dir(d)
+            .unwrap()
+            .filter_map(|e| e.ok())
+            .map(|e| e.path())
+            .filter(|p| p.file_name().unwrap().to_string_lossy().starts_with("index_"))
+            .collect();
         files.sort();
         for f in files {
-            for l in std::fs::read_to_string(&f).unwrap().lines().filter(|l| !l.trim().is_empty()) {
+            for l in std::fs::read_to_string(&f)
+                .unwrap()
+                .lines()
+                .filter(|l| !l.trim().is_empty())
+            {
                 jobs.push((std::path::PathBuf::from(d), parse(l).unwrap()));
             }
         }
@@ -159,11 +186,20 @@ fn train_models(tr: &Train, em_rounds: usize, lambda: Option<f64>) -> Models {
     let mut theta: Vec<f64> = tr
         .readings
         .iter()
-        .map(|r| r.2.unwrap_or_else(|| m0avg(&r.0, &norms, None).map_or(0.0, |e| e.log_s)))
+        .map(|r| {
+            r.2.unwrap_or_else(|| m0avg(&r.0, &norms, None).map_or(0.0, |e| e.log_s))
+        })
         .collect();
     let known = tr.readings.iter().all(|r| r.2.is_some());
     let mk_units = |theta: &[f64]| -> Vec<TrainUnit> {
-        tr.readings.iter().enumerate().map(|(i, r)| TrainUnit { theta: theta[i], tokens: (off[i]..off[i] + r.0.len()).collect() }).collect()
+        tr.readings
+            .iter()
+            .enumerate()
+            .map(|(i, r)| TrainUnit {
+                theta: theta[i],
+                tokens: (off[i]..off[i] + r.0.len()).collect(),
+            })
+            .collect()
     };
     let lam = lambda.unwrap_or(1e-3);
     let mut tm = hstw::train(&flat, &mk_units(&theta), tr.names.clone(), None, lam, 4);
@@ -188,18 +224,31 @@ fn train_models(tr: &Train, em_rounds: usize, lambda: Option<f64>) -> Models {
     }
     // multi-frame DAP norms (own norms: the multi-frame formants have other biases)
     let mut sc = vocalotl_dsp::lpc::DapScratch::default();
-    let conv: Vec<Vec<Token>> = tr.readings.iter().map(|r| r.0.iter().filter_map(|t| m3b::mf_token(t, &mut sc)).collect()).collect();
+    let conv: Vec<Vec<Token>> = tr
+        .readings
+        .iter()
+        .map(|r| r.0.iter().filter_map(|t| m3b::mf_token(t, &mut sc)).collect())
+        .collect();
     let cu: Vec<Vec<&Token>> = conv.iter().map(|v| v.iter().collect()).collect();
     let mf_norms = Some(fit_norms(&cu, &group, &tr.names, 4));
-    Models { norms, tmpl: tm, wm, mf_norms }
+    Models {
+        norms,
+        tmpl: tm,
+        wm,
+        mf_norms,
+    }
 }
 
 /// Choose the smoothing by one inner hold-out of 20% of the training speakers (theta known) on the held-out RMSE.
 fn choose_lambda(tr: &Train) -> f64 {
     let ns = tr.readings.iter().map(|r| r.1).max().unwrap_or(0) + 1;
     let hold = |s: usize| fnv(&format!("inner{s}")) % 5 == 0;
-    let fit_set = Train { readings: tr.readings.iter().filter(|r| !hold(r.1)).cloned().collect(), names: tr.names.clone() };
-    let test: Vec<&(Vec<&Token>, usize, Option<f64>)> = tr.readings.iter().filter(|r| hold(r.1) && r.2.is_some()).collect();
+    let fit_set = Train {
+        readings: tr.readings.iter().filter(|r| !hold(r.1)).cloned().collect(),
+        names: tr.names.clone(),
+    };
+    let test: Vec<&(Vec<&Token>, usize, Option<f64>)> =
+        tr.readings.iter().filter(|r| hold(r.1) && r.2.is_some()).collect();
     let _ = ns;
     let flat: Vec<&Token> = fit_set.readings.iter().flat_map(|r| r.0.iter().cloned()).collect();
     let mut off = vec![];
@@ -208,7 +257,15 @@ fn choose_lambda(tr: &Train) -> f64 {
         off.push(o);
         o += r.0.len();
     }
-    let units: Vec<TrainUnit> = fit_set.readings.iter().enumerate().map(|(i, r)| TrainUnit { theta: r.2.unwrap(), tokens: (off[i]..off[i] + r.0.len()).collect() }).collect();
+    let units: Vec<TrainUnit> = fit_set
+        .readings
+        .iter()
+        .enumerate()
+        .map(|(i, r)| TrainUnit {
+            theta: r.2.unwrap(),
+            tokens: (off[i]..off[i] + r.0.len()).collect(),
+        })
+        .collect();
     let mut best = (f64::INFINITY, 1e-3);
     for lam in [1e-4, 1e-3, 1e-2, 1e-1] {
         let tm = hstw::train(&flat, &units, fit_set.names.clone(), None, lam, 4);
@@ -231,10 +288,17 @@ fn choose_lambda(tr: &Train) -> f64 {
 
 // ---- output ----------------------------------------------------------------------------------------------------------------------
 
-const HEADER: &str = "kind,fold,unit,id,arm,variant,band,f0c,vowel,n,m0,hs,m0w,hsw,fuse,fusew,mf,lam,lamw,sd_m0,sd_hs,corr,neffc,ceil";
+const HEADER: &str =
+    "kind,fold,unit,id,arm,variant,band,f0c,vowel,n,m0,hs,m0w,hsw,fuse,fusew,mf,lam,lamw,sd_m0,sd_hs,corr,neffc,ceil";
 
 fn row(kind: &str, fold: usize, u: &Unit, vowel: &str, r: &Reading) -> String {
-    let f = |v: f64| if v.is_finite() { format!("{v:.5}") } else { String::new() };
+    let f = |v: f64| {
+        if v.is_finite() {
+            format!("{v:.5}")
+        } else {
+            String::new()
+        }
+    };
     format!(
         "{kind},{fold},{},{},{},{},{},{:.2},{vowel},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{}",
         u.name,
@@ -317,7 +381,10 @@ fn eval_syn_unit(m: &Models, u: &Unit, fold: usize, boot: usize, per_vowel: bool
 }
 
 fn syn_names(units: &[Unit]) -> Vec<String> {
-    let mut n: Vec<String> = units.iter().flat_map(|u| u.tokens.iter().map(|t| t.label.clone())).collect();
+    let mut n: Vec<String> = units
+        .iter()
+        .flat_map(|u| u.tokens.iter().map(|t| t.label.clone()))
+        .collect();
     n.sort();
     n.dedup();
     n
@@ -325,10 +392,11 @@ fn syn_names(units: &[Unit]) -> Vec<String> {
 
 fn cmd_eval_syn(a: &[String]) {
     let units = load_units(&arg(a, "--tokens").expect("--tokens"));
-    let truth: std::collections::HashMap<String, f64> = match parse(&std::fs::read_to_string(arg(a, "--truth").expect("--truth")).unwrap()).unwrap() {
-        Value::Obj(o) => o.into_iter().filter_map(|(k, v)| v.as_f64().map(|x| (k, x))).collect(),
-        _ => panic!("truth"),
-    };
+    let truth: std::collections::HashMap<String, f64> =
+        match parse(&std::fs::read_to_string(arg(a, "--truth").expect("--truth")).unwrap()).unwrap() {
+            Value::Obj(o) => o.into_iter().filter_map(|(k, v)| v.as_f64().map(|x| (k, x))).collect(),
+            _ => panic!("truth"),
+        };
     let nf: usize = arg(a, "--folds").map_or(5, |s| s.parse().unwrap());
     let boot: usize = arg(a, "--boot").map_or(30, |s| s.parse().unwrap());
     let per_vowel = has(a, "--per-vowel");
@@ -344,7 +412,13 @@ fn cmd_eval_syn(a: &[String]) {
             readings: units
                 .iter()
                 .filter(|u| u.arm == "clean" && fold_of(&u.id) != fold && truth.contains_key(&u.id))
-                .map(|u| (refs(&u.tokens), spk.iter().position(|s| *s == u.id).unwrap(), Some(truth[&u.id])))
+                .map(|u| {
+                    (
+                        refs(&u.tokens),
+                        spk.iter().position(|s| *s == u.id).unwrap(),
+                        Some(truth[&u.id]),
+                    )
+                })
                 .collect(),
             names: names.clone(),
         };
@@ -372,7 +446,10 @@ fn real_halves(u: &Unit) -> (Vec<&Token>, Vec<&Token>) {
         perm.swap(i, rng.below(i + 1));
     }
     let a: std::collections::HashSet<u32> = perm[..utts.len() / 2].iter().map(|&i| utts[i]).collect();
-    (u.tokens.iter().filter(|t| a.contains(&t.utt)).collect(), u.tokens.iter().filter(|t| !a.contains(&t.utt)).collect())
+    (
+        u.tokens.iter().filter(|t| a.contains(&t.utt)).collect(),
+        u.tokens.iter().filter(|t| !a.contains(&t.utt)).collect(),
+    )
 }
 
 fn sessions(u: &Unit) -> Option<(Vec<&Token>, Vec<&Token>)> {
@@ -386,7 +463,10 @@ fn sessions(u: &Unit) -> Option<(Vec<&Token>, Vec<&Token>)> {
         return None;
     }
     let (s1, s2) = (v[0].0, v[1].0);
-    Some((u.tokens.iter().filter(|t| t.sess == s1).collect(), u.tokens.iter().filter(|t| t.sess == s2).collect()))
+    Some((
+        u.tokens.iter().filter(|t| t.sess == s1).collect(),
+        u.tokens.iter().filter(|t| t.sess == s2).collect(),
+    ))
 }
 
 fn eval_real_speaker(m: &Models, orig: &Unit, variants: &[&Unit], fold: usize, boot: usize) -> Vec<String> {
@@ -425,7 +505,10 @@ fn eval_real_speaker(m: &Models, orig: &Unit, variants: &[&Unit], fold: usize, b
 }
 
 fn real_train(units: &[&Unit], names: &[String], spk_idx: &dyn Fn(&str) -> usize) -> Models {
-    let tr = Train { readings: units.iter().map(|u| (refs(&u.tokens), spk_idx(&u.id), None)).collect(), names: names.to_vec() };
+    let tr = Train {
+        readings: units.iter().map(|u| (refs(&u.tokens), spk_idx(&u.id), None)).collect(),
+        names: names.to_vec(),
+    };
     train_models(&tr, 3, None)
 }
 
@@ -435,7 +518,10 @@ fn cmd_eval_real(a: &[String]) {
     let boot: usize = arg(a, "--boot").map_or(30, |s| s.parse().unwrap());
     let origs: Vec<&Unit> = units.iter().filter(|u| u.variant.is_empty()).collect();
     let names = {
-        let mut n: Vec<String> = origs.iter().flat_map(|u| u.tokens.iter().map(|t| t.label.clone())).collect();
+        let mut n: Vec<String> = origs
+            .iter()
+            .flat_map(|u| u.tokens.iter().map(|t| t.label.clone()))
+            .collect();
         n.sort();
         n.dedup();
         n
@@ -468,10 +554,11 @@ fn cmd_train_final(a: &[String]) {
     let domain = arg(a, "--domain").expect("--domain");
     let out = arg(a, "--out").expect("--out");
     let m = if domain == "syn" {
-        let truth: std::collections::HashMap<String, f64> = match parse(&std::fs::read_to_string(arg(a, "--truth").expect("--truth")).unwrap()).unwrap() {
-            Value::Obj(o) => o.into_iter().filter_map(|(k, v)| v.as_f64().map(|x| (k, x))).collect(),
-            _ => panic!(),
-        };
+        let truth: std::collections::HashMap<String, f64> =
+            match parse(&std::fs::read_to_string(arg(a, "--truth").expect("--truth")).unwrap()).unwrap() {
+                Value::Obj(o) => o.into_iter().filter_map(|(k, v)| v.as_f64().map(|x| (k, x))).collect(),
+                _ => panic!(),
+            };
         let names = syn_names(&units);
         let mut spk: Vec<String> = units.iter().map(|u| u.id.clone()).collect();
         spk.sort();
@@ -480,7 +567,13 @@ fn cmd_train_final(a: &[String]) {
             readings: units
                 .iter()
                 .filter(|u| u.arm == "clean" && truth.contains_key(&u.id))
-                .map(|u| (refs(&u.tokens), spk.iter().position(|s| *s == u.id).unwrap(), Some(truth[&u.id])))
+                .map(|u| {
+                    (
+                        refs(&u.tokens),
+                        spk.iter().position(|s| *s == u.id).unwrap(),
+                        Some(truth[&u.id]),
+                    )
+                })
                 .collect(),
             names,
         };
@@ -489,7 +582,10 @@ fn cmd_train_final(a: &[String]) {
         train_models(&tr, 0, Some(lam))
     } else {
         let origs: Vec<&Unit> = units.iter().filter(|u| u.variant.is_empty()).collect();
-        let mut names: Vec<String> = origs.iter().flat_map(|u| u.tokens.iter().map(|t| t.label.clone())).collect();
+        let mut names: Vec<String> = origs
+            .iter()
+            .flat_map(|u| u.tokens.iter().map(|t| t.label.clone()))
+            .collect();
         names.sort();
         names.dedup();
         let mut spk: Vec<&str> = origs.iter().map(|u| u.id.as_str()).collect();
@@ -502,14 +598,17 @@ fn cmd_train_final(a: &[String]) {
 }
 
 fn cmd_apply(a: &[String]) {
-    let m = Models::from_json(&std::fs::read_to_string(arg(a, "--models").expect("--models")).unwrap()).expect("models");
+    let m =
+        Models::from_json(&std::fs::read_to_string(arg(a, "--models").expect("--models")).unwrap()).expect("models");
     let units = load_units(&arg(a, "--tokens").expect("--tokens"));
     let boot: usize = arg(a, "--boot").map_or(30, |s| s.parse().unwrap());
     let domain = arg(a, "--domain").unwrap_or("syn".into());
     let mut f = std::io::BufWriter::new(std::fs::File::create(arg(a, "--out").expect("--out")).unwrap());
     writeln!(f, "{HEADER}").unwrap();
     if domain == "syn" {
-        let rows = par_map(&units.iter().collect::<Vec<_>>(), |u| eval_syn_unit(&m, u, 0, boot, has(a, "--per-vowel")));
+        let rows = par_map(&units.iter().collect::<Vec<_>>(), |u| {
+            eval_syn_unit(&m, u, 0, boot, has(a, "--per-vowel"))
+        });
         for r in rows.into_iter().flatten() {
             writeln!(f, "{r}").unwrap();
         }

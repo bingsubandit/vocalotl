@@ -10,6 +10,7 @@ and commit the output next to this one. Nothing is computed on any of these spea
 
   python3 -I draw_test_v3.py --splits ../../data/splits/m3_speakers.json --chapters CHAPTERS.TXT --out test_list_v3.json
   (without --chapters the file is read from the head of the OpenSLR dev-clean tarball; its sha256 is recorded in the output)"""
+
 import argparse, hashlib, json, sys, tarfile, urllib.request
 
 SEED = 20261214
@@ -27,7 +28,9 @@ def read_chapters(path):
     if path:
         raw = open(path, "rb").read()
     else:
-        r = urllib.request.urlopen("https://openslr.elda.org/resources/12/dev-clean.tar.gz", timeout=120)
+        r = urllib.request.urlopen(
+            "https://openslr.elda.org/resources/12/dev-clean.tar.gz", timeout=120
+        )
         raw = None
         with tarfile.open(fileobj=r, mode="r|gz") as tf:
             for m in tf:
@@ -48,15 +51,32 @@ def draw_librispeech(splits, by):
     for lab in ("F", "M"):
         cand = []
         for s in splits["speakers"]:
-            if s["corpus"] != "librispeech" or str(s["fold"]) != FOLD or s["touched"] or s["disputed"] or s["label"] != lab:
+            if (
+                s["corpus"] != "librispeech"
+                or str(s["fold"]) != FOLD
+                or s["touched"]
+                or s["disputed"]
+                or s["label"] != lab
+            ):
                 continue
-            ch = sorted(c for c, m, sub in by.get(s["speaker"], []) if sub == s["subset"] and m >= MIN_MINUTES)
+            ch = sorted(
+                c
+                for c, m, sub in by.get(s["speaker"], [])
+                if sub == s["subset"] and m >= MIN_MINUTES
+            )
             if len(ch) >= MIN_CHAPTERS:
                 cand.append((rank("librispeech", s["speaker"]), s, ch))
         cand.sort(key=lambda t: t[0])
         for _, s, ch in cand[:N_PER_LABEL]:
             out[s["speaker"]] = dict(label=lab, subset=s["subset"], chapters=ch)
-        print(lab, "eligible", len(cand), "drawn", min(N_PER_LABEL, len(cand)), file=sys.stderr)
+        print(
+            lab,
+            "eligible",
+            len(cand),
+            "drawn",
+            min(N_PER_LABEL, len(cand)),
+            file=sys.stderr,
+        )
     return out
 
 
@@ -67,7 +87,10 @@ def draw_commonvoice(splits, dates, n=30):
         cand = sorted(
             (rank("commonvoice", s["speaker"]), s)
             for s in splits["speakers"]
-            if s["corpus"] == "commonvoice" and str(s["fold"]) == FOLD and s["label"] == lab and len(set(dates.get(s["speaker"], []))) >= 2
+            if s["corpus"] == "commonvoice"
+            and str(s["fold"]) == FOLD
+            and s["label"] == lab
+            and len(set(dates.get(s["speaker"], []))) >= 2
         )
         for _, s in cand[: n // 2]:
             out[s["speaker"]] = dict(label=lab, dates=sorted(set(dates[s["speaker"]])))
@@ -84,8 +107,10 @@ if __name__ == "__main__":
     splits = json.load(open(a.splits))
     raw, by = read_chapters(a.chapters)
     res = dict(
-        seed=SEED, rule=__doc__.split("\n\n")[0] + "\n" + __doc__.split("\n\n")[1],
-        splits_sha256=hashlib.sha256(open(a.splits, "rb").read()).hexdigest(), chapters_txt_sha256=hashlib.sha256(raw).hexdigest(),
+        seed=SEED,
+        rule=__doc__.split("\n\n")[0] + "\n" + __doc__.split("\n\n")[1],
+        splits_sha256=hashlib.sha256(open(a.splits, "rb").read()).hexdigest(),
+        chapters_txt_sha256=hashlib.sha256(raw).hexdigest(),
         librispeech=draw_librispeech(splits, by),
         commonvoice="pending: Common Voice is not in data/splits/m3_speakers.json yet; run with --cv-dates",
     )

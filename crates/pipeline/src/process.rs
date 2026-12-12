@@ -155,7 +155,8 @@ fn align_one(model: &Model, dict: &Dict, u: &UttIn) -> Result<Aligned, String> {
             Some(s) if s.kind == 0 => 7,
             Some(s) if s.kind == 1 => 0,
             Some(s) => match CLASSES[g.graph[s.word as usize][s.var as usize][s.phone as usize] as usize] {
-                "aa" | "ae" | "ah" | "ao" | "aw" | "ay" | "eh" | "er" | "ey" | "ih" | "iy" | "ow" | "oy" | "uh" | "uw" => 1,
+                "aa" | "ae" | "ah" | "ao" | "aw" | "ay" | "eh" | "er" | "ey" | "ih" | "iy" | "ow" | "oy" | "uh"
+                | "uw" => 1,
                 "b" | "d" | "g" | "k" | "p" | "t" => 2,
                 "f" | "v" | "th" | "dh" | "s" | "z" | "sh" | "zh" | "hh" | "ch" | "jh" => 3,
                 "m" | "n" | "ng" => 4,
@@ -561,25 +562,24 @@ pub fn dump_utt(model: &Model, dict: &Dict, u: &UttIn, cfg: &Config) -> String {
             .map(|v| format!("[{},{},{}]", string(&v.label), num(v.start), num(v.end)))
             .collect::<Vec<_>>()
             .join(",");
-        let tok = m
-            .a
-            .tokens
-            .iter()
-            .map(|t| {
-                format!(
-                    "[{},{},{},{},{},{},{},{}]",
-                    string(&norms[t.norm_index].0.to_uppercase()),
-                    num(t.start),
-                    num(t.f[0]),
-                    num(t.f[1]),
-                    num(t.f[2]),
-                    num(t.d[0]),
-                    num(t.d[1]),
-                    num(t.d[2])
-                )
-            })
-            .collect::<Vec<_>>()
-            .join(",");
+        let tok =
+            m.a.tokens
+                .iter()
+                .map(|t| {
+                    format!(
+                        "[{},{},{},{},{},{},{},{}]",
+                        string(&norms[t.norm_index].0.to_uppercase()),
+                        num(t.start),
+                        num(t.f[0]),
+                        num(t.f[1]),
+                        num(t.f[2]),
+                        num(t.d[0]),
+                        num(t.d[1]),
+                        num(t.d[2])
+                    )
+                })
+                .collect::<Vec<_>>()
+                .join(",");
         let f0s = f0.f0.iter().map(|v| format!("{:.1}", v)).collect::<Vec<_>>().join(",");
         Ok(obj(vec![
             ("kind", string("dump")),
@@ -620,10 +620,17 @@ pub fn load_stress(bytes: &[u8]) -> StressDict {
         }
         .to_lowercase();
         let ph: Vec<String> = it.map(|p| p.to_lowercase()).collect();
-        if ph.iter().any(|p| !CLASSES.contains(&p.trim_end_matches(|c: char| c.is_ascii_digit()))) || ph.is_empty() {
+        if ph
+            .iter()
+            .any(|p| !CLASSES.contains(&p.trim_end_matches(|c: char| c.is_ascii_digit())))
+            || ph.is_empty()
+        {
             continue;
         }
-        let bare: Vec<String> = ph.iter().map(|p| p.trim_end_matches(|c: char| c.is_ascii_digit()).to_string()).collect();
+        let bare: Vec<String> = ph
+            .iter()
+            .map(|p| p.trim_end_matches(|c: char| c.is_ascii_digit()).to_string())
+            .collect();
         let sv = seen.entry(w.clone()).or_default();
         if !sv.contains(&bare) {
             sv.push(bare);
@@ -638,14 +645,27 @@ pub fn load_stress(bytes: &[u8]) -> StressDict {
 }
 
 /// Aligned vowel tokens of one utterance with their covariates, extracted for the M3b estimators (`vocalotl_dsp::tokens`).
-pub fn token_utt(model: &Model, dict: &Dict, stress: &StressDict, u: &UttIn, utt_idx: u32, sess: u32) -> Result<Vec<vocalotl_dsp::tokens::Token>, String> {
-    let al = catch_unwind(AssertUnwindSafe(|| align_one(model, dict, u))).map_err(|e| format!("panic {}", panic_msg(&e)))??;
+pub fn token_utt(
+    model: &Model,
+    dict: &Dict,
+    stress: &StressDict,
+    u: &UttIn,
+    utt_idx: u32,
+    sess: u32,
+) -> Result<Vec<vocalotl_dsp::tokens::Token>, String> {
+    let al = catch_unwind(AssertUnwindSafe(|| align_one(model, dict, u)))
+        .map_err(|e| format!("panic {}", panic_msg(&e)))??;
     let ivs: Vec<vocalotl_dsp::tokens::TokenIn> = al
         .raw
         .iter()
         .map(|r| {
             // stress of the vowel: the dictionary's digit of the same phone position (phones of a variant in order, vowels only)
-            let st = stress.get(&r.word).and_then(|v| v.get(r.var)).and_then(|v| v.get(r.phone)).copied().unwrap_or(-1);
+            let st = stress
+                .get(&r.word)
+                .and_then(|v| v.get(r.var))
+                .and_then(|v| v.get(r.phone))
+                .copied()
+                .unwrap_or(-1);
             vocalotl_dsp::tokens::TokenIn {
                 label: r.label.clone(),
                 start: r.start,
@@ -660,5 +680,8 @@ pub fn token_utt(model: &Model, dict: &Dict, stress: &StressDict, u: &UttIn, utt
             }
         })
         .collect();
-    catch_unwind(AssertUnwindSafe(|| vocalotl_dsp::tokens::extract_tokens(&al.pcm, FS, &ivs, 0.04))).map_err(|e| format!("panic {}", panic_msg(&e)))
+    catch_unwind(AssertUnwindSafe(|| {
+        vocalotl_dsp::tokens::extract_tokens(&al.pcm, FS, &ivs, 0.04)
+    }))
+    .map_err(|e| format!("panic {}", panic_msg(&e)))
 }

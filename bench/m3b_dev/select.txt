@@ -1,0 +1,11 @@
+      icc_ok   dsdc_hi      warp   rmse_hi     slope       sdc      rmse sdc_ok warp_ok rmse_ok qualifies sdc_over_slope
+hs      True  0.223843  0.960238 -0.015254  0.895406  2.754797  0.015481   True   False    True     False       3.076589
+fuse    True  -0.75369  0.924166 -0.015207  0.895483  1.975991    0.0156   True   False    True     False        2.20662
+m0w    False  1.140578  0.893745  0.000155  0.889988  3.843298   0.03374  False   False    True     False       4.318371
+hsw     True  0.383724  0.961115 -0.015246   0.89535  2.951942  0.015484   True   False    True     False       3.296971
+fusew   True -0.876319  0.918722 -0.015191  0.895204  2.020283   0.01561   True   False    True     False       2.256785
+mf      True  0.333105    0.9173   0.00004  0.860997   3.08122   0.03151   True   False    True     False       3.578667
+m0      True       0.0  0.898923       0.0  0.889676  3.348053  0.033706   True   False    True     False       3.763228
+qualifiers: []
+choice (lowest SDC/slope among qualifiers): none; baseline m0avg stays
+done

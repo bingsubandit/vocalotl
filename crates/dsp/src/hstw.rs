@@ -107,13 +107,19 @@ pub fn harmonic_frame(x: &[f64], fs: u32, centre: usize, f0: f64, ws: &mut Harmo
             shf += h as f64 * f;
         }
     }
-    let f0r = if sh2 > 0.0 && (shf / sh2 / f0 - 1.0).abs() < 0.05 { shf / sh2 } else { f0 };
+    let f0r = if sh2 > 0.0 && (shf / sh2 / f0 - 1.0).abs() < 0.05 {
+        shf / sh2
+    } else {
+        f0
+    };
     let fmax = FMAX_HZ.min(0.45 * fsf);
     let (mut dbs, mut snr) = (Vec::new(), Vec::new());
     let mut h = 1;
     while (h as f64 + 0.5) * f0r <= fmax {
         let c = h as f64 * f0r;
-        let Some((a, _)) = peak(&db, df, c - band, c + band) else { break };
+        let Some((a, _)) = peak(&db, df, c - band, c + band) else {
+            break;
+        };
         let v1 = mean_power(&power, df, c - 0.7 * f0r, c - 0.3 * f0r);
         let v2 = mean_power(&power, df, c + 0.3 * f0r, c + 0.7 * f0r);
         let v = match (v1.is_finite(), v2.is_finite()) {
@@ -131,7 +137,11 @@ pub fn harmonic_frame(x: &[f64], fs: u32, centre: usize, f0: f64, ws: &mut Harmo
     if dbs.len() < 6 {
         return None;
     }
-    Some(HFrame { f0: f0r as f32, db: dbs, snr })
+    Some(HFrame {
+        f0: f0r as f32,
+        db: dbs,
+        snr,
+    })
 }
 
 // ---- templates ---------------------------------------------------------------------------------------------------------
@@ -149,10 +159,21 @@ pub struct Templates {
 
 impl Templates {
     pub fn new(names: Vec<String>) -> Templates {
-        let (lo, hi, dx) = (60.0f64.ln() - THETA_RANGE - 0.1, 6000.0f64.ln() + THETA_RANGE + 0.1, 0.15);
+        let (lo, hi, dx) = (
+            60.0f64.ln() - THETA_RANGE - 0.1,
+            6000.0f64.ln() + THETA_RANGE + 0.1,
+            0.15,
+        );
         let nc = ((hi - lo) / dx).ceil() as usize + 3;
         let n = names.len();
-        Templates { lo, dx, nc, names, coef: vec![vec![0.0; nc]; n], sigma_t: 6.0 }
+        Templates {
+            lo,
+            dx,
+            nc,
+            names,
+            coef: vec![vec![0.0; nc]; n],
+            sigma_t: 6.0,
+        }
     }
 
     pub fn index(&self, label: &str) -> Option<usize> {
@@ -190,7 +211,13 @@ impl Templates {
             .coef
             .iter()
             .zip(&self.names)
-            .map(|(c, n)| format!("{}:[{}]", string(n), c.iter().map(|v| format!("{v:.5}")).collect::<Vec<_>>().join(",")))
+            .map(|(c, n)| {
+                format!(
+                    "{}:[{}]",
+                    string(n),
+                    c.iter().map(|v| format!("{v:.5}")).collect::<Vec<_>>().join(",")
+                )
+            })
             .collect();
         format!(
             "{{\"lo\":{},\"dx\":{},\"nc\":{},\"sigma_t\":{},\"templates\":{{{}}}}}",
@@ -209,10 +236,23 @@ impl Templates {
         if let Some(Value::Obj(o)) = v.get("templates") {
             for (k, a) in o {
                 names.push(k.clone());
-                coef.push(a.as_arr().ok_or("template array")?.iter().map(|x| x.as_f64().unwrap_or(0.0)).collect());
+                coef.push(
+                    a.as_arr()
+                        .ok_or("template array")?
+                        .iter()
+                        .map(|x| x.as_f64().unwrap_or(0.0))
+                        .collect(),
+                );
             }
         }
-        Ok(Templates { lo: f("lo")?, dx: f("dx")?, nc: f("nc")? as usize, names, coef, sigma_t: f("sigma_t")? })
+        Ok(Templates {
+            lo: f("lo")?,
+            dx: f("dx")?,
+            nc: f("nc")? as usize,
+            names,
+            coef,
+            sigma_t: f("sigma_t")?,
+        })
     }
 }
 
@@ -233,7 +273,10 @@ pub struct Rows {
 
 /// Token weight `tw[i]` (1 if None) multiplies the precision of every harmonic of token i. Tokens whose vowel has no template are skipped.
 pub fn build_rows(tokens: &[&Token], tmpl: &Templates, tw: Option<&[f64]>) -> Rows {
-    let mut r = Rows { tok_spans: vec![vec![]; tokens.len()], ..Rows::default() };
+    let mut r = Rows {
+        tok_spans: vec![vec![]; tokens.len()],
+        ..Rows::default()
+    };
     let s2 = tmpl.sigma_t * tmpl.sigma_t;
     for (ti, t) in tokens.iter().enumerate() {
         let Some(vi) = tmpl.index(&t.label) else { continue };
@@ -341,7 +384,9 @@ pub fn fit(r: &Rows, tm: &Templates, sel: &[usize], range: Option<(f64, f64)>) -
     let (lo, hi) = range.unwrap_or((-THETA_RANGE, THETA_RANGE));
     let n = ((hi - lo) / GRID_STEP).round() as usize;
     let mut buf = Vec::new();
-    let c: Vec<f64> = (0..=n).map(|k| cost_at(r, tm, sel, lo + k as f64 * GRID_STEP, &mut buf)).collect();
+    let c: Vec<f64> = (0..=n)
+        .map(|k| cost_at(r, tm, sel, lo + k as f64 * GRID_STEP, &mut buf))
+        .collect();
     let mut best = 0;
     for k in 0..c.len() {
         if c[k] < c[best] {
@@ -351,12 +396,26 @@ pub fn fit(r: &Rows, tm: &Templates, sel: &[usize], range: Option<(f64, f64)>) -
     let (k0, k1) = (best.saturating_sub(1), (best + 1).min(c.len() - 1));
     let th = lo + best as f64 * GRID_STEP;
     if k1 - k0 < 2 {
-        return Some(HstwFit { theta: th, curv_var: f64::NAN, cost: c[best], n_frames: sel.len() });
+        return Some(HstwFit {
+            theta: th,
+            curv_var: f64::NAN,
+            cost: c[best],
+            n_frames: sel.len(),
+        });
     }
     let (p, q, s) = (c[k0], c[best], c[k1]);
     let den = p - 2.0 * q + s;
-    let (d, cv) = if den > 1e-12 { (0.5 * (p - s) / den, GRID_STEP * GRID_STEP / den) } else { (0.0, f64::NAN) };
-    Some(HstwFit { theta: th + d.clamp(-1.0, 1.0) * GRID_STEP, curv_var: cv, cost: q, n_frames: sel.len() })
+    let (d, cv) = if den > 1e-12 {
+        (0.5 * (p - s) / den, GRID_STEP * GRID_STEP / den)
+    } else {
+        (0.0, f64::NAN)
+    };
+    Some(HstwFit {
+        theta: th + d.clamp(-1.0, 1.0) * GRID_STEP,
+        curv_var: cv,
+        cost: q,
+        n_frames: sel.len(),
+    })
 }
 
 /// theta of all frames of the given tokens (all of `r`'s spans of tokens in `tok_sel`).
@@ -409,7 +468,14 @@ fn cholesky_solve(a: &mut [f64], b: &mut [f64], n: usize) -> bool {
 /// Fit the templates of `names` on the training units: alternating least squares between the frame nuisance (gain, tilt) and the
 /// template coefficients, second-difference penalty `lambda` (relative to the mean diagonal of the normal equations), `iters` rounds,
 /// Student-t weights, constant and slope of each template projected out. `sigma_t` is re-estimated at the end.
-pub fn train(tokens: &[&Token], units: &[TrainUnit], names: Vec<String>, tw: Option<&[f64]>, lambda: f64, iters: usize) -> Templates {
+pub fn train(
+    tokens: &[&Token],
+    units: &[TrainUnit],
+    names: Vec<String>,
+    tw: Option<&[f64]>,
+    lambda: f64,
+    iters: usize,
+) -> Templates {
     let mut tm = Templates::new(names);
     let nc = tm.nc;
     let nv = tm.names.len();
@@ -570,7 +636,14 @@ pub mod tests {
 
     /// A synthetic "speaker": harmonic frames whose amplitudes follow a vowel envelope with two resonances scaled by s.
     pub fn env_db(f: f64, s: f64, f1: f64, f2: f64) -> f64 {
-        let r = |f: f64, fc: f64, bw: f64| -10.0 * (((f * f - fc * fc).powi(2) + (bw * f).powi(2)) / (fc * fc * (fc * fc + bw * bw))).max(1e-9).log10() * 2.0 / 2.0;
+        let r = |f: f64, fc: f64, bw: f64| {
+            -10.0
+                * (((f * f - fc * fc).powi(2) + (bw * f).powi(2)) / (fc * fc * (fc * fc + bw * bw)))
+                    .max(1e-9)
+                    .log10()
+                * 2.0
+                / 2.0
+        };
         r(f, f1 * s, 80.0 * s) + r(f, f2 * s, 120.0 * s)
     }
 
@@ -579,8 +652,14 @@ pub mod tests {
             .iter()
             .map(|&f0| {
                 let n = (4800.0 / f0).floor() as usize;
-                let db: Vec<f32> = (1..=n).map(|h| (gain + tilt * (h as f64 * f0 / 1000.0).ln() + env_db(h as f64 * f0, s, f1, f2)) as f32).collect();
-                HFrame { f0: f0 as f32, db: db.clone(), snr: vec![30.0; db.len()] }
+                let db: Vec<f32> = (1..=n)
+                    .map(|h| (gain + tilt * (h as f64 * f0 / 1000.0).ln() + env_db(h as f64 * f0, s, f1, f2)) as f32)
+                    .collect();
+                HFrame {
+                    f0: f0 as f32,
+                    db: db.clone(),
+                    snr: vec![30.0; db.len()],
+                }
             })
             .collect();
         Token {
@@ -600,13 +679,20 @@ pub mod tests {
         }
     }
 
-    const VOW: [(&str, f64, f64); 4] = [("a", 700.0, 1200.0), ("i", 300.0, 2300.0), ("u", 320.0, 800.0), ("e", 450.0, 1900.0)];
+    const VOW: [(&str, f64, f64); 4] = [
+        ("a", 700.0, 1200.0),
+        ("i", 300.0, 2300.0),
+        ("u", 320.0, 800.0),
+        ("e", 450.0, 1900.0),
+    ];
 
     fn speaker(s: f64, f0c: f64, k: usize) -> Vec<Token> {
         let mut out = vec![];
         for rep in 0..k {
             for (j, (l, f1, f2)) in VOW.iter().enumerate() {
-                let f0s: Vec<f64> = (0..8).map(|i| f0c * (1.0 + 0.01 * (i as f64 + rep as f64 + j as f64))).collect();
+                let f0s: Vec<f64> = (0..8)
+                    .map(|i| f0c * (1.0 + 0.01 * (i as f64 + rep as f64 + j as f64)))
+                    .collect();
                 out.push(token(l, s, &f0s, *f1, *f2, -4.0 + rep as f64, 60.0 - 3.0 * rep as f64));
             }
         }
@@ -624,10 +710,20 @@ pub mod tests {
             let t = speaker(s, 100.0 + 20.0 * (i % 5) as f64, 3);
             let a = toks.len();
             toks.extend(t);
-            units.push(TrainUnit { theta: s.ln() - mean, tokens: (a..toks.len()).collect() });
+            units.push(TrainUnit {
+                theta: s.ln() - mean,
+                tokens: (a..toks.len()).collect(),
+            });
         }
         let refs: Vec<&Token> = toks.iter().collect();
-        let tm = train(&refs, &units, VOW.iter().map(|v| v.0.to_string()).collect(), None, 1e-3, 4);
+        let tm = train(
+            &refs,
+            &units,
+            VOW.iter().map(|v| v.0.to_string()).collect(),
+            None,
+            1e-3,
+            4,
+        );
         for &(s, f0c) in &[(0.9, 110.0), (1.1, 190.0), (1.0, 260.0), (0.85, 300.0)] {
             let t = speaker(s, f0c, 2);
             let r: Vec<&Token> = t.iter().collect();
@@ -635,16 +731,30 @@ pub mod tests {
             let sel: Vec<usize> = (0..rows.spans.len()).collect();
             let f = fit(&rows, &tm, &sel, None).unwrap();
             let want = s.ln() - mean;
-            assert!((f.theta - want).abs() < 0.02, "s {s} f0 {f0c}: got {} want {want}", f.theta);
+            assert!(
+                (f.theta - want).abs() < 0.02,
+                "s {s} f0 {f0c}: got {} want {want}",
+                f.theta
+            );
         }
     }
 
     #[test]
     fn masked_harmonics_do_not_move_the_estimate() {
         let toks = speaker(1.0, 120.0, 3);
-        let units = vec![TrainUnit { theta: 0.0, tokens: (0..toks.len()).collect() }];
+        let units = vec![TrainUnit {
+            theta: 0.0,
+            tokens: (0..toks.len()).collect(),
+        }];
         let refs: Vec<&Token> = toks.iter().collect();
-        let tm = train(&refs, &units, VOW.iter().map(|v| v.0.to_string()).collect(), None, 1e-3, 3);
+        let tm = train(
+            &refs,
+            &units,
+            VOW.iter().map(|v| v.0.to_string()).collect(),
+            None,
+            1e-3,
+            3,
+        );
         let mut t = speaker(1.0, 120.0, 1);
         for tk in t.iter_mut() {
             for f in tk.frames.iter_mut() {
@@ -661,6 +771,47 @@ pub mod tests {
         let sel: Vec<usize> = (0..rows.spans.len()).collect();
         let f = fit(&rows, &tm, &sel, None).unwrap();
         assert!(f.theta.abs() < 0.03, "{}", f.theta);
+    }
+
+    #[test]
+    fn harmonic_amplitudes_are_accurate_up_to_high_f0() {
+        // sinusoids at h F0 with a two-resonance envelope, F0 gliding 3% over the frame, SNR 30 dB white noise
+        let fs = 16000u32;
+        for &f0 in &[100.0, 150.0, 200.0, 250.0, 300.0, 350.0, 400.0] {
+            let n = 1600;
+            let mut ph = 0.0f64;
+            let mut x = vec![0.0; n];
+            let mut rng = crate::scale::Rng(7);
+            let nh = (4800.0 / f0) as usize;
+            let amp: Vec<f64> = (1..=nh)
+                .map(|h| 10f64.powf(env_db(h as f64 * f0, 1.0, 700.0, 1200.0) / 20.0))
+                .collect();
+            for i in 0..n {
+                let f = f0 * (1.0 + 0.03 * (i as f64 / n as f64 - 0.5));
+                ph += 2.0 * std::f64::consts::PI * f / fs as f64;
+                let mut v = 0.0;
+                for h in 1..=nh {
+                    v += amp[h - 1] * (h as f64 * ph).cos();
+                }
+                x[i] = v + 0.03 * ((rng.next_u64() % 2000) as f64 / 1000.0 - 1.0) * amp[0];
+            }
+            let mut ws = HarmonicScratch::default();
+            let fr = harmonic_frame(&x, fs, n / 2, f0, &mut ws).expect("frame");
+            let mut err: Vec<f64> = (0..fr.db.len().min(nh))
+                .map(|h| fr.db[h] as f64 - 20.0 * amp[h].log10())
+                .collect();
+            let m = err.iter().sum::<f64>() / err.len() as f64;
+            for e in err.iter_mut() {
+                *e = (*e - m).abs();
+            }
+            let med = crate::scale::median(&mut err.clone());
+            let max = err.iter().cloned().fold(0.0, f64::max);
+            println!(
+                "f0 {f0}: {} harmonics, median |error| {med:.2} dB, max {max:.2} dB",
+                err.len()
+            );
+            assert!(med < 2.5, "f0 {f0}: median {med}");
+        }
     }
 
     #[test]

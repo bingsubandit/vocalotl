@@ -3,6 +3,7 @@
 VCTK: first N utterances (seeded shuffle) of mic1 by HTTP range reads of the 11 GB zip.  LibriSpeech: the speaker's first 3 chapters, 8 utterances
 each (seeded), from the OpenSLR subset tarball.  Manifest meta: sex, chapter.  --world (speakers of the list's `world` group, first 12 utterances):
 WORLD copies `<spk>~warp0.90` ... `~f0x1.40` as in bench/real/real_features.py (CheapTrick envelope warp by alpha with F0 kept; F0 scaled with the envelope kept)."""
+
 import json, os, random, struct, subprocess, sys, tarfile, urllib.request, zlib, hashlib
 from concurrent.futures import ThreadPoolExecutor
 
@@ -14,11 +15,36 @@ F0X = [0.70, 1.40]
 
 
 def clean(s):
-    return str(s).replace("\t", " ").replace("\n", " ").replace(";", ",").replace("=", ":").strip()
+    return (
+        str(s)
+        .replace("\t", " ")
+        .replace("\n", " ")
+        .replace(";", ",")
+        .replace("=", ":")
+        .strip()
+    )
 
 
 def to_wav(src_bytes, ext, dst):
-    r = subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", ext, "-i", "pipe:0", "-ac", "1", "-c:a", "pcm_s16le", dst], input=src_bytes, capture_output=True)
+    r = subprocess.run(
+        [
+            "ffmpeg",
+            "-v",
+            "error",
+            "-y",
+            "-f",
+            ext,
+            "-i",
+            "pipe:0",
+            "-ac",
+            "1",
+            "-c:a",
+            "pcm_s16le",
+            dst,
+        ],
+        input=src_bytes,
+        capture_output=True,
+    )
     return r.returncode == 0
 
 
@@ -26,6 +52,7 @@ def world_copies(wav, spk, utt, work, rows, sex, chapter, text):
     import numpy as np, pyworld as pw, soundfile as sf
     from math import gcd
     from scipy.signal import resample_poly
+
     x, fs = sf.read(wav, dtype="float64")
     if x.ndim > 1:
         x = x.mean(1)
@@ -48,7 +75,9 @@ def world_copies(wav, spk, utt, work, rows, sex, chapter, text):
     for var, y in outs.items():
         rel = f"wav/{spk}~{var}_{utt}.wav"
         sf.write(os.path.join(work, rel), np.clip(y, -1, 1), fs, subtype="PCM_16")
-        rows.append((("world", f"{spk}~{var}", utt, rel, text, f"sex={sex};chapter={chapter}")))
+        rows.append(
+            (("world", f"{spk}~{var}", utt, rel, text, f"sex={sex};chapter={chapter}"))
+        )
 
 
 def main():
@@ -67,31 +96,74 @@ def main():
     def add(corpus, spk, utt, audio, ext, text, chapter):
         rel = f"wav/{clean(spk)}_{clean(utt)}.wav"
         if to_wav(audio, ext, os.path.join(work, rel)):
-            rows.append((corpus, clean(spk), clean(utt), rel, clean(text), f"sex={lst['sex'].get(spk, '?')};chapter={chapter}"))
-            if spk in lst["world"] and "--world" in a and sum(1 for r in rows if r[1] == clean(spk) and r[0] != "world") <= 12:
-                world_copies(os.path.join(work, rel), clean(spk), clean(utt), work, rows, lst["sex"].get(spk, "?"), chapter, text)
+            rows.append(
+                (
+                    corpus,
+                    clean(spk),
+                    clean(utt),
+                    rel,
+                    clean(text),
+                    f"sex={lst['sex'].get(spk, '?')};chapter={chapter}",
+                )
+            )
+            if (
+                spk in lst["world"]
+                and "--world" in a
+                and sum(1 for r in rows if r[1] == clean(spk) and r[0] != "world") <= 12
+            ):
+                world_copies(
+                    os.path.join(work, rel),
+                    clean(spk),
+                    clean(utt),
+                    work,
+                    rows,
+                    lst["sex"].get(spk, "?"),
+                    chapter,
+                    text,
+                )
 
     # ---- VCTK
     vs = [s for s in sorted(lst["vctk"]) if s in mine]
     if vs:
         from remotezip import RemoteZip
+
         z = RemoteZip(VCTK_URL)
         infos = {i.filename: i for i in z.infolist()}
 
         def get(name):
             i = infos[name]
-            req = urllib.request.Request(VCTK_URL, headers={"Range": f"bytes={i.header_offset}-{i.header_offset + 30 + 1024 + i.compress_size}"})
+            req = urllib.request.Request(
+                VCTK_URL,
+                headers={
+                    "Range": f"bytes={i.header_offset}-{i.header_offset + 30 + 1024 + i.compress_size}"
+                },
+            )
             b = urllib.request.urlopen(req, timeout=120).read()
             nl, el = struct.unpack("<HH", b[26:30])
-            d = b[30 + nl + el: 30 + nl + el + i.compress_size]
+            d = b[30 + nl + el : 30 + nl + el + i.compress_size]
             return d if i.compress_type == 0 else zlib.decompress(d, -15)
 
         for s in vs:
-            ids = sorted(x.split("/")[-1][:-4] for x in infos if x.startswith(f"txt/{s}/") and x.endswith(".txt") and f"wav48_silence_trimmed/{s}/{x.split('/')[-1][:-4]}_mic1.flac" in infos)
+            ids = sorted(
+                x.split("/")[-1][:-4]
+                for x in infos
+                if x.startswith(f"txt/{s}/")
+                and x.endswith(".txt")
+                and f"wav48_silence_trimmed/{s}/{x.split('/')[-1][:-4]}_mic1.flac"
+                in infos
+            )
             random.Random(f"{SEED}:{s}").shuffle(ids)
             ids = sorted(ids[:n_utt])
             with ThreadPoolExecutor(8) as ex:
-                aud = list(ex.map(lambda i: (get(f"wav48_silence_trimmed/{s}/{i}_mic1.flac"), get(f"txt/{s}/{i}.txt")), ids))
+                aud = list(
+                    ex.map(
+                        lambda i: (
+                            get(f"wav48_silence_trimmed/{s}/{i}_mic1.flac"),
+                            get(f"txt/{s}/{i}.txt"),
+                        ),
+                        ids,
+                    )
+                )
             for i, (fl, tx) in zip(ids, aud):
                 add("vctk", s, i, fl, "flac", tx.decode("utf-8", "replace"), 0)
             print("vctk", s, len(ids), flush=True)
@@ -101,7 +173,9 @@ def main():
         if not want:
             continue
         tgz = f"{work}/{sub}.tar.gz"
-        subprocess.check_call(["curl", "-sL", "--retry", "5", "-o", tgz, LIBRI_URL % sub])
+        subprocess.check_call(
+            ["curl", "-sL", "--retry", "5", "-o", tgz, LIBRI_URL % sub]
+        )
         with tarfile.open(tgz) as t:
             trans = {}
             for m in t.getmembers():
@@ -112,12 +186,24 @@ def main():
                         trans.setdefault(p[2], {}).setdefault(p[3], {})[u] = tx
             for s in sorted(want):
                 chs = sorted(trans.get(s, {}))
-                chs = sorted(random.Random(f"{SEED}:{s}").sample(chs, min(n_ch, len(chs))))
+                chs = sorted(
+                    random.Random(f"{SEED}:{s}").sample(chs, min(n_ch, len(chs)))
+                )
                 for ch in chs:
                     ids = sorted(trans[s][ch])
                     random.Random(f"{SEED}:{s}:{ch}").shuffle(ids)
                     for u in sorted(ids[:per_ch]):
-                        add("librispeech", s, u, t.extractfile(f"LibriSpeech/{sub}/{s}/{ch}/{u}.flac").read(), "flac", trans[s][ch][u], ch)
+                        add(
+                            "librispeech",
+                            s,
+                            u,
+                            t.extractfile(
+                                f"LibriSpeech/{sub}/{s}/{ch}/{u}.flac"
+                            ).read(),
+                            "flac",
+                            trans[s][ch][u],
+                            ch,
+                        )
                 print("libri", s, len(chs), flush=True)
         os.remove(tgz)
     with open(f"{work}/manifest.tsv", "w") as f:
