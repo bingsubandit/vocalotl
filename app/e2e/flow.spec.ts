@@ -56,7 +56,7 @@ test('uploading a recording gives results, a map and a saved session', async ({ 
   ]);
   const exported = resolve(import.meta.dirname, '../test-results/export.json');
   await download.saveAs(exported);
-  await page.getByRole('button', { name: 'Delete' }).click();
+  await page.getByRole('button', { name: /^Delete session/ }).click();
   await expect(page.getByTestId('no-sessions')).toBeVisible();
   await page.getByTestId('import-input').setInputFiles(exported);
   await expect(page.getByTestId('sessions').locator('li')).toHaveCount(1);

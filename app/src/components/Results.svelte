@@ -13,6 +13,7 @@
   import NearList from './NearList.svelte';
   import MetricCard from './MetricCard.svelte';
   import VoiceMap from './VoiceMap.svelte';
+  import Waveform from './Waveform.svelte';
   import AudioWaveform from '@lucide/svelte/icons/audio-waveform';
   import Gauge from '@lucide/svelte/icons/gauge';
   import Maximize2 from '@lucide/svelte/icons/maximize-2';
@@ -20,7 +21,13 @@
   let {
     result,
     reference,
-  }: { result: AnalysisResult; reference: Reference | null } = $props();
+    sessionId,
+  }: {
+    result: AnalysisResult;
+    reference: Reference | null;
+    /** The stored session being shown; its recording, if kept, appears as a waveform. */
+    sessionId?: string;
+  } = $props();
   const EMPTY: Reference = {
     n: 0,
     f0: [],
@@ -49,6 +56,9 @@
     <h2 id="res-h">Your results</h2>
     <ChecksChip flags={result.flags} />
   </div>
+  {#if sessionId}
+    <Waveform id={sessionId} />
+  {/if}
   <div class="cols">
     <div class="stack">
       <MetricCard

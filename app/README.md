@@ -14,7 +14,16 @@ Live: https://bingsubandit.github.io/vocalotl/ (GitHub Pages, deployed from `mai
    variability, and the resonance scale `s` with its 95% range. Numbers are shown with what they mean and how sure we are.
 4. Map: reference speakers from `data/cues/` (DEV folds of `data/splits/m3_speakers.json` only, never the locked test
    fold; marker shapes and labels, no gendered colours) and your point with the range of `s`.
-5. Sessions in IndexedDB; export and import as a JSON file (audio is not included). No sync yet.
+5. Sessions in IndexedDB (`vocalotl`, version 2: stores `sessions` and `audio`). Each session keeps its recording, mono 16 kHz
+   16-bit PCM (`src/lib/pcm.ts`): about 1.9 MB per minute, so a passage reading is 2 to 2.5 MB (the e2e fixture, 44 s, is 1.3 MB).
+   Opus (WebCodecs) would be about 20 times smaller but lossy and unevenly supported, so a recompute would not see the original
+   samples; the app asks the browser for persistent storage and, if a recording does not fit, saves the session without it.
+   Each session records `methodVersion` (`src/lib/method.ts`, absent = 1). When the app's version is newer, Progress offers
+   "Recompute all sessions" (`src/lib/recompute.ts`): the stored audio is analysed again, the new numbers replace the old, the
+   recording checks of the live recording are kept; sessions without a recording keep their numbers and the charts mark the break.
+   Settings: export sessions, export with recordings (base64 in the optional `recordings` field of the same `vocalotl-sessions/1`
+   file; older files still import), import (takes recordings if present), "Delete all recordings"; each session can delete just its
+   recording or itself. The result screen shows your own recording as a scrubbable waveform. No sync yet.
 6. Gender prediction: not ready (M3). `src/lib/prediction.ts` holds the `Predictor` interface; the app shows "prediction
    coming soon". The M3 model plugs in with `setPredictor`.
 

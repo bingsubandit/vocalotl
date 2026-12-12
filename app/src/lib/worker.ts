@@ -1,9 +1,15 @@
 // Web Worker: alignment and resonance analysis off the UI thread.
-import { analyzeRecording, createEngines, type Engines } from './analysis';
+import {
+  analyzeRecording,
+  createEngines,
+  RATE,
+  type Engines,
+} from './analysis';
 
 export type Request =
   | { id: number; type: 'check'; audio: Float32Array; rate: number }
-  | { id: number; type: 'analyze'; audio: Float32Array; rate: number };
+  | { id: number; type: 'analyze'; audio: Float32Array; rate: number }
+  | { id: number; type: 'resample'; audio: Float32Array; rate: number };
 
 let engines: Promise<Engines> | null = null;
 const base = new URL(
@@ -31,7 +37,9 @@ self.onmessage = async (e: MessageEvent<Request>) => {
     const result =
       m.type === 'check'
         ? eng.dsp.check(m.audio, m.rate)
-        : analyzeRecording(eng, m.audio, m.rate);
+        : m.type === 'resample'
+          ? eng.dsp.resample(m.audio, m.rate, RATE)
+          : analyzeRecording(eng, m.audio, m.rate);
     self.postMessage({ id: m.id, ok: true, result });
   } catch (err) {
     self.postMessage({

@@ -32,7 +32,7 @@ function get(): Worker {
 }
 
 function call<T>(
-  type: 'check' | 'analyze',
+  type: 'check' | 'analyze' | 'resample',
   audio: Float32Array,
   rate: number,
 ): Promise<T> {
@@ -47,3 +47,6 @@ export const checkAudio = (audio: Float32Array, rate: number) =>
   call<CheckReport>('check', audio, rate);
 export const analyze = (audio: Float32Array, rate: number) =>
   call<AnalysisResult>('analyze', audio, rate);
+/// The recording at 16 kHz, the rate it is stored and analysed at.
+export const resample16k = (audio: Float32Array, rate: number) =>
+  call<Float32Array>('resample', audio, rate);

@@ -2,7 +2,7 @@
   import { onDestroy } from 'svelte';
   import Play from '@lucide/svelte/icons/play';
   import Pause from '@lucide/svelte/icons/pause';
-  import { player as shared, type ClipPlayer } from '../lib/player.svelte';
+  import { player as shared, type PlaySource } from '../lib/player.svelte';
 
   // The one play control of the app. A circular button whose SVG ring fills with the playback position
   // (stroke-dashoffset, updated every animation frame while this clip plays), an icon that turns between play and
@@ -12,7 +12,7 @@
     clip,
     what,
     source = shared,
-  }: { clip: string; what: string; source?: ClipPlayer } = $props();
+  }: { clip: string; what: string; source?: PlaySource } = $props();
   const R = 19;
   const C = 2 * Math.PI * R;
   const on = $derived(source.active(clip));

@@ -3,7 +3,10 @@
   import type { AnalysisResult } from './lib/analysis';
   import { decodeFile } from './lib/audio';
   import { openMic, REQUESTED, type Mic, type Recorder } from './lib/capture';
-  import { analyze, checkAudio } from './lib/client';
+  import { analyze, checkAudio, resample16k } from './lib/client';
+  import { METHOD_VERSION } from './lib/method';
+  import { RATE } from './lib/analysis';
+  import { toInt16 } from './lib/pcm';
   import type { CheckReport } from './lib/dsp';
   import { explainError } from './lib/errors';
   import {
@@ -13,7 +16,8 @@
     type Flag,
   } from './lib/quality';
   import { loadReference, type Reference } from './lib/reference';
-  import { newId, saveSession, type Session } from './lib/storage';
+  import { newId, saveSessionWithAudio, type Session } from './lib/storage';
+  import { bumpSessions } from './lib/sessionsStore.svelte';
   import { applyTheme, loadTheme, type Theme } from './design/theme';
   import Button from './design/Button.svelte';
   import Axolotl from './design/Axolotl.svelte';
@@ -60,6 +64,7 @@
   let sessionCheck = $state<CheckReport | null>(null);
   let checkFlags = $state<Flag[]>([]);
   let result = $state<AnalysisResult | null>(null);
+  let resultId = $state<string | undefined>();
   let savedNote = $state('');
   let message = $state('');
   let aboutOpen = $state(false);
@@ -203,11 +208,27 @@
         sessionCheck: sessionCheck ?? undefined,
         result: result as AnalysisResult,
         appVersion: VERSION,
+        methodVersion: METHOD_VERSION,
       };
       try {
-        await saveSession($state.snapshot(s) as Session);
-        savedNote = 'Saved in this browser (see Progress).';
+        // The recording is kept at 16 kHz mono (lib/pcm.ts) so a later method can recompute the session.
+        let pcm: Int16Array | null = null;
+        try {
+          pcm = toInt16(rate === RATE ? audio : await resample16k(audio, rate));
+        } catch {
+          pcm = null;
+        }
+        const saved = await saveSessionWithAudio(
+          $state.snapshot(s) as Session,
+          pcm,
+        );
+        resultId = s.id;
+        bumpSessions();
+        savedNote = saved.audioSaved
+          ? 'Saved in this browser with its recording (see Progress).'
+          : 'Saved in this browser without the recording (there was no room). Delete old recordings in the settings menu to make space.';
       } catch {
+        resultId = undefined;
         savedNote =
           'This browser would not store the session (private mode?). Your results are shown but not saved.';
       }
@@ -235,9 +256,11 @@
   }
   function openSession(s: Session) {
     result = s.result;
+    resultId = s.id;
     savedNote = '';
     step = 'results';
     location.hash = '#/';
+    window.scrollTo({ top: 0 }); // the list was scrolled; the result starts at its top
   }
 </script>
 
@@ -360,7 +383,7 @@
       <p role="status" data-testid="analyzing">Measuring… a few seconds.</p>
     </div>
   {:else if step === 'results' && result}
-    <Results {result} {reference} />
+    <Results {result} {reference} sessionId={resultId} />
     {#if savedNote}
       <p class="small muted" role="status">{savedNote}</p>
     {/if}

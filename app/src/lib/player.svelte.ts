@@ -11,6 +11,25 @@ export function chooseFormat(
   return a.canPlayType('audio/webm; codecs="opus"') ? OPUS : AAC;
 }
 
+/// What the play ring (ClipButton) needs from a player; the reference clips and your own recording both provide it.
+export interface PlaySource {
+  readonly current: string;
+  readonly state: PlayState;
+  active(id: string): boolean;
+  toggle(id: string): void;
+  position(): { t: number; d: number };
+  progress(): number;
+}
+
+// One clip plays at a time across every player: starting one stops the others.
+const group = new Set<{ stop(): void }>();
+export function claim(self: { stop(): void }) {
+  for (const o of group) if (o !== self) o.stop();
+}
+export function register(p: { stop(): void }) {
+  group.add(p);
+}
+
 export type PlayState = 'idle' | 'loading' | 'playing' | 'error';
 
 export class ClipPlayer {
@@ -26,6 +45,7 @@ export class ClipPlayer {
   constructor(base: string, make: () => HTMLAudioElement = () => new Audio()) {
     this.#base = base;
     this.#make = make;
+    register(this);
   }
 
   #url(id: string) {
@@ -70,6 +90,7 @@ export class ClipPlayer {
   }
 
   play(id: string) {
+    claim(this);
     this.#element().pause();
     this.#retried = false;
     this.current = id;

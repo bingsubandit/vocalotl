@@ -38,6 +38,20 @@ Own, small. Tokens in `tokens.css` (CSS custom properties), base styles in `base
   ranges are computed, percentiles, the label caveat) go behind one "How are these measured?" disclosure. One fix per problem; its effect sits in a
   collapsed "Effect on the numbers". Provisional things are called provisional (`src/lib/describe.ts`, `src/lib/quality.ts`).
 
+## Progress and own recording (step 4)
+
+- **Charts** (`TimeChart.svelte`, two stacked, `lib/progress.ts` for the maths): pitch on a log axis (Hz) and resonance, sharing the date axis
+  (same domain and margins, dates under the lower chart). A session is a 5 px dot with a bar for its 95% range; baseline (first session) is a
+  dashed line, the target a green band labelled "Target" (`--ok`, set in a dialog with plain-number fields, stored in localStorage), a method
+  change a dotted vertical break. A resonance point whose median F0 is more than 2 semitones above the baseline's is a hollow ring (shape, not
+  colour) and the page says why. Hover, tap, focus and the arrow keys select a session; the tooltip shows in the chart in use, the guide line
+  in both. One tab stop per chart. Draw-in animation 320 ms; none under reduced motion (base.css).
+- **Trend sentence**: only through `reliableChange` (`lib/change.ts`), first session against latest, same method version.
+- **Calendar strip**: last 12 weeks, filled dot = a day with a session, ring = none; caption in words.
+- **Waveform** (`Waveform.svelte`): peaks of the stored recording (120 bins, scaled to the loudest), a `role="slider"` (drag, tap, arrows, Home/End),
+  the same ring play button (`ClipButton` takes any `PlaySource`; `LocalPlayer` is the one for recordings, one clip at a time with the reference player).
+- Chart colours: the accent for data, `--ok` for the target; no group colours (nothing here is a group). Axe clean at 390 and 1280, light and dark.
+
 ## Map (dataviz skill procedure)
 
 - Two label groups: Female rose and Male cobalt (see Colour above), plus shape (circle, triangle), the legend and the table view. You: ink diamond with a surface ring and 95% range bars.

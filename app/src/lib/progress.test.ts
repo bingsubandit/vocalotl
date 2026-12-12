@@ -1,0 +1,192 @@
+import { describe, expect, it } from 'vitest';
+import {
+  baselineF0,
+  calendar,
+  f0Flagged,
+  methodBreaks,
+  parseBand,
+  semitones,
+  series,
+  timeDomain,
+  TARGETS_KEY,
+  loadTargets,
+  saveTargets,
+  trends,
+  trendSentence,
+  validBand,
+  yScale,
+} from './progress';
+import { mkSession } from './testkit';
+
+const S = (id: string, d: string, o = {}) => mkSession(id, `${d}T12:00:00Z`, o);
+
+describe('F0 flag', () => {
+  it('semitones: an octave is 12', () => {
+    expect(semitones(400, 200)).toBeCloseTo(12, 10);
+  });
+  it('flags only more than 2 semitones above the baseline, not equal, not below', () => {
+    const base = 200;
+    const two = 200 * 2 ** (2 / 12);
+    expect(f0Flagged(200 * 2 ** (1.99 / 12), base)).toBe(false);
+    expect(f0Flagged(two * 1.001, base)).toBe(true);
+    expect(f0Flagged(150, base)).toBe(false);
+    expect(f0Flagged(NaN, base)).toBe(false);
+    expect(f0Flagged(300, null)).toBe(false);
+  });
+  it('the baseline pitch is the first measured one', () => {
+    const l = [
+      S('a', '2026-01-01', { f0MedianHz: NaN }),
+      S('b', '2026-01-02', { f0MedianHz: 180 }),
+    ];
+    expect(baselineF0(l)).toBe(180);
+  });
+  it('series flags resonance points whose pitch rose, leaves unmeasured pitch out of the pitch chart', () => {
+    const l = [
+      S('a', '2026-01-01', { f0MedianHz: 200 }),
+      S('b', '2026-01-08', { f0MedianHz: 260 }),
+      S('c', '2026-01-15', { f0MedianHz: NaN }),
+    ];
+    expect(series(l, 'scale').map((p) => p.flag)).toEqual([false, true, false]);
+    expect(series(l, 'pitch').map((p) => p.id)).toEqual(['a', 'b']);
+    expect(series(l, 'pitch').every((p) => !p.flag)).toBe(true);
+    expect(series(l, 'scale')[1].f0St).toBeCloseTo(semitones(260, 200), 10);
+  });
+});
+
+describe('scales', () => {
+  const l = [
+    S('a', '2026-01-01'),
+    S('b', '2026-01-31', { f0MedianHz: 240, f0MedianCi: [230, 250] }),
+  ];
+  it('the shared time domain is padded and ordered', () => {
+    const t = l.map((s) => Date.parse(s.createdAt));
+    const [a, b] = timeDomain(t);
+    expect(a).toBeLessThan(t[0]);
+    expect(b).toBeGreaterThan(t[1]);
+    expect(timeDomain([5, 5])[1] - timeDomain([5, 5])[0]).toBeGreaterThan(0);
+  });
+  it('the pitch scale is logarithmic and holds bands, baseline and target', () => {
+    const y = yScale('pitch', series(l, 'pitch'), [200, 150, 300], 150);
+    const [d0, d1] = y.scale.domain();
+    expect(d0).toBeLessThanOrEqual(150);
+    expect(d1).toBeGreaterThanOrEqual(300);
+    // equal ratios are equal distances
+    expect(y.scale(200) - y.scale(400)).toBeCloseTo(
+      y.scale(100) - y.scale(200),
+      6,
+    );
+    expect(y.ticks.length).toBeGreaterThanOrEqual(2);
+    expect(y.ticks.length).toBeLessThanOrEqual(5);
+  });
+  it('the resonance scale is linear and includes the target', () => {
+    const y = yScale('scale', series(l, 'scale'), [1.2, 1.3], 150);
+    const [d0, d1] = y.scale.domain();
+    expect(d0).toBeLessThanOrEqual(0.98);
+    expect(d1).toBeGreaterThanOrEqual(1.3);
+    expect(y.scale(1.0)).toBeGreaterThan(y.scale(1.1));
+  });
+});
+
+describe('method breaks', () => {
+  it('marks where the method version changes', () => {
+    const l = [
+      S('a', '2026-01-01', { methodVersion: 1 }),
+      S('b', '2026-01-03', { methodVersion: 1 }),
+      S('c', '2026-01-05', { methodVersion: 2 }),
+    ];
+    const br = methodBreaks(series(l, 'scale'));
+    expect(br).toHaveLength(1);
+    expect(br[0]).toBe(
+      (Date.parse(l[1].createdAt) + Date.parse(l[2].createdAt)) / 2,
+    );
+  });
+});
+
+describe('trend sentence', () => {
+  const up = [
+    S('a', '2026-01-01', { scale: 1.0, scaleCi: [0.98, 1.02] }),
+    S('b', '2026-02-01', { scale: 1.12, scaleCi: [1.1, 1.14] }),
+  ];
+  it('appears only when the reliable-change rule says so', () => {
+    const t = trends(up);
+    expect(t).toHaveLength(1);
+    expect(trendSentence(t[0])).toBe(
+      'Your resonance is trending up: 12% higher than your first session.',
+    );
+    const small = [
+      up[0],
+      S('c', '2026-02-01', { scale: 1.03, scaleCi: [1.01, 1.05] }),
+    ];
+    expect(trends(small)).toEqual([]);
+  });
+  it('is silent with a single session or when the method changed between the two', () => {
+    expect(trends([up[0]])).toEqual([]);
+    expect(trends([up[0], { ...up[1], methodVersion: 2 }])).toEqual([]);
+  });
+  it('pitch is reported when a pitch SDC exists (none yet in the app)', () => {
+    const l = [
+      S('a', '2026-01-01', { f0MedianHz: 200, f0MedianCi: [198, 202] }),
+      S('b', '2026-02-01', { f0MedianHz: 240, f0MedianCi: [238, 242] }),
+    ];
+    expect(trends(l).some((t) => t.kind === 'pitch')).toBe(false);
+    const t = trends(l, { scale: 0.05, f0: 0.05 }).find(
+      (x) => x.kind === 'pitch',
+    )!;
+    expect(trendSentence(t)).toContain('pitch is trending up: 20% higher');
+  });
+});
+
+describe('targets', () => {
+  it('validates bands', () => {
+    expect(validBand([150, 200])).toBe(true);
+    expect(validBand([200, 150])).toBe(false);
+    expect(validBand([0, 5])).toBe(false);
+    expect(validBand(null)).toBe(false);
+  });
+  it('parses the dialog fields with plain error sentences', () => {
+    expect(parseBand('', '', 'Pitch')).toEqual({ band: null });
+    expect(parseBand('150', '200,5', 'Pitch').band).toEqual([150, 200.5]);
+    expect(parseBand('150', '', 'Pitch').error).toMatch(/enter both numbers/);
+    expect(parseBand('210', '200', 'Pitch').error).toMatch(
+      /lower number must be below/,
+    );
+    expect(parseBand('a', '2', 'Resonance').error).toMatch(/^Resonance:/);
+  });
+  it('round-trips through storage and ignores damaged values', () => {
+    const mem = new Map<string, string>();
+    const store = {
+      getItem: (k: string) => mem.get(k) ?? null,
+      setItem: (k: string, v: string) => void mem.set(k, v),
+    };
+    expect(loadTargets(store)).toEqual({ pitch: null, scale: null });
+    saveTargets({ pitch: [160, 220], scale: null }, store);
+    expect(loadTargets(store)).toEqual({ pitch: [160, 220], scale: null });
+    mem.set(TARGETS_KEY, '{"pitch":[5,1],"scale":"x"}');
+    expect(loadTargets(store)).toEqual({ pitch: null, scale: null });
+    mem.set(TARGETS_KEY, 'not json');
+    expect(loadTargets(store)).toEqual({ pitch: null, scale: null });
+  });
+});
+
+describe('calendar strip', () => {
+  it('12 weeks of 7 days, Monday first, last column holds today, counts sessions per day', () => {
+    const now = new Date(2026, 11, 12, 15); // Saturday 12 Dec 2026
+    const cal = calendar(
+      [
+        new Date(2026, 11, 12, 9).getTime(),
+        new Date(2026, 11, 12, 20).getTime(),
+        new Date(2026, 10, 2).getTime(),
+      ],
+      now,
+      12,
+    );
+    expect(cal).toHaveLength(12);
+    expect(cal.every((w) => w.length === 7)).toBe(true);
+    expect(cal[11][0].date.getDay()).toBe(1);
+    const today = cal[11][5];
+    expect(today.date.getDate()).toBe(12);
+    expect(today.n).toBe(2);
+    expect(cal[11][6].future).toBe(true);
+    expect(cal.flat().reduce((a, c) => a + c.n, 0)).toBe(3);
+  });
+});
