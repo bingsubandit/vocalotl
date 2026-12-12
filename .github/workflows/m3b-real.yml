@@ -1,0 +1,54 @@
+# M3b real tokens: fetch speakers (bench/real/m3b_fetch.py), align and extract tokens (vocalotl-tokens), one JSONL artifact per shard.
+# Dev: bench/real/m3b_dev_list.json.  Test (LibriSpeech v3 list) is NOT run by this workflow until the lead releases scoring.
+name: m3b-real
+on:
+  workflow_dispatch:
+    inputs:
+      list:
+        default: "bench/real/m3b_dev_list.json"
+      shards:
+        default: "[0,1,2,3]"
+      nshards:
+        default: "4"
+      world:
+        default: "--world"
+      tag:
+        default: "dev"
+jobs:
+  tokens:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(inputs.shards) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install numpy scipy soundfile remotezip pyworld "setuptools<81"
+      - name: ffmpeg
+        run: command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+      - name: Rust
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          cd crates/pipeline && cargo build --release --bin vocalotl-tokens
+      - name: CMUdict (pinned by sha256)
+        run: |
+          curl -sSL --fail --retry 5 -o cmudict.dict https://raw.githubusercontent.com/cmusphinx/cmudict/master/cmudict.dict
+          echo "81917843c7f44ce2b094ac63873c2c7a4cf802040792c455ba3ca406891c3d22  cmudict.dict" | sha256sum -c -
+      - name: fetch
+        run: python3 bench/real/m3b_fetch.py ${{ inputs.list }} work ${{ matrix.shard }}/${{ inputs.nshards }} ${{ inputs.world }}
+      - name: tokens
+        run: crates/pipeline/target/release/vocalotl-tokens --manifest work/manifest.tsv --cmudict cmudict.dict --out tokens.jsonl
+      - run: gzip -k tokens.jsonl && ls -la tokens.jsonl.gz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: m3b-tokens-${{ inputs.tag }}-${{ matrix.shard }}
+          path: tokens.jsonl.gz
+          retention-days: 30
+          compression-level: 0
