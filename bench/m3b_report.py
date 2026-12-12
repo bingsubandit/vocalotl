@@ -251,6 +251,47 @@ def report_real(df, lst):
     return
 
 
+WARP_MARGIN = 0.03
+
+
+def warp_noninferior(lower_bound):
+    """Amended criterion (iii) (amendment 1 of PREREGISTRATION_v3.md): the lower bound of (method minus m0avg) warp slope is at least -0.03."""
+    return bool(lower_bound >= -WARP_MARGIN)
+
+
+def load_exclusions(path=None):
+    """Speaker ids excluded by data validation (data/validation/exclusions.json, keys corpus/id), without the corpus prefix."""
+    import os
+
+    path = path or os.path.join(
+        os.path.dirname(os.path.abspath(__file__)), "../data/validation/exclusions.json"
+    )
+    if not os.path.exists(path):
+        return set()
+    return {k.split("/", 1)[1] for k in json.load(open(path))["speakers"]}
+
+
+def drop_excluded(df, excl):
+    """Rows of excluded speakers (and their WORLD copies, whose id is the original speaker) are dropped."""
+    return df[~df.id.astype(str).isin(excl)]
+
+
+def warp_diff_lower(real, c, ids, nb, seed=3):
+    """Paired speaker bootstrap of the warp slope of c minus that of m0: the 2.5% quantile."""
+    rng = np.random.default_rng(seed)
+    d = []
+    for _ in range(nb):
+        pick = rng.choice(ids, len(ids))
+        parts = []
+        for j, s in enumerate(pick):
+            g = real[real.id == s].copy()
+            g["id"] = f"{s}#{j}"
+            parts.append(g)
+        sub = pd.concat(parts)
+        d.append(world(sub, c)["warp_slope"] - world(sub, "m0")["warp_slope"])
+    return float(np.nanpercentile(d, 2.5))
+
+
 def select(syn, truth, real, lst):
     full, A, B = syn_tables(syn, truth, "clean")
     res = {}
@@ -294,7 +335,14 @@ def select(syn, truth, real, lst):
             rmse=sm["rmse"],
         )
         q["sdc_ok"] = q["dsdc_hi"] <= 0.5
-        q["warp_ok"] = abs(q["warp"] - 1) <= 0.03
+        q["warp_lo"] = (
+            0.0
+            if c == "m0"
+            else warp_diff_lower(real, c, ids, min(300, NB) if NB else 0)
+            if NB
+            else float("nan")
+        )
+        q["warp_ok"] = True if c == "m0" else warp_noninferior(q["warp_lo"])
         q["rmse_ok"] = q["rmse_hi"] <= 0.005
         q["qualifies"] = q["icc_ok"] and q["sdc_ok"] and q["warp_ok"] and q["rmse_ok"]
         q["sdc_over_slope"] = q["sdc"] / q["slope"] if q["slope"] > 0 else np.nan
@@ -318,7 +366,10 @@ if __name__ == "__main__":
         arm = sys.argv[sys.argv.index("--arm") + 1] if "--arm" in sys.argv else "clean"
         report_syn(df, truth, arm)
     elif mode == "real":
-        report_real(pd.read_csv(sys.argv[2]), json.load(open(sys.argv[3])))
+        report_real(
+            drop_excluded(pd.read_csv(sys.argv[2]), load_exclusions()),
+            json.load(open(sys.argv[3])),
+        )
     else:
         select(
             pd.read_csv(sys.argv[2]),

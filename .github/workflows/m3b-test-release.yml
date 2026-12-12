@@ -1,0 +1,47 @@
+# Copies the generated M3b v3 test data (artifacts expire after 14 or 30 days) into the release `m3b-test-v3` of this public repository.
+# Synthetic audio and truth are our own data (VocalTractLab, GPL tooling only at generation); the LibriSpeech token files are derived numbers
+# of CC BY 4.0 audio (LibriSpeech, OpenSLR 12). Parts are below 2 GiB; SHA256SUMS lists every file.
+name: m3b-test-release
+on:
+  workflow_dispatch:
+    inputs:
+      audio_run:
+        default: "48999665081"
+      truth_runs:
+        default: "49000832763 49001719594 49005330234 49006802305 49008089596"
+      token_runs:
+        default: "49000815492 49000817601"
+permissions:
+  actions: read
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+      - name: Collect
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p rel/audio rel/truth rel/tokens
+          for n in $(gh api repos/${{ github.repository }}/actions/runs/${{ inputs.audio_run }}/artifacts --jq '.artifacts[].name'); do
+            gh run download ${{ inputs.audio_run }} -n $n -D tmp_$n; cp tmp_$n/audio.tgz rel/audio/$n.tgz
+          done
+          for r in ${{ inputs.truth_runs }}; do
+            for n in $(gh api repos/${{ github.repository }}/actions/runs/$r/artifacts --jq '.artifacts[].name'); do gh run download $r -n $n -D rel/truth/$n; done
+          done
+          tar czf rel/m3b-v3-truth.tgz -C rel/truth . && rm -r rel/truth
+          for r in ${{ inputs.token_runs }}; do
+            for n in $(gh api repos/${{ github.repository }}/actions/runs/$r/artifacts --jq '.artifacts[].name'); do gh run download $r -n $n -D rel/tokens/$n; cp rel/tokens/$n/tokens.jsonl.gz rel/$n.jsonl.gz; done
+          done
+          rm -r rel/tokens; cp rel/audio/*.tgz rel/ && rm -r rel/audio
+          cp bench/m3b_test/truth_v3.json rel/
+          (cd rel && sha256sum * > SHA256SUMS && cat SHA256SUMS && du -sh .)
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create m3b-test-v3 rel/* --title "M3b test data v3 (synthetic audio, truth, LibriSpeech tokens)" \
+            --notes "Fresh test data of the M3b formant round (bench/PREREGISTRATION_v3.md). audio-v3test-N.tgz: synthetic utterances, int16 PCM 16 kHz plus index_*.jsonl, clean and stress arms (our own synthetic data). m3b-v3-truth.tgz: truth pickles; truth_v3.json: centred s_true. m3b-tokens-v3test-*.jsonl.gz: aligned vowel tokens (formant tracks, harmonic amplitudes) of LibriSpeech speakers, derived numbers only, no audio; LibriSpeech is CC BY 4.0 (Panayotov et al. 2015, OpenSLR 12). SHA256SUMS lists every file."
