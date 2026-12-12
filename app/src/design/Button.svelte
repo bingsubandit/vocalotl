@@ -7,7 +7,7 @@
     children,
     ...rest
   }: {
-    variant?: 'primary' | 'secondary' | 'ghost' | 'danger';
+    variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'tonal';
     /** A Lucide icon component, shown before the label. */
     icon?: Component<{ size?: number; 'aria-hidden'?: 'true' }>;
     children: Snippet;
@@ -67,6 +67,7 @@
   }
   /* Secondary is tonal (a soft accent fill, no outline, no shadow) so it weighs less than content; ghost is text only. */
   :global(.btn.secondary),
+  :global(.btn.tonal),
   :global(.btn.ghost) {
     border-color: transparent;
     box-shadow: none;
@@ -77,11 +78,15 @@
     color: var(--accent);
   }
   :global(.btn.secondary:hover:not([disabled])),
+  :global(.btn.tonal:hover:not([disabled])),
   :global(.btn.ghost:hover:not([disabled])) {
     border-color: transparent;
     box-shadow: none;
     transform: none;
     background: color-mix(in srgb, var(--accent) 20%, var(--surface));
+  }
+  :global(.btn[aria-pressed="true"]:not(.primary)) {
+    box-shadow: inset 0 0 0 2px var(--accent);
   }
   :global(.btn.danger) {
     color: var(--warn);

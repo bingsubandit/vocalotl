@@ -166,7 +166,7 @@ describe('VoiceMap', () => {
     expect(screen.getByRole('status')).toHaveTextContent(
       '95% range 0.95 to 1.05',
     );
-    await fireEvent.keyDown(plot, { key: 'ArrowRight' });
+    await fireEvent.keyDown(plot, { key: 'ArrowRight', shiftKey: true });
     expect(screen.getByRole('status')).toHaveTextContent(/Hz, scale/);
     expect(screen.getByRole('status')).toHaveTextContent(
       /(Fe)?[Mm]ale, (LibriSpeech|VCTK)/,

@@ -38,7 +38,7 @@ derivations; they are checked on the stored real-device spectra of `spikes/raw-a
 ## Stack (lead decision, Dec 12)
 
 Vite + TypeScript (strict) + Svelte 5 runes, static build. AudioWorklet capture; alignment and analysis in a Web Worker
-(`src/lib/worker.ts`). SVG + d3-scale for the map. `idb` for storage. Vitest (+ Testing Library) and Playwright.
+(`src/lib/worker.ts`). SVG for the map with d3-scale, d3-zoom, d3-delaunay and d3-contour (`docs/design-spec.md`, "Map v2"; frame time measured in `e2e/map.spec.ts`: no canvas needed). `idb` for storage. Vitest (+ Testing Library) and Playwright.
 Own small design system in `src/design/` (tokens, light and dark, WCAG AA, Bits UI headless primitives); see its README.
 
 ## Build and test

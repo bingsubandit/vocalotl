@@ -119,13 +119,15 @@ describe('VoiceMap clips', () => {
       buttons.some((b) => /130 Hz/.test(b.getAttribute('aria-label') ?? '')),
     ).toBe(false);
   });
-  it('plays the selected dot from the keyboard (Enter) and offers a play button in the tooltip', async () => {
+  it('plays the selected dot from the keyboard (Enter) and offers a play button in the selection panel', async () => {
     const toggle = vi.spyOn(player, 'toggle').mockImplementation(() => {});
     render(VoiceMap, { reference: ref, user });
     const plot = screen.getByRole('application');
-    await fireEvent.keyDown(plot, { key: 'ArrowRight' });
-    const tip = screen.getByRole('status');
-    expect(tip.querySelector('button')).not.toBeNull();
+    await fireEvent.keyDown(plot, { key: 'ArrowRight', shiftKey: true });
+    const panel = screen.getByRole('complementary', { name: 'Selected voice' });
+    expect(
+      within(panel).getByRole('button', { name: /^Play voice/ }),
+    ).toBeInTheDocument();
     await fireEvent.keyDown(plot, { key: 'Enter' });
     expect(toggle).toHaveBeenCalledTimes(1);
     expect(toggle.mock.calls[0][0]).toMatch(/^(vctk|librispeech)-/);

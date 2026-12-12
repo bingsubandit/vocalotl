@@ -46,3 +46,13 @@ Own, small. Tokens in `tokens.css` (CSS custom properties), base styles in `base
   dark `#e8508a,#4c8df6` on `#1d1c17` (our surface): all PASS (CVD worst 17.0 protan, normal-vision 28.1, contrast >= 3:1).
   The dark steps are lighter than the light ones; the first tried dark pair `#f06595,#6a9bff` failed the lightness band.
 - Dots small and semi-transparent, hairline recessive grid, nearest-point hover (hit radius 14 px, 24 px for You), tap and arrow keys work, table view toggle.
+
+## Map v2 (step 2)
+
+- `VoiceMap` (page body, `variant="full"|"preview"`), `MapPlot` (zoom, pick, draw), `MapFilters` (chips = legend), `MapPanel` (side panel, in-page card or bottom sheet). Pure logic: `lib/mapgeom.ts` (Delaunay picker, overlap chooser, You 95% ellipse, density regions, compare), `lib/mapfilter.ts`, `lib/mapmotion.ts`.
+- `preview` embed: `<VoiceMap {reference} {user} {past} variant="preview" />` is static (no zoom, controls, filters or picking) and a link to `#/map`.
+- Keys on the plot: + - zoom, 0 reset, arrows pan, Shift+left/right step through voices in pitch order, Home jumps to you, Enter plays, Escape clears. (Arrows pan as the spec says, so the old plain-arrow voice walk moved to Shift+arrows.)
+- Map controls +, -, reset are icon-only (aria-label and title), a deliberate exception to "icon plus label" for map chrome; Find me shows its label from 720 px.
+- Button variants `tonal` and `ghost` are the quiet secondary styles.
+- You: joint 95% ellipse = the two 95% ranges scaled by sqrt(chi2_2(0.95))/1.96, errors taken as independent (separate bootstraps).
+- Dots: circles are zero-length round-capped segments (short path text), built in zoomed units and moved by a group translate while panning.
