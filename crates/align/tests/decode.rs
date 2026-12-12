@@ -1,6 +1,11 @@
 use vocalotl_align::decode::*;
 
-const C: usize = 7; // class 0 silence, 1..=6 phones
+const C: usize = 7;
+
+/// Synthetic posteriors are far cleaner than real ones, so the penalties are set explicitly (the shipped defaults were tuned on real audio).
+fn robust(alpha: f32, d: usize) -> Params {
+    Params { skip_pen: 8.0, rep_pen: 8.0, garb_pen: 2.0, garb_enter: 4.0, ..Params::robust(alpha, d) }
+} // class 0 silence, 1..=6 phones
 
 /// Posteriors for a script of (class, frames): true class -0.1, others -6.
 fn lp_from(script: &[(usize, usize)]) -> (Vec<f32>, usize) {
@@ -51,7 +56,7 @@ fn strict_alignment_finds_boundaries() {
 fn skipped_word_is_skipped_and_neighbours_stay_aligned() {
     let words: Words = vec![w(&[&[1]]), w(&[&[2]]), w(&[&[3]]), w(&[&[4]])];
     let script = [(0, 5), (1, 10), (0, 3), (2, 10), (0, 3), (4, 10), (0, 5)];
-    let (a, _) = run(&words, &Params::robust(0.0, 3), &script, 5);
+    let (a, _) = run(&words, &robust(0.0, 3), &script, 5);
     assert_eq!(visit_words(&a), vec![0, 1, 3]);
     let v = &a.visits[2];
     assert_eq!((v.start, v.end), (31, 41));
@@ -64,7 +69,7 @@ fn skipped_word_is_skipped_and_neighbours_stay_aligned() {
 fn repeated_phrase_is_a_second_visit() {
     let words: Words = vec![w(&[&[1]]), w(&[&[2]]), w(&[&[3]]), w(&[&[4]])];
     let script = [(1, 10), (2, 10), (3, 10), (2, 10), (3, 10), (4, 10)];
-    let (a, _) = run(&words, &Params::robust(0.0, 3), &script, 9);
+    let (a, _) = run(&words, &robust(0.0, 3), &script, 9);
     assert_eq!(visit_words(&a), vec![0, 1, 2, 1, 2, 3]);
     assert_eq!(a.visits[5].start, 50);
 }
@@ -73,7 +78,7 @@ fn repeated_phrase_is_a_second_visit() {
 fn unscripted_speech_becomes_garbage() {
     let words: Words = vec![w(&[&[1]]), w(&[&[2]])];
     let script = [(1, 10), (6, 25), (2, 10)];
-    let (a, _) = run(&words, &Params::robust(0.0, 3), &script, 8);
+    let (a, _) = run(&words, &robust(0.0, 3), &script, 8);
     assert_eq!(visit_words(&a), vec![0, 1]);
     assert_eq!(a.visits[1].start, 35);
     let gar: u32 = a.segs.iter().filter(|s| s.kind == 1).map(|s| s.end - s.start).sum();
@@ -84,7 +89,7 @@ fn unscripted_speech_becomes_garbage() {
 fn misread_word_replaced_by_garbage() {
     let words: Words = vec![w(&[&[1]]), w(&[&[2]]), w(&[&[3]])];
     let script = [(1, 10), (6, 12), (3, 10)]; // word 1 misread as something unknown
-    let (a, _) = run(&words, &Params::robust(0.0, 3), &script, 8);
+    let (a, _) = run(&words, &robust(0.0, 3), &script, 8);
     assert_eq!(visit_words(&a), vec![0, 2]);
     assert_eq!((a.visits[1].start, a.visits[1].end), (22, 32));
 }
@@ -102,7 +107,7 @@ fn pronunciation_variant_chosen_by_audio() {
 fn checkpointed_traceback_equals_full_table() {
     let words: Words = vec![w(&[&[1, 2], &[1]]), w(&[&[3]]), w(&[&[4, 5]]), w(&[&[6]])];
     let script = [(0, 5), (1, 9), (2, 11), (3, 7), (0, 4), (4, 6), (6, 14), (5, 8), (6, 9), (0, 3)];
-    let p = Params::robust(0.0, 3);
+    let p = robust(0.0, 3);
     let (lp, t) = lp_from(&script);
     let g = compile(&words, p.d);
     let em = emissions(&lp, t, C, &vec![0.0; C], 0.0);
