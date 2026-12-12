@@ -94,6 +94,6 @@ Each step is one implementer, in this order; steps 2 and 3 may run in parallel a
 - Observable: zoomable scatterplot with Delaunay find plus zoom.
 
 ## Design process (owner, 2026-12-12)
-Every design step uses Anthropic's design plugin skills (from `anthropics/knowledge-work-plugins`, folder `design/skills/`):
+Every design step uses Anthropic's design plugin skills, the reference for design work: https://github.com/anthropics/knowledge-work-plugins/tree/main/design (skills in `design/skills/`):
 - **Before reporting**, the implementer runs `design-system` (audit of tokens and components), `accessibility-review` and `ux-copy` over its changes.
 - **Before a step counts as done**, the lead runs `design-critique` on the step's screenshots, at 390 and 1280 px, light and dark.
