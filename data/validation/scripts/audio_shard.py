@@ -260,7 +260,7 @@ def measure(a):
             for t in d["tokens"]:
                 tok_out.write(
                     "\t".join(
-                        [spk, utt, fold] + [str(t[0])] + [f"{v:.5g}" for v in t[1:]]
+                        [spk, utt, fold] + [str(t[0])] + ["nan" if v is None else f"{v:.5g}" for v in t[1:]]
                     )
                     + "\n"
                 )
