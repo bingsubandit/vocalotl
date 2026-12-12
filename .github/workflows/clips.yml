@@ -1,0 +1,95 @@
+# Builds the playable reference clips of the app's map (data/clips/README.md) and publishes them as the release `clips-v1`
+# (clips-webm.tar, clips-m4a.tar, clips.json). pages.yml downloads that release into the site. Audio is never committed.
+# Run: gh workflow run clips.yml
+name: clips
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        include:
+          - { name: vctk, subsets: "", shard: 0, shards: 1 }
+          - {
+              name: small,
+              subsets: "dev-clean dev-other test-clean test-other",
+              shard: 0,
+              shards: 1
+            }
+          - { name: c360-0, subsets: "train-clean-360", shard: 0, shards: 4 }
+          - { name: c360-1, subsets: "train-clean-360", shard: 1, shards: 4 }
+          - { name: c360-2, subsets: "train-clean-360", shard: 2, shards: 4 }
+          - { name: c360-3, subsets: "train-clean-360", shard: 3, shards: 4 }
+          - { name: o500-0, subsets: "train-other-500", shard: 0, shards: 8 }
+          - { name: o500-1, subsets: "train-other-500", shard: 1, shards: 8 }
+          - { name: o500-2, subsets: "train-other-500", shard: 2, shards: 8 }
+          - { name: o500-3, subsets: "train-other-500", shard: 3, shards: 8 }
+          - { name: o500-4, subsets: "train-other-500", shard: 4, shards: 8 }
+          - { name: o500-5, subsets: "train-other-500", shard: 5, shards: 8 }
+          - { name: o500-6, subsets: "train-other-500", shard: 6, shards: 8 }
+          - { name: o500-7, subsets: "train-other-500", shard: 7, shards: 8 }
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+      - name: ffmpeg and pyarrow
+        run: |
+          command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+          sudo python3 -m pip install --quiet --break-system-packages pyarrow
+      - name: Build this slice
+        run: |
+          set -e
+          if [ "${{ matrix.name }}" = vctk ]; then
+            python3 -I data/clips/build.py vctk --out out
+          else
+            for s in ${{ matrix.subsets }}; do
+              python3 -I data/clips/build.py librispeech --subset "$s" --shard ${{ matrix.shard }} --shards ${{ matrix.shards }} --out out
+            done
+          fi
+          rm -rf out/tmp
+      - uses: actions/upload-artifact@v4
+        with:
+          name: clips-${{ matrix.name }}
+          path: out/
+          retention-days: 7
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+      - uses: actions/download-artifact@v4
+        with:
+          path: parts
+      - name: Merge, measure loudness, release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+          python3 -I data/clips/build.py merge --out merged parts/*
+          du -sh merged/webm merged/m4a
+          # loudness check of a sample of 40 clips of each format: integrated loudness as printed by ebur128
+          for fmt in webm m4a; do
+            n=0
+            for f in merged/"$fmt"/*; do
+              n=$((n + 1))
+              [ $((n % 50)) -eq 1 ] || continue
+              ffmpeg -hide_banner -nostats -i "$f" -af ebur128 -f null - 2>&1 | grep -A1 "Integrated loudness" | grep -o "I: *-[0-9.]* LUFS"
+            done | sort | uniq -c | sort -rn | head -8 | sed "s/^/$fmt /"
+          done
+          tar -C merged/webm -cf clips-webm.tar .
+          tar -C merged/m4a -cf clips-m4a.tar .
+          gh release delete clips-v1 --yes --cleanup-tag || true
+          gh release create clips-v1 clips-webm.tar clips-m4a.tar merged/clips.json \
+            --title "Reference clips v1" --notes "Reference-speaker clips (LibriSpeech and VCTK, CC BY 4.0), built by clips.yml. See data/clips/README.md."
