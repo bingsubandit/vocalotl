@@ -20,7 +20,7 @@ Project plan: `docs/plan.md`. Research write-ups: `docs/research/`.
   Claude-Session: <the session link given in your brief>
   ```
   Never copy the session link from another repo's instructions.
-- No audio or large data in git; document how to fetch it.
+- No audio or large data in git; document how to fetch it. Exception: small synthetic test fixtures made from public-domain or CC0 voices, with their generator committed (for example `app/tests/fixtures/fixture.wav`, about 1.4 MB).
 
 ## Honest evaluation
 - Never score a change on data used to fit or select it.
