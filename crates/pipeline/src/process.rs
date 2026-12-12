@@ -50,7 +50,21 @@ struct AlignStats {
     n_vowel_intervals: usize,
 }
 
+/// A vowel interval with the covariates of the M3b token weights (stress comes from the dictionary later).
+pub struct RawVowel {
+    pub label: String,
+    pub start: f64,
+    pub end: f64,
+    pub conf: f64,
+    pub word: String,
+    pub var: usize,
+    pub phone: usize,
+    pub prev: u8,
+    pub next: u8,
+}
+
 struct Aligned {
+    raw: Vec<RawVowel>,
     pcm: Vec<f32>,
     native_rate: u32,
     clip_frac: f64,
@@ -134,6 +148,41 @@ fn align_one(model: &Model, dict: &Dict, u: &UttIn) -> Result<Aligned, String> {
             }
         }
     }
+    let ctx_of = |k: usize| -> u8 {
+        // 0 none (garbage), 1 vowel, 2 stop, 3 fricative, 4 nasal, 5 liquid, 6 glide, 7 pause (silence or the utterance edge)
+        match al.segs.get(k) {
+            None => 7,
+            Some(s) if s.kind == 0 => 7,
+            Some(s) if s.kind == 1 => 0,
+            Some(s) => match CLASSES[g.graph[s.word as usize][s.var as usize][s.phone as usize] as usize] {
+                "aa" | "ae" | "ah" | "ao" | "aw" | "ay" | "eh" | "er" | "ey" | "ih" | "iy" | "ow" | "oy" | "uh" | "uw" => 1,
+                "b" | "d" | "g" | "k" | "p" | "t" => 2,
+                "f" | "v" | "th" | "dh" | "s" | "z" | "sh" | "zh" | "hh" | "ch" | "jh" => 3,
+                "m" | "n" | "ng" => 4,
+                "l" | "r" => 5,
+                _ => 6,
+            },
+        }
+    };
+    let mut raw = vec![];
+    for (k, s) in al.segs.iter().enumerate() {
+        if s.kind == 2 {
+            let cls = g.graph[s.word as usize][s.var as usize][s.phone as usize];
+            if VOWELS.contains(&CLASSES[cls as usize]) {
+                raw.push(RawVowel {
+                    label: CLASSES[cls as usize].to_uppercase(),
+                    start: t_of(s.start),
+                    end: t_of(s.end),
+                    conf: s.conf_post as f64,
+                    word: g.words[s.word as usize].clone(),
+                    var: s.var as usize,
+                    phone: s.phone as usize,
+                    prev: if k == 0 { 7 } else { ctx_of(k - 1) },
+                    next: ctx_of(k + 1),
+                });
+            }
+        }
+    }
     let mut wc: Vec<f64> = al.visits.iter().map(|v| v.conf_mean as f64).collect();
     let mean = |v: &[f64]| {
         if v.is_empty() {
@@ -156,6 +205,7 @@ fn align_one(model: &Model, dict: &Dict, u: &UttIn) -> Result<Aligned, String> {
         n_vowel_intervals: vowels.len(),
     };
     Ok(Aligned {
+        raw,
         pcm,
         native_rate: w.rate,
         clip_frac: w.clip_frac,
@@ -551,4 +601,64 @@ pub fn dump_utt(model: &Model, dict: &Dict, u: &UttIn, cfg: &Config) -> String {
         Ok(Err(e)) => failed("dump", u, true, &e),
         Err(p) => failed("dump", u, true, &format!("panic: {}", panic_msg(&p))),
     }
+}
+
+/// CMUdict with stress, keyed like `text::Dict` (same variant order after the same duplicate removal): word -> variants -> stress per phone.
+pub type StressDict = std::collections::HashMap<String, Vec<Vec<i8>>>;
+
+pub fn load_stress(bytes: &[u8]) -> StressDict {
+    let text = String::from_utf8_lossy(bytes);
+    let mut d: StressDict = std::collections::HashMap::new();
+    let mut seen: std::collections::HashMap<String, Vec<Vec<String>>> = std::collections::HashMap::new();
+    for line in text.lines() {
+        let line = line.split('#').next().unwrap_or("").trim();
+        let mut it = line.split_whitespace();
+        let Some(w) = it.next() else { continue };
+        let w = match w.find('(') {
+            Some(i) => &w[..i],
+            None => w,
+        }
+        .to_lowercase();
+        let ph: Vec<String> = it.map(|p| p.to_lowercase()).collect();
+        if ph.iter().any(|p| !CLASSES.contains(&p.trim_end_matches(|c: char| c.is_ascii_digit()))) || ph.is_empty() {
+            continue;
+        }
+        let bare: Vec<String> = ph.iter().map(|p| p.trim_end_matches(|c: char| c.is_ascii_digit()).to_string()).collect();
+        let sv = seen.entry(w.clone()).or_default();
+        if !sv.contains(&bare) {
+            sv.push(bare);
+            d.entry(w).or_default().push(
+                ph.iter()
+                    .map(|p| p.chars().last().and_then(|c| c.to_digit(10)).map_or(-1, |v| v as i8))
+                    .collect(),
+            );
+        }
+    }
+    d
+}
+
+/// Aligned vowel tokens of one utterance with their covariates, extracted for the M3b estimators (`vocalotl_dsp::tokens`).
+pub fn token_utt(model: &Model, dict: &Dict, stress: &StressDict, u: &UttIn, utt_idx: u32, sess: u32) -> Result<Vec<vocalotl_dsp::tokens::Token>, String> {
+    let al = catch_unwind(AssertUnwindSafe(|| align_one(model, dict, u))).map_err(|e| format!("panic {}", panic_msg(&e)))??;
+    let ivs: Vec<vocalotl_dsp::tokens::TokenIn> = al
+        .raw
+        .iter()
+        .map(|r| {
+            // stress of the vowel: the dictionary's digit of the same phone position (phones of a variant in order, vowels only)
+            let st = stress.get(&r.word).and_then(|v| v.get(r.var)).and_then(|v| v.get(r.phone)).copied().unwrap_or(-1);
+            vocalotl_dsp::tokens::TokenIn {
+                label: r.label.clone(),
+                start: r.start,
+                end: r.end,
+                stress: st,
+                conf: r.conf,
+                prev: r.prev,
+                next: r.next,
+                utt: utt_idx,
+                sess,
+                half: 0,
+            }
+        })
+        .collect();
+    catch_unwind(AssertUnwindSafe(|| vocalotl_dsp::tokens::extract_tokens(&al.pcm, FS, &ivs, 0.04))).map_err(|e| format!("panic {}", panic_msg(&e)))
 }
