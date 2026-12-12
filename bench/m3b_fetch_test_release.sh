@@ -7,7 +7,9 @@
 set -e
 D=${1:?dir}
 mkdir -p "$D" && cd "$D"
-gh release download m3b-test-v3 -R bingsubandit/vocalotl
+B=https://github.com/bingsubandit/vocalotl/releases/download/m3b-test-v3  # public; `gh release download` needs GraphQL, which agent sessions lack
+curl -sSL -O $B/SHA256SUMS
+for f in $(awk '{print $2}' SHA256SUMS); do curl -sSL --fail --retry 3 -O $B/$f; done
 sha256sum -c SHA256SUMS
 mkdir -p audio truth
 for i in 0 1 2 3 4 5 6 7; do mkdir -p audio/a$i && tar xzf audio-v3test-$i.tgz -C audio/a$i; done
