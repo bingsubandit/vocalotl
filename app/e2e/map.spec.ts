@@ -22,11 +22,18 @@ const SESSION = (id: string, at: string, f0: number, scale: number) => ({
 async function seed(page: Page, sessions: ReturnType<typeof SESSION>[]) {
   await page.goto('./');
   await page.evaluate(async (items) => {
-    const open = indexedDB.open('vocalotl', 1);
-    open.onupgradeneeded = () =>
-      open.result
-        .createObjectStore('sessions', { keyPath: 'id' })
-        .createIndex('by-date', 'createdAt');
+    // the app's own schema (version 2: sessions and audio), in case it has not created the database yet
+    const open = indexedDB.open('vocalotl', 2);
+    open.onupgradeneeded = () => {
+      const d = open.result;
+      if (!d.objectStoreNames.contains('sessions'))
+        d.createObjectStore('sessions', { keyPath: 'id' }).createIndex(
+          'by-date',
+          'createdAt',
+        );
+      if (!d.objectStoreNames.contains('audio'))
+        d.createObjectStore('audio', { keyPath: 'id' });
+    };
     const db: IDBDatabase = await new Promise((res, rej) => {
       open.onsuccess = () => res(open.result);
       open.onerror = () => rej(open.error);
