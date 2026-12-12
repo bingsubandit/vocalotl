@@ -397,7 +397,8 @@ Source: `docs/research/voice-quality.md`.
       - WCAG AA contrast, mobile-first, touch targets of at least 44 px;
       - no pink/blue gender coding: map groups are told apart by marker shape and labels;
       - headless Bits UI primitives styled with our tokens;
-      - every number says what it means and how sure we are.
+      - short copy (owner, 2026-12-12): each result is its value with its range plus at most one sentence; explanations go behind a "How are these measured?" disclosure.
+      - charts follow the dataviz procedure: colour plus shape for groups (no pink/blue), a legend, hover or tap tooltips, and both uncertainties shown for the user's point.
     - Why: small bundle and cheap reactivity for live meters on phones; the custom pieces (map, meters, audio checks) gain little from a pre-styled kit.
 - **M5:** shifted demos and next-step suggestions.
 - **M6:** progress history and sync.
