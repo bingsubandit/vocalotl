@@ -1,0 +1,3444 @@
+{
+  "plausible_hz_1_99": {
+    "lo": {
+      "F": 142.68011479542184,
+      "M": 83.21005824392847
+    },
+    "hi": {
+      "F": 257.9789346012967,
+      "M": 184.70767681814198
+    }
+  },
+  "speakers": [
+    {
+      "corpus": "librispeech",
+      "speaker": "1050",
+      "label": "F",
+      "before_hz": 193.0699844649166,
+      "after_hz": 196.21360803835887,
+      "praat_hz": 193.70454111389623,
+      "praat_above_censor_hz": 193.75742076065833,
+      "creak_frac": 0.06189547426660829,
+      "uncensored_frames": 94272,
+      "cues_before": {
+        "f0_median_hz": 193.0699844649166,
+        "f0_median_st_re100": 11.389486725625716,
+        "f0_p90_st_re100": 17.409464394369753,
+        "f0_sd_st": 6.77809287645098,
+        "f0_voiced_frac": 0.6427991172801996
+      },
+      "cues_after": {
+        "f0_median_hz": 196.21360803835887,
+        "f0_median_st_re100": 11.669101206245474,
+        "f0_p90_st_re100": 17.575766408824276,
+        "f0_sd_st": 4.78703928226327,
+        "f0_voiced_frac": 0.6427991172801996
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "1089",
+      "label": "M",
+      "before_hz": 95.32335993779353,
+      "after_hz": 98.44609460413301,
+      "praat_hz": 98.68888575325862,
+      "praat_above_censor_hz": 98.69254056626326,
+      "creak_frac": 0.131197720935871,
+      "uncensored_frames": 28667,
+      "cues_before": {
+        "f0_median_hz": 95.32335993779353,
+        "f0_median_st_re100": -0.8291794883437148,
+        "f0_p90_st_re100": 3.4059355995134535,
+        "f0_sd_st": 4.163091378185853,
+        "f0_voiced_frac": 0.644012881819069
+      },
+      "cues_after": {
+        "f0_median_hz": 98.44609460413301,
+        "f0_median_st_re100": -0.271129438961555,
+        "f0_p90_st_re100": 3.6941458566758225,
+        "f0_sd_st": 3.24867548339144,
+        "f0_voiced_frac": 0.644012881819069
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "1124",
+      "label": "F",
+      "before_hz": 166.09669301567664,
+      "after_hz": 204.30757943066882,
+      "praat_hz": 199.42449879524372,
+      "praat_above_censor_hz": 201.89429206187592,
+      "creak_frac": 0.40469757340492846,
+      "uncensored_frames": 69623,
+      "cues_before": {
+        "f0_median_hz": 166.09669301567664,
+        "f0_median_st_re100": 8.784280194415157,
+        "f0_p90_st_re100": 15.62664514814016,
+        "f0_sd_st": 10.915370309645995,
+        "f0_voiced_frac": 0.6230601622724536
+      },
+      "cues_after": {
+        "f0_median_hz": 204.30757943066882,
+        "f0_median_st_re100": 12.368912716354753,
+        "f0_p90_st_re100": 16.814525078789096,
+        "f0_sd_st": 7.038161941678361,
+        "f0_voiced_frac": 0.6230601622724536
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "1224",
+      "label": "F",
+      "before_hz": 201.94893449489746,
+      "after_hz": 227.7679365942483,
+      "praat_hz": 224.09172455203722,
+      "praat_above_censor_hz": 224.2371709624207,
+      "creak_frac": 0.2518898993301149,
+      "uncensored_frames": 79961,
+      "cues_before": {
+        "f0_median_hz": 201.94893449489746,
+        "f0_median_st_re100": 12.167886410535612,
+        "f0_p90_st_re100": 19.777935590945873,
+        "f0_sd_st": 11.009350891898398,
+        "f0_voiced_frac": 0.771809221215294
+      },
+      "cues_after": {
+        "f0_median_hz": 227.7679365942483,
+        "f0_median_st_re100": 14.250776038886588,
+        "f0_p90_st_re100": 20.60919219344056,
+        "f0_sd_st": 5.649176905386141,
+        "f0_voiced_frac": 0.771809221215294
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "1274",
+      "label": "M",
+      "before_hz": 122.26636865548626,
+      "after_hz": 135.24005985323976,
+      "praat_hz": 131.00494102203777,
+      "praat_above_censor_hz": 136.349944182099,
+      "creak_frac": 0.33123744383271736,
+      "uncensored_frames": 43608,
+      "cues_before": {
+        "f0_median_hz": 122.26636865548626,
+        "f0_median_st_re100": 3.480331461617147,
+        "f0_p90_st_re100": 8.138912673411928,
+        "f0_sd_st": 7.241543312584577,
+        "f0_voiced_frac": 0.6513470048246447
+      },
+      "cues_after": {
+        "f0_median_hz": 135.24005985323976,
+        "f0_median_st_re100": 5.226270718054629,
+        "f0_p90_st_re100": 8.931663706330239,
+        "f0_sd_st": 4.463812157108912,
+        "f0_voiced_frac": 0.6513470048246447
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "1336",
+      "label": "M",
+      "before_hz": 103.79593576255598,
+      "after_hz": 111.96553950106072,
+      "praat_hz": 110.50079471895869,
+      "praat_above_censor_hz": 110.52903513235199,
+      "creak_frac": 0.23457357859531772,
+      "uncensored_frames": 73236,
+      "cues_before": {
+        "f0_median_hz": 103.79593576255598,
+        "f0_median_st_re100": 0.6449994549081803,
+        "f0_p90_st_re100": 6.097621266232075,
+        "f0_sd_st": 5.632158578045497,
+        "f0_voiced_frac": 0.6102780311389773
+      },
+      "cues_after": {
+        "f0_median_hz": 111.96553950106072,
+        "f0_median_st_re100": 1.9566572543109684,
+        "f0_p90_st_re100": 6.810301718499247,
+        "f0_sd_st": 3.7944216926255,
+        "f0_voiced_frac": 0.6102780311389773
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "1353",
+      "label": "M",
+      "before_hz": 107.03293886336533,
+      "after_hz": 109.69547365869387,
+      "praat_hz": 107.49915951722383,
+      "praat_above_censor_hz": 107.53118528689814,
+      "creak_frac": 0.08922936017282403,
+      "uncensored_frames": 91486,
+      "cues_before": {
+        "f0_median_hz": 107.03293886336533,
+        "f0_median_st_re100": 1.1766581675854,
+        "f0_p90_st_re100": 9.666856222147608,
+        "f0_sd_st": 7.819359547134158,
+        "f0_voiced_frac": 0.5340219777882923
+      },
+      "cues_after": {
+        "f0_median_hz": 109.69547365869387,
+        "f0_median_st_re100": 1.6020479681378639,
+        "f0_p90_st_re100": 10.45219917802092,
+        "f0_sd_st": 7.331751143432745,
+        "f0_voiced_frac": 0.5340219777882923
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "1367",
+      "label": "M",
+      "before_hz": 68.47591280547866,
+      "after_hz": 146.04774993106258,
+      "praat_hz": 147.43443630119464,
+      "praat_above_censor_hz": 150.61358843978877,
+      "creak_frac": 0.40657721548828163,
+      "uncensored_frames": 60414,
+      "cues_before": {
+        "f0_median_hz": 68.47591280547866,
+        "f0_median_st_re100": -6.555978034648534,
+        "f0_p90_st_re100": 11.139778234992725,
+        "f0_sd_st": 8.685303781210262,
+        "f0_voiced_frac": 0.5425284171147503
+      },
+      "cues_after": {
+        "f0_median_hz": 146.04774993106258,
+        "f0_median_st_re100": 6.557281579349373,
+        "f0_p90_st_re100": 12.614780279337067,
+        "f0_sd_st": 7.501652637172422,
+        "f0_voiced_frac": 0.5425284171147503
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "1373",
+      "label": "F",
+      "before_hz": 202.9196264993558,
+      "after_hz": 222.0586345276887,
+      "praat_hz": 216.20105999093812,
+      "praat_above_censor_hz": 216.35593297336126,
+      "creak_frac": 0.25490518289676933,
+      "uncensored_frames": 68013,
+      "cues_before": {
+        "f0_median_hz": 202.9196264993558,
+        "f0_median_st_re100": 12.250900921337283,
+        "f0_p90_st_re100": 19.613004083164714,
+        "f0_sd_st": 11.159243687730632,
+        "f0_voiced_frac": 0.5424416738967661
+      },
+      "cues_after": {
+        "f0_median_hz": 222.0586345276887,
+        "f0_median_st_re100": 13.811288041776137,
+        "f0_p90_st_re100": 20.617977246556656,
+        "f0_sd_st": 6.47151377199194,
+        "f0_voiced_frac": 0.5424416738967661
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "1379",
+      "label": "M",
+      "before_hz": 158.53510351700356,
+      "after_hz": 158.54904381830718,
+      "praat_hz": 159.22288401832805,
+      "praat_above_censor_hz": 159.2263131437381,
+      "creak_frac": 0.0002527054346533476,
+      "uncensored_frames": 67255,
+      "cues_before": {
+        "f0_median_hz": 158.53510351700356,
+        "f0_median_st_re100": 7.977627880841148,
+        "f0_p90_st_re100": 15.63442904342391,
+        "f0_sd_st": 5.132705648991132,
+        "f0_voiced_frac": 0.4304994720506831
+      },
+      "cues_after": {
+        "f0_median_hz": 158.54904381830718,
+        "f0_median_st_re100": 7.979150121903023,
+        "f0_p90_st_re100": 15.635153725093392,
+        "f0_sd_st": 5.126425440042204,
+        "f0_voiced_frac": 0.4304994720506831
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "1417",
+      "label": "F",
+      "before_hz": 163.95927377718255,
+      "after_hz": 171.9689463394478,
+      "praat_hz": 172.48876745625202,
+      "praat_above_censor_hz": 173.17202893712596,
+      "creak_frac": 0.09885519615750382,
+      "uncensored_frames": 74859,
+      "cues_before": {
+        "f0_median_hz": 163.95927377718255,
+        "f0_median_st_re100": 8.56005005985457,
+        "f0_p90_st_re100": 16.999136252390265,
+        "f0_sd_st": 7.766262388773777,
+        "f0_voiced_frac": 0.5278102523699393
+      },
+      "cues_after": {
+        "f0_median_hz": 171.9689463394478,
+        "f0_median_st_re100": 9.385776848417912,
+        "f0_p90_st_re100": 17.363367033521413,
+        "f0_sd_st": 5.811628625027789,
+        "f0_voiced_frac": 0.5278102523699393
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "1473",
+      "label": "M",
+      "before_hz": 125.35938800744239,
+      "after_hz": 125.38423666599664,
+      "praat_hz": 123.38244715862997,
+      "praat_above_censor_hz": 123.4281385635924,
+      "creak_frac": 0.0008951972130245802,
+      "uncensored_frames": 92634,
+      "cues_before": {
+        "f0_median_hz": 125.35938800744239,
+        "f0_median_st_re100": 3.9128405020913153,
+        "f0_p90_st_re100": 9.331967624960338,
+        "f0_sd_st": 4.19004102065646,
+        "f0_voiced_frac": 0.5925999309718902
+      },
+      "cues_after": {
+        "f0_median_hz": 125.38423666599664,
+        "f0_median_st_re100": 3.916271801905338,
+        "f0_p90_st_re100": 9.334624239854268,
+        "f0_sd_st": 4.17384349753831,
+        "f0_voiced_frac": 0.5925999309718902
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "1563",
+      "label": "F",
+      "before_hz": 163.22687919959284,
+      "after_hz": 228.87260205010483,
+      "praat_hz": 174.85790999613408,
+      "praat_above_censor_hz": 224.3636972922594,
+      "creak_frac": 0.3785922024039537,
+      "uncensored_frames": 30554,
+      "cues_before": {
+        "f0_median_hz": 163.22687919959284,
+        "f0_median_st_re100": 8.482543812336345,
+        "f0_p90_st_re100": 18.943837956134047,
+        "f0_sd_st": 12.112429773957707,
+        "f0_voiced_frac": 0.5908102327481586
+      },
+      "cues_after": {
+        "f0_median_hz": 228.87260205010483,
+        "f0_median_st_re100": 14.334537247510454,
+        "f0_p90_st_re100": 20.245823626873225,
+        "f0_sd_st": 9.275177826282471,
+        "f0_voiced_frac": 0.5908102327481586
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "1569",
+      "label": "F",
+      "before_hz": 184.7170243698646,
+      "after_hz": 245.59888506811401,
+      "praat_hz": 215.6070997312362,
+      "praat_above_censor_hz": 246.71237273623018,
+      "creak_frac": 0.38593318426936735,
+      "uncensored_frames": 56025,
+      "cues_before": {
+        "f0_median_hz": 184.7170243698646,
+        "f0_median_st_re100": 10.623802017196978,
+        "f0_p90_st_re100": 20.68508842597155,
+        "f0_sd_st": 12.954441385551783,
+        "f0_voiced_frac": 0.585469153073142
+      },
+      "cues_after": {
+        "f0_median_hz": 245.59888506811401,
+        "f0_median_st_re100": 15.555648136786008,
+        "f0_p90_st_re100": 22.099829966914488,
+        "f0_sd_st": 9.646497985168178,
+        "f0_voiced_frac": 0.585469153073142
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "1621",
+      "label": "M",
+      "before_hz": 130.69039234252648,
+      "after_hz": 130.79353477192348,
+      "praat_hz": 132.66440324373107,
+      "praat_above_censor_hz": 132.70639859649575,
+      "creak_frac": 0.0030406872918577153,
+      "uncensored_frames": 103280,
+      "cues_before": {
+        "f0_median_hz": 130.69039234252648,
+        "f0_median_st_re100": 4.633837029856981,
+        "f0_p90_st_re100": 10.316633108603897,
+        "f0_sd_st": 4.779178237355449,
+        "f0_voiced_frac": 0.5804812175004482
+      },
+      "cues_after": {
+        "f0_median_hz": 130.79353477192348,
+        "f0_median_st_re100": 4.647494748423576,
+        "f0_p90_st_re100": 10.321646650736934,
+        "f0_sd_st": 4.728627000820965,
+        "f0_voiced_frac": 0.5804812175004482
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "1679",
+      "label": "F",
+      "before_hz": 169.95615331397474,
+      "after_hz": 170.6762000074195,
+      "praat_hz": 171.71547455003872,
+      "praat_above_censor_hz": 171.79219080012516,
+      "creak_frac": 0.034195142816406066,
+      "uncensored_frames": 81286,
+      "cues_before": {
+        "f0_median_hz": 169.95615331397474,
+        "f0_median_st_re100": 9.181951152387361,
+        "f0_p90_st_re100": 12.832704832449162,
+        "f0_sd_st": 4.637749949221651,
+        "f0_voiced_frac": 0.595273964367304
+      },
+      "cues_after": {
+        "f0_median_hz": 170.6762000074195,
+        "f0_median_st_re100": 9.255142744294936,
+        "f0_p90_st_re100": 12.895996588475114,
+        "f0_sd_st": 3.401071300844032,
+        "f0_voiced_frac": 0.595273964367304
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "1691",
+      "label": "F",
+      "before_hz": 207.72732307260193,
+      "after_hz": 208.62544972172967,
+      "praat_hz": 208.9007402428194,
+      "praat_above_censor_hz": 208.90170381602866,
+      "creak_frac": 0.01224797231652603,
+      "uncensored_frames": 90485,
+      "cues_before": {
+        "f0_median_hz": 207.72732307260193,
+        "f0_median_st_re100": 12.656291894264875,
+        "f0_p90_st_re100": 18.22833750296647,
+        "f0_sd_st": 4.947103011947498,
+        "f0_voiced_frac": 0.5794317448671077
+      },
+      "cues_after": {
+        "f0_median_hz": 208.62544972172967,
+        "f0_median_st_re100": 12.730981914298674,
+        "f0_p90_st_re100": 18.253595433596605,
+        "f0_sd_st": 4.371490074094455,
+        "f0_voiced_frac": 0.5794317448671077
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "1715",
+      "label": "F",
+      "before_hz": 65.47043563589477,
+      "after_hz": 74.74379971848033,
+      "praat_hz": 409.15118239415773,
+      "praat_above_censor_hz": 411.58189577413805,
+      "creak_frac": 0.37010816125860374,
+      "uncensored_frames": 3203,
+      "cues_before": {
+        "f0_median_hz": 65.47043563589477,
+        "f0_median_st_re100": -7.333014195993538,
+        "f0_p90_st_re100": 21.699943642851828,
+        "f0_sd_st": 12.88804704351924,
+        "f0_voiced_frac": 0.03331891806887875
+      },
+      "cues_after": {
+        "f0_median_hz": 74.74379971848033,
+        "f0_median_st_re100": -5.0396902516267374,
+        "f0_p90_st_re100": 24.15031172508562,
+        "f0_sd_st": 13.762465017417547,
+        "f0_voiced_frac": 0.03331891806887875
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "174",
+      "label": "M",
+      "before_hz": 134.62550120479276,
+      "after_hz": 135.16793161370995,
+      "praat_hz": 138.25087870299222,
+      "praat_above_censor_hz": 138.2568157961913,
+      "creak_frac": 0.009756428063281277,
+      "uncensored_frames": 29231,
+      "cues_before": {
+        "f0_median_hz": 134.62550120479276,
+        "f0_median_st_re100": 5.147420590432498,
+        "f0_p90_st_re100": 11.662282931506676,
+        "f0_sd_st": 4.54260787477612,
+        "f0_voiced_frac": 0.579758818446068
+      },
+      "cues_after": {
+        "f0_median_hz": 135.16793161370995,
+        "f0_median_st_re100": 5.217034980129792,
+        "f0_p90_st_re100": 11.693875759311112,
+        "f0_sd_st": 4.345313206585871,
+        "f0_voiced_frac": 0.579758818446068
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "1754",
+      "label": "F",
+      "before_hz": 189.2586895241992,
+      "after_hz": 192.54625390887094,
+      "praat_hz": 195.33633410616272,
+      "praat_above_censor_hz": 195.34310251421886,
+      "creak_frac": 0.07092923076923077,
+      "uncensored_frames": 75487,
+      "cues_before": {
+        "f0_median_hz": 189.2586895241992,
+        "f0_median_st_re100": 11.044314490493942,
+        "f0_p90_st_re100": 17.072768569711794,
+        "f0_sd_st": 7.170335217422539,
+        "f0_voiced_frac": 0.5224811585256064
+      },
+      "cues_after": {
+        "f0_median_hz": 192.54625390887094,
+        "f0_median_st_re100": 11.342460659981743,
+        "f0_p90_st_re100": 17.416539709118464,
+        "f0_sd_st": 5.081035685873836,
+        "f0_voiced_frac": 0.5224811585256064
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "1772",
+      "label": "M",
+      "before_hz": 111.10631747378764,
+      "after_hz": 126.15177783630845,
+      "praat_hz": 144.14164994834908,
+      "praat_above_censor_hz": 144.28910849073384,
+      "creak_frac": 0.17638939131428136,
+      "uncensored_frames": 86517,
+      "cues_before": {
+        "f0_median_hz": 111.10631747378764,
+        "f0_median_st_re100": 1.8232902034858194,
+        "f0_p90_st_re100": 14.527975856595456,
+        "f0_sd_st": 8.694652750237612,
+        "f0_voiced_frac": 0.5579391847032267
+      },
+      "cues_after": {
+        "f0_median_hz": 126.15177783630845,
+        "f0_median_st_re100": 4.0219264574640174,
+        "f0_p90_st_re100": 15.556421805452091,
+        "f0_sd_st": 7.779822275603416,
+        "f0_voiced_frac": 0.5579391847032267
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "1800",
+      "label": "F",
+      "before_hz": 62.57437099196508,
+      "after_hz": 71.06081450448748,
+      "praat_hz": 61.389869506301665,
+      "praat_above_censor_hz": 189.64730103998883,
+      "creak_frac": 0.5625282634911064,
+      "uncensored_frames": 46435,
+      "cues_before": {
+        "f0_median_hz": 62.57437099196508,
+        "f0_median_st_re100": -8.116274533355476,
+        "f0_p90_st_re100": 13.982417343932903,
+        "f0_sd_st": 8.965061458214857,
+        "f0_voiced_frac": 0.6775610254315187
+      },
+      "cues_after": {
+        "f0_median_hz": 71.06081450448748,
+        "f0_median_st_re100": -5.9144864381114814,
+        "f0_p90_st_re100": 16.573498354668978,
+        "f0_sd_st": 10.784040221080227,
+        "f0_voiced_frac": 0.6775610254315187
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "1804",
+      "label": "F",
+      "before_hz": 206.82848760247333,
+      "after_hz": 215.06220075394077,
+      "praat_hz": 204.1986320989414,
+      "praat_above_censor_hz": 204.75324433417683,
+      "creak_frac": 0.13120168049028738,
+      "uncensored_frames": 80237,
+      "cues_before": {
+        "f0_median_hz": 206.82848760247333,
+        "f0_median_st_re100": 12.581218913779324,
+        "f0_p90_st_re100": 19.41344829484641,
+        "f0_sd_st": 9.41069349777587,
+        "f0_voiced_frac": 0.4897519793395661
+      },
+      "cues_after": {
+        "f0_median_hz": 215.06220075394077,
+        "f0_median_st_re100": 13.257047754487978,
+        "f0_p90_st_re100": 20.244018207232966,
+        "f0_sd_st": 6.194699510843884,
+        "f0_voiced_frac": 0.4897519793395661
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "1815",
+      "label": "M",
+      "before_hz": 127.99527738842264,
+      "after_hz": 144.99345671383733,
+      "praat_hz": 137.01060760119893,
+      "praat_above_censor_hz": 137.44522459821528,
+      "creak_frac": 0.20528426780355088,
+      "uncensored_frames": 56668,
+      "cues_before": {
+        "f0_median_hz": 127.99527738842264,
+        "f0_median_st_re100": 4.2730869651358425,
+        "f0_p90_st_re100": 12.974795330974995,
+        "f0_sd_st": 8.19438876093566,
+        "f0_voiced_frac": 0.40873812007749893
+      },
+      "cues_after": {
+        "f0_median_hz": 144.99345671383733,
+        "f0_median_st_re100": 6.4318535367757175,
+        "f0_p90_st_re100": 13.757416212859344,
+        "f0_sd_st": 6.29080932062125,
+        "f0_voiced_frac": 0.40873812007749893
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "1874",
+      "label": "M",
+      "before_hz": 120.1583730227908,
+      "after_hz": 121.97391339768112,
+      "praat_hz": 118.5078817169508,
+      "praat_above_censor_hz": 118.87510685426307,
+      "creak_frac": 0.0825287793527023,
+      "uncensored_frames": 82010,
+      "cues_before": {
+        "f0_median_hz": 120.1583730227908,
+        "f0_median_st_re100": 3.1792462033432782,
+        "f0_p90_st_re100": 7.149274332900501,
+        "f0_sd_st": 5.167218194841981,
+        "f0_voiced_frac": 0.5682219820736126
+      },
+      "cues_after": {
+        "f0_median_hz": 121.97391339768112,
+        "f0_median_st_re100": 3.4388715728733423,
+        "f0_p90_st_re100": 7.327499483497137,
+        "f0_sd_st": 3.9999031279008888,
+        "f0_voiced_frac": 0.5682219820736126
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "1988",
+      "label": "F",
+      "before_hz": 172.75818074956464,
+      "after_hz": 175.70618058233882,
+      "praat_hz": 174.43546470807388,
+      "praat_above_censor_hz": 174.44013890385827,
+      "creak_frac": 0.0533938463592071,
+      "uncensored_frames": 28366,
+      "cues_before": {
+        "f0_median_hz": 172.75818074956464,
+        "f0_median_st_re100": 9.465048350962645,
+        "f0_p90_st_re100": 14.810681567676138,
+        "f0_sd_st": 6.042835449320847,
+        "f0_voiced_frac": 0.5687335117386931
+      },
+      "cues_after": {
+        "f0_median_hz": 175.70618058233882,
+        "f0_median_st_re100": 9.757979279987671,
+        "f0_p90_st_re100": 14.913282256931112,
+        "f0_sd_st": 4.531089661055772,
+        "f0_voiced_frac": 0.5687335117386931
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "2035",
+      "label": "F",
+      "before_hz": 245.222772406496,
+      "after_hz": 245.27676015766073,
+      "praat_hz": 245.6747616503596,
+      "praat_above_censor_hz": 245.68843662967626,
+      "creak_frac": 0.00108830375767103,
+      "uncensored_frames": 33043,
+      "cues_before": {
+        "f0_median_hz": 245.222772406496,
+        "f0_median_st_re100": 15.52911551893541,
+        "f0_p90_st_re100": 18.88466368531514,
+        "f0_sd_st": 4.309802918545833,
+        "f0_voiced_frac": 0.6343778766492789
+      },
+      "cues_after": {
+        "f0_median_hz": 245.27676015766073,
+        "f0_median_st_re100": 15.532926549414388,
+        "f0_p90_st_re100": 18.886182222884425,
+        "f0_sd_st": 4.24178521716635,
+        "f0_voiced_frac": 0.6343778766492789
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "204",
+      "label": "M",
+      "before_hz": 95.05404963448676,
+      "after_hz": 100.2963874380289,
+      "praat_hz": 98.98367452246718,
+      "praat_above_censor_hz": 99.41861848223743,
+      "creak_frac": 0.13101328668022127,
+      "uncensored_frames": 91891,
+      "cues_before": {
+        "f0_median_hz": 95.05404963448676,
+        "f0_median_st_re100": -0.878160034282992,
+        "f0_p90_st_re100": 7.549328670483995,
+        "f0_sd_st": 6.206285059340958,
+        "f0_voiced_frac": 0.6737238461734499
+      },
+      "cues_after": {
+        "f0_median_hz": 100.2963874380289,
+        "f0_median_st_re100": 0.05123571178778587,
+        "f0_p90_st_re100": 8.168672423450662,
+        "f0_sd_st": 5.692808182659334,
+        "f0_voiced_frac": 0.6737238461734499
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "2089",
+      "label": "F",
+      "before_hz": 210.7395310452926,
+      "after_hz": 210.77129624187006,
+      "praat_hz": 207.61606600643364,
+      "praat_above_censor_hz": 207.6229328083623,
+      "creak_frac": 0.0012361072296149796,
+      "uncensored_frames": 92919,
+      "cues_before": {
+        "f0_median_hz": 210.7395310452926,
+        "f0_median_st_re100": 12.905531566367758,
+        "f0_p90_st_re100": 16.58605706186276,
+        "f0_sd_st": 3.3369677691893096,
+        "f0_voiced_frac": 0.4944225076660626
+      },
+      "cues_after": {
+        "f0_median_hz": 210.77129624187006,
+        "f0_median_st_re100": 12.90814089388383,
+        "f0_p90_st_re100": 16.58934270746399,
+        "f0_sd_st": 3.252062828487869,
+        "f0_voiced_frac": 0.4944225076660626
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "2093",
+      "label": "M",
+      "before_hz": 126.83099460091447,
+      "after_hz": 126.95055463105663,
+      "praat_hz": 125.23956625001124,
+      "praat_above_censor_hz": 125.40775632146764,
+      "creak_frac": 0.004467627810379386,
+      "uncensored_frames": 82448,
+      "cues_before": {
+        "f0_median_hz": 126.83099460091447,
+        "f0_median_st_re100": 4.114888203706302,
+        "f0_p90_st_re100": 12.346956555535744,
+        "f0_sd_st": 6.86920354099442,
+        "f0_voiced_frac": 0.5291174986104101
+      },
+      "cues_after": {
+        "f0_median_hz": 126.95055463105663,
+        "f0_median_st_re100": 4.131200375425194,
+        "f0_p90_st_re100": 12.43382727980802,
+        "f0_sd_st": 6.817048437452635,
+        "f0_voiced_frac": 0.5291174986104101
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "2113",
+      "label": "M",
+      "before_hz": 102.08654913771082,
+      "after_hz": 111.39913906101144,
+      "praat_hz": 119.1597159120794,
+      "praat_above_censor_hz": 120.46227471675758,
+      "creak_frac": 0.2563777462017707,
+      "uncensored_frames": 68034,
+      "cues_before": {
+        "f0_median_hz": 102.08654913771082,
+        "f0_median_st_re100": 0.35751348127807364,
+        "f0_p90_st_re100": 7.095418533644243,
+        "f0_sd_st": 6.244339798955228,
+        "f0_voiced_frac": 0.5941410638560398
+      },
+      "cues_after": {
+        "f0_median_hz": 111.39913906101144,
+        "f0_median_st_re100": 1.868856994890249,
+        "f0_p90_st_re100": 7.94463036115146,
+        "f0_sd_st": 4.91973199501712,
+        "f0_voiced_frac": 0.5941410638560398
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "2122",
+      "label": "M",
+      "before_hz": 100.88439740290352,
+      "after_hz": 108.85474978257079,
+      "praat_hz": 108.14445157159403,
+      "praat_above_censor_hz": 108.35355011988463,
+      "creak_frac": 0.29613615455381787,
+      "uncensored_frames": 22953,
+      "cues_before": {
+        "f0_median_hz": 100.88439740290352,
+        "f0_median_st_re100": 0.15243680521170705,
+        "f0_p90_st_re100": 5.451134804857512,
+        "f0_sd_st": 7.92978448482842,
+        "f0_voiced_frac": 0.4942107177497575
+      },
+      "cues_after": {
+        "f0_median_hz": 108.85474978257079,
+        "f0_median_st_re100": 1.4688523157528652,
+        "f0_p90_st_re100": 7.9396665900619645,
+        "f0_sd_st": 7.127979652975244,
+        "f0_voiced_frac": 0.4942107177497575
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "2143",
+      "label": "F",
+      "before_hz": 177.2649320720244,
+      "after_hz": 234.09827970400664,
+      "praat_hz": 230.59956702135,
+      "praat_above_censor_hz": 234.91512093125178,
+      "creak_frac": 0.4103673357078435,
+      "uncensored_frames": 38572,
+      "cues_before": {
+        "f0_median_hz": 177.2649320720244,
+        "f0_median_st_re100": 9.910885911675875,
+        "f0_p90_st_re100": 19.81054653080798,
+        "f0_sd_st": 12.3893956605462,
+        "f0_voiced_frac": 0.6706340663283613
+      },
+      "cues_after": {
+        "f0_median_hz": 234.09827970400664,
+        "f0_median_st_re100": 14.725371992292894,
+        "f0_p90_st_re100": 21.473915493730455,
+        "f0_sd_st": 7.473469229300254,
+        "f0_voiced_frac": 0.6706340663283613
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "2148",
+      "label": "F",
+      "before_hz": 230.03395454354228,
+      "after_hz": 230.0448094710693,
+      "praat_hz": 226.53553841174735,
+      "praat_above_censor_hz": 226.53858447996583,
+      "creak_frac": 0.00034600405548939456,
+      "uncensored_frames": 124233,
+      "cues_before": {
+        "f0_median_hz": 230.03395454354228,
+        "f0_median_st_re100": 14.422161939394885,
+        "f0_p90_st_re100": 17.759699249499015,
+        "f0_sd_st": 2.5484751412939923,
+        "f0_voiced_frac": 0.656024662422534
+      },
+      "cues_after": {
+        "f0_median_hz": 230.0448094710693,
+        "f0_median_st_re100": 14.422978861262896,
+        "f0_p90_st_re100": 17.760226880804538,
+        "f0_sd_st": 2.512303884852417,
+        "f0_voiced_frac": 0.656024662422534
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "2195",
+      "label": "M",
+      "before_hz": 128.74855042457833,
+      "after_hz": 134.58704746527002,
+      "praat_hz": 131.19199378080205,
+      "praat_above_censor_hz": 131.77833994453695,
+      "creak_frac": 0.12437461827349161,
+      "uncensored_frames": 67382,
+      "cues_before": {
+        "f0_median_hz": 128.74855042457833,
+        "f0_median_st_re100": 4.374674269612089,
+        "f0_p90_st_re100": 23.475059801268017,
+        "f0_sd_st": 9.362062367410122,
+        "f0_voiced_frac": 0.42294417024831543
+      },
+      "cues_after": {
+        "f0_median_hz": 134.58704746527002,
+        "f0_median_st_re100": 5.142474874340609,
+        "f0_p90_st_re100": 24.121807360098188,
+        "f0_sd_st": 8.408823278333395,
+        "f0_voiced_frac": 0.42294417024831543
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "2230",
+      "label": "F",
+      "before_hz": 170.90984268674052,
+      "after_hz": 188.5822177146654,
+      "praat_hz": 189.54851863043532,
+      "praat_above_censor_hz": 189.5888630059302,
+      "creak_frac": 0.2751300053362351,
+      "uncensored_frames": 69278,
+      "cues_before": {
+        "f0_median_hz": 170.90984268674052,
+        "f0_median_st_re100": 9.27882580944329,
+        "f0_p90_st_re100": 16.42140903865733,
+        "f0_sd_st": 9.923830467966132,
+        "f0_voiced_frac": 0.6135126460392861
+      },
+      "cues_after": {
+        "f0_median_hz": 188.5822177146654,
+        "f0_median_st_re100": 10.982323728615167,
+        "f0_p90_st_re100": 17.3018284195928,
+        "f0_sd_st": 5.521164807614199,
+        "f0_voiced_frac": 0.6135126460392861
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "2294",
+      "label": "M",
+      "before_hz": 122.08810036497525,
+      "after_hz": 122.09516348254694,
+      "praat_hz": 120.12576209537363,
+      "praat_above_censor_hz": 120.1303860268248,
+      "creak_frac": 0.0003072311029596596,
+      "uncensored_frames": 107378,
+      "cues_before": {
+        "f0_median_hz": 122.08810036497525,
+        "f0_median_st_re100": 3.455071093726775,
+        "f0_p90_st_re100": 7.7430951425168955,
+        "f0_sd_st": 5.719848735802728,
+        "f0_voiced_frac": 0.6859377993486174
+      },
+      "cues_after": {
+        "f0_median_hz": 122.09516348254694,
+        "f0_median_st_re100": 3.456072628837759,
+        "f0_p90_st_re100": 7.743937744479785,
+        "f0_sd_st": 5.716435312793589,
+        "f0_voiced_frac": 0.6859377993486174
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "2339",
+      "label": "F",
+      "before_hz": 187.65126961762027,
+      "after_hz": 191.97007048441804,
+      "praat_hz": 188.80917490034383,
+      "praat_above_censor_hz": 188.97572497997112,
+      "creak_frac": 0.11455568099756913,
+      "uncensored_frames": 87056,
+      "cues_before": {
+        "f0_median_hz": 187.65126961762027,
+        "f0_median_st_re100": 10.896648615542674,
+        "f0_p90_st_re100": 15.494416938954815,
+        "f0_sd_st": 7.2724844860922095,
+        "f0_voiced_frac": 0.521807663729965
+      },
+      "cues_after": {
+        "f0_median_hz": 191.97007048441804,
+        "f0_median_st_re100": 11.290576822682128,
+        "f0_p90_st_re100": 15.841895087453885,
+        "f0_sd_st": 3.643580204131961,
+        "f0_voiced_frac": 0.521807663729965
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "245",
+      "label": "M",
+      "before_hz": 120.3719290373344,
+      "after_hz": 120.68178359981547,
+      "praat_hz": 113.27115383956466,
+      "praat_above_censor_hz": 114.3217606847844,
+      "creak_frac": 0.005879524692629989,
+      "uncensored_frames": 72367,
+      "cues_before": {
+        "f0_median_hz": 120.3719290373344,
+        "f0_median_st_re100": 3.2099879051364875,
+        "f0_p90_st_re100": 15.297588190236745,
+        "f0_sd_st": 7.368010449025213,
+        "f0_voiced_frac": 0.38540343074968236
+      },
+      "cues_after": {
+        "f0_median_hz": 120.68178359981547,
+        "f0_median_st_re100": 3.2544950864120024,
+        "f0_p90_st_re100": 15.320894999280181,
+        "f0_sd_st": 7.322086021044485,
+        "f0_voiced_frac": 0.38540343074968236
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "2553",
+      "label": "F",
+      "before_hz": 70.03623850629424,
+      "after_hz": 157.36419267388263,
+      "praat_hz": 72.65073408345734,
+      "praat_above_censor_hz": 154.94703534376708,
+      "creak_frac": 0.4004591513616213,
+      "uncensored_frames": 75734,
+      "cues_before": {
+        "f0_median_hz": 70.03623850629424,
+        "f0_median_st_re100": -6.1659179169077385,
+        "f0_p90_st_re100": 12.380993115569854,
+        "f0_sd_st": 9.144002624067177,
+        "f0_voiced_frac": 0.6716469493553103
+      },
+      "cues_after": {
+        "f0_median_hz": 157.36419267388263,
+        "f0_median_st_re100": 7.849287612718737,
+        "f0_p90_st_re100": 13.715203465945532,
+        "f0_sd_st": 7.679806778361375,
+        "f0_voiced_frac": 0.6716469493553103
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "2588",
+      "label": "M",
+      "before_hz": 145.6239412125228,
+      "after_hz": 145.6485611793007,
+      "praat_hz": 141.66474949008278,
+      "praat_above_censor_hz": 141.73751322749766,
+      "creak_frac": 0.00034231502762971296,
+      "uncensored_frames": 81768,
+      "cues_before": {
+        "f0_median_hz": 145.6239412125228,
+        "f0_median_st_re100": 6.506970724712515,
+        "f0_p90_st_re100": 16.332673580348658,
+        "f0_sd_st": 6.038901206400271,
+        "f0_voiced_frac": 0.49495640176934386
+      },
+      "cues_after": {
+        "f0_median_hz": 145.6485611793007,
+        "f0_median_st_re100": 6.509897394671775,
+        "f0_p90_st_re100": 16.33296372651149,
+        "f0_sd_st": 6.032674748066472,
+        "f0_voiced_frac": 0.49495640176934386
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "2671",
+      "label": "F",
+      "before_hz": 202.94776613090107,
+      "after_hz": 203.43817759058905,
+      "praat_hz": 201.7274946434193,
+      "praat_above_censor_hz": 201.84210666779097,
+      "creak_frac": 0.010735176052299575,
+      "uncensored_frames": 86254,
+      "cues_before": {
+        "f0_median_hz": 202.94776613090107,
+        "f0_median_st_re100": 12.253301522578314,
+        "f0_p90_st_re100": 16.893535246770895,
+        "f0_sd_st": 4.739364701688692,
+        "f0_voiced_frac": 0.6503610216016231
+      },
+      "cues_after": {
+        "f0_median_hz": 203.43817759058905,
+        "f0_median_st_re100": 12.295085321567004,
+        "f0_p90_st_re100": 16.919187877183923,
+        "f0_sd_st": 4.250022233262506,
+        "f0_voiced_frac": 0.6503610216016231
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "2741",
+      "label": "F",
+      "before_hz": 220.2462040521854,
+      "after_hz": 220.2462040521854,
+      "praat_hz": 218.0070282957536,
+      "praat_above_censor_hz": 218.05766363335238,
+      "creak_frac": 0,
+      "uncensored_frames": 97408,
+      "cues_before": {
+        "f0_median_hz": 220.2462040521854,
+        "f0_median_st_re100": 13.669405853778223,
+        "f0_p90_st_re100": 18.038517283079024,
+        "f0_sd_st": 3.5793297048254615,
+        "f0_voiced_frac": 0.6211690282755367
+      },
+      "cues_after": {
+        "f0_median_hz": 220.2462040521854,
+        "f0_median_st_re100": 13.669405853778223,
+        "f0_p90_st_re100": 18.038517283079024,
+        "f0_sd_st": 3.5793297048254615,
+        "f0_voiced_frac": 0.6211690282755367
+      },
+      "other_cues_identical": true,
+      "affected": false
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "2785",
+      "label": "F",
+      "before_hz": 175.5463016235771,
+      "after_hz": 193.58604640041995,
+      "praat_hz": 180.54535306056403,
+      "praat_above_censor_hz": 190.78388556129215,
+      "creak_frac": 0.313628154577861,
+      "uncensored_frames": 72590,
+      "cues_before": {
+        "f0_median_hz": 175.5463016235771,
+        "f0_median_st_re100": 9.74221922533691,
+        "f0_p90_st_re100": 15.507228248557285,
+        "f0_sd_st": 10.291179700153592,
+        "f0_voiced_frac": 0.6720831215048297
+      },
+      "cues_after": {
+        "f0_median_hz": 193.58604640041995,
+        "f0_median_st_re100": 11.435699608562524,
+        "f0_p90_st_re100": 16.752636917679993,
+        "f0_sd_st": 6.353331671721198,
+        "f0_voiced_frac": 0.6720831215048297
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "2830",
+      "label": "M",
+      "before_hz": 126.97495351573839,
+      "after_hz": 132.73866984719413,
+      "praat_hz": 126.59193398114857,
+      "praat_above_censor_hz": 132.3531749473535,
+      "creak_frac": 0.17577094103611582,
+      "uncensored_frames": 22799,
+      "cues_before": {
+        "f0_median_hz": 126.97495351573839,
+        "f0_median_st_re100": 4.134527349582841,
+        "f0_p90_st_re100": 9.024515584331285,
+        "f0_sd_st": 6.270173345476295,
+        "f0_voiced_frac": 0.5308296071695868
+      },
+      "cues_after": {
+        "f0_median_hz": 132.73866984719413,
+        "f0_median_st_re100": 4.90306466881731,
+        "f0_p90_st_re100": 9.419760352705358,
+        "f0_sd_st": 4.070254120443457,
+        "f0_voiced_frac": 0.5308296071695868
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "2853",
+      "label": "F",
+      "before_hz": 186.78935530594822,
+      "after_hz": 203.39183752189174,
+      "praat_hz": 203.54375291800423,
+      "praat_above_censor_hz": 203.67673959967902,
+      "creak_frac": 0.20684620376378976,
+      "uncensored_frames": 68446,
+      "cues_before": {
+        "f0_median_hz": 186.78935530594822,
+        "f0_median_st_re100": 10.81694689697208,
+        "f0_p90_st_re100": 18.098101031671824,
+        "f0_sd_st": 9.853783432492659,
+        "f0_voiced_frac": 0.5513064588257842
+      },
+      "cues_after": {
+        "f0_median_hz": 203.39183752189174,
+        "f0_median_st_re100": 12.291141388981984,
+        "f0_p90_st_re100": 18.858902723432216,
+        "f0_sd_st": 5.516055635008984,
+        "f0_voiced_frac": 0.5513064588257842
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "2960",
+      "label": "M",
+      "before_hz": 121.74384508723264,
+      "after_hz": 125.35959179525305,
+      "praat_hz": 120.77346763741009,
+      "praat_above_censor_hz": 122.02164419298329,
+      "creak_frac": 0.09482001755926252,
+      "uncensored_frames": 48457,
+      "cues_before": {
+        "f0_median_hz": 121.74384508723264,
+        "f0_median_st_re100": 3.406186042730356,
+        "f0_p90_st_re100": 9.946615412324988,
+        "f0_sd_st": 7.12318320126717,
+        "f0_voiced_frac": 0.3427559801260052
+      },
+      "cues_after": {
+        "f0_median_hz": 125.35959179525305,
+        "f0_median_st_re100": 3.9128686455048585,
+        "f0_p90_st_re100": 10.366890719865996,
+        "f0_sd_st": 6.293122743864651,
+        "f0_voiced_frac": 0.3427559801260052
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "2990",
+      "label": "M",
+      "before_hz": 88.59241390941534,
+      "after_hz": 90.05601195405865,
+      "praat_hz": 89.16020820063514,
+      "praat_above_censor_hz": 89.25337527988145,
+      "creak_frac": 0.10714216886045212,
+      "uncensored_frames": 92659,
+      "cues_before": {
+        "f0_median_hz": 88.59241390941534,
+        "f0_median_st_re100": -2.0969391303342304,
+        "f0_p90_st_re100": 0.8418131601959408,
+        "f0_sd_st": 5.0778013598418275,
+        "f0_voiced_frac": 0.550540577818803
+      },
+      "cues_after": {
+        "f0_median_hz": 90.05601195405865,
+        "f0_median_st_re100": -1.8132660502614744,
+        "f0_p90_st_re100": 1.0235471136049845,
+        "f0_sd_st": 4.809915371713497,
+        "f0_voiced_frac": 0.550540577818803
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "2998",
+      "label": "M",
+      "before_hz": 152.55913944296333,
+      "after_hz": 152.99229532386408,
+      "praat_hz": 151.4289717090245,
+      "praat_above_censor_hz": 151.58842594073283,
+      "creak_frac": 0.010877786370473609,
+      "uncensored_frames": 116391,
+      "cues_before": {
+        "f0_median_hz": 152.55913944296333,
+        "f0_median_st_re100": 7.31242332982113,
+        "f0_p90_st_re100": 13.237580563692912,
+        "f0_sd_st": 4.863947176847177,
+        "f0_voiced_frac": 0.6309572323266986
+      },
+      "cues_after": {
+        "f0_median_hz": 152.99229532386408,
+        "f0_median_st_re100": 7.361508009294662,
+        "f0_p90_st_re100": 13.266629363331067,
+        "f0_sd_st": 4.601155117706407,
+        "f0_voiced_frac": 0.6309572323266986
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "3081",
+      "label": "F",
+      "before_hz": 204.02225631721694,
+      "after_hz": 231.41211464674532,
+      "praat_hz": 214.72009959810282,
+      "praat_above_censor_hz": 233.798012342098,
+      "creak_frac": 0.3095092135155602,
+      "uncensored_frames": 19148,
+      "cues_before": {
+        "f0_median_hz": 204.02225631721694,
+        "f0_median_st_re100": 12.344718492658956,
+        "f0_p90_st_re100": 18.30964765764889,
+        "f0_sd_st": 11.555807613315963,
+        "f0_voiced_frac": 0.5327352364851885
+      },
+      "cues_after": {
+        "f0_median_hz": 231.41211464674532,
+        "f0_median_st_re100": 14.525572714740992,
+        "f0_p90_st_re100": 19.125141588051846,
+        "f0_sd_st": 7.11737629834327,
+        "f0_voiced_frac": 0.5327352364851885
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "3257",
+      "label": "M",
+      "before_hz": 143.4735459591368,
+      "after_hz": 143.5046258772595,
+      "praat_hz": 146.87831846857733,
+      "praat_above_censor_hz": 147.02248030274293,
+      "creak_frac": 0.0007994069853635848,
+      "uncensored_frames": 137492,
+      "cues_before": {
+        "f0_median_hz": 143.4735459591368,
+        "f0_median_st_re100": 6.249417040845407,
+        "f0_p90_st_re100": 11.536768896659492,
+        "f0_sd_st": 4.479957053659814,
+        "f0_voiced_frac": 0.732931363253827
+      },
+      "cues_after": {
+        "f0_median_hz": 143.5046258772595,
+        "f0_median_st_re100": 6.253166915782888,
+        "f0_p90_st_re100": 11.538579891972274,
+        "f0_sd_st": 4.462932863227079,
+        "f0_voiced_frac": 0.732931363253827
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "3261",
+      "label": "M",
+      "before_hz": 86.95192725605023,
+      "after_hz": 90.80003404872318,
+      "praat_hz": 88.9280386660583,
+      "praat_above_censor_hz": 89.132629585763,
+      "creak_frac": 0.14730443674373686,
+      "uncensored_frames": 45030,
+      "cues_before": {
+        "f0_median_hz": 86.95192725605023,
+        "f0_median_st_re100": -2.4205210826399295,
+        "f0_p90_st_re100": 5.314714978999995,
+        "f0_sd_st": 7.466085500882212,
+        "f0_voiced_frac": 0.5271411459373129
+      },
+      "cues_after": {
+        "f0_median_hz": 90.80003404872318,
+        "f0_median_st_re100": -1.6708230773675694,
+        "f0_p90_st_re100": 7.277566622451339,
+        "f0_sd_st": 7.348817266326836,
+        "f0_voiced_frac": 0.5271411459373129
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "3346",
+      "label": "F",
+      "before_hz": 208.0587652687092,
+      "after_hz": 212.18166592428958,
+      "praat_hz": 210.77125914493254,
+      "praat_above_censor_hz": 211.2018160096621,
+      "creak_frac": 0.07184020853288947,
+      "uncensored_frames": 59108,
+      "cues_before": {
+        "f0_median_hz": 208.0587652687092,
+        "f0_median_st_re100": 12.683892824302102,
+        "f0_p90_st_re100": 17.830364975890983,
+        "f0_sd_st": 7.009267530519388,
+        "f0_voiced_frac": 0.33875738071174
+      },
+      "cues_after": {
+        "f0_median_hz": 212.18166592428958,
+        "f0_median_st_re100": 13.023600024509117,
+        "f0_p90_st_re100": 18.060415283663946,
+        "f0_sd_st": 4.365792053273397,
+        "f0_voiced_frac": 0.33875738071174
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "3389",
+      "label": "M",
+      "before_hz": 130.99620858814023,
+      "after_hz": 136.8362314139982,
+      "praat_hz": 132.9912070092912,
+      "praat_above_censor_hz": 133.23870436252568,
+      "creak_frac": 0.1423143923683119,
+      "uncensored_frames": 51697,
+      "cues_before": {
+        "f0_median_hz": 130.99620858814023,
+        "f0_median_st_re100": 4.674300678840279,
+        "f0_p90_st_re100": 10.450843933727674,
+        "f0_sd_st": 6.8273808673599605,
+        "f0_voiced_frac": 0.3784168958199922
+      },
+      "cues_after": {
+        "f0_median_hz": 136.8362314139982,
+        "f0_median_st_re100": 5.429403320629827,
+        "f0_p90_st_re100": 10.864512929798526,
+        "f0_sd_st": 5.040104568896111,
+        "f0_voiced_frac": 0.3784168958199922
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "339",
+      "label": "F",
+      "before_hz": 146.9377798332886,
+      "after_hz": 153.7622306358251,
+      "praat_hz": 143.85011460432798,
+      "praat_above_censor_hz": 144.3743446323445,
+      "creak_frac": 0.1450091568786748,
+      "uncensored_frames": 62092,
+      "cues_before": {
+        "f0_median_hz": 146.9377798332886,
+        "f0_median_st_re100": 6.662464576779014,
+        "f0_p90_st_re100": 13.628923399857928,
+        "f0_sd_st": 8.036034702370555,
+        "f0_voiced_frac": 0.46396468340925207
+      },
+      "cues_after": {
+        "f0_median_hz": 153.7622306358251,
+        "f0_median_st_re100": 7.448414047423839,
+        "f0_p90_st_re100": 14.204633135847148,
+        "f0_sd_st": 6.339005311489559,
+        "f0_voiced_frac": 0.46396468340925207
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "3641",
+      "label": "F",
+      "before_hz": 70.51661587272407,
+      "after_hz": 199.03856968792616,
+      "praat_hz": 169.28013626257646,
+      "praat_above_censor_hz": 195.89781040840126,
+      "creak_frac": 0.4117030497268751,
+      "uncensored_frames": 58372,
+      "cues_before": {
+        "f0_median_hz": 70.51661587272407,
+        "f0_median_st_re100": -6.047578252698119,
+        "f0_p90_st_re100": 14.536939398462728,
+        "f0_sd_st": 10.504025414133944,
+        "f0_voiced_frac": 0.6252686105352045
+      },
+      "cues_after": {
+        "f0_median_hz": 199.03856968792616,
+        "f0_median_st_re100": 11.916576279023262,
+        "f0_p90_st_re100": 15.413073651662001,
+        "f0_sd_st": 8.4465641292532,
+        "f0_voiced_frac": 0.6252686105352045
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "3703",
+      "label": "F",
+      "before_hz": 170.4506094043148,
+      "after_hz": 186.3709883891791,
+      "praat_hz": 186.35133163060664,
+      "praat_above_censor_hz": 186.4544101972563,
+      "creak_frac": 0.2379797760139176,
+      "uncensored_frames": 70083,
+      "cues_before": {
+        "f0_median_hz": 170.4506094043148,
+        "f0_median_st_re100": 9.232245088163438,
+        "f0_p90_st_re100": 15.563008323635698,
+        "f0_sd_st": 9.428586900793995,
+        "f0_voiced_frac": 0.5895626197939704
+      },
+      "cues_after": {
+        "f0_median_hz": 186.3709883891791,
+        "f0_median_st_re100": 10.778127588280885,
+        "f0_p90_st_re100": 16.322046272274903,
+        "f0_sd_st": 5.543539626532948,
+        "f0_voiced_frac": 0.5895626197939704
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "3757",
+      "label": "F",
+      "before_hz": 197.4568396900919,
+      "after_hz": 197.4568396900919,
+      "praat_hz": 202.7273564993552,
+      "praat_above_censor_hz": 202.7543674971568,
+      "creak_frac": 0,
+      "uncensored_frames": 77390,
+      "cues_before": {
+        "f0_median_hz": 197.4568396900919,
+        "f0_median_st_re100": 11.778448104583088,
+        "f0_p90_st_re100": 17.894459136218032,
+        "f0_sd_st": 5.704424194028655,
+        "f0_voiced_frac": 0.65192485889984
+      },
+      "cues_after": {
+        "f0_median_hz": 197.4568396900919,
+        "f0_median_st_re100": 11.778448104583088,
+        "f0_p90_st_re100": 17.894459136218032,
+        "f0_sd_st": 5.704424194028655,
+        "f0_voiced_frac": 0.65192485889984
+      },
+      "other_cues_identical": true,
+      "affected": false
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "3783",
+      "label": "M",
+      "before_hz": 131.67974556496472,
+      "after_hz": 143.71310153130446,
+      "praat_hz": 141.33939616119054,
+      "praat_above_censor_hz": 141.70853751347133,
+      "creak_frac": 0.21444878690554503,
+      "uncensored_frames": 40602,
+      "cues_before": {
+        "f0_median_hz": 131.67974556496472,
+        "f0_median_st_re100": 4.764401438473912,
+        "f0_p90_st_re100": 13.328655633765784,
+        "f0_sd_st": 8.449607590483637,
+        "f0_voiced_frac": 0.5078307689284521
+      },
+      "cues_after": {
+        "f0_median_hz": 143.71310153130446,
+        "f0_median_st_re100": 6.278299082627507,
+        "f0_p90_st_re100": 14.827187233975199,
+        "f0_sd_st": 6.109859578272737,
+        "f0_voiced_frac": 0.5078307689284521
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "3796",
+      "label": "M",
+      "before_hz": 111.67989063293003,
+      "after_hz": 112.11183511667694,
+      "praat_hz": 109.23519022757013,
+      "praat_above_censor_hz": 109.2971211186764,
+      "creak_frac": 0.010278340460649711,
+      "uncensored_frames": 92344,
+      "cues_before": {
+        "f0_median_hz": 111.67989063293003,
+        "f0_median_st_re100": 1.9124332061179838,
+        "f0_p90_st_re100": 7.600980543833755,
+        "f0_sd_st": 3.782094867031441,
+        "f0_voiced_frac": 0.5574754879994264
+      },
+      "cues_after": {
+        "f0_median_hz": 112.11183511667694,
+        "f0_median_st_re100": 1.979263015845596,
+        "f0_p90_st_re100": 7.627555300554916,
+        "f0_sd_st": 3.636567368918093,
+        "f0_voiced_frac": 0.5574754879994264
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "3871",
+      "label": "M",
+      "before_hz": 115.61960302363477,
+      "after_hz": 115.69367442421515,
+      "praat_hz": 114.75111235179898,
+      "praat_above_censor_hz": 114.78340523362512,
+      "creak_frac": 0.0022998244870786177,
+      "uncensored_frames": 115395,
+      "cues_before": {
+        "f0_median_hz": 115.61960302363477,
+        "f0_median_st_re100": 2.512632288320429,
+        "f0_p90_st_re100": 8.332796576044169,
+        "f0_sd_st": 4.263998596084526,
+        "f0_voiced_frac": 0.6190310529752411
+      },
+      "cues_after": {
+        "f0_median_hz": 115.69367442421515,
+        "f0_median_st_re100": 2.5237198433924775,
+        "f0_p90_st_re100": 8.340655270001408,
+        "f0_sd_st": 4.235089169399544,
+        "f0_voiced_frac": 0.6190310529752411
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "3896",
+      "label": "M",
+      "before_hz": 100.78053770681036,
+      "after_hz": 110.61817235182716,
+      "praat_hz": 110.29165465399315,
+      "praat_above_censor_hz": 110.94466654178788,
+      "creak_frac": 0.3507521461762621,
+      "uncensored_frames": 49461,
+      "cues_before": {
+        "f0_median_hz": 100.78053770681036,
+        "f0_median_st_re100": 0.13460470564521287,
+        "f0_p90_st_re100": 5.590057314731268,
+        "f0_sd_st": 6.036583815934535,
+        "f0_voiced_frac": 0.4040692277908315
+      },
+      "cues_after": {
+        "f0_median_hz": 110.61817235182716,
+        "f0_median_st_re100": 1.7470609315658598,
+        "f0_p90_st_re100": 6.4792575156471175,
+        "f0_sd_st": 3.3790150141743616,
+        "f0_voiced_frac": 0.4040692277908315
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "3955",
+      "label": "M",
+      "before_hz": 109.31570004342538,
+      "after_hz": 112.05632574272846,
+      "praat_hz": 118.85132297908604,
+      "praat_above_censor_hz": 120.25033768064148,
+      "creak_frac": 0.0861935542607429,
+      "uncensored_frames": 40149,
+      "cues_before": {
+        "f0_median_hz": 109.31570004342538,
+        "f0_median_st_re100": 1.542007408428923,
+        "f0_p90_st_re100": 6.634770728039042,
+        "f0_sd_st": 4.904221662897717,
+        "f0_voiced_frac": 0.28163199897439184
+      },
+      "cues_after": {
+        "f0_median_hz": 112.05632574272846,
+        "f0_median_st_re100": 1.9706891205912545,
+        "f0_p90_st_re100": 6.8674460452791415,
+        "f0_sd_st": 4.066662381798257,
+        "f0_voiced_frac": 0.28163199897439184
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "4054",
+      "label": "M",
+      "before_hz": 122.71907632308789,
+      "after_hz": 124.93750944341758,
+      "praat_hz": 122.94686320483731,
+      "praat_above_censor_hz": 122.9912641450135,
+      "creak_frac": 0.06973375497296747,
+      "uncensored_frames": 45597,
+      "cues_before": {
+        "f0_median_hz": 122.71907632308789,
+        "f0_median_st_re100": 3.544314350117608,
+        "f0_p90_st_re100": 8.474371102895773,
+        "f0_sd_st": 4.6928238526943336,
+        "f0_voiced_frac": 0.5180577721877543
+      },
+      "cues_after": {
+        "f0_median_hz": 124.93750944341758,
+        "f0_median_st_re100": 3.854480112194346,
+        "f0_p90_st_re100": 8.592972983349139,
+        "f0_sd_st": 3.547716213195703,
+        "f0_voiced_frac": 0.5180577721877543
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "4057",
+      "label": "F",
+      "before_hz": 189.375965470776,
+      "after_hz": 211.20752513272234,
+      "praat_hz": 205.6740706685407,
+      "praat_above_censor_hz": 209.36067086150805,
+      "creak_frac": 0.28345126898764034,
+      "uncensored_frames": 75947,
+      "cues_before": {
+        "f0_median_hz": 189.375965470776,
+        "f0_median_st_re100": 11.055038924242929,
+        "f0_p90_st_re100": 17.485828440800034,
+        "f0_sd_st": 10.853754717691112,
+        "f0_voiced_frac": 0.6745112514000611
+      },
+      "cues_after": {
+        "f0_median_hz": 211.20752513272234,
+        "f0_median_st_re100": 12.943934850348167,
+        "f0_p90_st_re100": 18.417618089535857,
+        "f0_sd_st": 6.664733115605951,
+        "f0_voiced_frac": 0.6745112514000611
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "4071",
+      "label": "F",
+      "before_hz": 63.12923689507863,
+      "after_hz": 186.459011468034,
+      "praat_hz": 65.67123858260445,
+      "praat_above_censor_hz": 196.97557017228814,
+      "creak_frac": 0.5223810184542805,
+      "uncensored_frames": 51633,
+      "cues_before": {
+        "f0_median_hz": 63.12923689507863,
+        "f0_median_st_re100": -7.963437395389644,
+        "f0_p90_st_re100": 14.860132368027362,
+        "f0_sd_st": 9.835408506960693,
+        "f0_voiced_frac": 0.6882249583009715
+      },
+      "cues_after": {
+        "f0_median_hz": 186.459011468034,
+        "f0_median_st_re100": 10.78630228206127,
+        "f0_p90_st_re100": 16.649754942188093,
+        "f0_sd_st": 10.728209247102441,
+        "f0_voiced_frac": 0.6882249583009715
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "428",
+      "label": "M",
+      "before_hz": 128.28912550720148,
+      "after_hz": 145.36879044834137,
+      "praat_hz": 142.4187812952592,
+      "praat_above_censor_hz": 142.4538103851832,
+      "creak_frac": 0.28399825783972127,
+      "uncensored_frames": 82197,
+      "cues_before": {
+        "f0_median_hz": 128.28912550720148,
+        "f0_median_st_re100": 4.312786617998854,
+        "f0_p90_st_re100": 11.887481860925401,
+        "f0_sd_st": 8.026849942648361,
+        "f0_voiced_frac": 0.6720131124509746
+      },
+      "cues_after": {
+        "f0_median_hz": 145.36879044834137,
+        "f0_median_st_re100": 6.476610804811208,
+        "f0_p90_st_re100": 12.97859802928812,
+        "f0_sd_st": 4.629305822223726,
+        "f0_voiced_frac": 0.6720131124509746
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "4290",
+      "label": "M",
+      "before_hz": 125.47781526551245,
+      "after_hz": 125.50096085162389,
+      "praat_hz": 124.6168344192259,
+      "praat_above_censor_hz": 124.65548046287199,
+      "creak_frac": 0.0008744333772225182,
+      "uncensored_frames": 99406,
+      "cues_before": {
+        "f0_median_hz": 125.47781526551245,
+        "f0_median_st_re100": 3.9291877834408924,
+        "f0_p90_st_re100": 7.252617190343779,
+        "f0_sd_st": 3.129309216915262,
+        "f0_voiced_frac": 0.6366940773685726
+      },
+      "cues_after": {
+        "f0_median_hz": 125.50096085162389,
+        "f0_median_st_re100": 3.932380916125462,
+        "f0_p90_st_re100": 7.254907522217152,
+        "f0_sd_st": 3.109423469725029,
+        "f0_voiced_frac": 0.6366940773685726
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "4433",
+      "label": "M",
+      "before_hz": 61.50969562067226,
+      "after_hz": 127.38839922389886,
+      "praat_hz": 421.3857047813598,
+      "praat_above_censor_hz": 422.3507822721863,
+      "creak_frac": 0.6663630843958713,
+      "uncensored_frames": 2198,
+      "cues_before": {
+        "f0_median_hz": 61.50969562067226,
+        "f0_median_st_re100": -8.413371097389627,
+        "f0_p90_st_re100": 7.338534934588188,
+        "f0_sd_st": 8.290662231415181,
+        "f0_voiced_frac": 0.08257087709623243
+      },
+      "cues_after": {
+        "f0_median_hz": 127.38839922389886,
+        "f0_median_st_re100": 4.190806198025973,
+        "f0_p90_st_re100": 24.19385117001007,
+        "f0_sd_st": 9.731075436587398,
+        "f0_voiced_frac": 0.08257087709623243
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "4434",
+      "label": "F",
+      "before_hz": 189.56106149766902,
+      "after_hz": 189.56529220644043,
+      "praat_hz": 188.984394136336,
+      "praat_above_censor_hz": 188.99442897702775,
+      "creak_frac": 0.00018365274506838364,
+      "uncensored_frames": 92549,
+      "cues_before": {
+        "f0_median_hz": 189.56106149766902,
+        "f0_median_st_re100": 11.071951738330569,
+        "f0_p90_st_re100": 15.569239881350255,
+        "f0_sd_st": 3.340072329612428,
+        "f0_voiced_frac": 0.594015311459209
+      },
+      "cues_after": {
+        "f0_median_hz": 189.56529220644043,
+        "f0_median_st_re100": 11.072338118598788,
+        "f0_p90_st_re100": 15.569570056877811,
+        "f0_sd_st": 3.329816222003397,
+        "f0_voiced_frac": 0.594015311459209
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "451",
+      "label": "F",
+      "before_hz": 195.51164944404437,
+      "after_hz": 219.85031522873726,
+      "praat_hz": 211.99019925622108,
+      "praat_above_censor_hz": 215.27478208682774,
+      "creak_frac": 0.2815605099304103,
+      "uncensored_frames": 60808,
+      "cues_before": {
+        "f0_median_hz": 195.51164944404437,
+        "f0_median_st_re100": 11.607054866520627,
+        "f0_p90_st_re100": 18.317303947364746,
+        "f0_sd_st": 11.336762364169042,
+        "f0_voiced_frac": 0.5901642773470185
+      },
+      "cues_after": {
+        "f0_median_hz": 219.85031522873726,
+        "f0_median_st_re100": 13.638259213261689,
+        "f0_p90_st_re100": 19.42625824617059,
+        "f0_sd_st": 7.8197789521796945,
+        "f0_voiced_frac": 0.5901642773470185
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "4572",
+      "label": "M",
+      "before_hz": 102.23096917291582,
+      "after_hz": 103.20481283303648,
+      "praat_hz": 102.47664502719137,
+      "praat_above_censor_hz": 102.94099321429725,
+      "creak_frac": 0.04296586584881013,
+      "uncensored_frames": 33701,
+      "cues_before": {
+        "f0_median_hz": 102.23096917291582,
+        "f0_median_st_re100": 0.38198763561848137,
+        "f0_p90_st_re100": 4.28635408341281,
+        "f0_sd_st": 3.970381523429466,
+        "f0_voiced_frac": 0.5398850134151015
+      },
+      "cues_after": {
+        "f0_median_hz": 103.20481283303648,
+        "f0_median_st_re100": 0.5461230082563415,
+        "f0_p90_st_re100": 4.376216704032464,
+        "f0_sd_st": 3.6374246496452303,
+        "f0_voiced_frac": 0.5398850134151015
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "4681",
+      "label": "M",
+      "before_hz": 60.9663302843975,
+      "after_hz": 113.71705788412648,
+      "praat_hz": 111.5304413586904,
+      "praat_above_censor_hz": 119.66485612589561,
+      "creak_frac": 0.6594749547374774,
+      "uncensored_frames": 20313,
+      "cues_before": {
+        "f0_median_hz": 60.9663302843975,
+        "f0_median_st_re100": -8.566984628351985,
+        "f0_p90_st_re100": 3.324017472815971,
+        "f0_sd_st": 5.342152280390075,
+        "f0_voiced_frac": 0.5022565000673582
+      },
+      "cues_after": {
+        "f0_median_hz": 113.71705788412648,
+        "f0_median_st_re100": 2.2253841461720034,
+        "f0_p90_st_re100": 5.5311100619863485,
+        "f0_sd_st": 4.844315160825763,
+        "f0_voiced_frac": 0.5022565000673582
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "4712",
+      "label": "F",
+      "before_hz": 180.6374709217075,
+      "after_hz": 181.0139931820662,
+      "praat_hz": 181.48320984436958,
+      "praat_above_censor_hz": 181.5891501057873,
+      "creak_frac": 0.01092578544476518,
+      "uncensored_frames": 100394,
+      "cues_before": {
+        "f0_median_hz": 180.6374709217075,
+        "f0_median_st_re100": 10.23716630888194,
+        "f0_p90_st_re100": 14.690939019613058,
+        "f0_sd_st": 5.079285575281845,
+        "f0_voiced_frac": 0.6211895888030061
+      },
+      "cues_after": {
+        "f0_median_hz": 181.0139931820662,
+        "f0_median_st_re100": 10.273214739899082,
+        "f0_p90_st_re100": 14.713686859795578,
+        "f0_sd_st": 4.7314978124167295,
+        "f0_voiced_frac": 0.6211895888030061
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "4738",
+      "label": "M",
+      "before_hz": 150.47658223034895,
+      "after_hz": 150.5293041071333,
+      "praat_hz": 149.63042001933763,
+      "praat_above_censor_hz": 149.72890182838302,
+      "creak_frac": 0.0009788516524561449,
+      "uncensored_frames": 116349,
+      "cues_before": {
+        "f0_median_hz": 150.47658223034895,
+        "f0_median_st_re100": 7.074467837531631,
+        "f0_p90_st_re100": 12.984226627974575,
+        "f0_sd_st": 4.519044927637246,
+        "f0_voiced_frac": 0.637357164747603
+      },
+      "cues_after": {
+        "f0_median_hz": 150.5293041071333,
+        "f0_median_st_re100": 7.080532430504462,
+        "f0_p90_st_re100": 12.98637643181298,
+        "f0_sd_st": 4.494063397102704,
+        "f0_voiced_frac": 0.637357164747603
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "4863",
+      "label": "M",
+      "before_hz": 112.49168633698369,
+      "after_hz": 114.103157159219,
+      "praat_hz": 113.61311818811002,
+      "praat_above_censor_hz": 113.7268213774518,
+      "creak_frac": 0.06635854530733419,
+      "uncensored_frames": 110700,
+      "cues_before": {
+        "f0_median_hz": 112.49168633698369,
+        "f0_median_st_re100": 2.0378206014521663,
+        "f0_p90_st_re100": 6.982185763462262,
+        "f0_sd_st": 4.531991035140967,
+        "f0_voiced_frac": 0.6303623169143252
+      },
+      "cues_after": {
+        "f0_median_hz": 114.103157159219,
+        "f0_median_st_re100": 2.2840645271447904,
+        "f0_p90_st_re100": 7.187729680154096,
+        "f0_sd_st": 3.77161645439275,
+        "f0_voiced_frac": 0.6303623169143252
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "489",
+      "label": "F",
+      "before_hz": 210.47684719304246,
+      "after_hz": 213.55800107674622,
+      "praat_hz": 212.56478120985201,
+      "praat_above_censor_hz": 212.59708275687143,
+      "creak_frac": 0.04453676776069796,
+      "uncensored_frames": 91992,
+      "cues_before": {
+        "f0_median_hz": 210.47684719304246,
+        "f0_median_st_re100": 12.883938517678574,
+        "f0_p90_st_re100": 18.48403297271312,
+        "f0_sd_st": 6.149573237405933,
+        "f0_voiced_frac": 0.5808222483636474
+      },
+      "cues_after": {
+        "f0_median_hz": 213.55800107674622,
+        "f0_median_st_re100": 13.13553540497,
+        "f0_p90_st_re100": 18.613421747925585,
+        "f0_sd_st": 4.30802851847885,
+        "f0_voiced_frac": 0.5808222483636474
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "4965",
+      "label": "F",
+      "before_hz": 192.39061990827253,
+      "after_hz": 194.14259976743293,
+      "praat_hz": 193.4314107189942,
+      "praat_above_censor_hz": 195.3274413633277,
+      "creak_frac": 0.06974502661810031,
+      "uncensored_frames": 83002,
+      "cues_before": {
+        "f0_median_hz": 192.39061990827253,
+        "f0_median_st_re100": 11.328461538877127,
+        "f0_p90_st_re100": 16.190456713435395,
+        "f0_sd_st": 6.811971622640365,
+        "f0_voiced_frac": 0.5212836811479049
+      },
+      "cues_after": {
+        "f0_median_hz": 194.14259976743293,
+        "f0_median_st_re100": 11.485400596208667,
+        "f0_p90_st_re100": 16.390047356168083,
+        "f0_sd_st": 4.628734184247974,
+        "f0_voiced_frac": 0.5212836811479049
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "4979",
+      "label": "M",
+      "before_hz": 133.8402555948848,
+      "after_hz": 133.85860507257806,
+      "praat_hz": 137.28751426839432,
+      "praat_above_censor_hz": 137.39905119304836,
+      "creak_frac": 0.0004067727665632786,
+      "uncensored_frames": 78636,
+      "cues_before": {
+        "f0_median_hz": 133.8402555948848,
+        "f0_median_st_re100": 5.046145267044986,
+        "f0_p90_st_re100": 10.763718465712287,
+        "f0_sd_st": 3.901334133726855,
+        "f0_voiced_frac": 0.5577194387925106
+      },
+      "cues_after": {
+        "f0_median_hz": 133.85860507257806,
+        "f0_median_st_re100": 5.048518623132264,
+        "f0_p90_st_re100": 10.765249171578098,
+        "f0_sd_st": 3.8918772054457818,
+        "f0_voiced_frac": 0.5577194387925106
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "5029",
+      "label": "F",
+      "before_hz": 212.4220162326313,
+      "after_hz": 220.60754250766064,
+      "praat_hz": 214.9445440559831,
+      "praat_above_censor_hz": 216.31727593801472,
+      "creak_frac": 0.11100683100683101,
+      "uncensored_frames": 74831,
+      "cues_before": {
+        "f0_median_hz": 212.4220162326313,
+        "f0_median_st_re100": 13.043199604076257,
+        "f0_p90_st_re100": 19.380830519104855,
+        "f0_sd_st": 8.490005834021153,
+        "f0_voiced_frac": 0.5394139020435889
+      },
+      "cues_after": {
+        "f0_median_hz": 220.60754250766064,
+        "f0_median_st_re100": 13.697785405152135,
+        "f0_p90_st_re100": 19.630267020230274,
+        "f0_sd_st": 5.026025743336448,
+        "f0_voiced_frac": 0.5394139020435889
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "5044",
+      "label": "F",
+      "before_hz": 175.6050843309715,
+      "after_hz": 175.61303988930507,
+      "praat_hz": 175.60110614069146,
+      "praat_above_censor_hz": 175.681285891474,
+      "creak_frac": 0.00012502187882879504,
+      "uncensored_frames": 79976,
+      "cues_before": {
+        "f0_median_hz": 175.6050843309715,
+        "f0_median_st_re100": 9.748015393195072,
+        "f0_p90_st_re100": 16.882461172048103,
+        "f0_sd_st": 4.870793733961893,
+        "f0_voiced_frac": 0.5715286064408257
+      },
+      "cues_after": {
+        "f0_median_hz": 175.61303988930507,
+        "f0_median_st_re100": 9.748799688350411,
+        "f0_p90_st_re100": 16.883210338858163,
+        "f0_sd_st": 4.866484018307416,
+        "f0_voiced_frac": 0.5715286064408257
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "5118",
+      "label": "M",
+      "before_hz": 114.36430354905185,
+      "after_hz": 125.6893737357719,
+      "praat_hz": 124.86210744267176,
+      "praat_above_censor_hz": 125.61464714291631,
+      "creak_frac": 0.2568162018563731,
+      "uncensored_frames": 69099,
+      "cues_before": {
+        "f0_median_hz": 114.36430354905185,
+        "f0_median_st_re100": 2.3236417796845537,
+        "f0_p90_st_re100": 9.941307611097306,
+        "f0_sd_st": 7.59269773123023,
+        "f0_voiced_frac": 0.49415372514004485
+      },
+      "cues_after": {
+        "f0_median_hz": 125.6893737357719,
+        "f0_median_st_re100": 3.9583522069592973,
+        "f0_p90_st_re100": 11.213485276587122,
+        "f0_sd_st": 5.721494782183808,
+        "f0_voiced_frac": 0.49415372514004485
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "5132",
+      "label": "M",
+      "before_hz": 129.3017764398173,
+      "after_hz": 137.7935944851928,
+      "praat_hz": 138.1001876970838,
+      "praat_above_censor_hz": 138.39853851360562,
+      "creak_frac": 0.23602196869332578,
+      "uncensored_frames": 59397,
+      "cues_before": {
+        "f0_median_hz": 129.3017764398173,
+        "f0_median_st_re100": 4.4489051526652075,
+        "f0_p90_st_re100": 8.72304077932627,
+        "f0_sd_st": 7.176815627726803,
+        "f0_voiced_frac": 0.47893822536530073
+      },
+      "cues_after": {
+        "f0_median_hz": 137.7935944851928,
+        "f0_median_st_re100": 5.550105888503138,
+        "f0_p90_st_re100": 9.210918019254809,
+        "f0_sd_st": 4.7263632650691445,
+        "f0_voiced_frac": 0.47893822536530073
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "5133",
+      "label": "F",
+      "before_hz": 168.03816734861883,
+      "after_hz": 175.88147432300713,
+      "praat_hz": 175.14694359179117,
+      "praat_above_censor_hz": 175.25894973256308,
+      "creak_frac": 0.13230869317719768,
+      "uncensored_frames": 74690,
+      "cues_before": {
+        "f0_median_hz": 168.03816734861883,
+        "f0_median_st_re100": 8.985467481094117,
+        "f0_p90_st_re100": 15.205745895421368,
+        "f0_sd_st": 7.965770705888978,
+        "f0_voiced_frac": 0.5526351268931248
+      },
+      "cues_after": {
+        "f0_median_hz": 175.88147432300713,
+        "f0_median_st_re100": 9.775242372885238,
+        "f0_p90_st_re100": 15.611569796970743,
+        "f0_sd_st": 5.145727859359908,
+        "f0_voiced_frac": 0.5526351268931248
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "525",
+      "label": "F",
+      "before_hz": 170.55509996265403,
+      "after_hz": 183.17240501317372,
+      "praat_hz": 172.10143086974978,
+      "praat_above_censor_hz": 182.1795778136384,
+      "creak_frac": 0.3099423617304907,
+      "uncensored_frames": 71953,
+      "cues_before": {
+        "f0_median_hz": 170.55509996265403,
+        "f0_median_st_re100": 9.242854743202841,
+        "f0_p90_st_re100": 13.548621604677244,
+        "f0_sd_st": 9.49357339910292,
+        "f0_voiced_frac": 0.6604320921188475
+      },
+      "cues_after": {
+        "f0_median_hz": 183.17240501317372,
+        "f0_median_st_re100": 10.478426127510053,
+        "f0_p90_st_re100": 14.260389224347946,
+        "f0_sd_st": 4.9424351886109426,
+        "f0_voiced_frac": 0.6604320921188475
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "5278",
+      "label": "M",
+      "before_hz": 89.04153342066664,
+      "after_hz": 91.61965158955893,
+      "praat_hz": 93.79887789801823,
+      "praat_above_censor_hz": 94.00663370051751,
+      "creak_frac": 0.11710869318825796,
+      "uncensored_frames": 93477,
+      "cues_before": {
+        "f0_median_hz": 89.04153342066664,
+        "f0_median_st_re100": -2.0093958810421015,
+        "f0_p90_st_re100": 3.868406847361012,
+        "f0_sd_st": 4.9693979032057305,
+        "f0_voiced_frac": 0.5723707684157034
+      },
+      "cues_after": {
+        "f0_median_hz": 91.61965158955893,
+        "f0_median_st_re100": -1.5152522194750437,
+        "f0_p90_st_re100": 4.405657588024401,
+        "f0_sd_st": 4.545203185862229,
+        "f0_voiced_frac": 0.5723707684157034
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "533",
+      "label": "F",
+      "before_hz": 209.32808507413387,
+      "after_hz": 217.2198124436369,
+      "praat_hz": 216.16649769458547,
+      "praat_above_censor_hz": 216.18957415280505,
+      "creak_frac": 0.13277840633586552,
+      "uncensored_frames": 32193,
+      "cues_before": {
+        "f0_median_hz": 209.32808507413387,
+        "f0_median_st_re100": 12.789190651961874,
+        "f0_p90_st_re100": 18.85309140931642,
+        "f0_sd_st": 8.557889058831465,
+        "f0_voiced_frac": 0.5747507276893541
+      },
+      "cues_after": {
+        "f0_median_hz": 217.2198124436369,
+        "f0_median_st_re100": 13.429868354315731,
+        "f0_p90_st_re100": 19.201621835190682,
+        "f0_sd_st": 4.351109278208487,
+        "f0_voiced_frac": 0.5747507276893541
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "5333",
+      "label": "M",
+      "before_hz": 128.56006186799945,
+      "after_hz": 128.68327355182907,
+      "praat_hz": 130.0147700351933,
+      "praat_above_censor_hz": 130.1188821510922,
+      "creak_frac": 0.0026264195612769577,
+      "uncensored_frames": 80886,
+      "cues_before": {
+        "f0_median_hz": 128.56006186799945,
+        "f0_median_st_re100": 4.349310340867519,
+        "f0_p90_st_re100": 12.075624871987808,
+        "f0_sd_st": 5.060986273114676,
+        "f0_voiced_frac": 0.5176256582096697
+      },
+      "cues_after": {
+        "f0_median_hz": 128.68327355182907,
+        "f0_median_st_re100": 4.365894504390619,
+        "f0_p90_st_re100": 12.084462624375945,
+        "f0_sd_st": 5.012540882599746,
+        "f0_voiced_frac": 0.5176256582096697
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "544",
+      "label": "M",
+      "before_hz": 93.92546742653772,
+      "after_hz": 94.25885715408484,
+      "praat_hz": 94.17305228620152,
+      "praat_above_censor_hz": 94.27398792936793,
+      "creak_frac": 0.01590309093435396,
+      "uncensored_frames": 77908,
+      "cues_before": {
+        "f0_median_hz": 93.92546742653772,
+        "f0_median_st_re100": -1.0849404519782662,
+        "f0_p90_st_re100": 2.7565150363055633,
+        "f0_sd_st": 3.24216374106538,
+        "f0_voiced_frac": 0.49151900463164166
+      },
+      "cues_after": {
+        "f0_median_hz": 94.25885715408484,
+        "f0_median_st_re100": -1.023598865420047,
+        "f0_p90_st_re100": 2.7818565617552125,
+        "f0_sd_st": 3.127400480791135,
+        "f0_voiced_frac": 0.49151900463164166
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "5569",
+      "label": "F",
+      "before_hz": 206.3229764909942,
+      "after_hz": 206.32517412098431,
+      "praat_hz": 205.98107560906962,
+      "praat_above_censor_hz": 205.98710865900543,
+      "creak_frac": 3.913179588855264e-05,
+      "uncensored_frames": 76661,
+      "cues_before": {
+        "f0_median_hz": 206.3229764909942,
+        "f0_median_st_re100": 12.53885389456075,
+        "f0_p90_st_re100": 19.676435973089685,
+        "f0_sd_st": 6.088472625991472,
+        "f0_voiced_frac": 0.706834714782272
+      },
+      "cues_after": {
+        "f0_median_hz": 206.32517412098431,
+        "f0_median_st_re100": 12.539038294659639,
+        "f0_p90_st_re100": 19.676444133481553,
+        "f0_sd_st": 6.087226502367637,
+        "f0_voiced_frac": 0.706834714782272
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "559",
+      "label": "M",
+      "before_hz": 93.82795265901032,
+      "after_hz": 115.47321762788744,
+      "praat_hz": 109.77735016958542,
+      "praat_above_censor_hz": 112.62029752088137,
+      "creak_frac": 0.3680512146228957,
+      "uncensored_frames": 58636,
+      "cues_before": {
+        "f0_median_hz": 93.82795265901032,
+        "f0_median_st_re100": -1.1029237094183166,
+        "f0_p90_st_re100": 10.002160297452733,
+        "f0_sd_st": 7.63189175575217,
+        "f0_voiced_frac": 0.5934923467592859
+      },
+      "cues_after": {
+        "f0_median_hz": 115.47321762788744,
+        "f0_median_st_re100": 2.4906993335585534,
+        "f0_p90_st_re100": 12.075318060806941,
+        "f0_sd_st": 5.945118194556617,
+        "f0_voiced_frac": 0.5934923467592859
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "56",
+      "label": "F",
+      "before_hz": 185.6668878647968,
+      "after_hz": 196.32078809356173,
+      "praat_hz": 195.42315195568466,
+      "praat_above_censor_hz": 195.53990979970817,
+      "creak_frac": 0.23416925619147588,
+      "uncensored_frames": 73689,
+      "cues_before": {
+        "f0_median_hz": 185.6668878647968,
+        "f0_median_st_re100": 10.712598547561033,
+        "f0_p90_st_re100": 15.740159467876932,
+        "f0_sd_st": 9.394606088574125,
+        "f0_voiced_frac": 0.6155898328289839
+      },
+      "cues_after": {
+        "f0_median_hz": 196.32078809356173,
+        "f0_median_st_re100": 11.678555346695891,
+        "f0_p90_st_re100": 16.403897878879434,
+        "f0_sd_st": 4.036207906753337,
+        "f0_voiced_frac": 0.6155898328289839
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "5655",
+      "label": "F",
+      "before_hz": 188.98281439931284,
+      "after_hz": 188.98281439931284,
+      "praat_hz": 187.34234505867278,
+      "praat_above_censor_hz": 187.3530105806992,
+      "creak_frac": 0,
+      "uncensored_frames": 96762,
+      "cues_before": {
+        "f0_median_hz": 188.98281439931284,
+        "f0_median_st_re100": 11.01906054602949,
+        "f0_p90_st_re100": 18.58080462537264,
+        "f0_sd_st": 4.901097581274418,
+        "f0_voiced_frac": 0.6185681683063882
+      },
+      "cues_after": {
+        "f0_median_hz": 188.98281439931284,
+        "f0_median_st_re100": 11.01906054602949,
+        "f0_p90_st_re100": 18.58080462537264,
+        "f0_sd_st": 4.901097581274418,
+        "f0_voiced_frac": 0.6185681683063882
+      },
+      "other_cues_identical": true,
+      "affected": false
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "5684",
+      "label": "F",
+      "before_hz": 204.26102973847946,
+      "after_hz": 204.2753742012873,
+      "praat_hz": 201.64420838140916,
+      "praat_above_censor_hz": 201.77967843547464,
+      "creak_frac": 0.00035400810053830056,
+      "uncensored_frames": 96009,
+      "cues_before": {
+        "f0_median_hz": 204.26102973847946,
+        "f0_median_st_re100": 12.364967801810076,
+        "f0_p90_st_re100": 17.19349209934051,
+        "f0_sd_st": 4.279726818937794,
+        "f0_voiced_frac": 0.6833368907861971
+      },
+      "cues_after": {
+        "f0_median_hz": 204.2753742012873,
+        "f0_median_st_re100": 12.36618353789622,
+        "f0_p90_st_re100": 17.19468802411878,
+        "f0_sd_st": 4.262819385392965,
+        "f0_voiced_frac": 0.6833368907861971
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "5781",
+      "label": "M",
+      "before_hz": 92.65750267025479,
+      "after_hz": 99.81888240144741,
+      "praat_hz": 102.36996998898846,
+      "praat_above_censor_hz": 102.46864867649579,
+      "creak_frac": 0.2356533741751281,
+      "uncensored_frames": 40424,
+      "cues_before": {
+        "f0_median_hz": 92.65750267025479,
+        "f0_median_st_re100": -1.3202435507283135,
+        "f0_p90_st_re100": 4.399987971455254,
+        "f0_sd_st": 5.902339531379343,
+        "f0_voiced_frac": 0.28167041254353914
+      },
+      "cues_after": {
+        "f0_median_hz": 99.81888240144741,
+        "f0_median_st_re100": -0.03138412524428191,
+        "f0_p90_st_re100": 5.213788515102098,
+        "f0_sd_st": 5.024409303642113,
+        "f0_voiced_frac": 0.28167041254353914
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "5895",
+      "label": "F",
+      "before_hz": 189.33618872676593,
+      "after_hz": 200.77835009523767,
+      "praat_hz": 200.73030685165958,
+      "praat_above_censor_hz": 200.81029336099778,
+      "creak_frac": 0.20020419232364484,
+      "uncensored_frames": 25068,
+      "cues_before": {
+        "f0_median_hz": 189.33618872676593,
+        "f0_median_st_re100": 11.05140223879531,
+        "f0_p90_st_re100": 16.86416089133824,
+        "f0_sd_st": 9.340710457264256,
+        "f0_voiced_frac": 0.6050772200772201
+      },
+      "cues_after": {
+        "f0_median_hz": 200.77835009523767,
+        "f0_median_st_re100": 12.067244544560104,
+        "f0_p90_st_re100": 17.381381783120716,
+        "f0_sd_st": 4.943563635805136,
+        "f0_voiced_frac": 0.6050772200772201
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "5985",
+      "label": "M",
+      "before_hz": 111.00139155992356,
+      "after_hz": 111.82658664940182,
+      "praat_hz": 112.82750678661692,
+      "praat_above_censor_hz": 113.20007871534409,
+      "creak_frac": 0.018864741176594646,
+      "uncensored_frames": 93044,
+      "cues_before": {
+        "f0_median_hz": 111.00139155992356,
+        "f0_median_st_re100": 1.8069331550144934,
+        "f0_p90_st_re100": 7.631169121965421,
+        "f0_sd_st": 4.80881856941789,
+        "f0_voiced_frac": 0.60944699720446
+      },
+      "cues_after": {
+        "f0_median_hz": 111.82658664940182,
+        "f0_median_st_re100": 1.9351587375988475,
+        "f0_p90_st_re100": 7.684436817240146,
+        "f0_sd_st": 4.631897894266267,
+        "f0_voiced_frac": 0.60944699720446
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "61",
+      "label": "M",
+      "before_hz": 91.48873575573195,
+      "after_hz": 94.4290292656183,
+      "praat_hz": 94.73121218030057,
+      "praat_above_censor_hz": 95.34256313726661,
+      "creak_frac": 0.15476439061738706,
+      "uncensored_frames": 24287,
+      "cues_before": {
+        "f0_median_hz": 91.48873575573195,
+        "f0_median_st_re100": -1.5400076224821788,
+        "f0_p90_st_re100": 5.787684702344936,
+        "f0_sd_st": 5.647512155519951,
+        "f0_voiced_frac": 0.5354926480180399
+      },
+      "cues_after": {
+        "f0_median_hz": 94.4290292656183,
+        "f0_median_st_re100": -0.9923718651945774,
+        "f0_p90_st_re100": 7.068809062296791,
+        "f0_sd_st": 5.017829041874401,
+        "f0_voiced_frac": 0.5354926480180399
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "698",
+      "label": "F",
+      "before_hz": 194.69539655249486,
+      "after_hz": 209.97127857621336,
+      "praat_hz": 209.15183155305988,
+      "praat_above_censor_hz": 213.88466237963976,
+      "creak_frac": 0.322400014833219,
+      "uncensored_frames": 73090,
+      "cues_before": {
+        "f0_median_hz": 194.69539655249486,
+        "f0_median_st_re100": 11.534625274374248,
+        "f0_p90_st_re100": 15.743930944080256,
+        "f0_sd_st": 10.663639567986506,
+        "f0_voiced_frac": 0.6913822388872864
+      },
+      "cues_after": {
+        "f0_median_hz": 209.97127857621336,
+        "f0_median_st_re100": 12.842303986724472,
+        "f0_p90_st_re100": 16.5981597112313,
+        "f0_sd_st": 5.25048610817102,
+        "f0_voiced_frac": 0.6913822388872864
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "716",
+      "label": "M",
+      "before_hz": 101.25741380151808,
+      "after_hz": 101.80899181620961,
+      "praat_hz": 98.08021827904957,
+      "praat_above_censor_hz": 98.51465281266466,
+      "creak_frac": 0.013808643401895077,
+      "uncensored_frames": 85345,
+      "cues_before": {
+        "f0_median_hz": 101.25741380151808,
+        "f0_median_st_re100": 0.21633050519209787,
+        "f0_p90_st_re100": 6.370710918689388,
+        "f0_sd_st": 4.554778227603054,
+        "f0_voiced_frac": 0.6159255252519501
+      },
+      "cues_after": {
+        "f0_median_hz": 101.80899181620961,
+        "f0_median_st_re100": 0.31037983823297266,
+        "f0_p90_st_re100": 6.41116545806114,
+        "f0_sd_st": 4.470565419864691,
+        "f0_voiced_frac": 0.6159255252519501
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "7220",
+      "label": "F",
+      "before_hz": 174.9326426679319,
+      "after_hz": 192.63566525536817,
+      "praat_hz": 188.37025019335906,
+      "praat_above_censor_hz": 192.1276033419217,
+      "creak_frac": 0.3256303655310188,
+      "uncensored_frames": 62450,
+      "cues_before": {
+        "f0_median_hz": 174.9326426679319,
+        "f0_median_st_re100": 9.681594278732344,
+        "f0_p90_st_re100": 15.760911545913206,
+        "f0_sd_st": 10.498087810665837,
+        "f0_voiced_frac": 0.5197272421147154
+      },
+      "cues_after": {
+        "f0_median_hz": 192.63566525536817,
+        "f0_median_st_re100": 11.350498003425242,
+        "f0_p90_st_re100": 17.356472652726087,
+        "f0_sd_st": 5.867904729713533,
+        "f0_voiced_frac": 0.5197272421147154
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "7331",
+      "label": "F",
+      "before_hz": 219.0617871384632,
+      "after_hz": 219.62744409553594,
+      "praat_hz": 213.5910822391951,
+      "praat_above_censor_hz": 213.795831531448,
+      "creak_frac": 0.005510774108588252,
+      "uncensored_frames": 118564,
+      "cues_before": {
+        "f0_median_hz": 219.0617871384632,
+        "f0_median_st_re100": 13.576054132489787,
+        "f0_p90_st_re100": 21.003739074891364,
+        "f0_sd_st": 5.222686095738097,
+        "f0_voiced_frac": 0.6350494047460516
+      },
+      "cues_after": {
+        "f0_median_hz": 219.62744409553594,
+        "f0_median_st_re100": 13.620700093822794,
+        "f0_p90_st_re100": 21.019020217271784,
+        "f0_sd_st": 4.961201079075471,
+        "f0_voiced_frac": 0.6350494047460516
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "7704",
+      "label": "M",
+      "before_hz": 94.98059570831344,
+      "after_hz": 97.46950260261607,
+      "praat_hz": 95.90039747836707,
+      "praat_above_censor_hz": 95.98813361947617,
+      "creak_frac": 0.08137482398207097,
+      "uncensored_frames": 46318,
+      "cues_before": {
+        "f0_median_hz": 94.98059570831344,
+        "f0_median_st_re100": -0.8915434827728772,
+        "f0_p90_st_re100": 6.0179090414461704,
+        "f0_sd_st": 8.112063141317803,
+        "f0_voiced_frac": 0.321026091607136
+      },
+      "cues_after": {
+        "f0_median_hz": 97.46950260261607,
+        "f0_median_st_re100": -0.44372655250775145,
+        "f0_p90_st_re100": 6.8090292077750725,
+        "f0_sd_st": 7.972515303941237,
+        "f0_voiced_frac": 0.321026091607136
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "777",
+      "label": "M",
+      "before_hz": 98.62291932175131,
+      "after_hz": 104.54679129914823,
+      "praat_hz": 107.88134549007188,
+      "praat_above_censor_hz": 107.96975026428589,
+      "creak_frac": 0.22729369891906143,
+      "uncensored_frames": 23447,
+      "cues_before": {
+        "f0_median_hz": 98.62291932175131,
+        "f0_median_st_re100": -0.24006163709392214,
+        "f0_p90_st_re100": 4.818146774594304,
+        "f0_sd_st": 5.021040712414006,
+        "f0_voiced_frac": 0.5874699914814528
+      },
+      "cues_after": {
+        "f0_median_hz": 104.54679129914823,
+        "f0_median_st_re100": 0.769785409087546,
+        "f0_p90_st_re100": 5.397676437293682,
+        "f0_sd_st": 3.3493589168652735,
+        "f0_voiced_frac": 0.5874699914814528
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "7835",
+      "label": "M",
+      "before_hz": 97.40968841711344,
+      "after_hz": 99.66935514032754,
+      "praat_hz": 96.71392219343969,
+      "praat_above_censor_hz": 96.77205762849637,
+      "creak_frac": 0.09269366743161943,
+      "uncensored_frames": 29257,
+      "cues_before": {
+        "f0_median_hz": 97.40968841711344,
+        "f0_median_st_re100": -0.4543538919412956,
+        "f0_p90_st_re100": 6.799590381872761,
+        "f0_sd_st": 6.810706028228464,
+        "f0_voiced_frac": 0.3743006384213581
+      },
+      "cues_after": {
+        "f0_median_hz": 99.66935514032754,
+        "f0_median_st_re100": -0.05733720750965589,
+        "f0_p90_st_re100": 7.288462400941572,
+        "f0_sd_st": 6.412608895020249,
+        "f0_voiced_frac": 0.3743006384213581
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "7932",
+      "label": "F",
+      "before_hz": 198.65566445561018,
+      "after_hz": 198.9090561378004,
+      "praat_hz": 193.952777629278,
+      "praat_above_censor_hz": 194.0125366329027,
+      "creak_frac": 0.0047060211122250395,
+      "uncensored_frames": 84386,
+      "cues_before": {
+        "f0_median_hz": 198.65566445561018,
+        "f0_median_st_re100": 11.883239171180579,
+        "f0_p90_st_re100": 17.08817900820537,
+        "f0_sd_st": 4.13550965468556,
+        "f0_voiced_frac": 0.5412315195465107
+      },
+      "cues_after": {
+        "f0_median_hz": 198.9090561378004,
+        "f0_median_st_re100": 11.905307546092804,
+        "f0_p90_st_re100": 17.099506452654296,
+        "f0_sd_st": 3.901635693195786,
+        "f0_voiced_frac": 0.5412315195465107
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "8023",
+      "label": "M",
+      "before_hz": 151.66702721231172,
+      "after_hz": 151.8076227731076,
+      "praat_hz": 153.68746550268327,
+      "praat_above_censor_hz": 153.97172129023846,
+      "creak_frac": 0.0016778707491199403,
+      "uncensored_frames": 91034,
+      "cues_before": {
+        "f0_median_hz": 151.66702721231172,
+        "f0_median_st_re100": 7.210889690345104,
+        "f0_p90_st_re100": 18.08266784118952,
+        "f0_sd_st": 7.393604935007595,
+        "f0_voiced_frac": 0.5877268742910179
+      },
+      "cues_after": {
+        "f0_median_hz": 151.8076227731076,
+        "f0_median_st_re100": 7.226930821286027,
+        "f0_p90_st_re100": 18.091494358400286,
+        "f0_sd_st": 7.369207738166991,
+        "f0_voiced_frac": 0.5877268742910179
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "8474",
+      "label": "M",
+      "before_hz": 95.67028562038288,
+      "after_hz": 105.94112328337484,
+      "praat_hz": 104.62338690896588,
+      "praat_above_censor_hz": 104.70119197781263,
+      "creak_frac": 0.2747315277794593,
+      "uncensored_frames": 59905,
+      "cues_before": {
+        "f0_median_hz": 95.67028562038288,
+        "f0_median_st_re100": -0.7662862734316895,
+        "f0_p90_st_re100": 5.332355982296843,
+        "f0_sd_st": 5.46110880433393,
+        "f0_voiced_frac": 0.5281408256176786
+      },
+      "cues_after": {
+        "f0_median_hz": 105.94112328337484,
+        "f0_median_st_re100": 0.9991525270023902,
+        "f0_p90_st_re100": 6.138565824677259,
+        "f0_sd_st": 3.9424906276038567,
+        "f0_voiced_frac": 0.5281408256176786
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "8677",
+      "label": "F",
+      "before_hz": 186.95693976534704,
+      "after_hz": 194.93975683459274,
+      "praat_hz": 191.67911099440096,
+      "praat_above_censor_hz": 191.7149274391607,
+      "creak_frac": 0.1447092591995356,
+      "uncensored_frames": 79560,
+      "cues_before": {
+        "f0_median_hz": 186.95693976534704,
+        "f0_median_st_re100": 10.832472293297862,
+        "f0_p90_st_re100": 16.35807831990048,
+        "f0_sd_st": 8.263077653116941,
+        "f0_voiced_frac": 0.5926225591692416
+      },
+      "cues_after": {
+        "f0_median_hz": 194.93975683459274,
+        "f0_median_st_re100": 11.556340198802378,
+        "f0_p90_st_re100": 16.733235427726047,
+        "f0_sd_st": 4.608137450321743,
+        "f0_voiced_frac": 0.5926225591692416
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "8846",
+      "label": "F",
+      "before_hz": 187.449221793396,
+      "after_hz": 187.46212891476142,
+      "praat_hz": 186.8924055813062,
+      "praat_above_censor_hz": 186.90930728886042,
+      "creak_frac": 0.00032268213389695144,
+      "uncensored_frames": 123921,
+      "cues_before": {
+        "f0_median_hz": 187.449221793396,
+        "f0_median_st_re100": 10.877998034449,
+        "f0_p90_st_re100": 16.71635773635501,
+        "f0_sd_st": 4.295058186818814,
+        "f0_voiced_frac": 0.6612452391366967
+      },
+      "cues_after": {
+        "f0_median_hz": 187.46212891476142,
+        "f0_median_st_re100": 10.87919006280183,
+        "f0_p90_st_re100": 16.71794501843577,
+        "f0_sd_st": 4.281295246896856,
+        "f0_voiced_frac": 0.6612452391366967
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "899",
+      "label": "M",
+      "before_hz": 131.55521848275495,
+      "after_hz": 133.1558238227764,
+      "praat_hz": 130.2164940797036,
+      "praat_above_censor_hz": 130.44641918876965,
+      "creak_frac": 0.05160262995685227,
+      "uncensored_frames": 92317,
+      "cues_before": {
+        "f0_median_hz": 131.55521848275495,
+        "f0_median_st_re100": 4.748021735016126,
+        "f0_p90_st_re100": 9.165922074137232,
+        "f0_sd_st": 5.2633392874105285,
+        "f0_voiced_frac": 0.6211156344516903
+      },
+      "cues_after": {
+        "f0_median_hz": 133.1558238227764,
+        "f0_median_st_re100": 4.957386347223449,
+        "f0_p90_st_re100": 9.26975785835084,
+        "f0_sd_st": 4.368008409447106,
+        "f0_voiced_frac": 0.6211156344516903
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "920",
+      "label": "F",
+      "before_hz": 184.5835928417927,
+      "after_hz": 198.02177766492235,
+      "praat_hz": 194.36539219112623,
+      "praat_above_censor_hz": 194.44025255041134,
+      "creak_frac": 0.2222484536569243,
+      "uncensored_frames": 49416,
+      "cues_before": {
+        "f0_median_hz": 184.5835928417927,
+        "f0_median_st_re100": 10.611291855018406,
+        "f0_p90_st_re100": 16.07962837176954,
+        "f0_sd_st": 9.613836286165192,
+        "f0_voiced_frac": 0.47974901463326236
+      },
+      "cues_after": {
+        "f0_median_hz": 198.02177766492235,
+        "f0_median_st_re100": 11.8279092115623,
+        "f0_p90_st_re100": 16.9217137945591,
+        "f0_sd_st": 4.958557713897629,
+        "f0_voiced_frac": 0.47974901463326236
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "951",
+      "label": "F",
+      "before_hz": 273.29252393251244,
+      "after_hz": 273.301608294847,
+      "praat_hz": 269.3657582832176,
+      "praat_above_censor_hz": 269.3799428533815,
+      "creak_frac": 0.0001786295957717324,
+      "uncensored_frames": 95152,
+      "cues_before": {
+        "f0_median_hz": 273.29252393251244,
+        "f0_median_st_re100": 17.40535193620336,
+        "f0_p90_st_re100": 22.461130398137836,
+        "f0_sd_st": 4.3760990936832505,
+        "f0_voiced_frac": 0.5078496872932187
+      },
+      "cues_after": {
+        "f0_median_hz": 273.301608294847,
+        "f0_median_st_re100": 17.405927396261873,
+        "f0_p90_st_re100": 22.46118966480281,
+        "f0_sd_st": 4.363163807843623,
+        "f0_voiced_frac": 0.5078496872932187
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "964",
+      "label": "M",
+      "before_hz": 126.44606168751875,
+      "after_hz": 128.51994019170579,
+      "praat_hz": 127.88028600141257,
+      "praat_above_censor_hz": 127.88253539829464,
+      "creak_frac": 0.06185874492961107,
+      "uncensored_frames": 47181,
+      "cues_before": {
+        "f0_median_hz": 126.44606168751875,
+        "f0_median_st_re100": 4.062265239038157,
+        "f0_p90_st_re100": 9.43247087612085,
+        "f0_sd_st": 5.693272398759154,
+        "f0_voiced_frac": 0.4663964908050561
+      },
+      "cues_after": {
+        "f0_median_hz": 128.51994019170579,
+        "f0_median_st_re100": 4.343906574560327,
+        "f0_p90_st_re100": 9.601928434196964,
+        "f0_sd_st": 4.856645886309304,
+        "f0_voiced_frac": 0.4663964908050561
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "librispeech",
+      "speaker": "986",
+      "label": "M",
+      "before_hz": 104.49658715831922,
+      "after_hz": 109.65235787716259,
+      "praat_hz": 112.39773763607997,
+      "praat_above_censor_hz": 112.40738396922603,
+      "creak_frac": 0.16884016998923887,
+      "uncensored_frames": 45570,
+      "cues_before": {
+        "f0_median_hz": 104.49658715831922,
+        "f0_median_st_re100": 0.76146989865907,
+        "f0_p90_st_re100": 7.299724527469204,
+        "f0_sd_st": 5.555699184298062,
+        "f0_voiced_frac": 0.5441345772131798
+      },
+      "cues_after": {
+        "f0_median_hz": 109.65235787716259,
+        "f0_median_st_re100": 1.595242018940379,
+        "f0_p90_st_re100": 7.883937458115448,
+        "f0_sd_st": 4.178041274499123,
+        "f0_voiced_frac": 0.5441345772131798
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "vctk",
+      "speaker": "p241",
+      "label": "M",
+      "before_hz": 115.36532857444695,
+      "after_hz": 115.36763229422881,
+      "praat_hz": 114.14337504315115,
+      "praat_above_censor_hz": 114.18306483366737,
+      "creak_frac": 0.00029556650246305416,
+      "uncensored_frames": 40588,
+      "cues_before": {
+        "f0_median_hz": 115.36532857444695,
+        "f0_median_st_re100": 2.4745164892313976,
+        "f0_p90_st_re100": 4.676450852134182,
+        "f0_sd_st": 2.233097639488577,
+        "f0_voiced_frac": 0.33576473312492766
+      },
+      "cues_after": {
+        "f0_median_hz": 115.36763229422881,
+        "f0_median_st_re100": 2.474862194353127,
+        "f0_p90_st_re100": 4.676883981299834,
+        "f0_sd_st": 2.2251007353310506,
+        "f0_voiced_frac": 0.33576473312492766
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "vctk",
+      "speaker": "p259",
+      "label": "M",
+      "before_hz": 119.18421387644956,
+      "after_hz": 119.19408826374583,
+      "praat_hz": 118.13711228898677,
+      "praat_above_censor_hz": 118.20859342962797,
+      "creak_frac": 0.0008688237092336653,
+      "uncensored_frames": 62099,
+      "cues_before": {
+        "f0_median_hz": 119.18421387644956,
+        "f0_median_st_re100": 3.03831793661198,
+        "f0_p90_st_re100": 5.788293850960803,
+        "f0_sd_st": 4.113494308862983,
+        "f0_voiced_frac": 0.362425069390992
+      },
+      "cues_after": {
+        "f0_median_hz": 119.19408826374583,
+        "f0_median_st_re100": 3.0397522010024276,
+        "f0_p90_st_re100": 5.789935223123148,
+        "f0_sd_st": 4.099802388542251,
+        "f0_voiced_frac": 0.362425069390992
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "vctk",
+      "speaker": "p262",
+      "label": "F",
+      "before_hz": 163.0020243396892,
+      "after_hz": 163.00704664362974,
+      "praat_hz": 160.6270610152208,
+      "praat_above_censor_hz": 160.65149739140583,
+      "creak_frac": 0.00015804723856352622,
+      "uncensored_frames": 56936,
+      "cues_before": {
+        "f0_median_hz": 163.0020243396892,
+        "f0_median_st_re100": 8.458678578631737,
+        "f0_p90_st_re100": 12.545830935187116,
+        "f0_sd_st": 2.8963951935780394,
+        "f0_voiced_frac": 0.3769943727242635
+      },
+      "cues_after": {
+        "f0_median_hz": 163.00704664362974,
+        "f0_median_st_re100": 8.459211985918815,
+        "f0_p90_st_re100": 12.54594866803335,
+        "f0_sd_st": 2.8887611414738172,
+        "f0_voiced_frac": 0.3769943727242635
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "vctk",
+      "speaker": "p271",
+      "label": "M",
+      "before_hz": 116.51662708639591,
+      "after_hz": 116.53499765805364,
+      "praat_hz": 115.46362868867246,
+      "praat_above_censor_hz": 115.57603606593197,
+      "creak_frac": 0.001758111928437812,
+      "uncensored_frames": 70974,
+      "cues_before": {
+        "f0_median_hz": 116.51662708639591,
+        "f0_median_st_re100": 2.646430130155588,
+        "f0_p90_st_re100": 4.50133500601274,
+        "f0_sd_st": 2.60665817689601,
+        "f0_voiced_frac": 0.41471651889874006
+      },
+      "cues_after": {
+        "f0_median_hz": 116.53499765805364,
+        "f0_median_st_re100": 2.6491594618381313,
+        "f0_p90_st_re100": 4.503629117191975,
+        "f0_sd_st": 2.5649287617206094,
+        "f0_voiced_frac": 0.41471651889874006
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "vctk",
+      "speaker": "p282",
+      "label": "F",
+      "before_hz": 189.72697141647336,
+      "after_hz": 189.77857020826397,
+      "praat_hz": 188.37245041302197,
+      "praat_above_censor_hz": 188.45743417989212,
+      "creak_frac": 0.001453206742879287,
+      "uncensored_frames": 51535,
+      "cues_before": {
+        "f0_median_hz": 189.72697141647336,
+        "f0_median_st_re100": 11.087097426775273,
+        "f0_p90_st_re100": 14.529075230199918,
+        "f0_sd_st": 3.205079323832489,
+        "f0_voiced_frac": 0.38372317803982214
+      },
+      "cues_after": {
+        "f0_median_hz": 189.77857020826397,
+        "f0_median_st_re100": 11.091805109588368,
+        "f0_p90_st_re100": 14.531516393078658,
+        "f0_sd_st": 3.117841435027091,
+        "f0_voiced_frac": 0.38372317803982214
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "vctk",
+      "speaker": "p295",
+      "label": "F",
+      "before_hz": 191.03060923097448,
+      "after_hz": 191.03060923097448,
+      "praat_hz": 187.92139975652927,
+      "praat_above_censor_hz": 187.93883575925636,
+      "creak_frac": 0,
+      "uncensored_frames": 58564,
+      "cues_before": {
+        "f0_median_hz": 191.03060923097448,
+        "f0_median_st_re100": 11.205645873613461,
+        "f0_p90_st_re100": 13.468426243653491,
+        "f0_sd_st": 3.6404197812592716,
+        "f0_voiced_frac": 0.3446968805179517
+      },
+      "cues_after": {
+        "f0_median_hz": 191.03060923097448,
+        "f0_median_st_re100": 11.205645873613461,
+        "f0_p90_st_re100": 13.468426243653491,
+        "f0_sd_st": 3.6404197812592716,
+        "f0_voiced_frac": 0.3446968805179517
+      },
+      "other_cues_identical": true,
+      "affected": false
+    },
+    {
+      "corpus": "vctk",
+      "speaker": "p303",
+      "label": "F",
+      "before_hz": 223.75927031972302,
+      "after_hz": 223.75927031972302,
+      "praat_hz": 222.02354132375726,
+      "praat_above_censor_hz": 222.1321358430232,
+      "creak_frac": 0,
+      "uncensored_frames": 54297,
+      "cues_before": {
+        "f0_median_hz": 223.75927031972302,
+        "f0_median_st_re100": 13.943369451570309,
+        "f0_p90_st_re100": 16.663466447324623,
+        "f0_sd_st": 3.4778783377816636,
+        "f0_voiced_frac": 0.3160569283157251
+      },
+      "cues_after": {
+        "f0_median_hz": 223.75927031972302,
+        "f0_median_st_re100": 13.943369451570309,
+        "f0_p90_st_re100": 16.663466447324623,
+        "f0_sd_st": 3.4778783377816636,
+        "f0_voiced_frac": 0.3160569283157251
+      },
+      "other_cues_identical": true,
+      "affected": false
+    },
+    {
+      "corpus": "vctk",
+      "speaker": "p306",
+      "label": "F",
+      "before_hz": 188.88767162407385,
+      "after_hz": 188.89042241085042,
+      "praat_hz": 189.2318825248293,
+      "praat_above_censor_hz": 189.2430041937065,
+      "creak_frac": 0.00012100311583023263,
+      "uncensored_frames": 66106,
+      "cues_before": {
+        "f0_median_hz": 188.88767162407385,
+        "f0_median_st_re100": 11.010342510569412,
+        "f0_p90_st_re100": 13.931765425365175,
+        "f0_sd_st": 2.925859968973793,
+        "f0_voiced_frac": 0.35324100788613194
+      },
+      "cues_after": {
+        "f0_median_hz": 188.89042241085042,
+        "f0_median_st_re100": 11.010594629870905,
+        "f0_p90_st_re100": 13.931894035609862,
+        "f0_sd_st": 2.9184386619923224,
+        "f0_voiced_frac": 0.35324100788613194
+      },
+      "other_cues_identical": true,
+      "affected": true
+    },
+    {
+      "corpus": "vctk",
+      "speaker": "p312",
+      "label": "F",
+      "before_hz": 213.70567975662044,
+      "after_hz": 213.70567975662044,
+      "praat_hz": 211.9001253390235,
+      "praat_above_censor_hz": 211.9038116325304,
+      "creak_frac": 0,
+      "uncensored_frames": 59706,
+      "cues_before": {
+        "f0_median_hz": 213.70567975662044,
+        "f0_median_st_re100": 13.14750302021406,
+        "f0_p90_st_re100": 15.805154512368919,
+        "f0_sd_st": 2.913630220799596,
+        "f0_voiced_frac": 0.4157654677761916
+      },
+      "cues_after": {
+        "f0_median_hz": 213.70567975662044,
+        "f0_median_st_re100": 13.14750302021406,
+        "f0_p90_st_re100": 15.805154512368919,
+        "f0_sd_st": 2.913630220799596,
+        "f0_voiced_frac": 0.4157654677761916
+      },
+      "other_cues_identical": true,
+      "affected": false
+    },
+    {
+      "corpus": "vctk",
+      "speaker": "p363",
+      "label": "M",
+      "before_hz": 110.45343171778627,
+      "after_hz": 110.45837547846924,
+      "praat_hz": 111.66241085621104,
+      "praat_above_censor_hz": 111.66537787020377,
+      "creak_frac": 0.00041075547410660685,
+      "uncensored_frames": 31636,
+      "cues_before": {
+        "f0_median_hz": 110.45343171778627,
+        "f0_median_st_re100": 1.721258916068749,
+        "f0_p90_st_re100": 8.290838608613234,
+        "f0_sd_st": 6.683862484287747,
+        "f0_voiced_frac": 0.2750269387187598
+      },
+      "cues_after": {
+        "f0_median_hz": 110.45837547846924,
+        "f0_median_st_re100": 1.7220337776902686,
+        "f0_p90_st_re100": 8.291732452792628,
+        "f0_sd_st": 6.680988508071305,
+        "f0_voiced_frac": 0.2750269387187598
+      },
+      "other_cues_identical": true,
+      "affected": true
+    }
+  ],
+  "summary": {
+    "floor_speakers": {
+      "n": 75,
+      "before": {
+        "n": 75,
+        "median_abs_diff_st_vs_praat": 0.8939644908864537,
+        "within_1st": 39,
+        "beyond_6st": 5
+      },
+      "after": {
+        "n": 75,
+        "median_abs_diff_st_vs_praat": 0.35493785577331494,
+        "within_1st": 60,
+        "beyond_6st": 4
+      },
+      "in_plausible_range_before": 67,
+      "in_plausible_range_after": 73,
+      "blank_after": 0
+    },
+    "all_refreshed": {
+      "n": 125,
+      "before": {
+        "n": 125,
+        "median_abs_diff_st_vs_praat": 0.3676681312328185,
+        "within_1st": 88,
+        "beyond_6st": 5
+      },
+      "after": {
+        "n": 125,
+        "median_abs_diff_st_vs_praat": 0.26069434241139433,
+        "within_1st": 109,
+        "beyond_6st": 4
+      },
+      "in_plausible_range_before": 116,
+      "in_plausible_range_after": 122,
+      "blank_after": 0
+    },
+    "unaffected": {
+      "n": 6,
+      "f0_cues_bit_identical": 6,
+      "max_abs_diff": 0.0,
+      "other_cues_identical": 6
+    },
+    "affected_with_any_censored_frame": {
+      "n": 119,
+      "creak_frac_quantiles_50_90_100": [
+        0.09885519615750382,
+        0.3684626039500373,
+        0.6663630843958713
+      ],
+      "median_abs_change_st": 0.44781693027190966,
+      "changed_by_more_than_0.5st": 58,
+      "other_cues_identical": 119
+    }
+  }
+}
