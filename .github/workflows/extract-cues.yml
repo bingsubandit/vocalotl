@@ -57,7 +57,7 @@ jobs:
       - name: ffmpeg
         run: command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
       - name: pyarrow (LibriSpeech parquet source)
-        run: python3 -m pip install --quiet pyarrow
+        run: sudo python3 -m pip install --quiet --break-system-packages pyarrow
       - name: Adapter (download this shard, convert to WAV, write the manifest)
         env:
           MDC_API_KEY: ${{ secrets.MDC_API_KEY }}
