@@ -59,7 +59,8 @@ const f0 = [],
   hi = [],
   label = [],
   corpus = [],
-  clip = [];
+  clip = [],
+  dur = [];
 const corpusName = { librispeech: 'LibriSpeech', vctk: 'VCTK' };
 let nTest = 0;
 for (const file of ['librispeech', 'vctk']) {
@@ -84,6 +85,7 @@ for (const file of ['librispeech', 'vctk']) {
     hi.push(+c.scale_ci95[1].toFixed(4));
     label.push(dev.get(key));
     corpus.push(corpusName[r.corpus]);
+    dur.push(clipsOf[key]?.dur_s ?? 0);
     clip.push(clipsOf[key] ? `${r.corpus}-${r.speaker}` : '');
   }
 }
@@ -101,7 +103,9 @@ fs.writeFileSync(
     lo,
     hi,
     label,
+    corpus,
     clip,
+    dur,
   }),
 );
 console.log(

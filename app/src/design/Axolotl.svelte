@@ -1,7 +1,8 @@
 <script lang="ts">
-  // The vocalotl axolotl: one original line drawing in three poses. Used in onboarding, while loading (the gills
-  // pulse) and in empty states; never next to a result judgement (design spec). Decorative: aria-hidden unless a
-  // `label` is given. Under prefers-reduced-motion the pulse is off (base.css turns every animation off).
+  // The vocalotl axolotl: one original line drawing in three poses. A wide rounded head with three feathery frond
+  // gills a side, small eyes, a wide smile, stubby legs and a long tail with a fin. Used in onboarding, while loading
+  // (the gills pulse) and in empty states; never next to a result judgement (design spec). Decorative (aria-hidden)
+  // unless a `label` is given. Under prefers-reduced-motion every animation is off (base.css).
   let {
     pose = 'waving',
     size = 160,
@@ -14,6 +15,33 @@
     label?: string;
   } = $props();
   const open = $derived(pose !== 'sleeping');
+
+  // A frond: a leaf from its base to its tip, `w` wide at the middle, with a centre vein.
+  function frond(bx: number, by: number, tx: number, ty: number, w: number) {
+    const mx = (bx + tx) / 2;
+    const my = (by + ty) / 2;
+    const dx = tx - bx;
+    const dy = ty - by;
+    const len = Math.hypot(dx, dy);
+    const nx = (-dy / len) * w;
+    const ny = (dx / len) * w;
+    return {
+      leaf: `M${bx} ${by} Q${mx + nx} ${my + ny} ${tx} ${ty} Q${mx - nx} ${my - ny} ${bx} ${by}Z`,
+      vein: `M${bx} ${by} L${mx + (tx - mx) * 0.55} ${my + (ty - my) * 0.55}`,
+    };
+  }
+  // three per side, fanning up and back; the right side mirrors the left around x = 80
+  const L = [
+    [46, 46, 16, 16],
+    [42, 56, 6, 40],
+    [45, 66, 12, 66],
+  ];
+  const fronds = $derived(
+    L.flatMap(([bx, by, tx, ty]) => [
+      frond(bx, by, tx, ty, 6),
+      frond(160 - bx, by, 160 - tx, ty, 6),
+    ]),
+  );
 </script>
 
 <svg
@@ -27,65 +55,59 @@
   aria-hidden={label ? undefined : 'true'}
   data-pose={pose}
 >
-  <!-- tail, behind the body -->
-  <path class="line" d="M104 98 C124 100 138 94 148 78 C140 90 128 88 118 88" />
-  <path class="line thin" d="M122 96 C132 96 140 90 144 82" />
+  <!-- tail with a fin, behind the body -->
+  <path
+    class="body"
+    d="M104 88 C124 84 142 76 152 58 C154 80 146 100 124 104 C114 106 108 104 104 102Z"
+  />
+  <path class="line thin" d="M118 92 C130 88 140 80 146 70" />
   <!-- body -->
-  <ellipse class="body" cx="80" cy="94" rx="32" ry="17" />
-  <!-- legs -->
-  <path class="line" d="M58 108 C54 114 60 116 66 112" />
-  <path class="line" d="M102 108 C106 114 100 116 94 112" />
+  <ellipse class="body" cx="80" cy="88" rx="32" ry="20" />
+  <!-- feet -->
+  <ellipse class="body" cx="56" cy="107" rx="9" ry="5" />
+  <ellipse class="body" cx="104" cy="107" rx="9" ry="5" />
   {#if pose === 'waving'}
-    <!-- raised arm, waving -->
     <g class="wave">
-      <path class="line" d="M108 90 C120 84 124 72 122 62" />
-      <path class="line" d="M118 60 l4 -6 l4 6 M122 62 l-2 -8 M122 62 l7 -4" />
+      <path
+        class="body"
+        d="M108 86 C120 82 128 72 126 60 C126 56 122 55 120 58 C118 68 112 74 104 76Z"
+      />
     </g>
   {:else}
-    <path class="line" d="M108 94 C116 96 118 102 114 106" />
+    <ellipse class="body" cx="112" cy="94" rx="7" ry="5" />
   {/if}
-  <path class="line" d="M52 94 C44 96 42 102 46 106" />
-  <g transform={pose === 'listening' ? 'rotate(-7 80 62)' : undefined}>
-    <!-- gills: three feathers a side -->
+  <ellipse class="body" cx="48" cy="94" rx="7" ry="5" />
+  <g transform={pose === 'listening' ? 'rotate(-6 80 60)' : undefined}>
     <g class="gills">
-      <path class="line" d="M52 50 C40 44 30 40 22 34" />
-      <path class="line" d="M49 58 C36 56 24 54 14 52" />
-      <path class="line" d="M52 66 C40 68 30 72 22 78" />
-      <path class="line" d="M108 50 C120 44 130 40 138 34" />
-      <path class="line" d="M111 58 C124 56 136 54 146 52" />
-      <path class="line" d="M108 66 C120 68 130 72 138 78" />
-      <circle class="tip" cx="22" cy="34" r="3.5" />
-      <circle class="tip" cx="14" cy="52" r="3.5" />
-      <circle class="tip" cx="22" cy="78" r="3.5" />
-      <circle class="tip" cx="138" cy="34" r="3.5" />
-      <circle class="tip" cx="146" cy="52" r="3.5" />
-      <circle class="tip" cx="138" cy="78" r="3.5" />
+      {#each fronds as f, i (i)}
+        <path class="frond" d={f.leaf} />
+        <path class="line thin vein" d={f.vein} />
+      {/each}
     </g>
     <!-- head -->
-    <ellipse class="body" cx="80" cy="60" rx="34" ry="26" />
+    <ellipse class="body" cx="80" cy="58" rx="40" ry="28" />
+    <circle class="cheek" cx="52" cy="64" r="5" />
+    <circle class="cheek" cx="108" cy="64" r="5" />
     {#if open}
-      <circle class="dot" cx="67" cy="56" r="3.2" />
-      <circle class="dot" cx="93" cy="56" r="3.2" />
-      <circle class="shine" cx="68" cy="55" r="1" />
-      <circle class="shine" cx="94" cy="55" r="1" />
+      <circle class="dot" cx="64" cy="53" r="2.8" />
+      <circle class="dot" cx="96" cy="53" r="2.8" />
     {:else}
-      <path class="line thin" d="M62 57 C65 61 70 61 73 57" />
-      <path class="line thin" d="M87 57 C90 61 95 61 98 57" />
+      <path class="line thin" d="M60 54 C63 58 68 58 71 54" />
+      <path class="line thin" d="M89 54 C92 58 97 58 100 54" />
     {/if}
     {#if pose === 'listening'}
-      <path class="line thin" d="M74 70 C78 72 82 72 86 70" />
+      <path class="line thin" d="M70 66 C76 71 84 71 90 66" />
     {:else}
-      <path class="line thin" d="M71 68 C76 74 84 74 89 68" />
+      <path class="line thin" d="M62 64 C70 78 90 78 98 64" />
     {/if}
   </g>
   {#if pose === 'listening'}
-    <!-- sound waves arriving from the left -->
-    <path class="line thin wavy" d="M12 20 C6 26 6 36 12 42" />
-    <path class="line thin wavy w2" d="M4 14 C-4 24 -4 40 4 48" />
+    <path class="line thin wavy" d="M10 14 C4 20 4 30 10 36" />
+    <path class="line thin wavy w2" d="M2 8 C-6 18 -6 32 2 42" />
   {/if}
   {#if pose === 'sleeping'}
-    <path class="line thin" d="M112 22 h12 l-12 12 h12" />
-    <path class="line thin" d="M130 8 h8 l-8 8 h8" />
+    <path class="line thin" d="M116 22 h12 l-12 12 h12" />
+    <path class="line thin" d="M134 6 h8 l-8 8 h8" />
   {/if}
 </svg>
 
@@ -97,7 +119,7 @@
   }
   .line,
   .body,
-  .tip {
+  .frond {
     stroke: currentColor;
     stroke-width: 3;
     stroke-linecap: round;
@@ -112,18 +134,21 @@
   .body {
     fill: var(--surface);
   }
-  .tip {
+  .frond {
     fill: var(--accent-soft);
     stroke-width: 2.4;
+  }
+  .vein {
+    opacity: 0.6;
+  }
+  .cheek {
+    fill: var(--accent-soft);
   }
   .dot {
     fill: var(--text);
   }
-  .shine {
-    fill: var(--surface);
-  }
   .wave {
-    transform-origin: 108px 90px;
+    transform-origin: 108px 86px;
     animation: wave 1.6s var(--ease) infinite;
   }
   .wavy {
@@ -134,7 +159,7 @@
   }
   .pulse .gills {
     animation: gills 1.4s ease-in-out infinite;
-    transform-origin: 80px 58px;
+    transform-origin: 80px 56px;
   }
   @keyframes wave {
     0%,

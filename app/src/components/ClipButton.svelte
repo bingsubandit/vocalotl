@@ -43,7 +43,7 @@
         ? `${Math.ceil(left)} s left`
         : on
           ? 'Playing'
-          : 'Play',
+          : '',
   );
 </script>
 
@@ -73,7 +73,9 @@
     <span class="icon i-play"><Play size={18} aria-hidden="true" /></span>
     <span class="icon i-pause"><Pause size={18} aria-hidden="true" /></span>
   </button>
-  <span class="num small muted left" aria-hidden="true">{label}</span>
+  {#if label}
+    <span class="num small muted left" aria-hidden="true">{label}</span>
+  {/if}
 </span>
 {#if failed}
   <span class="small warn" role="alert">Clip unavailable.</span>

@@ -141,6 +141,7 @@
         <p class="small muted when">Latest, {date(sum.latest)}</p>
         <MetricCard
           testid="home-pitch"
+          level={2}
           title="Pitch"
           icon={AudioWaveform}
           value={f(sum.latest).f0MedianHz}
@@ -158,6 +159,7 @@
         />
         <MetricCard
           testid="home-resonance"
+          level={2}
           title="Resonance"
           icon={Gauge}
           value={f(sum.latest).scale}
@@ -298,6 +300,7 @@
     background: var(--accent-soft);
     color: var(--text);
     max-width: 100%;
+    margin-bottom: var(--space-3);
   }
   .x {
     display: inline-grid;

@@ -365,7 +365,9 @@
       <p class="small muted" role="status">{savedNote}</p>
     {/if}
     <div class="row">
-      <Button icon={RotateCcw} onclick={reset}>Measure again</Button>
+      <Button variant="primary" icon={RotateCcw} onclick={reset}
+        >Measure again</Button
+      >
     </div>
   {/if}
 </main>

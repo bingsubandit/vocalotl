@@ -7,10 +7,10 @@
   } from '../lib/describe';
   import { groupBands } from '../lib/bands';
   import { predictor, type PredictionResult } from '../lib/prediction';
-  import { nearestVoices, type Reference } from '../lib/reference';
+  import type { Reference } from '../lib/reference';
   import Dialog from '../design/Dialog.svelte';
   import ChecksChip from './ChecksChip.svelte';
-  import ClipButton from './ClipButton.svelte';
+  import NearList from './NearList.svelte';
   import MetricCard from './MetricCard.svelte';
   import VoiceMap from './VoiceMap.svelte';
   import AudioWaveform from '@lucide/svelte/icons/audio-waveform';
@@ -38,13 +38,6 @@
   });
   const pitch = $derived(describePitch(result.cues));
   const scale = $derived(describeScale(result.cues, reference));
-  const near = $derived(
-    reference
-      ? nearestVoices(reference, result.cues.f0MedianHz, result.cues.scale)
-      : [],
-  );
-  const groupName = (i: number) =>
-    reference?.label[i] === 'F' ? 'Female' : 'Male';
   let prediction = $state<PredictionResult | null>(null);
   $effect(() => {
     void predictor.predict(result.cues).then((p) => (prediction = p));
@@ -98,47 +91,23 @@
       </div>
     </div>
   </div>
-  {#if near.length}
-    <section class="card" aria-labelledby="near-h">
-      <h3 id="near-h">Voices near you</h3>
-      <p class="small muted">
-        The five closest reference speakers in pitch and resonance.
-      </p>
-      <ol class="near">
-        {#each near as n (n.index)}
-          {@const i = n.index}
-          <li>
-            <ClipButton
-              clip={reference?.clip?.[i] ?? ''}
-              what="{reference!.f0[i].toFixed(0)} Hz, scale {reference!.scale[i].toFixed(2)}"
-            />
-            <span>
-              {reference!.f0[i].toFixed(0)} Hz, scale
-              {reference!.scale[i].toFixed(2)}
-              <span class="muted small"
-                >{groupName(i)
-                }{
-                  reference?.corpus?.[i] ? `, ${reference.corpus[i]}` : ''
-                }</span
-              >
-            </span>
-          </li>
-        {/each}
-      </ol>
-    </section>
+  {#if reference}
+    <NearList
+      {reference}
+      f0={result.cues.f0MedianHz}
+      scale={result.cues.scale}
+    />
   {/if}
-  <div class="card quiet" data-testid="prediction">
-    <h3>Prediction</h3>
-    <p class="muted">
-      {
-        prediction?.status === 'unavailable'
-          ? prediction.message
-          : prediction
-            ? prediction.explanation
-            : '...'
-      }
-    </p>
-  </div>
+  <p class="pred muted small" data-testid="prediction">
+    <strong>Prediction:</strong>
+    {
+      prediction?.status === 'unavailable'
+        ? prediction.message
+        : prediction
+          ? prediction.explanation
+          : '...'
+    }
+  </p>
   <Dialog
     title="How these numbers are measured"
     trigger="How are these measured?"
@@ -202,22 +171,10 @@
     font-size: var(--text-md);
   }
   /* The map component still carries its own "Voices near you" list; this page has the only one. */
-  .mapwrap :global(.near) {
+  .mapwrap :global(section.near) {
     display: none;
   }
-  .near {
-    list-style: none;
-    padding: 0;
+  .pred {
     margin: 0;
-    display: grid;
-    gap: var(--space-2);
-  }
-  .near li {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-  }
-  .quiet {
-    box-shadow: none;
   }
 </style>

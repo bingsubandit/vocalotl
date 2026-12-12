@@ -11,7 +11,7 @@
 </script>
 
 <Dialog.Root>
-  <Dialog.Trigger class="btn secondary linklike">
+  <Dialog.Trigger class="btn ghost linklike">
     <Info size={18} aria-hidden="true" />
     {trigger}
   </Dialog.Trigger>

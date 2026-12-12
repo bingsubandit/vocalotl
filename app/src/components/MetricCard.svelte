@@ -19,6 +19,7 @@
     log = false,
     line,
     missing,
+    level = 3,
     female,
     male,
   }: {
@@ -32,6 +33,8 @@
     log?: boolean;
     line: string;
     missing?: string;
+    /** Heading level: 2 under a page title, 3 under a section heading. */
+    level?: 2 | 3;
     female: Bands | null;
     male: Bands | null;
   } = $props();
@@ -51,7 +54,9 @@
 </script>
 
 <div class="card metric" data-testid={testid}>
-  <h3><Icon size={20} aria-hidden="true" />{title}</h3>
+  <svelte:element this={`h${level}`}
+    ><Icon size={20} aria-hidden="true" />{title}</svelte:element
+  >
   {#if missing}
     <p class="miss">{missing}</p>
     <p class="muted">{line}</p>
@@ -83,7 +88,8 @@
 </div>
 
 <style>
-  h3 {
+  .metric :global(h2),
+  .metric :global(h3) {
     display: flex;
     align-items: center;
     gap: var(--space-2);
@@ -91,6 +97,7 @@
     color: var(--text-muted);
     font-size: var(--text-md);
     font-weight: 600;
+    font-family: var(--font-sans);
   }
   .big {
     font-size: var(--text-3xl);

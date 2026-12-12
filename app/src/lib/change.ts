@@ -6,6 +6,9 @@
 /** z for a 95% interval. */
 export const Z95 = 1.96;
 
+/// MUST CHANGE with the M3b method switch: this is the value for the method the app runs today (m0avg). When the
+/// fused method ships, replace it with that method's cross-session SDC (4.27% for fuse on dev, bench/PREREGISTRATION_v3.md
+/// line 22, until the scored value exists).
 /// Cross-session SDC of the resonance scale for the method the app runs (m0avg, vowel-formant ratio averaged), as a
 /// relative change: 5.65% (bench/PREREGISTRATION_v3.md line 22, real dev set, two sessions of the same speaker;
 /// bench/DEV_M3B.md for the run). It is replaced by the scored method's value when that method ships.

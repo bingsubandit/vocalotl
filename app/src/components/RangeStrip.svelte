@@ -138,7 +138,7 @@
     display: block;
     width: 100%;
     height: auto;
-    max-width: 28rem;
+    max-width: 20rem;
     overflow: visible;
   }
   .grid {
@@ -147,7 +147,7 @@
   }
   .tick,
   .lab {
-    font-size: 11px;
+    font-size: var(--text-sm);
     fill: var(--text-muted);
     font-variant-numeric: tabular-nums;
   }
