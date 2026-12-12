@@ -1,0 +1,96 @@
+// One shared audio element for the reference clips: one clip plays at a time, and a clip is fetched only when played.
+// Clips are built in two formats (data/clips/README.md): Opus in WebM and AAC in MP4. The browser picks by canPlayType;
+// an Opus load error falls back to AAC once.
+export type ClipFormat = { dir: 'webm' | 'm4a'; ext: string };
+const OPUS: ClipFormat = { dir: 'webm', ext: 'webm' };
+const AAC: ClipFormat = { dir: 'm4a', ext: 'm4a' };
+
+export function chooseFormat(
+  a: Pick<HTMLAudioElement, 'canPlayType'>,
+): ClipFormat {
+  return a.canPlayType('audio/webm; codecs="opus"') ? OPUS : AAC;
+}
+
+export type PlayState = 'idle' | 'loading' | 'playing' | 'error';
+
+export class ClipPlayer {
+  /** Clip name now loading or playing ('' when none). */
+  current = $state('');
+  state = $state<PlayState>('idle');
+  #audio: HTMLAudioElement | null = null;
+  #fmt: ClipFormat = OPUS;
+  #retried = false;
+  readonly #base: string;
+  readonly #make: () => HTMLAudioElement;
+
+  constructor(base: string, make: () => HTMLAudioElement = () => new Audio()) {
+    this.#base = base;
+    this.#make = make;
+  }
+
+  #url(id: string) {
+    return `${this.#base}clips/${this.#fmt.dir}/${id}.${this.#fmt.ext}`;
+  }
+
+  #element() {
+    if (this.#audio) return this.#audio;
+    const a = this.#make();
+    a.preload = 'none';
+    a.addEventListener('playing', () => (this.state = 'playing'));
+    a.addEventListener('ended', () => this.#end());
+    a.addEventListener('error', () => {
+      if (!this.current) return;
+      if (!this.#retried && this.#fmt === OPUS) {
+        this.#retried = true;
+        this.#fmt = AAC;
+        this.#start(this.current);
+      } else this.state = 'error';
+    });
+    this.#fmt = chooseFormat(a);
+    this.#audio = a;
+    return a;
+  }
+
+  #end() {
+    this.current = '';
+    this.state = 'idle';
+  }
+
+  #start(id: string) {
+    const a = this.#element();
+    a.src = this.#url(id);
+    this.state = 'loading';
+    void Promise.resolve(a.play()).catch((e: unknown) => {
+      if (
+        (e as { name?: string })?.name !== 'AbortError' &&
+        this.current === id
+      )
+        this.state = 'error';
+    });
+  }
+
+  play(id: string) {
+    this.#element().pause();
+    this.#retried = false;
+    this.current = id;
+    this.#start(id);
+  }
+
+  stop() {
+    this.#audio?.pause();
+    this.#end();
+  }
+
+  /** Play a clip, or stop it when it is the one playing. */
+  toggle(id: string) {
+    if (this.current === id && this.state !== 'error') this.stop();
+    else this.play(id);
+  }
+
+  /** True while this clip is loading or playing. */
+  active(id: string) {
+    return this.current === id && this.state !== 'error';
+  }
+}
+
+export const player = new ClipPlayer(import.meta.env.BASE_URL);

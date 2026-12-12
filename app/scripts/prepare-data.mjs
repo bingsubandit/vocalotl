@@ -49,12 +49,17 @@ for (const s of split.speakers) {
   if (s.fold !== 'test' && s.fold !== 'excluded' && !excluded.has(key))
     dev.set(key, s.label);
 }
+// Playable clips: the speakers chosen by data/clips/select.py (rules in data/clips/README.md). A speaker without a clip gets ''.
+const clipsOf = JSON.parse(
+  fs.readFileSync(path.join(root, 'data/clips/selection.v1.json'), 'utf8'),
+).clips;
 const f0 = [],
   scale = [],
   lo = [],
   hi = [],
   label = [],
-  corpus = [];
+  corpus = [],
+  clip = [];
 const corpusName = { librispeech: 'LibriSpeech', vctk: 'VCTK' };
 let nTest = 0;
 for (const file of ['librispeech', 'vctk']) {
@@ -79,6 +84,7 @@ for (const file of ['librispeech', 'vctk']) {
     hi.push(+c.scale_ci95[1].toFixed(4));
     label.push(dev.get(key));
     corpus.push(corpusName[r.corpus]);
+    clip.push(clipsOf[key] ? `${r.corpus}-${r.speaker}` : '');
   }
 }
 fs.writeFileSync(
@@ -95,6 +101,7 @@ fs.writeFileSync(
     lo,
     hi,
     label,
+    clip,
   }),
 );
 console.log(

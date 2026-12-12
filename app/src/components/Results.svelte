@@ -113,6 +113,12 @@
       (LibriSpeech, VCTK), shown by the label in the corpus metadata, which may
       not match how each person describes themselves.
     </p>
+    <p>
+      Voice clips: LibriSpeech (Panayotov et al., 2015) and VCTK (Yamagishi et
+      al., University of Edinburgh), both
+      <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
+      Clips are loudness-normalised and re-encoded.
+    </p>
   </Dialog>
 </section>
 

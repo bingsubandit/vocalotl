@@ -9,6 +9,8 @@ export interface Reference {
   label: string[];
   /** Corpus of each speaker (LibriSpeech or VCTK). */
   corpus: string[];
+  /** Clip name of each speaker (file base name under clips/<format>/), '' when the speaker has none. */
+  clip?: string[];
 }
 
 export async function loadReference(url: string): Promise<Reference> {
@@ -30,4 +32,42 @@ export function describeShare(p: number): string {
   if (pct <= 0) return 'lower than every reference speaker';
   if (pct >= 100) return 'higher than every reference speaker';
   return `higher than about ${pct} out of 100 reference speakers`;
+}
+
+export interface Nearby {
+  index: number;
+  /** Distance in standardised log pitch and log scale (z-scores over the whole reference table). */
+  dist: number;
+}
+
+/// The k reference speakers with a clip nearest to a point, by Euclidean distance in standardised ln(F0) and ln(s):
+/// each axis is divided by its standard deviation over the reference table, so one unit is one spread on either axis.
+/// Ties go to the lower table index, so the list is deterministic.
+export function nearestVoices(
+  ref: Reference,
+  f0: number,
+  scale: number,
+  k = 5,
+): Nearby[] {
+  if (!ref.n || !ref.clip || !(f0 > 0) || !(scale > 0)) return [];
+  const lf = ref.f0.map(Math.log);
+  const ls = ref.scale.map(Math.log);
+  const stat = (v: number[]) => {
+    const m = v.reduce((a, b) => a + b, 0) / v.length;
+    const sd = Math.sqrt(v.reduce((a, b) => a + (b - m) ** 2, 0) / v.length);
+    return { m, sd: sd || 1 };
+  };
+  const a = stat(lf);
+  const b = stat(ls);
+  const x = (Math.log(f0) - a.m) / a.sd;
+  const y = (Math.log(scale) - b.m) / b.sd;
+  const out: Nearby[] = [];
+  for (let i = 0; i < ref.n; i++) {
+    if (!ref.clip[i]) continue;
+    out.push({
+      index: i,
+      dist: Math.hypot((lf[i] - a.m) / a.sd - x, (ls[i] - b.m) / b.sd - y),
+    });
+  }
+  return out.sort((p, q) => p.dist - q.dist || p.index - q.index).slice(0, k);
 }

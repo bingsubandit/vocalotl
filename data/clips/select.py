@@ -10,6 +10,8 @@ import gzip, json, os, sys
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../..")
 # Tier 1: 4 to 6 s; tier 2 (only for speakers with no tier 1 utterance): 3 to 8 s.
 TIERS = ((4.0, 6.0), (3.0, 8.0))
+# p310 and p340: the corpus text reads "strikes the raindrops", so they get no clip (one sentence for everyone).
+VCTK_WORDING = {"p310", "p340"}
 VCTK_UTT = (
     6
 )  # p2xx_006: "When the sunlight strikes raindrops in the air, they act as a prism and form a rainbow."
@@ -73,7 +75,11 @@ def main(ls_path, vctk_path, out_path):
     for line in gzip.open(vctk_path, "rt"):
         r = json.loads(line)
         key = f"vctk/{r['speaker']}"
-        if key in want and r["utt"] == f"{r['speaker']}_{VCTK_UTT:03d}" and True:
+        if (
+            key in want
+            and r["speaker"] not in VCTK_WORDING
+            and r["utt"] == f"{r['speaker']}_{VCTK_UTT:03d}"
+        ):
             sel[key] = {"utt": r["utt"]}
     missing = sorted(want - set(sel))
     result = {

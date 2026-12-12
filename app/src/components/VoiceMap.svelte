@@ -9,7 +9,9 @@
     type Hit,
     type MapUser,
   } from '../lib/mapgeom';
-  import type { Reference } from '../lib/reference';
+  import { nearestVoices, type Reference } from '../lib/reference';
+  import { player } from '../lib/player.svelte';
+  import ClipButton from './ClipButton.svelte';
 
   let { reference, user: given }: { reference: Reference; user?: MapUser } =
     $props();
@@ -52,6 +54,17 @@
   let hit = $state<Hit | null>(null);
   let view = $state<'plot' | 'table'>('plot');
   let svg: SVGSVGElement | undefined = $state();
+  let tipEl: HTMLDivElement | undefined = $state();
+  const inTip = (t: EventTarget | null) =>
+    t instanceof Node && !!tipEl?.contains(t);
+  const clipOf = (h: Hit | null) =>
+    h?.kind === 'ref' ? (reference.clip?.[h.index] ?? '') : '';
+  const near = $derived(
+    user ? nearestVoices(reference, user.f0, user.scale, 5) : [],
+  );
+  const GROUP_NAME = (i: number) =>
+    GROUPS.find((g) => g.label === reference.label[i])?.name ??
+    'Reference speaker';
   // keyboard walk: reference speakers in pitch order
   const order = $derived(
     [...Array(reference.n).keys()].sort(
@@ -59,7 +72,7 @@
     ),
   );
 
-  function locate(e: PointerEvent) {
+  function locate(e: MouseEvent) {
     if (!svg) return;
     const r = svg.getBoundingClientRect();
     const k = SIZE.w / r.width;
@@ -76,7 +89,10 @@
   }
   function key(e: KeyboardEvent) {
     if (e.key === 'Escape') hit = null;
-    else if (e.key === 'Home' && user) hit = { kind: 'you', index: 0 };
+    else if ((e.key === 'Enter' || e.key === ' ') && clipOf(hit)) {
+      e.preventDefault();
+      player.toggle(clipOf(hit));
+    } else if (e.key === 'Home' && user) hit = { kind: 'you', index: 0 };
     else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
       e.preventDefault();
       const d = e.key === 'ArrowRight' ? 1 : -1;
@@ -96,6 +112,8 @@
       return {
         x: sc.x(user.f0),
         y: sc.y(user.scale),
+        clip: '',
+        what: '',
         lead: `You: ${user.f0.toFixed(0)} Hz, scale ${user.scale.toFixed(2)}`,
         rest: `Pitch${fmtCi(user.f0Ci, 0)}; scale${fmtCi(user.ci, 2)}`,
       };
@@ -107,6 +125,8 @@
       y: sc.y(reference.scale[i]),
       lead: `${reference.f0[i].toFixed(0)} Hz, scale ${reference.scale[i].toFixed(2)}`,
       rest: `${g?.name ?? 'Reference speaker'}, ${reference.corpus?.[i] ?? ''}`,
+      clip: reference.clip?.[i] ?? '',
+      what: `${reference.f0[i].toFixed(0)} Hz, scale ${reference.scale[i].toFixed(2)}`,
     };
   });
 </script>
@@ -161,9 +181,19 @@
         aria-label="Pitch and resonance map. Arrow keys step through reference speakers, Home jumps to you."
         onpointermove={locate}
         onpointerdown={locate}
-        onpointerleave={(e) => e.pointerType === 'mouse' && (hit = null)}
+        onclick={(e) => {
+          locate(e);
+          const c = clipOf(hit);
+          if (c) player.toggle(c);
+        }}
+        onpointerleave={
+          (e) =>
+            e.pointerType === 'mouse' &&
+            !inTip(e.relatedTarget) &&
+            (hit = null)
+        }
         onkeydown={key}
-        onblur={() => (hit = null)}
+        onblur={(e) => inTip(e.relatedTarget) || (hit = null)}
       >
         {#each yTicks as t (t)}
           <line
@@ -284,10 +314,26 @@
         <div
           class="tip"
           role="status"
+          bind:this={tipEl}
+          onpointerleave={
+            (e) =>
+              e.pointerType === 'mouse' &&
+              e.relatedTarget !== svg &&
+              (hit = null)
+          }
+          onfocusout={
+            (e) =>
+              !inTip(e.relatedTarget) &&
+              e.relatedTarget !== svg &&
+              (hit = null)
+          }
           style="left:{(tip.x / SIZE.w) * 100}%;top:{(tip.y / SIZE.h) * 100}%;--tx:{tip.x > SIZE.w * 0.6 ? 'calc(-100% - 12px)' : '12px'};--ty:{tip.y < SIZE.h * 0.25 ? '14px' : '-110%'}"
         >
           <strong>{tip.lead}</strong>
           <span>{tip.rest}</span>
+          {#if tip.clip}
+            <ClipButton clip={tip.clip} what={tip.what} />
+          {/if}
         </div>
       {/if}
     </div>
@@ -329,6 +375,32 @@
         {/if}
       </tbody>
     </table>
+  {/if}
+  {#if near.length}
+    <section class="near" aria-labelledby="near-h">
+      <h3 id="near-h">Voices near you</h3>
+      <p class="small muted">
+        The five closest reference speakers in pitch and resonance.
+      </p>
+      <ol>
+        {#each near as n (n.index)}
+          {@const i = n.index}
+          <li>
+            <ClipButton
+              clip={reference.clip?.[i] ?? ''}
+              what="{reference.f0[i].toFixed(0)} Hz, scale {reference.scale[i].toFixed(2)}"
+            />
+            <span>
+              {reference.f0[i].toFixed(0)} Hz, scale
+              {reference.scale[i].toFixed(2)}
+              <span class="muted small">
+                {GROUP_NAME(i)}, {reference.corpus?.[i] ?? ''}
+              </span>
+            </span>
+          </li>
+        {/each}
+      </ol>
+    </section>
   {/if}
 </div>
 
@@ -405,7 +477,6 @@
   .tip {
     position: absolute;
     transform: translate(var(--tx), var(--ty));
-    pointer-events: none;
     display: grid;
     gap: 2px;
     max-width: 16rem;
@@ -415,6 +486,22 @@
     border: 1px solid var(--border);
     border-radius: var(--radius-md);
     font-size: var(--text-sm);
+  }
+  .near h3 {
+    margin: 0;
+  }
+  .near ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: var(--space-2);
+  }
+  .near li {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-3);
   }
   .tip span {
     color: var(--text-muted);

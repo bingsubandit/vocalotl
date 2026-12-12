@@ -63,6 +63,59 @@ test('uploading a recording gives results, a map and a saved session', async ({ 
   ).toBeVisible();
 });
 
+test('reference voices play: a dot, then the nearest-voices list, one at a time', async ({ page }) => {
+  const problems: string[] = [];
+  page.on('pageerror', (e) => problems.push(e.message));
+  await page.goto('./');
+  await page.getByTestId('file-input').setInputFiles(fixture);
+  await expectResults(page);
+  await page.getByRole('tab', { name: 'Map' }).click();
+  const near = page.getByRole('region', { name: 'Voices near you' });
+  const buttons = near.getByRole('button', { name: /^Play voice/ });
+  await expect(buttons).toHaveCount(5);
+
+  // a clip loads only when played: no clip request before the first play
+  const clipRequests: string[] = [];
+  page.on(
+    'request',
+    (r) => /\/clips\//.test(r.url()) && clipRequests.push(r.url()),
+  );
+  expect(clipRequests).toEqual([]);
+
+  // keyboard: select a dot with the arrow keys, play it with the tooltip button
+  await page.getByRole('application').focus();
+  await page.keyboard.press('ArrowRight');
+  const tip = page.locator('.tip');
+  await expect(tip.getByRole('button', { name: /^Play voice/ })).toBeVisible();
+  const reply = page.waitForResponse((r) =>
+    /\/clips\/(webm|m4a)\/.+\.(webm|m4a)$/.test(r.url()),
+  );
+  await page.keyboard.press('Enter');
+  expect((await reply).status()).toBe(200);
+  await expect(tip.getByRole('button')).toHaveAttribute(
+    'data-state',
+    'playing',
+  );
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await expect(tip.getByRole('button', { name: /^Stop voice/ })).toBeVisible();
+
+  // list: play the first, then the second: the first stops
+  await page.getByRole('application').blur();
+  const first = near.getByRole('button').nth(0);
+  const second = near.getByRole('button').nth(1);
+  await first.click();
+  await expect(first).toHaveAttribute('data-state', 'playing', {
+    timeout: 20_000,
+  });
+  await second.click();
+  await expect(second).toHaveAttribute('data-state', 'playing', {
+    timeout: 20_000,
+  });
+  await expect(first).toHaveAttribute('data-state', 'idle');
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  expect(problems).toEqual([]);
+});
+
 test('microphone flow: sound check, reading, results (fake device plays the fixture)', async ({ page }) => {
   await page.goto('./');
   await page.getByTestId('start-mic').click();

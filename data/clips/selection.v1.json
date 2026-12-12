@@ -1,7 +1,7 @@
 {
   "schema": "vocalotl-clips-selection/1",
   "n_reference": 2023,
-  "n_selected": 2010,
+  "n_selected": 2008,
   "missing": [
     "librispeech/1414",
     "librispeech/1648",
@@ -15,6 +15,8 @@
     "librispeech/850",
     "vctk/p253",
     "vctk/p292",
+    "vctk/p310",
+    "vctk/p340",
     "vctk/p362"
   ],
   "vctk_text": "When the sunlight strikes raindrops in the air, they act as a prism and form a rainbow.",
@@ -11686,9 +11688,6 @@
     "vctk/p308": {
       "utt": "p308_006"
     },
-    "vctk/p310": {
-      "utt": "p310_006"
-    },
     "vctk/p311": {
       "utt": "p311_006"
     },
@@ -11736,9 +11735,6 @@
     },
     "vctk/p339": {
       "utt": "p339_006"
-    },
-    "vctk/p340": {
-      "utt": "p340_006"
     },
     "vctk/p341": {
       "utt": "p341_006"
