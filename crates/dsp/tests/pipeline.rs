@@ -142,7 +142,7 @@ fn weight_measures_sanity() {
         f0: vec![f0; 60],
         voiced_prob: vec![1.0; 60],
     };
-    let w = token_weight(&x, fs, 0.0, &track).unwrap();
+    let w = token_weight(&x, fs, 0.0, &track, None).unwrap();
     let mut seed = 12345u64;
     let noise: Vec<f64> = (0..8000)
         .map(|_| {
@@ -150,7 +150,7 @@ fn weight_measures_sanity() {
             (seed >> 33) as f64 / (1u64 << 31) as f64 - 0.5
         })
         .collect();
-    let wn = token_weight(&noise, fs, 0.0, &track).unwrap();
+    let wn = token_weight(&noise, fs, 0.0, &track, None).unwrap();
     println!(
         "H1-H2 {:.2} dB (set 12), CPPS tone {:.2} dB vs noise {:.2} dB",
         w.h1h2_db, w.cpps_db, wn.cpps_db

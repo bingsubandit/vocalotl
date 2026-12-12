@@ -6,7 +6,8 @@ use crate::f0::{track_f0, F0Track};
 use crate::formants::{frame_times, Method, Tracker, CEILINGS};
 use crate::json::{self, num, string, Value};
 use crate::scale::median;
-use crate::weight::token_weight;
+use crate::cpps::{cpps, Cpps, CppsSettings, TrendFit};
+use crate::weight::{median_of, token_weight, FrameWeight};
 
 #[derive(Clone, Debug)]
 pub struct Interval {
@@ -28,6 +29,12 @@ pub struct Request {
     pub min_dur: f64,
     /// The norms are the shipped ARPA norms (the request had none).
     pub default_norms: bool,
+    /// Praat-compatible CPPS of the recording (`"cpps": false` skips it).
+    pub cpps: bool,
+    /// Trend fit of the CPPS: Praat's "Robust" (fast), "Robust slow" (its default) or "Least squares".
+    pub cpps_fit: TrendFit,
+    /// Put every frame's harmonic measures in the result (`"weight_frames": true`).
+    pub weight_frames: bool,
 }
 
 impl Default for Request {
@@ -42,6 +49,9 @@ impl Default for Request {
             seed: 1,
             min_dur: 0.08,
             default_norms: false,
+            cpps: true,
+            cpps_fit: TrendFit::Robust,
+            weight_frames: false,
         }
     }
 }
@@ -93,6 +103,20 @@ impl Request {
         if let Some(x) = v.get("min_dur").and_then(Value::as_f64) {
             r.min_dur = x;
         }
+        if let Some(Value::Bool(b)) = v.get("cpps") {
+            r.cpps = *b;
+        }
+        if let Some(Value::Bool(b)) = v.get("weight_frames") {
+            r.weight_frames = *b;
+        }
+        if let Some(m) = v.get("cpps_fit").and_then(Value::as_str) {
+            r.cpps_fit = match m {
+                "robust" => TrendFit::Robust,
+                "slow" | "robust_slow" => TrendFit::RobustSlow,
+                "ls" | "least_squares" => TrendFit::LeastSquares,
+                _ => return Err("unknown cpps_fit (robust, slow, ls)".into()),
+            };
+        }
         Ok(r)
     }
 }
@@ -136,9 +160,24 @@ pub struct Analysis {
     pub tokens_skipped: usize,
     /// Formant frames solved (tokens x frames x ceilings).
     pub frames_tracked: usize,
+    /// Median over all voiced vowel frames of H1 - H2, uncorrected (kept for compatibility).
     pub h1h2_db: f64,
+    /// Median over tokens of the token-level Hillenbrand CPPS (not Praat's; see `weight.rs`).
     pub cpps_db: f64,
     pub weight_tokens: usize,
+    /// Medians over voiced vowel frames (with formants) of H1*-H2*, H2*-H4*, H1*-A3* (Iseli-Alwan corrected).
+    pub h1h2_star_db: f64,
+    pub h2h4_star_db: f64,
+    pub h1a3_star_db: f64,
+    pub h2h4_db: f64,
+    pub weight_frames_total: usize,
+    pub weight_frames_corrected: usize,
+    /// Per-frame measures with the token's index and the frame time in the recording (only if requested).
+    pub frames: Option<Vec<(usize, f64, FrameWeight)>>,
+    /// Praat-compatible CPPS: mean over all frames of the recording, and over the frames inside the vowel intervals.
+    pub cpps_all_db: f64,
+    pub cpps_vowels_db: f64,
+    pub cpps_fit: Option<TrendFit>,
     pub n_samples: usize,
     pub sample_rate: u32,
 }
@@ -197,14 +236,25 @@ pub fn analyze(pcm: &[f32], fs: u32, req: &Request, crit: &dyn CeilingCriterion)
     let draws = bootstrap_draws(segs.len(), req.n_boot, req.seed);
     let scale = scale_with_ci(crit, &resid, &draws);
     let best = scale.estimate.best;
-    let (mut h, mut c) = (Vec::new(), Vec::new());
-    for (_, t0, s) in &segs {
-        if let Some(w) = token_weight(s, fs, *t0, &f0) {
-            h.push(w.h1h2_db);
-            c.push(w.cpps_db);
+    let mut c = Vec::new();
+    let mut all_frames: Vec<FrameWeight> = Vec::new();
+    let mut listed: Vec<(usize, f64, FrameWeight)> = Vec::new();
+    let mut nw = 0;
+    for (i, (_, t0, s)) in segs.iter().enumerate() {
+        let tr = cands.get(best).map(|cd| (&cd.tokens[i].track, cd.ceiling));
+        if let Some(w) = token_weight(s, fs, *t0, &f0, tr) {
+            nw += 1;
+            if w.cpps_db.is_finite() {
+                c.push(w.cpps_db);
+            }
+            for fw in &w.frames {
+                all_frames.push(*fw);
+                if req.weight_frames {
+                    listed.push((i, *t0 + fw.t, *fw));
+                }
+            }
         }
     }
-    let nw = h.len();
     let tokens: Vec<TokenMeasure> = cands
         .get(best)
         .map(|c| {
@@ -246,6 +296,19 @@ pub fn analyze(pcm: &[f32], fs: u32, req: &Request, crit: &dyn CeilingCriterion)
                 .collect()
         })
         .unwrap_or_default();
+    let ivs: Vec<(f64, f64)> = segs
+        .iter()
+        .map(|(_, t0, s)| (*t0, *t0 + s.len() as f64 / fs as f64))
+        .collect();
+    let pr: Option<Cpps> = if req.cpps {
+        let st = CppsSettings {
+            fit: req.cpps_fit,
+            ..CppsSettings::default()
+        };
+        cpps(&x, fs, &st)
+    } else {
+        None
+    };
     Analysis {
         tokens,
         f0: f0.summary(),
@@ -262,9 +325,19 @@ pub fn analyze(pcm: &[f32], fs: u32, req: &Request, crit: &dyn CeilingCriterion)
             .iter()
             .map(|c| c.tokens.iter().map(|t| t.track.f.len()).sum::<usize>())
             .sum(),
-        h1h2_db: median(&mut h),
+        h1h2_db: median_of(&all_frames, FrameWeight::h1h2),
         cpps_db: median(&mut c),
         weight_tokens: nw,
+        h1h2_star_db: median_of(&all_frames, FrameWeight::h1h2_star),
+        h2h4_star_db: median_of(&all_frames, FrameWeight::h2h4_star),
+        h1a3_star_db: median_of(&all_frames, FrameWeight::h1a3_star),
+        h2h4_db: median_of(&all_frames, FrameWeight::h2h4),
+        weight_frames_total: all_frames.len(),
+        weight_frames_corrected: all_frames.iter().filter(|f| f.h1_star.is_finite() && f.h2_star.is_finite()).count(),
+        frames: if req.weight_frames { Some(listed) } else { None },
+        cpps_all_db: pr.as_ref().map_or(f64::NAN, |p| p.cpps_db),
+        cpps_vowels_db: pr.as_ref().map_or(f64::NAN, |p| p.mean_within(&ivs)),
+        cpps_fit: pr.as_ref().map(|_| req.cpps_fit),
         n_samples: pcm.len(),
         sample_rate: fs,
     }
@@ -279,7 +352,10 @@ impl Analysis {
                 "\"f0\":{{\"median_hz\":{},\"median_st_re100\":{},\"p90_st_re100\":{},\"sd_st\":{},\"voiced_frac\":{},\"n_voiced\":{}}},",
                 "\"formants\":{{\"method\":{},\"criterion\":{},\"ceilings\":[{}],\"scores\":[{}],\"ceiling\":{},",
                 "\"scale\":{},\"scale_ci95\":[{},{}],\"scale_ci95_raw\":[{},{}],\"ci_inflation\":{},\"ceiling_weights\":[{}],\"n_eff_ceilings\":{},\"norms\":{},\"tokens_used\":{},\"tokens_skipped\":{},\"frames_tracked\":{},\"n_values\":{}}},",
-                "\"weight\":{{\"h1h2_db_uncorrected\":{},\"cpps_db\":{},\"n_tokens\":{}}}}}"
+                "\"weight\":{{\"h1h2_db_uncorrected\":{},\"cpps_db\":{},\"n_tokens\":{},",
+                "\"h1h2_star_db\":{},\"h2h4_star_db\":{},\"h1a3_star_db\":{},\"h2h4_db_uncorrected\":{},",
+                "\"n_frames\":{},\"n_frames_corrected\":{},\"formant_ceiling_hz\":{},\"correction\":{},",
+                "\"cpps_praat_vowels_db\":{},\"cpps_praat_all_db\":{},\"cpps_praat_fit\":{}{}}}}}"
             ),
             num(self.n_samples as f64 / self.sample_rate as f64),
             self.sample_rate,
@@ -320,6 +396,42 @@ impl Analysis {
             num(self.h1h2_db),
             num(self.cpps_db),
             self.weight_tokens,
+            num(self.h1h2_star_db),
+            num(self.h2h4_star_db),
+            num(self.h1a3_star_db),
+            num(self.h2h4_db),
+            self.weight_frames_total,
+            self.weight_frames_corrected,
+            num(self.chosen_ceiling),
+            string("iseli-alwan-2007-z"),
+            num(self.cpps_vowels_db),
+            num(self.cpps_all_db),
+            match self.cpps_fit {
+                Some(TrendFit::Robust) => string("robust"),
+                Some(TrendFit::RobustSlow) => string("robust_slow"),
+                Some(TrendFit::LeastSquares) => string("least_squares"),
+                None => "null".to_string(),
+            },
+            match &self.frames {
+                None => String::new(),
+                Some(fr) => format!(
+                    ",\"frames\":[{}]",
+                    fr.iter()
+                        .map(|(i, t, f)| format!(
+                            "{{\"token\":{},\"t\":{},\"f0\":{},\"h1h2\":{},\"h2h4\":{},\"h1h2_star\":{},\"h2h4_star\":{},\"h1a3_star\":{}}}",
+                            i,
+                            num(*t),
+                            num(f.f0),
+                            num(f.h1h2()),
+                            num(f.h2h4()),
+                            num(f.h1h2_star()),
+                            num(f.h2h4_star()),
+                            num(f.h1a3_star())
+                        ))
+                        .collect::<Vec<_>>()
+                        .join(",")
+                ),
+            },
         )
     }
 }

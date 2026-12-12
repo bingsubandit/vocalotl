@@ -41,6 +41,8 @@ impl Method {
 #[derive(Clone, Debug, Default)]
 pub struct FormantTrack {
     pub f: Vec<[f64; 3]>,
+    /// Bandwidths (Hz) of F1..F3 from the pole radii (NaN with `f`).
+    pub bw: Vec<[f64; 3]>,
     pub bwrel: Vec<f64>,
 }
 
@@ -91,6 +93,7 @@ impl Tracker {
         };
         let mut tr = FormantTrack {
             f: Vec::with_capacity(times.len()),
+            bw: Vec::with_capacity(times.len()),
             bwrel: Vec::with_capacity(times.len()),
         };
         for (i, &t) in times.iter().enumerate() {
@@ -131,10 +134,12 @@ impl Tracker {
             match a.and_then(|a| poles_to_formants(&a, fs2f, 3)) {
                 Some((f, b)) => {
                     tr.f.push([f[0], f[1], f[2]]);
+                    tr.bw.push([b[0], b[1], b[2]]);
                     tr.bwrel.push((b[0] / f[0] + b[1] / f[1] + b[2] / f[2]) / 3.0);
                 }
                 None => {
                     tr.f.push([f64::NAN; 3]);
+                    tr.bw.push([f64::NAN; 3]);
                     tr.bwrel.push(f64::NAN);
                 }
             }

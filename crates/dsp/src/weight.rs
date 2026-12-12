@@ -1,55 +1,150 @@
-//! Voice weight measures: H1-H2 and CPPS, per vowel token.
+//! Voice weight measures per vowel token: H1*-H2*, H2*-H4* (Iseli-Alwan corrected), H1*-A3*, and the
+//! token-level Hillenbrand CPPS.
 //!
-//! TODO(H1*-H2*): the values are UNCORRECTED (raw spectral peak amplitudes). Add the formant-bandwidth correction
-//! of Iseli and Alwan (2004; Iseli, Shue and Alwan 2007) once formants and bandwidths are available per frame.
+//! Harmonics: [`crate::harmonics`] at the formant-tracker frames (25 ms analysis frames every 10 ms over the middle 70%
+//! of the token, `formants::frame_times`), at multiples of the tracked F0; each is corrected for F1 to F3 of the same
+//! frame (frequencies and bandwidths of the formant tracker at the ceiling the scale estimator chose).
 //!
-//! CPPS here follows Hillenbrand and Houde (1996) with Praat-like smoothing (time: average over the token's
-//! frames; quefrency: 0.5 ms moving average), trend line fitted by least squares between 1 ms and 1/50 s.
-//! It is NOT yet checked against Praat's `Get CPPS`; treat absolute values as approximate (TODO).
+//! `cpps_db` here is the short-token Hillenbrand-style CPPS (40 ms frames, 0.5 ms quefrency smoothing, straight-line
+//! trend from 1 ms to 20 ms, averaged over the token's voiced frames). It is NOT Praat's CPPS (that needs 100 ms
+//! windows and 20 ms time averaging, longer than most vowels): the Praat-compatible value is [`crate::cpps`].
 
 use crate::f0::{F0Track, F0_MAX, F0_MIN};
 use crate::fft::Fft;
+use crate::formants::{frame_times, FormantTrack};
+use crate::harmonics::{HarmonicAnalyzer, Model};
 use crate::lpc::hanning;
 use crate::scale::median;
 
 const FRAME: f64 = 0.040;
 const HOP: f64 = 0.010;
 
+/// One analysis frame of a token (all dB; `*` = corrected for F1..F3, NaN when the frame had no formants).
+#[derive(Clone, Copy, Debug)]
+pub struct FrameWeight {
+    /// Frame centre, seconds from the token start.
+    pub t: f64,
+    /// F0 used (Hz), refined from the H1 and H2 peaks.
+    pub f0: f64,
+    pub h1: f64,
+    pub h2: f64,
+    pub h4: f64,
+    pub a3: f64,
+    pub h1_star: f64,
+    pub h2_star: f64,
+    pub h4_star: f64,
+    pub a3_star: f64,
+}
+
+impl FrameWeight {
+    pub fn h1h2(&self) -> f64 {
+        self.h1 - self.h2
+    }
+    pub fn h2h4(&self) -> f64 {
+        self.h2 - self.h4
+    }
+    pub fn h1h2_star(&self) -> f64 {
+        self.h1_star - self.h2_star
+    }
+    pub fn h2h4_star(&self) -> f64 {
+        self.h2_star - self.h4_star
+    }
+    pub fn h1a3_star(&self) -> f64 {
+        self.h1_star - self.a3_star
+    }
+}
+
 #[derive(Clone, Debug)]
 pub struct WeightFit {
     /// Median over frames of H1 - H2 (dB), uncorrected.
     pub h1h2_db: f64,
+    /// Median over frames of H2 - H4 (dB), uncorrected.
+    pub h2h4_db: f64,
+    /// Medians over the frames with formants of the corrected measures (NaN if none).
+    pub h1h2_star_db: f64,
+    pub h2h4_star_db: f64,
+    pub h1a3_star_db: f64,
+    /// Token-level Hillenbrand CPPS (see the module doc: not Praat's).
     pub cpps_db: f64,
+    /// Voiced frames with harmonics measured.
     pub n_frames: usize,
+    pub frames: Vec<FrameWeight>,
 }
 
-fn peak_db(power: &[f64], df: f64, lo: f64, hi: f64) -> f64 {
-    let a = (lo / df).floor().max(0.0) as usize;
-    let b = ((hi / df).ceil() as usize).min(power.len() - 1);
-    let m = power[a..=b].iter().cloned().fold(0.0, f64::max);
-    10.0 * (m + 1e-20).log10()
+fn med(v: impl Iterator<Item = f64>) -> f64 {
+    let mut x: Vec<f64> = v.filter(|a| a.is_finite()).collect();
+    median(&mut x)
 }
 
-/// `x` is the token audio at `fs`; `t0` the token start time in the recording (for the F0 lookup).
-pub fn token_weight(x: &[f64], fs: u32, t0: f64, f0: &F0Track) -> Option<WeightFit> {
+/// Median over frames (any tokens) of one measure, NaN-safe.
+pub fn median_of(frames: &[FrameWeight], f: impl Fn(&FrameWeight) -> f64) -> f64 {
+    med(frames.iter().map(f))
+}
+
+/// `x` is the token audio at `fs`; `t0` the token start time in the recording (for the F0 lookup). `formants` are the
+/// tracks of this token at formant ceiling `ceiling` (Hz); without them only the uncorrected values are filled in.
+pub fn token_weight(
+    x: &[f64],
+    fs: u32,
+    t0: f64,
+    f0: &F0Track,
+    formants: Option<(&FormantTrack, f64)>,
+) -> Option<WeightFit> {
     let fl = (FRAME * fs as f64) as usize;
     let hop = ((HOP * fs as f64) as usize).max(1);
-    let dur = x.len() as f64 / fs as f64;
     // middle 70% of the token
     let a = (0.15 * x.len() as f64) as usize;
     let b = x.len() - a;
     if b < a + fl {
         return None;
     }
+    // harmonic amplitudes at the formant-tracker frames
+    let dur = x.len() as f64 / fs as f64;
+    let mut ha = HarmonicAnalyzer::default();
+    let mut frames: Vec<FrameWeight> = Vec::new();
+    for (i, &t) in frame_times(dur).iter().enumerate() {
+        let f = f0.f0_at(t0 + t);
+        if !(f.is_finite() && (F0_MIN..=F0_MAX).contains(&f)) {
+            continue;
+        }
+        let fm = formants.and_then(|(tr, _)| {
+            let (ff, bb) = (tr.f.get(i)?, tr.bw.get(i)?);
+            ff.iter().chain(bb.iter()).all(|v| v.is_finite()).then_some((*ff, *bb))
+        });
+        let centre = (t * fs as f64) as usize;
+        let Some(h) = ha.measure(x, fs, centre, f, fm.map(|(ff, _)| ff[2])) else {
+            continue;
+        };
+        let (hc, a3c) = match (fm, formants) {
+            (Some((ff, bb)), Some((_, ceil))) => {
+                let fb = [(ff[0], bb[0]), (ff[1], bb[1]), (ff[2], bb[2])];
+                h.corrected(&fb, Model::Sampled(2.0 * ceil))
+            }
+            _ => ([f64::NAN; 4], f64::NAN),
+        };
+        frames.push(FrameWeight {
+            t,
+            f0: h.f0,
+            h1: h.h[0],
+            h2: h.h[1],
+            h4: h.h[3],
+            a3: h.a3,
+            h1_star: hc[0],
+            h2_star: hc[1],
+            h4_star: hc[3],
+            a3_star: a3c,
+        });
+    }
+    if frames.is_empty() {
+        return None;
+    }
+    // token-level CPPS (Hillenbrand style)
     let n = (2 * fl).next_power_of_two();
     let fft = Fft::new(n);
     let win = hanning(fl);
-    let df = fs as f64 / n as f64;
-    let mut h = Vec::new();
     let mut cep_acc = vec![0.0; n];
     let mut ncep = 0usize;
     let mut power = Vec::new();
-    let _ = dur;
     let mut start = a;
     while start + fl <= b {
         let seg: Vec<f64> = x[start..start + fl].iter().zip(&win).map(|(v, w)| v * w).collect();
@@ -57,9 +152,6 @@ pub fn token_weight(x: &[f64], fs: u32, t0: f64, f0: &F0Track) -> Option<WeightF
         let tc = t0 + (start + fl / 2) as f64 / fs as f64;
         let f = f0.f0_at(tc);
         if f.is_finite() && (F0_MIN..=F0_MAX).contains(&f) {
-            let h1 = peak_db(&power, df, 0.9 * f, 1.1 * f);
-            let h2 = peak_db(&power, df, 1.9 * f, 2.1 * f);
-            h.push(h1 - h2);
             // cepstrum of the dB spectrum (even extension), power accumulated over frames
             let mut re = vec![0.0; n];
             let mut im = vec![0.0; n];
@@ -78,11 +170,21 @@ pub fn token_weight(x: &[f64], fs: u32, t0: f64, f0: &F0Track) -> Option<WeightF
         }
         start += hop;
     }
-    if h.is_empty() {
-        return None;
-    }
-    let nf = h.len();
-    let h1h2 = median(&mut h);
+    let best = if ncep == 0 { f64::NAN } else { hillenbrand_cpps(&cep_acc, ncep, n, fs)? };
+    Some(WeightFit {
+        h1h2_db: median_of(&frames, FrameWeight::h1h2),
+        h2h4_db: median_of(&frames, FrameWeight::h2h4),
+        h1h2_star_db: median_of(&frames, FrameWeight::h1h2_star),
+        h2h4_star_db: median_of(&frames, FrameWeight::h2h4_star),
+        h1a3_star_db: median_of(&frames, FrameWeight::h1a3_star),
+        cpps_db: best,
+        n_frames: frames.len(),
+        frames,
+    })
+}
+
+/// Smoothed, trend-subtracted peak of the frame-averaged cepstrum (see the module doc).
+fn hillenbrand_cpps(cep_acc: &[f64], ncep: usize, n: usize, fs: u32) -> Option<f64> {
     // quefrency axis (s) = q / fs; smoothing over 0.5 ms
     let cep_db: Vec<f64> = cep_acc[..n / 2]
         .iter()
@@ -123,9 +225,5 @@ pub fn token_weight(x: &[f64], fs: u32, t0: f64, f0: &F0Track) -> Option<WeightF
             best = best.max(smoothed[i] - (icpt + slope * q(i)));
         }
     }
-    Some(WeightFit {
-        h1h2_db: h1h2,
-        cpps_db: best,
-        n_frames: nf,
-    })
+    Some(best)
 }

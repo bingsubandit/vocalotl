@@ -3,18 +3,20 @@
 Dependency-free Rust crate (native and `wasm32-unknown-unknown`). Ported from the M0 spikes
 (`spikes/formants/estimators.py`, `spikes/formants-real/`), with parity tests against them.
 
-| Module | Content |
-|---|---|
-| `resample` | rational polyphase resampler, bit-for-bit scipy `resample_poly` (Kaiser 5) |
-| `lpc` | Hann/Praat-Gaussian windows, autocorrelation LP, Burg, DAP (order 10, EM-IS), Aberth root solver, poles to F/BW |
-| `formants` | per-token tracker: 2 x ceiling resampling, 50 Hz pre-emphasis, 25 ms / 10 ms frames, middle 70% of the token; ceiling grid 4500..6500 |
-| `f0` | pYIN-style tracker (8 kHz, 60..500 Hz, 0.2 st bins, Viterbi with unvoiced state); median, p90 and SD of F0 **in semitones re 100 Hz** (`12 log2(f/100)`), plus median in Hz and voiced fraction |
-| `scale` | Huber pooling (k = 1.345, MAD), speaker scale `s` (log F_ijv = log s + log mu_i(v) + e), bootstrap CI over tokens |
-| `ceiling` | `CeilingCriterion` trait (score per ceiling, weights over ceilings, frozen CI inflation). Default `AveragedFitCriterion` = M1 v2 `m0avg`; `FitCriterion` = the spike's "fit" argmin (benchmark `m0fit`). Swap by passing another implementation to `analysis::analyze` |
-| `estimate` | scale from the ceiling weights (`log s = sum w(c) log s(c)`), token bootstrap in log space, frozen inflation, effective number of ceilings |
-| `norms` | shipped ARPA vowel norms (`data/arpa_norms_m1v2.json`), used when a request has no `norms` |
-| `weight` | H1-H2 (uncorrected; TODO Iseli/Alwan correction) and CPPS (approximate, not yet checked against Praat) |
-| `analysis`, `ffi` | one entry point: PCM + intervals + norms -> JSON |
+| Module            | Content                                                                                                                                                                                                                                                                |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `resample`        | rational polyphase resampler, bit-for-bit scipy `resample_poly` (Kaiser 5)                                                                                                                                                                                             |
+| `lpc`             | Hann/Praat-Gaussian windows, autocorrelation LP, Burg, DAP (order 10, EM-IS), Aberth root solver, poles to F/BW                                                                                                                                                        |
+| `formants`        | per-token tracker: 2 x ceiling resampling, 50 Hz pre-emphasis, 25 ms / 10 ms frames, middle 70% of the token; ceiling grid 4500..6500                                                                                                                                  |
+| `f0`              | pYIN-style tracker (8 kHz, 60..500 Hz, 0.2 st bins, Viterbi with unvoiced state); median, p90 and SD of F0 **in semitones re 100 Hz** (`12 log2(f/100)`), plus median in Hz and voiced fraction                                                                        |
+| `scale`           | Huber pooling (k = 1.345, MAD), speaker scale `s` (log F_ijv = log s + log mu_i(v) + e), bootstrap CI over tokens                                                                                                                                                      |
+| `ceiling`         | `CeilingCriterion` trait (score per ceiling, weights over ceilings, frozen CI inflation). Default `AveragedFitCriterion` = M1 v2 `m0avg`; `FitCriterion` = the spike's "fit" argmin (benchmark `m0fit`). Swap by passing another implementation to `analysis::analyze` |
+| `estimate`        | scale from the ceiling weights (`log s = sum w(c) log s(c)`), token bootstrap in log space, frozen inflation, effective number of ceilings                                                                                                                             |
+| `norms`           | shipped ARPA vowel norms (`data/arpa_norms_m1v2.json`), used when a request has no `norms`                                                                                                                                                                             |
+| `harmonics`       | H1, H2, H4, A3 at multiples of the tracked F0 and the Iseli-Alwan correction (z-domain and analog readings)                                                                                                                                                            |
+| `cpps`            | Praat-compatible CPPS (`Get CPPS...` defaults), streamed                                                                                                                                                                                                               |
+| `weight`          | per-token frames of H1*-H2*, H2*-H4*, H1*-A3*, plus the short-token Hillenbrand CPPS (`cpps_db`, kept, not Praat's)                                                                                                                                                    |
+| `analysis`, `ffi` | one entry point: PCM + intervals + norms -> JSON                                                                                                                                                                                                                       |
 
 ## API
 
@@ -29,7 +31,7 @@ Request JSON (`norms` may be omitted: the shipped ARPA norms are used and interv
 "method":"dap"|"lp"|"burg", "order":10, "ceilings":[4500,...], "bootstrap":100, "seed":1, "min_dur":0.08}`.
 Result: `f0{median_hz, median_st_re100, p90_st_re100, sd_st, voiced_frac}`, `formants{method, criterion, ceilings,
 scores, ceiling_weights, n_eff_ceilings, ceiling (largest weight), scale, scale_ci95 (inflated, the default), scale_ci95_raw,
-ci_inflation, norms ("request" or the shipped set), tokens_used, ...}`, `weight{h1h2_db_uncorrected, cpps_db, n_tokens}`.
+ci_inflation, norms ("request" or the shipped set), tokens_used, ...}`, `weight{...}` (see "Weight measures"). Extra request keys: `cpps` (default true), `cpps_fit` (`robust` default, `slow`, `ls`), `weight_frames` (list every frame).
 
 ## The speaker-scale method (M1 v2, frozen)
 
@@ -81,9 +83,44 @@ cargo test --release
 cargo build --release --target wasm32-unknown-unknown     # simd128 via .cargo/config.toml
 node bench/bench.mjs                                       # time per 10 ms frame in WASM (Node)
 ```
+
 Known limits: Burg follows Praat's conventions (Gaussian window, 10 poles) but uses the crate's own resampler, so it
 agrees with Praat only to about 0.2 to 0.5% (not exactly); F0 is offline (whole-utterance Viterbi), not streaming;
 no Kalman smoother (the spike's recommendation was DAP without it).
 
 WASM time (Node 22, `bench/bench.mjs`, 15 s clip, 19 tokens, 5 ceilings, DAP, m0avg, no bootstrap): 0.081 ms per 10 ms frame of audio
 (121 ms in all); the 100-draw default bootstrap adds about 110 ms (500 draws: about 540 ms) (the averaged estimator refits all ceilings per draw; `fit` took 214 ms in total).
+
+## Weight measures (H1*-H2*, H2*-H4*, CPPS)
+
+Method. Per formant-tracker frame (25 ms every 10 ms, middle 70% of each vowel token; frames with a tracked F0 of 60..500 Hz) a Hann
+window of max(25 ms, 3 periods), 4x zero padding; H1, H2, H4 are the highest peaks within k F0 +- 0.1 F0 (parabolic interpolation in dB),
+with F0 refined from the H1 and H2 peaks; A3 is the highest peak within F3 +- F0/2. Iseli-Alwan correction (Iseli, Shue and Alwan 2007,
+JASA 121:2283): the gain that each of F1..F3 (frequency and bandwidth from the DAP poles of the same frame, at the ceiling the scale
+estimator chose) adds at the harmonic, relative to 0 Hz, is subtracted. Default reading: two-pole z-domain resonance at the formant sample
+rate (`iseli-alwan-2007-z`); the s-domain reading is implemented too and differs by at most 0.3 dB here (it cancels mostly in H1*-H2*).
+The formulas are written from the paper's resonance model; I did not have the paper or VoiceSauce here to compare coefficients.
+Result `weight`: `h1h2_star_db`, `h2h4_star_db`, `h1a3_star_db` (medians over all voiced vowel frames), `h1h2_db_uncorrected` (kept; now the
+frame median), `h2h4_db_uncorrected`, `n_frames`, `n_frames_corrected`, `formant_ceiling_hz`, `correction`; per frame with `weight_frames`.
+
+Validation, synthetic (`tests/weight_synth.rs`, 5 vowels x F0 100..300 x source H1-H2 of 3 and 9 dB, H2-H4 4 dB; analog resonator
+cascade F1..F3 plus F4, F5 unknown to the correction). Worst |error| of H1-H2 against the source: uncorrected 24.4 dB; corrected with the
+true formants 0.18 dB (analog reading 0.32; H2-H4 0.73); corrected with the crate's tracked formants 0.71 dB at F0 100 Hz, 4.1 at 150,
+5.0 at 200, 9.9 at 250, 8.2 at 300. The correction itself meets the 1 dB target; the formant tracker does not at F0 >= 150 Hz (the lowest
+three poles include spurious wide ones, and LP bandwidths are biased: the same limit as the formant measurement). Real-speech reference values (VoiceSauce) could not be run here.
+
+CPPS (`cpps.rs`) follows Praat 6.4 `To PowerCepstrogram` (60 Hz, 2 ms, 5000 Hz, 50 Hz) and `Get CPPS` defaults (trend before smoothing,
+20 ms, 0.5 ms, 60..330 Hz, parabolic, trend 1..50 ms, exponential decay, fit "Robust slow") from Praat's source/manual: Gaussian 100 ms window,
+power cepstrum of the log spectrum, per-frame trend subtracted and clipped at 0 dB, interpolated moving averages in power, trend refit,
+peak above trend. Note Praat's trend range 0.001-0.05 and the 100 ms window: it cannot run on a single short vowel.
+Result: `cpps_praat_vowels_db` (frames centred in vowel intervals), `cpps_praat_all_db` (whole recording = Praat's number), `cpps_praat_fit`;
+`cpps_db` is the old per-token Hillenbrand value, not comparable to Praat. The fit defaults to Praat's fast "Robust" (Praat's own
+"Robust" and "Robust slow" differ by about 0.6 dB, so the label matters); `cpps_fit: "slow"` is Praat's default.
+Agreement with Praat (`tests/cpps_praat.rs`, LibriSpeech clip, 3 s pieces): median |diff| 0.033 (robust), 0.047 (slow), 0.028 (ls) dB,
+max 0.073. Wider check, 24 LibriSpeech dev-clean utterances (8 speakers, `tools/validate_cpps.py`): crate minus Praat, median diff +0.02 dB (all three fits), median |diff| 0.03, r = 0.985 to 0.988, max |diff| 1.0 to 1.2 dB, all from one 2.1 s utterance (84-121123-0000: 4.97 vs Praat 6.14; short clips are the least stable; cause not isolated, probably frame layout at the edges); the other 23 are within 0.4 dB.
+Remaining gap: the crate resampler vs Praat's. Cost (WASM, Node, 15 s): no CPPS 128 ms; with CPPS robust 667 ms; robust slow 8.3 s. H1*/H2*/H4* add about 7 ms.
+
+Limits. Absolute H1*-H2* and CPPS depend on device and processing (phones high-pass and compress; Penney et al. 2021): compare only against
+the user's own baseline at matched F0 and level (`docs/research/voice-quality.md`); no clinical cut-offs. Correction accuracy is bounded by the
+formant tracker (above). Praat's CPPS needs >= 100 ms and is meant for running speech or sustained vowels.
+Data: LibriSpeech dev-clean (CC BY 4.0, speakers 84, 777, 1673, 1988, 2035, 2086, 2277, 7976) for validation, the existing fixture clip for tests.
