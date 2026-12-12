@@ -363,6 +363,19 @@ Source: `docs/research/voice-quality.md`.
     - pre-registration before scoring;
     - fresh test seeds, scored once.
   - The "drop close vowels" result (RMSE 0.019 on the v2 test) counts as a lead only. It needs fresh data to be adopted.
+  - **Research result and lead decisions (2026-12-12, `docs/research/m3b-formant-plan.md`):**
+    - **Shortlist:**
+      1. HSTW (harmonic sliding-template warp): a maximum-likelihood log-frequency warp of harmonic amplitudes against per-vowel templates, with no ceiling and no peak picking;
+      2. precision-weighted fusion of HSTW and m0avg;
+      3. token weighting by stress, aligner confidence and consonant context;
+      4. multi-frame DAP as a fallback.
+    - **Rejected:** Kalman trackers, neural trackers, tube analysis-by-synthesis, true-envelope peak picking.
+    - **Selection rule (lead decision):** a method qualifies if (i) its real within-sex ICC is non-inferior to m0avg, (ii) the upper bound of its SDC difference is at most +0.5 points, (iii) its WORLD warp slope is within 0.03 of 1, and (iv) its synthetic dev RMSE is non-inferior to m0avg (upper bound at most +0.005). Among qualifiers, choose the lowest detectable true change, SDC / slope, on dev.
+      - Why: SDC / slope is the change the product can actually detect, and it combines the bias-versus-repeatability trade.
+    - **Versioning (lead decision):** every stored reading records its method version. Recordings stay on the device, so a method change recomputes old sessions. Where audio is gone, the trend shows a marked break.
+    - **Fresh test, drawn and committed before any computation:**
+      - synthetic v3: a new seed, plus a stress arm for phone channel, breathiness and nasal voice;
+      - real: about 40 LibriSpeech speakers with at least 2 chapters, and about 30 Common Voice speakers with clips from at least 2 dates, all from M3 dev fold 4 and not among the 172 speakers already used.
 - **Aligner against human labels (locked, scored once 2026-12-12, `eval_human/RESULTS.md`):**
   - **Primary result:** vowel midpoint inside the right vowel slot on clean TIMIT, 94.3% [93.4, 95.3]. That's below the pre-registered 95% bar, so decision rule 1 applies: vowel-interval work on non-locked data, folded into M3b.
   - **Breakdowns:**
