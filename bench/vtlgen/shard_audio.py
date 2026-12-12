@@ -40,7 +40,7 @@ def main():
     spks = [s for s in man["speakers"] if group in ("all", s["group"])][k::n]
     os.makedirs(out, exist_ok=True)
     t0 = time.time()
-    idx = open(f"{out}/index_{k}of{n}.jsonl", "w")
+    idx = open(f"{out}/index_{k}of{n}.jsonl", "a")
     for base in sorted({s["base"] for s in spks}):
         load_base(base)
         for s in [s for s in spks if s["base"] == base]:
