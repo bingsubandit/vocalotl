@@ -42,6 +42,16 @@
     font: inherit;
     font-weight: 600;
     cursor: pointer;
+    transition:
+      color var(--dur-1) var(--ease),
+      background-color var(--dur-1) var(--ease),
+      border-color var(--dur-2) var(--ease);
+  }
+  :global(.tab:hover) {
+    background: var(--accent-soft);
+  }
+  :global(.tab:active) {
+    background: var(--surface-2);
   }
   :global(.tab[data-state="active"]) {
     border-bottom-color: var(--accent);

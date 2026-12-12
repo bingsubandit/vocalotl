@@ -1,0 +1,174 @@
+import { expect, test, type Page } from '@playwright/test';
+import { resolve } from 'node:path';
+
+const fixture = resolve(import.meta.dirname, '../tests/fixtures/fixture.wav');
+const TITLES = {
+  '#/': /Measure your voice/,
+  '#/progress': /^Progress$/,
+  '#/map': /^Map$/,
+};
+
+for (const [name, size] of [
+  ['mobile 390', { width: 390, height: 844 }],
+  ['desktop 1280', { width: 1280, height: 800 }],
+] as const) {
+  test.describe(name, () => {
+    test.use({ viewport: size });
+    const mobile = size.width < 720;
+    const navLabel = mobile ? 'Main (mobile)' : 'Main';
+
+    test('navigation: one nav visible, icon and label, active state, no overflow', async ({ page }) => {
+      await page.goto('./');
+      const nav = page.getByRole('navigation', { name: navLabel, exact: true });
+      await expect(nav).toBeVisible();
+      await expect(
+        page.getByRole('navigation', {
+          name: mobile ? 'Main' : 'Main (mobile)',
+          exact: true,
+        }),
+      ).toBeHidden();
+      for (const [hash, label] of [
+        ['#/progress', 'Progress'],
+        ['#/map', 'Map'],
+        ['#/', 'Home'],
+      ] as const) {
+        const link = nav.getByRole('link', { name: label });
+        await expect(link.locator('svg')).toHaveCount(1);
+        await link.click();
+        await expect(page).toHaveURL(
+          new RegExp(`${hash === '#/' ? '#/$|/$' : hash}$`),
+        );
+        await expect(link).toHaveAttribute('aria-current', 'page');
+        await expect(nav.locator('[aria-current="page"]')).toHaveCount(1);
+        await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+          TITLES[hash],
+        );
+        const overflow = await page.evaluate(
+          () =>
+            document.documentElement.scrollWidth -
+            document.documentElement.clientWidth,
+        );
+        expect(overflow).toBeLessThanOrEqual(0);
+      }
+      // the gear holds theme, export, import, about
+      await page.getByRole('button', { name: 'Settings' }).click();
+      for (const n of ['Automatic', 'Light', 'Dark']) {
+        await expect(
+          page.getByRole('menuitemradio', { name: n }),
+        ).toBeVisible();
+      }
+      for (const n of ['Export sessions', 'Import sessions', 'About']) {
+        await expect(page.getByRole('menuitem', { name: n })).toBeVisible();
+      }
+      await page.getByRole('menuitem', { name: 'About' }).click();
+      await expect(
+        page.getByRole('dialog', { name: /About vocalotl/ }),
+      ).toBeVisible();
+    });
+
+    test('a deep link opens its page, and there is no "Labelled" anywhere', async ({ page }) => {
+      for (const hash of ['#/', '#/progress', '#/map']) {
+        await page.goto(`./${hash}`);
+        await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+          TITLES[hash as keyof typeof TITLES],
+        );
+        expect(await page.locator('body').innerText()).not.toMatch(/labelled/i);
+      }
+    });
+  });
+}
+
+test('keyboard only: reach each page and the settings menu', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('./');
+  async function tabTo(selector: string) {
+    for (let i = 0; i < 30; i++) {
+      await page.keyboard.press('Tab');
+      if (await page.locator(`${selector}:focus`).count()) return;
+    }
+    throw new Error(`could not tab to ${selector}`);
+  }
+  await tabTo('[data-testid="nav-progress"]');
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/#\/progress$/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Progress');
+  // focus moved to the page; the gear and then the Map link are before it
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Shift+Tab');
+  await expect(page.getByTestId('nav-map').first()).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/#\/map$/);
+  await expect(page.locator('main')).toBeFocused(); // a route change moves focus to the page
+  await tabTo('button[aria-label="Settings"]');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('menu')).toBeVisible();
+  const focusedText = () =>
+    page.evaluate(() => document.activeElement?.textContent?.trim() ?? '');
+  // arrow keys walk the items (the first stop may be the menu itself or its first item)
+  for (let i = 0; i < 6 && (await focusedText()) !== 'Light'; i++) {
+    await page.keyboard.press('ArrowDown');
+  }
+  expect(await focusedText()).toBe('Light');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await page.getByRole('button', { name: 'Settings' }).press('Enter');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('menu')).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Settings' })).toBeFocused();
+});
+
+async function longTransitions(page: Page) {
+  return page.evaluate(() => {
+    const secs = (v: string) =>
+      v
+        .split(',')
+        .map((x) =>
+          x.trim().endsWith('ms') ? parseFloat(x) / 1000 : parseFloat(x),
+        );
+    const bad: string[] = [];
+    for (const el of document.querySelectorAll('*')) {
+      for (const pseudo of [null, '::before', '::after']) {
+        const cs = getComputedStyle(el, pseudo);
+        const t = Math.max(
+          0,
+          ...secs(cs.transitionDuration),
+          ...secs(cs.transitionDelay),
+        );
+        const a =
+          cs.animationName !== 'none'
+            ? Math.max(...secs(cs.animationDuration))
+            : 0;
+        if (t > 0.1201 || a > 0.1201)
+          bad.push(
+            `${el.tagName}.${(el as HTMLElement).className}${pseudo ?? ''} t=${t} a=${a}`,
+          );
+      }
+    }
+    return bad;
+  });
+}
+
+test('reduced motion: no transition or animation over 120 ms, nothing moves', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  for (const hash of ['#/', '#/progress', '#/map']) {
+    await page.goto(`./${hash}`);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    expect(await longTransitions(page)).toEqual([]);
+  }
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await expect(page.getByRole('menu')).toBeVisible();
+  expect(await longTransitions(page)).toEqual([]);
+  await page.getByRole('menuitem', { name: 'About' }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  expect(await longTransitions(page)).toEqual([]);
+});
+
+test('without reduced motion the motion tokens apply (200 ms card lift)', async ({ page }) => {
+  await page.goto('./');
+  await page.getByTestId('file-input').setInputFiles(fixture);
+  await expect(page.getByTestId('pitch')).toBeVisible({ timeout: 90_000 });
+  const dur = await page
+    .getByTestId('pitch')
+    .evaluate((el) => getComputedStyle(el).transitionDuration);
+  expect(dur).toContain('0.2s');
+});

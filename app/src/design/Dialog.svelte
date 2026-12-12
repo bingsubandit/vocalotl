@@ -1,5 +1,7 @@
 <script lang="ts">
   import { Dialog } from 'bits-ui';
+  import Info from '@lucide/svelte/icons/info';
+  import X from '@lucide/svelte/icons/x';
   import type { Snippet } from 'svelte';
   let {
     title,
@@ -9,13 +11,19 @@
 </script>
 
 <Dialog.Root>
-  <Dialog.Trigger class="btn secondary linklike">{trigger}</Dialog.Trigger>
+  <Dialog.Trigger class="btn secondary linklike">
+    <Info size={18} aria-hidden="true" />
+    {trigger}
+  </Dialog.Trigger>
   <Dialog.Portal>
     <Dialog.Overlay class="overlay" />
     <Dialog.Content class="dialog">
       <Dialog.Title class="dialog-title">{title}</Dialog.Title>
       <div class="stack">{@render children()}</div>
-      <Dialog.Close class="btn primary dialog-close">Close</Dialog.Close>
+      <Dialog.Close class="btn primary dialog-close">
+        <X size={18} aria-hidden="true" />
+        Close
+      </Dialog.Close>
     </Dialog.Content>
   </Dialog.Portal>
 </Dialog.Root>
@@ -29,6 +37,21 @@
     position: fixed;
     inset: 0;
     background: rgb(0 0 0 / 0.55);
+    animation: fade var(--dur-2) var(--ease);
+  }
+  :global(.dialog[data-state="open"]) {
+    animation: rise var(--dur-3) var(--ease);
+  }
+  @keyframes fade {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translate(-50%, calc(-50% + 12px));
+    }
   }
   :global(.dialog) {
     position: fixed;
@@ -44,6 +67,7 @@
     border: 1px solid var(--border);
     border-radius: var(--radius-lg);
     padding: var(--space-5);
+    box-shadow: var(--elev-2);
   }
   :global(.dialog-title) {
     font-size: var(--text-xl);

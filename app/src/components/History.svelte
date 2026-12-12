@@ -1,41 +1,20 @@
 <script lang="ts">
-  import {
-    deleteSession,
-    exportJson,
-    importSessions,
-    listSessions,
-    parseExport,
-    type Session,
-  } from '../lib/storage';
+  import { deleteSession, listSessions, type Session } from '../lib/storage';
+  import { sessionsRev } from '../lib/sessionsStore.svelte';
   import Button from '../design/Button.svelte';
-  import { onMount } from 'svelte';
+  import FolderOpen from '@lucide/svelte/icons/folder-open';
+  import Trash from '@lucide/svelte/icons/trash';
 
   let { onopen }: { onopen: (s: Session) => void } = $props();
   let sessions = $state<Session[]>([]);
-  let message = $state('');
   async function refresh() {
     sessions = await listSessions();
   }
-  onMount(refresh);
-  function download() {
-    const blob = new Blob([exportJson(sessions)], { type: 'application/json' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `vocalotl-sessions-${new Date().toISOString().slice(0, 10)}.json`;
-    a.click();
-    URL.revokeObjectURL(a.href);
-  }
-  async function upload(e: Event) {
-    const f = (e.target as HTMLInputElement).files?.[0];
-    if (!f) return;
-    try {
-      const n = await importSessions(parseExport(await f.text()));
-      message = `Imported ${n} new ${n === 1 ? 'session' : 'sessions'}.`;
-      await refresh();
-    } catch (err) {
-      message = err instanceof Error ? err.message : 'Import failed.';
-    }
-  }
+  // loads on mount and again whenever an import (settings menu) changes the store
+  $effect(() => {
+    void sessionsRev.n;
+    void refresh();
+  });
   async function remove(id: string) {
     await deleteSession(id);
     await refresh();
@@ -45,8 +24,8 @@
 <section class="stack" aria-labelledby="hist-h">
   <h2 id="hist-h">Your sessions</h2>
   <p class="muted">
-    Sessions are stored only in this browser. Export a file to keep a copy or
-    move to another device.
+    Sessions are stored only in this browser. Export or import a file from the
+    settings menu (the gear) to keep a copy or move to another device.
   </p>
   {#if sessions.length === 0}
     <p data-testid="no-sessions">No sessions yet.</p>
@@ -69,29 +48,15 @@
             {s.source === 'file' ? 'from a file' : 'microphone'}
           </span>
         </span>
-        <Button onclick={() => onopen(s)}>Open</Button>
-        <Button variant="danger" onclick={() => remove(s.id)}>Delete</Button>
+        <span class="row">
+          <Button icon={FolderOpen} onclick={() => onopen(s)}>Open</Button>
+          <Button icon={Trash} variant="danger" onclick={() => remove(s.id)}
+            >Delete</Button
+          >
+        </span>
       </li>
     {/each}
   </ul>
-  <div class="row">
-    <Button onclick={download} disabled={sessions.length === 0}
-      >Export sessions (JSON file)</Button
-    >
-    <label class="btn secondary filelabel">
-      Import sessions
-      <input
-        type="file"
-        accept="application/json,.json"
-        onchange={upload}
-        class="sr-only"
-        data-testid="import-input"
-      />
-    </label>
-  </div>
-  {#if message}
-    <p role="status">{message}</p>
-  {/if}
 </section>
 
 <style>
@@ -103,13 +68,5 @@
   }
   .list .row {
     justify-content: space-between;
-  }
-  .filelabel {
-    display: inline-flex;
-    align-items: center;
-  }
-  .filelabel:focus-within {
-    outline: 3px solid var(--focus);
-    outline-offset: 2px;
   }
 </style>

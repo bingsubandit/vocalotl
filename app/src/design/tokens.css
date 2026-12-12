@@ -1,10 +1,20 @@
-/* Design tokens. Neutral palette: no pink/blue gender coding. Text pairs are WCAG AA (4.5:1 normal text, 3:1 large
-   text and UI parts); the pairs are tested in src/design/contrast.test.ts. */
+/* Design tokens. Violet brand accent (no UI colour reads as a gender); rose and cobalt are the Female and Male group
+   colours only (owner decision, Dec 12: reverses the earlier no-pink/blue rule). Text pairs are WCAG AA (4.5:1 normal
+   text, 3:1 large text and UI parts); the pairs are tested in src/design/contrast.test.ts. */
+@font-face {
+  font-family: "Outfit Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("../assets/fonts/outfit-latin-wght-normal.woff2")
+    format("woff2-variations");
+}
 :root {
   color-scheme: light dark;
 
   /* type scale (1.2 ratio) */
   --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Outfit Variable", var(--font-sans);
   --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
   --text-sm: 0.875rem;
   --text-md: 1rem;
@@ -29,6 +39,15 @@
   --radius-lg: 14px;
   --touch: 44px;
   --measure: 40rem;
+
+  /* motion: one easing, three durations; under prefers-reduced-motion (base.css) all are at most 120 ms and nothing moves */
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --dur-1: 120ms;
+  --dur-2: 200ms;
+  --dur-3: 320ms;
+
+  /* layout */
+  --nav-h: 3.5rem;
 }
 
 /* light (default) */
@@ -41,17 +60,19 @@
   --border-soft: #d6d2c6;
   --text: #1c1b18; /* 16.6:1 */
   --text-muted: #55524a; /* 7.6:1 */
-  --accent: #0b5d56; /* teal; 7.4:1 on bg */
+  --accent: #6d4aff; /* violet; 4.9:1 on bg */
   --accent-text: #ffffff;
-  --accent-soft: #d5ebe8;
+  --accent-soft: #ece7ff;
   --warn: #8a3b00; /* 7.0:1 on bg */
   --warn-soft: #fbe8d4;
   --ok: #1d5c2a;
-  --focus: #0b5d56;
-  /* categorical slots 2 and 3 of the dataviz palette, validated all-pairs (see design/README.md) */
-  --cat-1: #f47230;
-  --cat-2: #00b894;
+  --focus: #6d4aff;
+  /* group colours, validated all-pairs with validate_palette.js (design/README.md) */
+  --female: #d6336c;
+  --male: #2563eb;
   --ref-dot: #6e6a5f;
+  --elev-1: 0 1px 2px rgb(28 27 24 / 0.08), 0 1px 1px rgb(28 27 24 / 0.06);
+  --elev-2: 0 6px 18px rgb(28 27 24 / 0.14), 0 2px 4px rgb(28 27 24 / 0.08);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
@@ -62,16 +83,18 @@
     --border-soft: #3b3930;
     --text: #f0eee6;
     --text-muted: #b9b5a8;
-    --accent: #6fd0c5;
-    --accent-text: #0a1c1a;
-    --accent-soft: #14403b;
+    --accent: #a996ff;
+    --accent-text: #140c3a;
+    --accent-soft: #2b2260;
     --warn: #ffb27a;
     --warn-soft: #3d2610;
     --ok: #86d395;
-    --focus: #6fd0c5;
-    --cat-1: #e76624;
-    --cat-2: #00a888;
+    --focus: #a996ff;
+    --female: #e8508a;
+    --male: #4c8df6;
     --ref-dot: #a9a598;
+    --elev-1: 0 1px 2px rgb(0 0 0 / 0.5);
+    --elev-2: 0 8px 22px rgb(0 0 0 / 0.55), 0 2px 4px rgb(0 0 0 / 0.4);
   }
 }
 :root[data-theme="dark"] {
@@ -82,14 +105,16 @@
   --border-soft: #3b3930;
   --text: #f0eee6;
   --text-muted: #b9b5a8;
-  --accent: #6fd0c5;
-  --accent-text: #0a1c1a;
-  --accent-soft: #14403b;
+  --accent: #a996ff;
+  --accent-text: #140c3a;
+  --accent-soft: #2b2260;
   --warn: #ffb27a;
   --warn-soft: #3d2610;
   --ok: #86d395;
-  --focus: #6fd0c5;
-  --cat-1: #e76624;
-  --cat-2: #00a888;
+  --focus: #a996ff;
+  --female: #e8508a;
+  --male: #4c8df6;
   --ref-dot: #a9a598;
+  --elev-1: 0 1px 2px rgb(0 0 0 / 0.5);
+  --elev-2: 0 8px 22px rgb(0 0 0 / 0.55), 0 2px 4px rgb(0 0 0 / 0.4);
 }

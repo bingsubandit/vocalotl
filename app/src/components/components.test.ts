@@ -130,8 +130,8 @@ describe('VoiceMap', () => {
   };
   it('has a legend with shape, group name and count, and You', () => {
     render(VoiceMap, { reference: ref, user });
-    expect(screen.getByText(/Labelled female \(2\)/)).toBeInTheDocument();
-    expect(screen.getByText(/Labelled male \(1\)/)).toBeInTheDocument();
+    expect(screen.getByText(/Female \(2\)/)).toBeInTheDocument();
+    expect(screen.getByText(/Male \(1\)/)).toBeInTheDocument();
     expect(screen.getByText(/You, with 95% ranges/)).toBeInTheDocument();
   });
   it('shows your values with both ranges, and a reference dot with its label and corpus, from the keyboard', async () => {
@@ -150,8 +150,29 @@ describe('VoiceMap', () => {
     await fireEvent.keyDown(plot, { key: 'ArrowRight' });
     expect(screen.getByRole('status')).toHaveTextContent(/Hz, scale/);
     expect(screen.getByRole('status')).toHaveTextContent(
-      /Labelled (fe)?male, (LibriSpeech|VCTK)/,
+      /(Fe)?[Mm]ale, (LibriSpeech|VCTK)/,
     );
+  });
+  it('never says "Labelled", and keeps the self-reported-label note in the info disclosure', async () => {
+    const { container } = render(VoiceMap, { reference: ref, user });
+    expect(container.textContent).not.toMatch(/labelled/i);
+    await fireEvent.click(
+      screen.getByRole('button', { name: /About the labels/ }),
+    );
+    expect(await screen.findByRole('dialog')).toHaveTextContent(
+      /self-reported/,
+    );
+  });
+  it('has no stray comma when a voice has no corpus', async () => {
+    render(VoiceMap, {
+      reference: { ...ref, clip: ['a', 'b', 'c'], corpus: ['', '', ''] },
+      user,
+    });
+    const near = screen.getByRole('region', { name: 'Voices near you' });
+    expect(near.textContent).not.toMatch(/,\s*(?:\n|$)|,\s*,/);
+    for (const li of near.querySelectorAll('li')) {
+      expect(li.textContent).not.toMatch(/(Female|Male)\s*,/);
+    }
   });
   it('leaves you off the map, with one line, when pitch is missing', () => {
     render(VoiceMap, { reference: ref, user: { ...user, f0: NaN } });
@@ -165,7 +186,7 @@ describe('VoiceMap', () => {
     await fireEvent.click(
       screen.getByRole('button', { name: 'Show as table' }),
     );
-    expect(screen.getByRole('table')).toHaveTextContent('Labelled female');
+    expect(screen.getByRole('table')).toHaveTextContent('Female');
     expect(screen.getByRole('table')).toHaveTextContent('You (95% range)');
   });
 });

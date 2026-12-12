@@ -51,25 +51,44 @@ describe.each(Object.entries(themes))('%s theme meets WCAG AA', (_n, t) => {
     ['border', 'surface', 3],
     ['ref-dot', 'surface', 3],
     ['focus', 'bg', 3],
+    ['focus', 'surface', 3],
   ])('%s on %s >= %f', (fg, bg, min) => {
     expect(ratio(t[fg], t[bg])).toBeGreaterThanOrEqual(min as number);
   });
 });
 
-describe('map categorical colours', () => {
-  // dataviz palette slots 2 and 3, validated all-pairs with validate_palette.js on our surfaces (design/README.md)
+describe('group colours (Female rose, Male cobalt)', () => {
+  // validated all-pairs with validate_palette.js on our surfaces (design/README.md)
   it('are the validated values in both themes', () => {
-    expect(themes.light['cat-1']).toBe('#f47230');
-    expect(themes.light['cat-2']).toBe('#00b894');
-    expect(themes.dark['cat-1']).toBe('#e76624');
-    expect(themes.dark['cat-2']).toBe('#00a888');
+    expect(themes.light.female).toBe('#d6336c');
+    expect(themes.light.male).toBe('#2563eb');
+    expect(themes.dark.female).toBe('#e8508a');
+    expect(themes.dark.male).toBe('#4c8df6');
   });
-  it('clear 3:1 on the dark surface (light mode relies on shape, legend and the table view)', () => {
-    expect(
-      ratio(themes.dark['cat-1'], themes.dark.surface),
-    ).toBeGreaterThanOrEqual(3);
-    expect(
-      ratio(themes.dark['cat-2'], themes.dark.surface),
-    ).toBeGreaterThanOrEqual(3);
+  it.each(Object.entries(themes))(
+    'clear 3:1 (marks) on bg and surface in %s',
+    (_n, t) => {
+      for (const g of ['female', 'male']) {
+        for (const bg of ['bg', 'surface']) {
+          expect(ratio(t[g], t[bg])).toBeGreaterThanOrEqual(3);
+        }
+      }
+    },
+  );
+  it.each(Object.entries(themes))(
+    'the two groups differ from each other and from the accent in %s',
+    (_n, t) => {
+      expect(ratio(t.female, t.male)).toBeGreaterThan(1.0);
+      expect(new Set([t.female, t.male, t.accent]).size).toBe(3);
+    },
+  );
+});
+
+describe('motion tokens', () => {
+  it('are the specified easing and 120/200/320 ms durations', () => {
+    expect(css).toContain('--ease: cubic-bezier(0.2, 0.8, 0.2, 1)');
+    expect(css).toMatch(/--dur-1: 120ms/);
+    expect(css).toMatch(/--dur-2: 200ms/);
+    expect(css).toMatch(/--dur-3: 320ms/);
   });
 });

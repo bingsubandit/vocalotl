@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, untrack } from 'svelte';
   import type { AnalysisResult } from './lib/analysis';
   import { decodeFile } from './lib/audio';
   import { openMic, REQUESTED, type Mic, type Recorder } from './lib/capture';
@@ -16,9 +16,20 @@
   import { newId, saveSession, type Session } from './lib/storage';
   import { applyTheme, loadTheme, type Theme } from './design/theme';
   import Button from './design/Button.svelte';
+  import Nav from './design/Nav.svelte';
+  import About from './design/About.svelte';
+  import SettingsMenu from './design/SettingsMenu.svelte';
   import Findings from './components/Findings.svelte';
-  import History from './components/History.svelte';
+  import MapPage from './components/MapPage.svelte';
+  import Progress from './components/Progress.svelte';
   import Results from './components/Results.svelte';
+  import { router, startRouter } from './lib/router.svelte';
+  import MicIcon from '@lucide/svelte/icons/mic';
+  import Upload from '@lucide/svelte/icons/upload';
+  import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
+  import Play from '@lucide/svelte/icons/play';
+  import Square from '@lucide/svelte/icons/square';
+  import ArrowRight from '@lucide/svelte/icons/arrow-right';
 
   const VERSION = '0.1.0';
   const SILENCE_S = 2.5;
@@ -31,8 +42,7 @@
     | 'passage'
     | 'recording'
     | 'analyzing'
-    | 'results'
-    | 'history';
+    | 'results';
   let step = $state<Step>('start');
   let error = $state('');
   let theme = $state<Theme>(loadTheme());
@@ -47,10 +57,28 @@
   let checkFlags = $state<Flag[]>([]);
   let result = $state<AnalysisResult | null>(null);
   let savedNote = $state('');
+  let message = $state('');
+  let aboutOpen = $state(false);
+  let mainEl: HTMLElement | undefined = $state();
   let timer: ReturnType<typeof setInterval> | undefined;
   const base = import.meta.env.BASE_URL;
 
+  // After a route change, move focus to the page so keyboard and screen-reader users start at its top.
+  let lastRoute = router.route;
+  $effect(() => {
+    const r = router.route;
+    if (r === lastRoute) return;
+    lastRoute = r;
+    untrack(() => mainEl?.focus());
+  });
+  $effect(() => {
+    if (!message) return;
+    const t = setTimeout(() => (message = ''), 6000);
+    return () => clearTimeout(t);
+  });
+
   onMount(() => {
+    const stopRouter = startRouter();
     applyTheme(theme);
     void loadReference(`${base}data/reference.json`).then(
       (r) => (reference = r),
@@ -59,7 +87,10 @@
     void fetch(`${base}data/rainbow.txt`)
       .then((r) => r.text())
       .then((t) => (passageText = t.trim()));
-    return () => clearInterval(timer);
+    return () => {
+      clearInterval(timer);
+      stopRouter();
+    };
   });
   function setTheme(t: Theme) {
     theme = t;
@@ -73,6 +104,7 @@
     error = '';
     savedNote = '';
     step = 'start';
+    location.hash = '#/';
   }
 
   async function startMic() {
@@ -170,7 +202,7 @@
       };
       try {
         await saveSession($state.snapshot(s) as Session);
-        savedNote = 'Saved in this browser (see "Your sessions").';
+        savedNote = 'Saved in this browser (see Progress).';
       } catch {
         savedNote =
           'This browser would not store the session (private mode?). Your results are shown but not saved.';
@@ -201,6 +233,7 @@
     result = s.result;
     savedNote = '';
     step = 'results';
+    location.hash = '#/';
   }
 </script>
 
@@ -208,25 +241,17 @@
   <button class="home" onclick={reset} aria-label="vocalotl, back to start">
     <strong>vocalotl</strong>
   </button>
-  <nav class="row" aria-label="Main">
-    <Button onclick={() => (step = 'history')}>Your sessions</Button>
-    <label class="theme small">
-      <span class="sr-only">Colour theme</span>
-      <select
-        value={theme}
-        onchange={
-          (e) => setTheme((e.currentTarget as HTMLSelectElement).value as Theme)
-        }
-      >
-        <option value="auto">Theme: automatic</option>
-        <option value="light">Theme: light</option>
-        <option value="dark">Theme: dark</option>
-      </select>
-    </label>
-  </nav>
+  <div class="topnav"><Nav where="top" /></div>
+  <SettingsMenu
+    {theme}
+    onTheme={setTheme}
+    onAbout={() => (aboutOpen = true)}
+    onMessage={(m) => (message = m)}
+  />
 </header>
+<About bind:open={aboutOpen} version={VERSION} />
 
-<main class="stack page">
+<main class="stack page" id="main" tabindex="-1" bind:this={mainEl}>
   <p class="notice info small" role="note">
     Early version: measures only, no prediction yet. Recordings stay in your
     browser.
@@ -235,17 +260,30 @@
     <p class="notice" role="alert" data-testid="error">{error}</p>
   {/if}
 
-  {#if step === 'start'}
+  {#if message}
+    <p class="notice info small" role="status">{message}</p>
+  {/if}
+
+  {#if router.route === 'progress'}
+    <Progress onopen={openSession} />
+  {:else if router.route === 'map'}
+    <MapPage {reference} />
+  {:else if step === 'start'}
     <h1>Measure your voice</h1>
     <p>
       Read a short passage aloud (about a minute) to measure your pitch and
       resonance.
     </p>
     <div class="row">
-      <Button variant="primary" onclick={startMic} data-testid="start-mic"
+      <Button
+        variant="primary"
+        icon={MicIcon}
+        onclick={startMic}
+        data-testid="start-mic"
         >Record with the microphone</Button
       >
       <label class="btn secondary filelabel">
+        <Upload size={18} aria-hidden="true" />
         Use a recording file
         <input
           type="file"
@@ -259,7 +297,11 @@
   {:else if step === 'check-intro'}
     <h1>Sound check</h1>
     <p>9 seconds: stay quiet, say “aaah”, stay quiet.</p>
-    <Button variant="primary" onclick={runCheck} data-testid="run-check"
+    <Button
+      variant="primary"
+      icon={Play}
+      onclick={runCheck}
+      data-testid="run-check"
       >Start the sound check</Button
     >
   {:else if step === 'checking'}
@@ -282,10 +324,14 @@
     <h1>Sound check result</h1>
     <Findings flags={checkFlags} />
     <div class="row">
-      <Button variant={blocked ? 'primary' : 'secondary'} onclick={runCheck}
+      <Button
+        icon={RotateCcw}
+        variant={blocked ? 'primary' : 'secondary'}
+        onclick={runCheck}
         >Do the check again</Button
       >
       <Button
+        icon={ArrowRight}
         variant={blocked ? 'secondary' : 'primary'}
         onclick={() => (step = 'passage')}
         data-testid="continue"
@@ -305,6 +351,7 @@
     {#if step === 'passage'}
       <Button
         variant="primary"
+        icon={MicIcon}
         onclick={startPassage}
         data-testid="start-reading"
         >Start recording</Button
@@ -320,6 +367,7 @@
       <div>
         <Button
           variant="primary"
+          icon={Square}
           onclick={stopPassage}
           data-testid="stop-reading"
           >Stop and analyse</Button
@@ -335,30 +383,76 @@
     {#if savedNote}
       <p class="small muted" role="status">{savedNote}</p>
     {/if}
-    <div class="row"><Button onclick={reset}>Measure again</Button></div>
-  {:else if step === 'history'}
-    <History onopen={openSession} />
+    <div class="row">
+      <Button icon={RotateCcw} onclick={reset}>Measure again</Button>
+    </div>
   {/if}
 </main>
 
+<div class="bottomnav"><Nav where="bottom" /></div>
+
 <style>
   .top {
+    position: sticky;
+    top: 0;
+    z-index: 5;
     display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
     align-items: center;
     gap: var(--space-3);
-    padding: var(--space-2) var(--space-4);
+    padding: var(--space-1) var(--space-4);
+    background: var(--bg);
     border-bottom: 1px solid var(--border-soft);
+  }
+  .topnav {
+    margin-left: auto;
   }
   .home {
     background: none;
     border: 0;
-    font: inherit;
-    font-size: var(--text-lg);
-    color: var(--text);
+    border-radius: var(--radius-md);
+    font-family: var(--font-display);
+    font-size: var(--text-xl);
+    color: var(--accent);
     min-height: var(--touch);
+    padding: 0 var(--space-2);
     cursor: pointer;
+    transition:
+      background-color var(--dur-1) var(--ease),
+      transform var(--dur-1) var(--ease);
+  }
+  .home:hover {
+    background: var(--accent-soft);
+  }
+  .home:active {
+    transform: scale(0.97);
+  }
+  .bottomnav {
+    display: none;
+  }
+  @media (max-width: 719px) {
+    .topnav {
+      display: none;
+    }
+    .top {
+      justify-content: space-between;
+    }
+    .bottomnav {
+      display: block;
+      position: fixed;
+      inset: auto 0 0 0;
+      z-index: 5;
+      padding: var(--space-1) var(--space-2)
+        calc(var(--space-1) + env(safe-area-inset-bottom));
+      background: var(--surface);
+      border-top: 1px solid var(--border-soft);
+      box-shadow: var(--elev-2);
+    }
+    .page {
+      padding-bottom: calc(var(--nav-h) + var(--space-6)) !important;
+    }
+  }
+  main:focus {
+    outline: none;
   }
   .page {
     max-width: 46rem;
@@ -378,15 +472,6 @@
   progress {
     width: 100%;
     height: 1.5rem;
-  }
-  select {
-    min-height: var(--touch);
-    font: inherit;
-    background: var(--surface);
-    color: var(--text);
-    border: 2px solid var(--border);
-    border-radius: var(--radius-md);
-    padding: 0 var(--space-2);
   }
   .filelabel {
     display: inline-flex;

@@ -2,12 +2,24 @@
 
 Own, small. Tokens in `tokens.css` (CSS custom properties), base styles in `base.css`, accessible primitives in `*.svelte`.
 
-- **Tokens:** colours (`--bg --surface --text --text-muted --accent --warn --ok --border --focus --ref-dot`), type scale
-  (`--text-sm` to `--text-3xl`, ratio 1.2), spacing (`--space-1..7`), radius, `--touch: 44px`.
-- **Themes:** light and dark by `prefers-color-scheme`, overridable with `data-theme` on `<html>` (toggle in the header,
+- **Tokens:** colours (`--bg --surface --surface-2 --text --text-muted --accent --accent-soft --warn --ok --border --focus --ref-dot`,
+  group colours `--female --male`), type scale (`--text-sm` to `--text-3xl`, ratio 1.2), spacing (`--space-1..7`), radius, `--touch: 44px`,
+  elevation (`--elev-1`, `--elev-2`), motion (`--ease: cubic-bezier(.2,.8,.2,1)`, `--dur-1/2/3` = 120/200/320 ms).
+- **Themes:** light and dark by `prefers-color-scheme`, overridable with `data-theme` on `<html>` (theme choice in the settings menu,
   `theme.ts`). Contrast of every text and UI pair is tested against WCAG AA in `contrast.test.ts` (4.5:1 text, 3:1 UI parts).
-- **Neutral palette:** teal accent and warm greys. No pink/blue or other gender coding anywhere. On the map, label groups differ
-  by marker shape (circle, triangle) and the caption, not by colour.
+- **Colour (owner decision, Dec 12 2026, reverses the earlier "no pink/blue, no gender coding" rule):** the brand accent is violet
+  (`#6d4aff` light, `#a996ff` dark), so no UI colour reads as a gender. Female is rose (`#d6336c` light, `#e8508a` dark) and Male is cobalt
+  (`#2563eb` light, `#4c8df6` dark); they are used for the two groups only. Shapes stay as backup (circle female, triangle male) and
+  the legend and table view name the groups: colour is never the only carrier. Labels are just "Female" and "Male"; the note that
+  these are the datasets' self-reported labels lives in the info disclosures ("About the labels", About, "How are these measured?").
+- **Type:** system stack for body text; headings use Outfit Variable (OFL 1.1, latin subset, self-hosted in `src/assets/fonts/`, credited in
+  `ATTRIBUTION.md`); numbers use tabular figures (`.num`, tables, meters).
+- **Icons:** Lucide (`@lucide/svelte`, imported per icon). Every button is an icon plus a label (`Button` takes an `icon` prop).
+- **Motion and states:** every control has hover, press and focus-visible states; cards lift 2 px on hover; transitions use the motion
+  tokens. Under `prefers-reduced-motion` `--dur-2` and `--dur-3` become 120 ms, animations are off and hover/press transforms are off, so
+  nothing moves and every transition is a fade of at most 120 ms (e2e: `nav.spec.ts`).
+- **Navigation:** hash routes (`#/`, `#/progress`, `#/map`, `lib/router.svelte.ts`); the same `Nav` is the top-bar nav on desktop and a
+  bottom bar below 720 px; the gear (`SettingsMenu`) holds theme, export, import and About. A route change moves focus to the page.
 - **Mobile first:** single column, `max-width` 46rem, touch targets at least 44 px, visible focus ring, reduced motion honoured.
 - **Colour is never the only carrier of meaning:** problems have an icon and a heading, map groups have shapes, states have text.
 - **Primitives (Bits UI headless, our styles):** `Button`, `Dialog`, `Tabs`, `Tooltip`. No pre-styled kit.
@@ -17,9 +29,9 @@ Own, small. Tokens in `tokens.css` (CSS custom properties), base styles in `base
 
 ## Map (dataviz skill procedure)
 
-- Two label groups, two categorical hues in order from the skill's validated palette, slots 2 and 3 (orange `--cat-1`, aqua `--cat-2`; slot 1 blue is not used so no
-  pink/blue pairing appears). Identity is colour plus shape (circle, triangle) plus the legend and the table view. You: ink diamond with a surface ring and 95% range bars.
+- Two label groups: Female rose and Male cobalt (see Colour above), plus shape (circle, triangle), the legend and the table view. You: ink diamond with a surface ring and 95% range bars.
 - Validator, all-pairs (scatter), `node validate_palette.js "<hex,hex>" --mode <m> --surface <s> --pairs all`:
-  light `#f47230,#00b894` on `#ffffff`: lightness band, chroma, CVD (worst 12.6, deutan) and normal-vision (28.1) PASS; contrast 2.88 and 2.54 is the WARN relief band, covered by shapes, legend and table view.
-  dark `#e76624,#00a888` on `#1d1c17` (our surface; same on `#191919`): all PASS (CVD 12.8, normal 27.4, contrast >= 3:1).
+  light `#d6336c,#2563eb` on `#ffffff`: all PASS (CVD worst 20.4 protan, normal-vision 32.7, contrast >= 3:1).
+  dark `#e8508a,#4c8df6` on `#1d1c17` (our surface): all PASS (CVD worst 17.0 protan, normal-vision 28.1, contrast >= 3:1).
+  The dark steps are lighter than the light ones; the first tried dark pair `#f06595,#6a9bff` failed the lightness band.
 - Dots small and semi-transparent, hairline recessive grid, nearest-point hover (hit radius 14 px, 24 px for You), tap and arrow keys work, table view toggle.

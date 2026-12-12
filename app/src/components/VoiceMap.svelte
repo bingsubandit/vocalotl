@@ -12,6 +12,10 @@
   import { nearestVoices, type Reference } from '../lib/reference';
   import { player } from '../lib/player.svelte';
   import ClipButton from './ClipButton.svelte';
+  import Dialog from '../design/Dialog.svelte';
+  import Button from '../design/Button.svelte';
+  import Table2 from '@lucide/svelte/icons/table-2';
+  import ChartScatter from '@lucide/svelte/icons/chart-scatter';
 
   let { reference, user: given }: { reference: Reference; user?: MapUser } =
     $props();
@@ -32,14 +36,14 @@
     {
       label: 'F',
       shape: 'circle' as const,
-      color: 'var(--cat-1)',
-      name: 'Labelled female',
+      color: 'var(--female)',
+      name: 'Female',
     },
     {
       label: 'M',
       shape: 'triangle' as const,
-      color: 'var(--cat-2)',
-      name: 'Labelled male',
+      color: 'var(--male)',
+      name: 'Male',
     },
   ];
   const groups = $derived(
@@ -65,6 +69,9 @@
   const GROUP_NAME = (i: number) =>
     GROUPS.find((g) => g.label === reference.label[i])?.name ??
     'Reference speaker';
+  // "Female, LibriSpeech": the corpus part is left out (with its comma) when the table has none.
+  const describeVoice = (i: number) =>
+    [GROUP_NAME(i), reference.corpus?.[i]].filter(Boolean).join(', ');
   // keyboard walk: reference speakers in pitch order
   const order = $derived(
     [...Array(reference.n).keys()].sort(
@@ -119,12 +126,11 @@
       };
     }
     const i = hit.index;
-    const g = GROUPS.find((g) => g.label === reference.label[i]);
     return {
       x: sc.x(reference.f0[i]),
       y: sc.y(reference.scale[i]),
       lead: `${reference.f0[i].toFixed(0)} Hz, scale ${reference.scale[i].toFixed(2)}`,
-      rest: `${g?.name ?? 'Reference speaker'}, ${reference.corpus?.[i] ?? ''}`,
+      rest: describeVoice(i),
       clip: reference.clip?.[i] ?? '',
       what: `${reference.f0[i].toFixed(0)} Hz, scale ${reference.scale[i].toFixed(2)}`,
     };
@@ -161,13 +167,20 @@
     {/if}
   </ul>
   <div class="row small">
-    <button
-      class="toggle"
+    <Button
+      icon={view === 'plot' ? Table2 : ChartScatter}
       aria-pressed={view === 'table'}
       onclick={() => (view = view === 'plot' ? 'table' : 'plot')}
     >
       {view === 'plot' ? 'Show as table' : 'Show as plot'}
-    </button>
+    </Button>
+    <Dialog title="About the Female and Male labels" trigger="About the labels">
+      <p>
+        Female and Male are the labels in the metadata of the reference corpora
+        (LibriSpeech and VCTK). They are the datasets' self-reported labels, and
+        may not match how each person describes themselves.
+      </p>
+    </Dialog>
   </div>
 
   {#if view === 'plot'}
@@ -394,7 +407,7 @@
               {reference.f0[i].toFixed(0)} Hz, scale
               {reference.scale[i].toFixed(2)}
               <span class="muted small">
-                {GROUP_NAME(i)}, {reference.corpus?.[i] ?? ''}
+                {describeVoice(i)}
               </span>
             </span>
           </li>
@@ -422,16 +435,6 @@
     display: flex;
     align-items: center;
     gap: var(--space-2);
-  }
-  .toggle {
-    min-height: var(--touch);
-    padding: 0 var(--space-3);
-    background: none;
-    border: 0;
-    color: var(--accent);
-    font: inherit;
-    text-decoration: underline;
-    cursor: pointer;
   }
   .plotwrap {
     position: relative;

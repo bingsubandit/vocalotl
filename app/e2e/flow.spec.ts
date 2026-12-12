@@ -28,7 +28,7 @@ test('uploading a recording gives results, a map and a saved session', async ({ 
     page.getByRole('application', { name: /Pitch and resonance map/ }),
   ).toBeVisible();
   await expect(page.getByTestId('you')).toHaveCount(1);
-  await expect(page.getByText(/Labelled female \(\d+\)/)).toBeVisible();
+  await expect(page.getByText(/Female \(\d+\)/)).toBeVisible();
   await page.getByRole('application').focus();
   await page.keyboard.press('Home');
   await expect(
@@ -46,11 +46,14 @@ test('uploading a recording gives results, a map and a saved session', async ({ 
   await expect(page.getByText(/provisional/).first()).toBeVisible();
 
   // the session is stored, exported, deleted and imported back
-  await page.getByRole('button', { name: 'Your sessions' }).click();
+  await page.getByRole('link', { name: 'Progress' }).click();
   await expect(page.getByTestId('sessions').locator('li')).toHaveCount(1);
   const [download] = await Promise.all([
     page.waitForEvent('download'),
-    page.getByRole('button', { name: /Export sessions/ }).click(),
+    (async () => {
+      await page.getByRole('button', { name: 'Settings' }).click();
+      await page.getByRole('menuitem', { name: 'Export sessions' }).click();
+    })(),
   ]);
   const exported = resolve(import.meta.dirname, '../test-results/export.json');
   await download.saveAs(exported);
