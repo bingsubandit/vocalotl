@@ -242,6 +242,25 @@ Source: `docs/research/voice-quality.md`.
   - **Unprocessed audio:** desktop Chromium honours the constraints. A test page is live at https://bingsubandit.github.io/scratch-pages/vocalotl/mic-test/. Results from real devices are pending. See `spikes/raw-audio/`.
 - **M1:** measurement core plus the measurement validation report (section 5).
   - Provisional estimator: DAP with a per-speaker ceiling.
+  - **M1 estimator result (2026-12-12).** See `bench/RESULTS_v2.md`; it was pre-registered in `bench/PREREGISTRATION_v2.md` before scoring.
+    - Chosen by the pre-registered rule:
+      - DAP order 10;
+      - the M0 fit criterion, averaged over the ceiling grid with pseudo-likelihood weights;
+      - all vowels;
+      - the bootstrap interval inflated by a factor of 1.95, fitted on dev.
+    - Synthetic test (VocalTractLab, 120 speakers):
+      - slope 0.92 (ideal 1), RMSE 0.037 in log scale;
+      - inflated 95% interval coverage 0.94.
+      - Fixed ceilings, as in Praat and Acoustic Gender: slope 0.11–0.37, RMSE 0.076–0.098.
+    - Real test (LibriSpeech test-other, 30 speakers): within-sex ICC 0.96.
+    - WORLD envelope warps are recovered (0.90 reads as 0.913, 1.10 as 1.099). F0 shifts move the estimate by at most 1.8%.
+    - **Product constraint:**
+      - The smallest detectable change is about 3.0% for one Rainbow reading and about 2.1% for two.
+      - The mean training effect is about 5% over 10 weeks (trainability research).
+      - So sessions record two readings, or progress is shown as a trend across sessions.
+    - Methods not chosen:
+      - Method A (ceiling proportional to s) is dropped: its fixed-point iteration is unstable under intonation and voice-quality variation.
+      - "Drop close vowels" was more accurate on test (RMSE 0.019) but missed the pre-registered consistency margin on dev. It can compete again only on fresh test data.
   - M1 starts with three tasks:
     1. a sound ceiling-selection method, and a realistic (articulatory-synthesiser) benchmark that measures bias and consistency together;
     2. the Rust/WASM measurement-core crate;
