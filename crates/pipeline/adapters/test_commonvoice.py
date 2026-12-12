@@ -92,6 +92,43 @@ class T(unittest.TestCase):
         self.assertNotIn("client_id", "".join(lines))
         self.assertTrue(all(len(l.split("\t")[1]) == 16 for l in lines))
 
+    def test_stream_archive_with_split_tables_and_late_duration_rule(self):
+        import argparse, io, tarfile
+
+        d = tempfile.mkdtemp()
+        os.makedirs(f"{d}/clips")
+        head = "client_id\tpath\tsentence\tage\tgender\taccents\n"
+        tsv = {"train.tsv": head, "dev.tsv": head}
+        for cid, lab, n, secs, f in [
+            ("a", "female_feminine", 5, 13, "train.tsv"),
+            ("b", "male_masculine", 2, 5, "dev.tsv"),
+        ]:
+            for i in range(n):
+                p = f"{cid}_{i}.wav"
+                wav(f"{d}/clips/{p}", secs)
+                tsv[f] += f"{cid}\t{p}\tHI\t20s\t{lab}\t\n"
+        arc = f"{d}/a.tar.gz"
+        with tarfile.open(arc, "w:gz") as tf:
+            for k, v in tsv.items():
+                b = v.encode()
+                ti = tarfile.TarInfo(k)
+                ti.size = len(b)
+                tf.addfile(ti, io.BytesIO(b))
+            for p in sorted(os.listdir(f"{d}/clips")):
+                tf.add(f"{d}/clips/{p}", f"clips/{p}")
+        cv.api_stream = lambda key, ds: open(arc, "rb")
+        out = tempfile.mkdtemp()
+        man = cv.common.Manifest(out)
+        args = argparse.Namespace(
+            shard=0, shards=1, limit_speakers=0, min_seconds=60.0, work=out
+        )
+        cv.stream_dataset("k", "ds", args, man, set())
+        man.close()
+        self.assertEqual(cv.drop_short(out, 60.0), 1)  # b has 10 s
+        lines = open(f"{out}/manifest.tsv").read().splitlines()
+        self.assertEqual(len(lines), 5)
+        self.assertIn("cv_split=train", lines[0])
+
 
 if __name__ == "__main__":
     unittest.main()

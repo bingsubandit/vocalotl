@@ -64,8 +64,12 @@ def select_speakers(rows, durations, min_seconds=60.0):
         if lab.lower() in UNDECLARED:
             drop["undeclared"] += 1
             continue
-        secs = sum(durations.get(r["path"], 0.0) for r in rs)
-        if secs < min_seconds:
+        secs = (
+            sum(durations.get(r["path"], 0.0) for r in rs)
+            if durations is not None
+            else None
+        )
+        if secs is not None and secs < min_seconds:
             drop["under_min_seconds"] += 1
             continue
         keep[cid] = {
@@ -125,7 +129,10 @@ def api_stream(key, dataset_id):
     return resp
 
 
-def meta_of(info, ds):
+TABLES = {"train.tsv", "dev.tsv", "test.tsv", "validated.tsv", "clip_durations.tsv"}
+
+
+def meta_of(info, ds, row=None):
     return {
         "sex": sex_code(info["label"]),
         "gender_cv": info["label"],
@@ -133,6 +140,7 @@ def meta_of(info, ds):
         "age": info["age"],
         "accents": info["accents"],
         "dataset": ds,
+        "cv_split": (row or info["clips"][0]).get("cv_split", ""),
     }
 
 
@@ -163,40 +171,59 @@ def emit(man, info, ds, seen, shard, shards, limit, get_clip):
 
 
 def stream_dataset(key, ds, args, man, seen):
+    """The 26.0 subsets are tar.gz archives with train.tsv, dev.tsv, test.tsv (speaker-disjoint, validated clips only) before clips/*.mp3 and no
+    duration table, so the 60 s rule is applied after conversion (`drop_short`). cv_split records the archive's own split."""
     tables, info, want, names = {}, None, {}, []
     with tarfile.open(fileobj=api_stream(key, ds), mode="r|gz") as tf:
         for m in tf:
             base = os.path.basename(m.name)
-            if len(names) < 25:
+            if len(names) < 6:
                 names.append(m.name)
-                print("member:", m.name)
-            if base in ("validated.tsv", "clip_durations.tsv") and m.isfile():
+            if m.isfile() and base in TABLES:
                 tables[base] = tf.extractfile(m).read()
-            elif m.isfile() and "/clips/" in m.name:
+            elif m.isfile() and "/clips/" in "/" + m.name:
                 if info is None:
-                    if len(tables) < 2:
-                        raise SystemExit(
-                            "clips come before the tables in the archive: build a speaker list first"
+                    rows = []
+                    for t, data in sorted(tables.items()):
+                        rs = read_tsv(data)
+                        print(
+                            t,
+                            "columns:",
+                            ",".join(rs[0].keys()) if rs else "(empty)",
+                            "rows:",
+                            len(rs),
                         )
-                    info, drop = select_speakers(
-                        read_tsv(tables["validated.tsv"]),
-                        read_durations(tables["clip_durations.tsv"]),
-                        args.min_seconds,
+                        for r in rs:
+                            r["cv_split"] = t[: -len(".tsv")]
+                        rows += rs
+                    if not rows:
+                        raise SystemExit(
+                            "no train/dev/test/validated tsv before the clips"
+                        )
+                    dur = (
+                        read_durations(tables["clip_durations.tsv"])
+                        if "clip_durations.tsv" in tables
+                        else None
                     )
-                    print(ds, "dropped speakers by reason:", json.dumps(drop))
+                    info, drop = select_speakers(rows, dur, args.min_seconds)
+                    print(
+                        ds,
+                        "speakers kept:",
+                        len(info),
+                        "dropped by reason:",
+                        json.dumps(drop),
+                    )
                     ids = {sid(c): c for c in info}
+                    n = 0
                     for s in sorted(ids):
                         if s in seen or int(s, 16) % args.shards != args.shard:
                             continue
-                        if (
-                            args.limit_speakers
-                            and len(want_s := {w[0] for w in want.values()})
-                            >= args.limit_speakers
-                        ):
+                        if args.limit_speakers and n >= args.limit_speakers:
                             break
                         seen.add(s)
+                        n += 1
                         for r in info[ids[s]]["clips"]:
-                            want[r["path"]] = (s, info[ids[s]], r)
+                            want[os.path.basename(r["path"])] = (s, info[ids[s]], r)
                 p = os.path.basename(m.name)
                 if p in want:
                     s, i, r = want[p]
@@ -208,8 +235,29 @@ def stream_dataset(key, ds, args, man, seen):
                         tf.extractfile(m).read(),
                         FMT.get(ext, ext),
                         r["sentence"],
-                        meta_of(i, ds),
+                        meta_of(i, ds, r),
                     )
+
+
+def drop_short(work, min_seconds):
+    """Drops the speakers whose converted clips total less than min_seconds (rewrites manifest.tsv); returns how many."""
+    import wave
+
+    path = os.path.join(work, "manifest.tsv")
+    lines = open(path, encoding="utf-8").read().splitlines()
+    secs, spk = {}, []
+    for l in lines:
+        f = l.split("\t")
+        with wave.open(os.path.join(work, f[3])) as w:
+            secs[f[1]] = secs.get(f[1], 0.0) + w.getnframes() / w.getframerate()
+        spk.append(f[1])
+    short = {s for s, v in secs.items() if v < min_seconds}
+    keep = [l for l, s in zip(lines, spk) if s not in short]
+    for l, s in zip(lines, spk):
+        if s in short:
+            os.remove(os.path.join(work, l.split("\t")[3]))
+    open(path, "w", encoding="utf-8").write("".join(l + "\n" for l in keep))
+    return len(short)
 
 
 def main():
@@ -257,6 +305,13 @@ def main():
         for ds in dss:
             stream_dataset(key, ds, args, man, seen)
     man.close()
+    if not roots:
+        print(
+            "speakers dropped for under",
+            args.min_seconds,
+            "s of converted audio:",
+            drop_short(args.work, args.min_seconds),
+        )
 
 
 if __name__ == "__main__":
