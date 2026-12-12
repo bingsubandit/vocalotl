@@ -38,8 +38,8 @@ Code added outside `data/validation/`: `crates/pipeline/src/bin/dump.rs` and `pr
 
 **Alignment.**
 
-1. MFA agreement (200 dev utterances per corpus; 204/196 after a corpus-attribution slip of the arrange step for VCTK speaker ids such as `s5`, fixed in the workflow, not re-run): vowel midpoint of the
-   pipeline inside MFA's interval 0.950 [0.944, 0.955] / 0.945 [0.935, 0.955] (speaker-cluster CI); the reverse direction 0.969 / 0.971; onset within 20 ms 0.854 / 0.851; 94% of the
+1. MFA agreement (200 dev utterances per corpus; re-run 2026-12-12 with the arrange fix, run 49010844183, after the first run mis-assigned VCTK ids such as `s5`): vowel midpoint of the
+   pipeline inside MFA's interval 0.949 [0.943, 0.955] / 0.946 [0.934, 0.957] (speaker-cluster CI); the reverse direction 0.969 / 0.971; onset within 20 ms 0.854 / 0.853; 94% of the
    pipeline's vowels matched to an MFA vowel by label sequence. Agreement, not accuracy.
 2. Acoustic vowel-label check (286,795 / 3,078 tokens): mismatch 0.424 / 0.386, gross mismatch 0.139 / 0.112 (0.080 / 0.066 without AH). These are upper bounds: vowel overlap is natural
    (AH, the reduced vowel, is 0.63 gross), so the absolute rate says little; it is useful per speaker: 78 of 1916 / 1 of 105 speakers have more gross mismatches than the
@@ -134,4 +134,4 @@ and 5% is the share that moves a pooled median by the width of the 95th percenti
 
 ## MFA arrange fix
 
-`validate-mfa.yml` reruns only the MFA agreement on the stored shard artifacts with the corrected corpus attribution (see commit log for the run id).
+`validate-mfa.yml` reran only the MFA agreement on the stored shard artifacts with the corrected corpus attribution: run 49010844183, 200 / 200 utterances; `results/mfa.json` replaced (about 3 minutes).

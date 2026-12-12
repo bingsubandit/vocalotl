@@ -33,4 +33,4 @@ duplicate pairs (fwer, >= 0.586): 318, straddling dev/test 79, dev folds 177, cr
   bayes pairs cos>=0.85: 23, dev/test straddling 9, dev folds straddling 10
   bayes pairs cos>=0.8: 31, dev/test straddling 14, dev folds straddling 12
 wrong/multiple speaker: threshold 0.511, miss 0.0048, flagged 11/2342, dev 8
-== MFA {'librispeech': (0.95, 0.854, 204), 'vctk': (0.945, 0.851, 196)}
+== MFA {'librispeech': (0.949, 0.854, 200), 'vctk': (0.946, 0.853, 200)}
