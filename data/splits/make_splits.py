@@ -1,6 +1,11 @@
 #!/usr/bin/env python3
 """Deterministic speaker split of docs/research/datasets.md section 3 (plan section "Datasets and splits"). Standard library only.
-Usage: python3 -I make_splits.py ROSTER.tsv OUT.json      (run from anywhere; the touched-speaker lists are read from the repo)
+Usage: python3 -I make_splits.py ROSTER.tsv OUT.json [--groups G.json --exclusions E.json]
+(run from anywhere; the touched-speaker lists are read from the repo). With --groups and --exclusions (data/validation/, M2 data validation) the
+base split below is computed unchanged and then adjusted, so no other speaker changes fold:
+- excluded speakers (more than one voice under one id) get fold "excluded" everywhere;
+- a duplicate group (the same voice under several ids) that has a test member and a dev member goes wholly to dev; a group inside dev goes wholly
+  into its lowest fold; a group wholly in test stays in test. Moved speakers keep their old fold in `fold_before`.
 Roster columns (rosters.tsv): corpus, speaker, label (F/M), subset, label_src, libritts_p_sum, libritts_p_majority.
 
 Rules:
@@ -80,8 +85,34 @@ def split(rows, touched_by_corpus):
     return out
 
 
+def apply_groups(res, groups, excluded):
+    """Adjust the base split (see the module doc). res: list of speaker records; groups: [["corpus/speaker", ...]]; excluded: set of "corpus/speaker"."""
+    by = {f"{x['corpus']}/{x['speaker']}": x for x in res}
+    for k in sorted(excluded):
+        if k in by:
+            by[k]["fold_before"] = by[k]["fold"]
+            by[k]["fold"] = "excluded"
+            by[k]["excluded"] = True
+    for gi, g in enumerate(groups):
+        members = [by[k] for k in g if k in by and by[k]["fold"] != "excluded"]
+        dev = [m for m in members if m["fold"] != "test"]
+        for m in members:
+            m["group"] = gi
+        if not dev:
+            continue
+        target = min(m["fold"] for m in dev)
+        for m in members:
+            if m["fold"] != target:
+                m["fold_before"] = m["fold"]
+                m["fold"] = target
+    return res
+
+
 def main():
-    roster, outp = sys.argv[1], sys.argv[2]
+    argv = [a for a in sys.argv[1:] if not a.startswith("--")]
+    opts = dict(zip(sys.argv[1:], sys.argv[2:])) if len(sys.argv) > 3 else {}
+    gpath, epath = opts.get("--groups"), opts.get("--exclusions")
+    roster, outp = argv[0], argv[1]
     raw = open(roster, "rb").read()
     lines = raw.decode().splitlines()
     cols = lines[0].split("\t")
@@ -98,13 +129,19 @@ def main():
             len(t["librispeech"]),
         )
     res = split(rows, t)
+    if gpath and epath:
+        groups = json.load(open(gpath))["groups"]
+        excluded = set(json.load(open(epath))["speakers"])
+        apply_groups(res, groups, excluded)
     # "tie" speakers count as disputed (the 40 of datasets.md): they are excluded from the test fold by the majority rule above.
     for x in res:
         x["disputed"] = x["libritts_p_majority"] == "tie" or x["disputed"]
     summary = {}
     for x in res:
         k = f"{x['corpus']}/{x['label']}"
-        s = summary.setdefault(k, {"test": 0, **{str(i): 0 for i in range(FOLDS)}})
+        s = summary.setdefault(
+            k, {"test": 0, "excluded": 0, **{str(i): 0 for i in range(FOLDS)}}
+        )
         s[str(x["fold"])] += 1
     doc = {
         "seed": SEED,
@@ -116,6 +153,9 @@ def main():
         "counts": summary,
         "speakers": res,
     }
+    if gpath and epath:
+        doc["groups_sha256"] = hashlib.sha256(open(gpath, "rb").read()).hexdigest()
+        doc["exclusions_sha256"] = hashlib.sha256(open(epath, "rb").read()).hexdigest()
     json.dump(doc, open(outp, "w"), indent=1, sort_keys=True)
     open(outp, "a").write("\n")
     print(json.dumps(summary, indent=1))
@@ -126,6 +166,8 @@ def main():
         for x in res
     )
     assert not any(x["subset"] == "train-clean-100" for x in res)
+    # the 172 speakers used to choose the measurement method never sit in the test fold (also after the moves)
+    assert not any(x["touched"] and x["fold"] == "test" for x in res)
 
 
 if __name__ == "__main__":

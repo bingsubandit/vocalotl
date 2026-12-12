@@ -1,0 +1,170 @@
+{
+  "schema": "vocalotl-exclusions/1",
+  "speakers": {
+    "librispeech/2074": {
+      "reason": "more than one voice under one id: utterance-vs-leave-one-out-centroid cosine below 0.511 in 5 of 12 sampled utterances, above the binomial 99.9% bound",
+      "evidence": {
+        "below": 5,
+        "fold": "4",
+        "id": "librispeech/2074",
+        "n": 12
+      }
+    },
+    "librispeech/2312": {
+      "reason": "more than one voice under one id: utterance-vs-leave-one-out-centroid cosine below 0.511 in 4 of 12 sampled utterances, above the binomial 99.9% bound",
+      "evidence": {
+        "below": 4,
+        "fold": "1",
+        "id": "librispeech/2312",
+        "n": 12
+      }
+    },
+    "librispeech/2587": {
+      "reason": "more than one voice under one id: utterance-vs-leave-one-out-centroid cosine below 0.511 in 4 of 12 sampled utterances, above the binomial 99.9% bound",
+      "evidence": {
+        "below": 4,
+        "fold": "0",
+        "id": "librispeech/2587",
+        "n": 12
+      }
+    },
+    "librispeech/2694": {
+      "reason": "more than one voice under one id: utterance-vs-leave-one-out-centroid cosine below 0.511 in 4 of 12 sampled utterances, above the binomial 99.9% bound",
+      "evidence": {
+        "below": 4,
+        "fold": "test",
+        "id": "librispeech/2694",
+        "n": 12
+      }
+    },
+    "librispeech/664": {
+      "reason": "more than one voice under one id: utterance-vs-leave-one-out-centroid cosine below 0.511 in 4 of 12 sampled utterances, above the binomial 99.9% bound",
+      "evidence": {
+        "below": 4,
+        "fold": "test",
+        "id": "librispeech/664",
+        "n": 12
+      }
+    },
+    "librispeech/1094": {
+      "reason": "more than one voice under one id: utterance-vs-leave-one-out-centroid cosine below 0.511 in 3 of 12 sampled utterances, above the binomial 99.9% bound",
+      "evidence": {
+        "below": 3,
+        "fold": "4",
+        "id": "librispeech/1094",
+        "n": 12
+      }
+    },
+    "librispeech/3554": {
+      "reason": "more than one voice under one id: utterance-vs-leave-one-out-centroid cosine below 0.511 in 3 of 12 sampled utterances, above the binomial 99.9% bound",
+      "evidence": {
+        "below": 3,
+        "fold": "2",
+        "id": "librispeech/3554",
+        "n": 12
+      }
+    },
+    "librispeech/4520": {
+      "reason": "more than one voice under one id: utterance-vs-leave-one-out-centroid cosine below 0.511 in 3 of 12 sampled utterances, above the binomial 99.9% bound",
+      "evidence": {
+        "below": 3,
+        "fold": "1",
+        "id": "librispeech/4520",
+        "n": 12
+      }
+    },
+    "librispeech/5045": {
+      "reason": "more than one voice under one id: utterance-vs-leave-one-out-centroid cosine below 0.511 in 3 of 12 sampled utterances, above the binomial 99.9% bound",
+      "evidence": {
+        "below": 3,
+        "fold": "test",
+        "id": "librispeech/5045",
+        "n": 12
+      }
+    },
+    "librispeech/6676": {
+      "reason": "more than one voice under one id: utterance-vs-leave-one-out-centroid cosine below 0.511 in 3 of 12 sampled utterances, above the binomial 99.9% bound",
+      "evidence": {
+        "below": 3,
+        "fold": "2",
+        "id": "librispeech/6676",
+        "n": 12
+      }
+    },
+    "librispeech/8183": {
+      "reason": "more than one voice under one id: utterance-vs-leave-one-out-centroid cosine below 0.511 in 3 of 12 sampled utterances, above the binomial 99.9% bound",
+      "evidence": {
+        "below": 3,
+        "fold": "4",
+        "id": "librispeech/8183",
+        "n": 12
+      }
+    }
+  },
+  "cue_blanks": {
+    "librispeech/3595": {
+      "cues": ["s_peak_hz_median", "s_cog_hz_median", "s_peak_edge_frac"],
+      "reason": "8 of 12 sampled files low-passed below 7000 Hz (more than 50%): the /s/ band (3 to 7 kHz) is not fully recorded"
+    },
+    "librispeech/3663": {
+      "cues": ["s_peak_hz_median", "s_cog_hz_median", "s_peak_edge_frac"],
+      "reason": "11 of 12 sampled files low-passed below 7000 Hz (more than 50%): the /s/ band (3 to 7 kHz) is not fully recorded"
+    },
+    "librispeech/3780": {
+      "cues": ["s_peak_hz_median", "s_cog_hz_median", "s_peak_edge_frac"],
+      "reason": "7 of 12 sampled files low-passed below 7000 Hz (more than 50%): the /s/ band (3 to 7 kHz) is not fully recorded"
+    },
+    "librispeech/3989": {
+      "cues": ["s_peak_hz_median", "s_cog_hz_median", "s_peak_edge_frac"],
+      "reason": "10 of 12 sampled files low-passed below 7000 Hz (more than 50%): the /s/ band (3 to 7 kHz) is not fully recorded"
+    },
+    "librispeech/4216": {
+      "cues": ["s_peak_hz_median", "s_cog_hz_median", "s_peak_edge_frac"],
+      "reason": "11 of 12 sampled files low-passed below 7000 Hz (more than 50%): the /s/ band (3 to 7 kHz) is not fully recorded"
+    },
+    "librispeech/4234": {
+      "cues": ["s_peak_hz_median", "s_cog_hz_median", "s_peak_edge_frac"],
+      "reason": "8 of 12 sampled files low-passed below 7000 Hz (more than 50%): the /s/ band (3 to 7 kHz) is not fully recorded"
+    },
+    "librispeech/4263": {
+      "cues": ["s_peak_hz_median", "s_cog_hz_median", "s_peak_edge_frac"],
+      "reason": "9 of 12 sampled files low-passed below 7000 Hz (more than 50%): the /s/ band (3 to 7 kHz) is not fully recorded"
+    },
+    "librispeech/5245": {
+      "cues": ["s_peak_hz_median", "s_cog_hz_median", "s_peak_edge_frac"],
+      "reason": "12 of 12 sampled files low-passed below 7000 Hz (more than 50%): the /s/ band (3 to 7 kHz) is not fully recorded"
+    },
+    "librispeech/5653": {
+      "cues": ["s_peak_hz_median", "s_cog_hz_median", "s_peak_edge_frac"],
+      "reason": "7 of 12 sampled files low-passed below 7000 Hz (more than 50%): the /s/ band (3 to 7 kHz) is not fully recorded"
+    },
+    "librispeech/5784": {
+      "cues": ["s_peak_hz_median", "s_cog_hz_median", "s_peak_edge_frac"],
+      "reason": "12 of 12 sampled files low-passed below 7000 Hz (more than 50%): the /s/ band (3 to 7 kHz) is not fully recorded"
+    },
+    "librispeech/6111": {
+      "cues": ["s_peak_hz_median", "s_cog_hz_median", "s_peak_edge_frac"],
+      "reason": "11 of 12 sampled files low-passed below 7000 Hz (more than 50%): the /s/ band (3 to 7 kHz) is not fully recorded"
+    },
+    "librispeech/6160": {
+      "cues": ["s_peak_hz_median", "s_cog_hz_median", "s_peak_edge_frac"],
+      "reason": "8 of 12 sampled files low-passed below 7000 Hz (more than 50%): the /s/ band (3 to 7 kHz) is not fully recorded"
+    },
+    "librispeech/6599": {
+      "cues": ["s_peak_hz_median", "s_cog_hz_median", "s_peak_edge_frac"],
+      "reason": "8 of 12 sampled files low-passed below 7000 Hz (more than 50%): the /s/ band (3 to 7 kHz) is not fully recorded"
+    },
+    "librispeech/6641": {
+      "cues": ["s_peak_hz_median", "s_cog_hz_median", "s_peak_edge_frac"],
+      "reason": "10 of 12 sampled files low-passed below 7000 Hz (more than 50%): the /s/ band (3 to 7 kHz) is not fully recorded"
+    },
+    "librispeech/7177": {
+      "cues": ["s_peak_hz_median", "s_cog_hz_median", "s_peak_edge_frac"],
+      "reason": "9 of 12 sampled files low-passed below 7000 Hz (more than 50%): the /s/ band (3 to 7 kHz) is not fully recorded"
+    },
+    "librispeech/8388": {
+      "cues": ["s_peak_hz_median", "s_cog_hz_median", "s_peak_edge_frac"],
+      "reason": "11 of 12 sampled files low-passed below 7000 Hz (more than 50%): the /s/ band (3 to 7 kHz) is not fully recorded"
+    }
+  }
+}

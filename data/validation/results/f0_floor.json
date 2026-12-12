@@ -1,0 +1,185 @@
+{
+  "floor_hz": 63.56778566155772,
+  "corpora": {
+    "librispeech": {
+      "dev_speakers": 1918,
+      "speakers_with_any_utterance_at_floor": 75,
+      "speakers_with_share_gt_0.05": 23,
+      "speakers_with_share_gt_0.2": 8,
+      "share_quantiles_50_90_95_99_100": [
+        0.0,
+        0.0,
+        0.0,
+        0.06720437457279542,
+        0.9634146341463414
+      ],
+      "speakers_below_80_hz": [
+        {
+          "speaker": "1367",
+          "label": "M",
+          "libritts_p_majority": "M",
+          "f0_median_hz": 68.47591280547866,
+          "scale": 0.9878994279942724,
+          "voiced_frac": 0.5425284171147503,
+          "utterances": 139,
+          "share_utterances_at_floor": 0.16546762589928057,
+          "sampled_utt_median_ours": [66, 135, 133, 72],
+          "sampled_utt_median_praat": [143, 154, 167, 132],
+          "octave_jump_rate_ours": 0.0
+        },
+        {
+          "speaker": "17",
+          "label": "M",
+          "libritts_p_majority": "M",
+          "f0_median_hz": 79.7687884443275,
+          "scale": 0.9444297242302397,
+          "voiced_frac": 0.35227207076510275,
+          "utterances": 111,
+          "share_utterances_at_floor": 0.0,
+          "sampled_utt_median_ours": [80, 89, 85, 70],
+          "sampled_utt_median_praat": [80, 88, 82, 75],
+          "octave_jump_rate_ours": 0.0
+        },
+        {
+          "speaker": "1715",
+          "label": "F",
+          "libritts_p_majority": "none",
+          "f0_median_hz": 65.47043563589477,
+          "scale": 1.0258693012320408,
+          "voiced_frac": 0.03331891806887875,
+          "utterances": 98,
+          "share_utterances_at_floor": 0.32653061224489793,
+          "sampled_utt_median_ours": [68, 63, 61],
+          "sampled_utt_median_praat": [435, 436, 441, 437],
+          "octave_jump_rate_ours": 0.0
+        },
+        {
+          "speaker": "1800",
+          "label": "F",
+          "libritts_p_majority": "none",
+          "f0_median_hz": 62.57437099196508,
+          "scale": 1.1391834116710193,
+          "voiced_frac": 0.6775610254315187,
+          "utterances": 116,
+          "share_utterances_at_floor": 0.7931034482758621,
+          "sampled_utt_median_ours": [62, 62, 63, 64],
+          "sampled_utt_median_praat": [61, 61, 62, 62],
+          "octave_jump_rate_ours": 0.0
+        },
+        {
+          "speaker": "2553",
+          "label": "F",
+          "libritts_p_majority": "F",
+          "f0_median_hz": 70.03623850629424,
+          "scale": 1.023493094789672,
+          "voiced_frac": 0.6716469493553103,
+          "utterances": 157,
+          "share_utterances_at_floor": 0.267515923566879,
+          "sampled_utt_median_ours": [155, 161, 125, 138],
+          "sampled_utt_median_praat": [180, 169, 130, 147],
+          "octave_jump_rate_ours": 0.0
+        },
+        {
+          "speaker": "3641",
+          "label": "F",
+          "libritts_p_majority": "F",
+          "f0_median_hz": 70.51661587272407,
+          "scale": 1.06307096276133,
+          "voiced_frac": 0.6252686105352045,
+          "utterances": 114,
+          "share_utterances_at_floor": 0.18421052631578946,
+          "sampled_utt_median_ours": [200, 196, 160, 169],
+          "sampled_utt_median_praat": [208, 213, 191, 208],
+          "octave_jump_rate_ours": 0.0
+        },
+        {
+          "speaker": "4071",
+          "label": "F",
+          "libritts_p_majority": "none",
+          "f0_median_hz": 63.12923689507863,
+          "scale": 1.166793306801907,
+          "voiced_frac": 0.6882249583009715,
+          "utterances": 137,
+          "share_utterances_at_floor": 0.5474452554744526,
+          "sampled_utt_median_ours": [63, 61, 63, 202],
+          "sampled_utt_median_praat": [182, 61, 62, 204],
+          "octave_jump_rate_ours": 0.0
+        },
+        {
+          "speaker": "4433",
+          "label": "M",
+          "libritts_p_majority": "M",
+          "f0_median_hz": 61.50969562067226,
+          "scale": 1.0835170485183965,
+          "voiced_frac": 0.08257087709623243,
+          "utterances": 58,
+          "share_utterances_at_floor": 0.8448275862068966,
+          "sampled_utt_median_ours": [62, 63, 61, 62],
+          "sampled_utt_median_praat": [430, 195, 425, 420],
+          "octave_jump_rate_ours": 0.0
+        },
+        {
+          "speaker": "4681",
+          "label": "M",
+          "libritts_p_majority": "M",
+          "f0_median_hz": 60.9663302843975,
+          "scale": 0.9548611471508422,
+          "voiced_frac": 0.5022565000673582,
+          "utterances": 82,
+          "share_utterances_at_floor": 0.9634146341463414,
+          "sampled_utt_median_ours": [61, 61, 61, 61],
+          "sampled_utt_median_praat": [117, 65, 117, 118],
+          "octave_jump_rate_ours": 0.0
+        },
+        {
+          "speaker": "815",
+          "label": "M",
+          "libritts_p_majority": "M",
+          "f0_median_hz": 74.63142599867513,
+          "scale": 0.8666567923863845,
+          "voiced_frac": 0.606728606935732,
+          "utterances": 84,
+          "share_utterances_at_floor": 0.0,
+          "sampled_utt_median_ours": [82, 75, 74, 71],
+          "sampled_utt_median_praat": [88, 86, 79, 71],
+          "octave_jump_rate_ours": 0.0
+        }
+      ]
+    },
+    "vctk": {
+      "dev_speakers": 105,
+      "speakers_with_any_utterance_at_floor": 0,
+      "speakers_with_share_gt_0.05": 0,
+      "speakers_with_share_gt_0.2": 0,
+      "share_quantiles_50_90_95_99_100": [0.0, 0.0, 0.0, 0.0, 0.0],
+      "speakers_below_80_hz": [
+        {
+          "speaker": "p254",
+          "label": "M",
+          "libritts_p_majority": "none",
+          "f0_median_hz": 77.3884710840289,
+          "scale": 0.9493311204512402,
+          "voiced_frac": 0.3954357646309473,
+          "utterances": 335,
+          "share_utterances_at_floor": 0.0,
+          "sampled_utt_median_ours": [76, 75, 77, 74],
+          "sampled_utt_median_praat": [76, 75, 77, 75],
+          "octave_jump_rate_ours": 0.0
+        },
+        {
+          "speaker": "p326",
+          "label": "M",
+          "libritts_p_majority": "none",
+          "f0_median_hz": 79.24839799563688,
+          "scale": 0.8995887451671966,
+          "voiced_frac": 0.3437649880095923,
+          "utterances": 347,
+          "share_utterances_at_floor": 0.0,
+          "sampled_utt_median_ours": [76, 82, 79, 79],
+          "sampled_utt_median_praat": [75, 85, 79, 79],
+          "octave_jump_rate_ours": 0.0
+        }
+      ]
+    }
+  }
+}

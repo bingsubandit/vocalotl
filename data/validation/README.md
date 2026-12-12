@@ -98,3 +98,40 @@ Every script takes a corpus name: add the adapter branch in `audio_shard.py fetc
 - The `tables` CI job ran with a bug (LibriTTS-P field read from `meta` instead of the line top level; every speaker counted as disagreeing). Fixed in `table_checks.py`; tables re-run locally; the CI job was not repeated.
 - Total Actions wall time was about 2 h 40 min for the full run (the three VCTK shards), above the 2 h target; LibriSpeech shards took 20 to 30 min each.
 - ECAPA threshold fits are Gaussian; the 0.586 threshold depends on the tail shape.
+
+## Lead decisions applied (2026-12-12, after the report; `docs/plan.md` "M2 data validation result")
+
+The numbers above were computed on the split as committed before this change (old file sha256 `03a58729f5a43d1df202e82be5322c99f00d5c1e32e2fb51b231a80dc3084d74`), i.e.
+including the 8 dev speakers now excluded and without the 10 test speakers now moved to dev. No number above was recomputed.
+
+1. **Duplicate groups** (`groups.json`, 25 groups of 54 speakers, connected components of the 33 pairs at ECAPA cosine >= 0.758; made by `scripts/make_exclusions.py`).
+   `make_splits.py ROSTER OUT --groups groups.json --exclusions exclusions.json` runs the unchanged base split (it reproduces the old file exactly without the options), then moves
+   groups: dev/test groups wholly into their lowest dev fold, dev groups into their lowest fold, test-only groups stay. Result: 10 speakers moved test to dev (1054, 2730, 3852, 2288, 6583, 1724, 1472,
+   3179, 8316, 886), 14 moved to a lower dev fold, `fold_before` is kept in the file. Test fold 317 to 304 speakers (3 excluded, 10 moved): LibriSpeech 152 F / 165 M to 141 / 163, VCTK unchanged (3 / 1).
+   New `data/splits/m3_speakers.json` sha256 `b41101d95044caa3656d55f2e4649b2603e356f31bb4d0b9a86c6eaf66a9c274` (`groups_sha256` and `exclusions_sha256` inside). Checks (`data/splits/test_make_splits.py`):
+   no group straddles folds, no `touched` (the 172) or `disputed` speaker is in a test fold.
+   **M3b v3 test draw (`bench/real/test_list_v3.json`, not edited): affected speaker ids = `2074` only (drawn from fold 4, now excluded as a multi-voice id).** No v3 speaker was moved to another fold. `splits_sha256` inside that file no longer matches the new split file.
+2. **Excluded speakers** (`exclusions.json`, `speakers`, reason and evidence per id): 11 LibriSpeech ids (8 dev: 1094 2074 2312 2587 3554 4520 6676 8183; 3 test: 2694 5045 664), fold `"excluded"` in the split file; the app's `app/scripts/prepare-data.mjs` reads the file and
+   skips them (reference table: 2023 speakers; it was 2021 + 10 moved - 8 excluded). `vcommon.is_dev` and the validation scripts treat `excluded` as not dev.
+3. **/s/ cues blanked** (`exclusions.json`, `cue_blanks`): 16 dev LibriSpeech speakers with more than half of at least 3 sampled files low-passed below 7 kHz; cues `s_peak_hz_median`, `s_cog_hz_median`, `s_peak_edge_frac`.
+   Test-fold speakers were not measured (their audio is not read), so none are listed; consumers of the speaker table apply the blank (`vcommon.load_exclusions`). The tables in `data/cues/` are not edited.
+4. to 7. decided, no code: vowel-label mismatch stays a reported covariate (no hand-set down-weight); label-flip prior about 1%, no manual review of low-posterior speakers; inverse-variance weights from `scale_ci95`, no quality exclusion; per-corpus terms for the /s/ cues, voiced fraction, hull area and F0 SD, none for s.
+
+## Item 8: dev speakers labelled F with median F0 of 60 to 70 Hz (`results/f0_floor.json`, `scripts/f0_floor_check.py`)
+
+Five dev LibriSpeech speakers are labelled F with a speaker F0 median of 62 to 70.5 Hz and s of 1.02 to 1.17: 1715, 1800, 2553, 3641, 4071 (2553 and 3641 are F by LibriTTS-P too; the others are not annotated). Not a label issue, not real, and not the adjacent-frame octave jumps
+the earlier check counted (0 for the pipeline tracker): it is a **sustained lock of the tracker at its lower bound** (F0_MIN = 60 Hz; the values 61 to 64 Hz are the floor, within a semitone of it).
+
+- 1800: every utterance (100%) has a median at the floor in both trackers (Praat ac 61 to 62 Hz): consistent with sustained vocal fry or a subharmonic that both trackers follow; physically not a modal F0 of 62 Hz for a woman.
+- 4071: 55% of utterances at the floor; Praat gives 61 to 62 in two sampled utterances and 182/204 in the others (pipeline 202 in one).
+- 2553 and 3641: the sampled utterance medians are 125 to 161 Hz (pipeline) and 130 to 213 Hz (Praat); 27% and 18% of utterances sit at the floor, which drags the pooled speaker median to 70 Hz. The speaker line is wrong; most utterances are right.
+- 1715: voiced fraction 0.03, almost no voiced speech found; Praat reads 435 to 441 Hz: noise or whispered speech, F0 meaningless.
+- Males show the same lock (4433, 4681: 84% and 96% of utterances at the floor, Praat 117 to 430 Hz); real low voices are fine (VCTK p254 77 Hz, both trackers agree; no VCTK speaker has any utterance at the floor).
+Across 1,918 dev LibriSpeech speakers, 75 have at least one utterance median at the floor, 23 more than 5% of them, 8 more than 20%; 1,843 have none.
+**Proposed rule (not applied, for lead approval):** treat an utterance F0 median at or below `F0_MIN * 2^(1/12)` (63.6 Hz, one semitone above the tracker's lower bound) as left-censored, not as a measurement (the established treatment of values at an instrument limit: a censored/Tobit
+likelihood or dropping them), so the F0 cues of a speaker come from the uncensored utterances; flag the F0 cues of a speaker as unreliable when more than 5% of utterances are censored (23 speakers; derivation: 96% of dev speakers have none, so a positive share is outside the bulk,
+and 5% is the share that moves a pooled median by the width of the 95th percentile range of utterance medians; the number needs the lead's check). A pitch-tracking fix (a lower floor or a cepstral check) is a pipeline change and out of scope.
+
+## MFA arrange fix
+
+`validate-mfa.yml` reruns only the MFA agreement on the stored shard artifacts with the corrected corpus attribution (see commit log for the run id).

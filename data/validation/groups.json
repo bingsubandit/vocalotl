@@ -1,0 +1,39 @@
+{
+  "schema": "vocalotl-groups/1",
+  "rule": "connected components of speaker pairs with ECAPA cosine >= threshold (equal-prior Bayes point of the genuine and impostor score densities)",
+  "threshold": 0.757596170671407,
+  "source": "data/validation/results/audio.json embeddings.duplicate_pairs_bayes (workflow run 48992569409)",
+  "groups": [
+    ["librispeech/1054", "librispeech/1474", "librispeech/1760"],
+    ["librispeech/1097", "librispeech/2288"],
+    ["librispeech/1166", "librispeech/2401"],
+    [
+      "librispeech/1414",
+      "librispeech/2694",
+      "librispeech/3157",
+      "librispeech/3911",
+      "librispeech/8193"
+    ],
+    ["librispeech/1472", "librispeech/1765"],
+    ["librispeech/152", "librispeech/3541"],
+    ["librispeech/1724", "librispeech/1809"],
+    ["librispeech/1944", "librispeech/2741"],
+    ["librispeech/203", "librispeech/278"],
+    ["librispeech/2269", "librispeech/2312"],
+    ["librispeech/2504", "librispeech/2730"],
+    ["librispeech/2545", "librispeech/5765"],
+    ["librispeech/3170", "librispeech/949"],
+    ["librispeech/3179", "librispeech/5660"],
+    ["librispeech/3816", "librispeech/3852"],
+    ["librispeech/4071", "librispeech/8776"],
+    ["librispeech/408", "librispeech/834"],
+    ["librispeech/4545", "librispeech/5911"],
+    ["librispeech/5002", "librispeech/8224"],
+    ["librispeech/5484", "librispeech/6583"],
+    ["librispeech/705", "librispeech/789"],
+    ["librispeech/726", "librispeech/886"],
+    ["librispeech/731", "librispeech/792"],
+    ["librispeech/7601", "librispeech/8246"],
+    ["librispeech/7848", "librispeech/8316"]
+  ]
+}

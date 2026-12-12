@@ -1,0 +1,67 @@
+# Re-runs only the MFA agreement of validate.yml on the shard artifacts (valmfa-*) of an earlier validate run (run_id), e.g. after a fix in
+# the arrange step or mfa_compare.py. Same steps as the `mfa` job there.   gh workflow run validate-mfa.yml -f run_id=48992569409
+name: validate-mfa
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: validate.yml run whose valmfa-* artifacts are used
+        required: true
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  mfa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    env:
+      MFA_VERSION: 3.4.5
+    steps:
+      - uses: actions/checkout@v4
+        with: { lfs: false }
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: valmfa-*
+          path: art
+          merge-multiple: true
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+      - name: Arrange (MFA corpus layout; the pipeline's intervals kept apart)
+        run: |
+          python3 - <<'PY'
+          import glob, os, shutil
+          for f in glob.glob("art/mfa/*/*"):
+              spk, name = f.split("/")[-2:]
+              corpus = "librispeech" if spk.isdigit() else "vctk"
+              dst = "ours" if name.endswith(".ours.json") else "mfa_in"
+              os.makedirs(f"{dst}/{corpus}/{spk}", exist_ok=True)
+              shutil.copy(f, f"{dst}/{corpus}/{spk}/{name}")
+          PY
+          find mfa_in -name '*.wav' | wc -l
+      - uses: mamba-org/setup-micromamba@v2
+        with:
+          environment-name: mfa
+          create-args: python=3.12 montreal-forced-aligner=${{ env.MFA_VERSION }} kalpy=0.10.6 numpy
+          cache-environment: true
+      - name: MFA (english_us_arpa v3.0.0, pinned by sha256, as eval-human.yml)
+        shell: bash -el {0}
+        run: |
+          curl -sSL --fail -o english_us_arpa.zip https://github.com/MontrealCorpusTools/mfa-models/releases/download/acoustic-english_us_arpa-v3.0.0/english_us_arpa.zip
+          curl -sSL --fail -o english_us_arpa.dict https://github.com/MontrealCorpusTools/mfa-models/releases/download/dictionary-english_us_arpa-v3.0.0/english_us_arpa.dict
+          echo "d35ce271ded357d833d2f4b8d1041dc3748b9538567ba13f2c697f4e4126711b  english_us_arpa.zip" | sha256sum -c -
+          echo "e8c6c7b036ae2b7c78d2768b8dc6b1f9359175b842956d00b48c53c9c332e6b0  english_us_arpa.dict" | sha256sum -c -
+          for c in mfa_in/*/; do
+            n=$(basename "$c")
+            mfa align "$c" english_us_arpa.dict english_us_arpa.zip "mfa_out/$n" -j 4 --clean --output_format long_textgrid --use_mp
+          done
+          find mfa_out -name '*.TextGrid' | wc -l
+      - name: Compare with the pipeline's vowel intervals
+        shell: bash -el {0}
+        run: python3 data/validation/scripts/mfa_compare.py ours mfa_out mfa.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: val-mfa-result-${{ inputs.run_id }}
+          path: mfa.json
+          retention-days: 90

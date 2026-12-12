@@ -18,7 +18,7 @@ def load_splits(path=SPLITS):
 
 
 def is_dev(rec):
-    return rec is not None and rec["fold"] != "test"
+    return rec is not None and rec["fold"] not in ("test", "excluded")
 
 
 def dev_speakers(corpus, splits):
@@ -62,3 +62,9 @@ def semitones(hz, ref=100.0):
     import math
 
     return 12 * math.log2(hz / ref)
+
+
+def load_exclusions(path=None):
+    """(excluded speaker keys "corpus/speaker", cue blanks {key: [cues]}) of data/validation/exclusions.json."""
+    d = json.load(open(path or os.path.join(REPO, "data/validation/exclusions.json")))
+    return set(d["speakers"]), {k: v["cues"] for k, v in d["cue_blanks"].items()}

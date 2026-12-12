@@ -199,7 +199,7 @@ def token_mismatch(toks, spk_tab, splits, corpus):
         for t in toks
         if t[0] in s_of
         and V_SPLITS.get((corpus, t[0]))
-        and V_SPLITS[(corpus, t[0])]["fold"] != "test"
+        and V.is_dev(V_SPLITS[(corpus, t[0])])
     ]
     spk = np.array([t[0] for t in rows])
     labels = np.array([t[3] for t in rows])
@@ -477,7 +477,7 @@ def main():
             print(corpus, "no shard output, skipped", file=sys.stderr)
             continue
         spk_tab = V.speaker_table(corpus)
-        dev = [r for r in utt if V_SPLITS[(corpus, r["speaker"])]["fold"] != "test"]
+        dev = [r for r in utt if V.is_dev(V_SPLITS[(corpus, r["speaker"])])]
         res[corpus] = {
             "n_dev_utterances_measured": len(dev),
             "band_limit": band_checks(dev),

@@ -32,9 +32,22 @@ copy('crates/align/data/rainbow.txt', 'rainbow.txt');
 const split = JSON.parse(
   fs.readFileSync(path.join(root, 'data/splits/m3_speakers.json'), 'utf8'),
 );
+// Speakers with more than one voice under one id are excluded everywhere (data/validation/exclusions.json, fold 'excluded').
+const excluded = new Set(
+  Object.keys(
+    JSON.parse(
+      fs.readFileSync(
+        path.join(root, 'data/validation/exclusions.json'),
+        'utf8',
+      ),
+    ).speakers,
+  ),
+);
 const dev = new Map();
 for (const s of split.speakers) {
-  if (s.fold !== 'test') dev.set(`${s.corpus}/${s.speaker}`, s.label);
+  const key = `${s.corpus}/${s.speaker}`;
+  if (s.fold !== 'test' && s.fold !== 'excluded' && !excluded.has(key))
+    dev.set(key, s.label);
 }
 const f0 = [],
   scale = [],

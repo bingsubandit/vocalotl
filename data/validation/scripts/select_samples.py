@@ -38,6 +38,8 @@ def main():
             rec = splits.get((corpus, r["speaker"]))
             if rec is None:
                 continue
+            if rec["fold"] == "excluded":
+                continue
             if rec["fold"] == "test":
                 test_ids[r["speaker"]].append(r["utt"])  # identifier only
             elif r["status"] == "ok" and r["quality"]["duration_s"] >= MIN_DUR_S:

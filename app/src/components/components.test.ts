@@ -87,7 +87,7 @@ describe('reference table', () => {
         ),
     );
     const devSpk = split.speakers.filter(
-      (s: { fold: string }) => s.fold !== 'test',
+      (s: { fold: string }) => s.fold !== 'test' && s.fold !== 'excluded',
     ).length;
     expect(ref.n).toBeLessThanOrEqual(devSpk);
     expect(ref.n).toBeGreaterThan(devSpk - 5);
@@ -104,7 +104,7 @@ describe('reference table', () => {
         .split('\n')
         .filter(Boolean)) {
         const r = JSON.parse(line);
-        if (r.status === 'ok' && !testSpk.has(`${r.corpus}/${r.speaker}`)) n++;
+        if (r.status === 'ok' && !testSpk.has(`${r.corpus}/${r.speaker}`)) n++; // upper bound: includes excluded
       }
     }
     expect(ref.n).toBeLessThanOrEqual(n);
