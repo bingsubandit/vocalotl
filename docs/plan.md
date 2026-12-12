@@ -317,6 +317,27 @@ Source: `docs/research/voice-quality.md`.
     3. hardening the aligner for noise, devices, the Rainbow Passage and per-phone confidence.
 - **M2:** cue extraction over the open datasets; licence review; reference voice set.
 - **M3:** core prediction model and challenger; build and register the evaluation suite; score both once.
+- **M3b, formant and resonance improvement round (queued 2026-12-12, owner's request; starts after the M3 core fit):**
+  - **Research first, by the researcher agent:** a conclusion and a plan, no code. It covers two kinds of change.
+  - **Methods that need no ceiling guess,** or a better design of our own. Candidates to assess, not decisions:
+    - **Estimating the scale s directly from the whole spectral envelope.** Scaling the tract is a shift on a log-frequency axis, so s can be found by matching the envelope to vowel templates. Vocal tract length normalisation in speech recognition (maximum-likelihood warp factors) is the established version of this, and it never picks formant peaks.
+    - **Envelope methods that use only the harmonics,** a better fit at high pitch: true-envelope, cepstral smoothing, harmonic-sampled fits.
+    - **Formant trackers that follow tracks over time** (Kalman or HMM state-space trackers) instead of re-picking peaks frame by frame.
+    - **Neural formant trackers.**
+    - **Analysis by synthesis** with a vocal tract model.
+  - **The weak links we know about:**
+    - close vowels ("ee", "oo");
+    - high pitch (sparse harmonics);
+    - breathy and nasal voices;
+    - phone channels and noise;
+    - the formant correction behind the weight measures (H1*-H2* is 4-10 dB off at 150-300 Hz with tracked formants);
+    - a personal baseline across sessions.
+  - **Evaluation:**
+    - the same VocalTractLab benchmark, plus the real-voice consistency and warp tests;
+    - selection on dev data only;
+    - pre-registration before scoring;
+    - fresh test seeds, scored once.
+  - The "drop close vowels" result (RMSE 0.019 on the v2 test) counts as a lead only. It needs fresh data to be adopted.
 - **M4:** web app with map, recording flow and live exercises.
 - **M5:** shifted demos and next-step suggestions.
 - **M6:** progress history and sync.
