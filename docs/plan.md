@@ -373,6 +373,16 @@ Source: `docs/research/voice-quality.md`.
     - **Selection rule (lead decision):** a method qualifies if (i) its real within-sex ICC is non-inferior to m0avg, (ii) the upper bound of its SDC difference is at most +0.5 points, (iii) its WORLD warp slope is within 0.03 of 1, and (iv) its synthetic dev RMSE is non-inferior to m0avg (upper bound at most +0.005). Among qualifiers, choose the lowest detectable true change, SDC / slope, on dev.
       - Why: SDC / slope is the change the product can actually detect, and it combines the bias-versus-repeatability trade.
     - **Versioning (lead decision):** every stored reading records its method version. Recordings stay on the device, so a method change recomputes old sessions. Where audio is gone, the trend shows a marked break.
+    - **Dev result (2026-12-12, `bench/DEV_M3B.md`, pre-registered in `bench/PREREGISTRATION_v3.md`):**
+      - HSTW halves the synthetic RMSE (0.0155 against 0.0337) and the per-vowel error for close vowels, and removes the F0 bias (+0.003 against +0.037).
+      - Fusion of HSTW and m0avg gives the best real SDC (1.98% against 3.35%) and cross-session SDC (4.27% against 5.65%).
+      - Token weights add nothing. A minimum vowel length of 40 ms beats 80 ms.
+    - **Lead decision on criterion (iii), 2026-12-12, made on dev only, before any test data was generated:**
+      - The absolute band "WORLD warp slope within 0.03 of 1" fails for every method, the baseline included (m0avg 0.899, HSTW 0.960, fuse 0.924), so it cannot separate methods.
+      - WORLD's envelope warp is also not an exact tract scaling, so an absolute band on it was not well founded.
+      - (iii) becomes non-inferiority to m0avg: the lower bound of the warp-slope difference must be at least -0.03.
+      - Result on dev: fuse and HSTW are carried to the test; the selection quantity SDC/slope is 2.21 for fuse and 3.08 for HSTW.
+      - The minimum token length becomes 40 ms for every method.
     - **Fresh test, drawn and committed before any computation:**
       - synthetic v3: a new seed, plus a stress arm for phone channel, breathiness and nasal voice;
       - real: about 40 LibriSpeech speakers with at least 2 chapters, and about 30 Common Voice speakers with clips from at least 2 dates, all from M3 dev fold 4 and not among the 172 speakers already used.
