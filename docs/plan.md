@@ -316,6 +316,31 @@ Source: `docs/research/voice-quality.md`.
     2. the Rust/WASM measurement-core crate;
     3. hardening the aligner for noise, devices, the Rainbow Passage and per-phone confidence.
 - **M2:** cue extraction over the open datasets; licence review; reference voice set.
+- **M2 data validation (added 2026-12-12; runs after extraction, before any fitting, on training folds only):**
+  - **Alignment:**
+    1. agreement with MFA on 200 random utterances per corpus;
+    2. an acoustic vowel-label check on every token: does a token's formant pattern, scaled by the speaker's s, match its label better than the other vowels'? This gives a mismatch rate per corpus and per speaker;
+    3. split-half reliability of every cue per corpus;
+    4. a locked human-labelled aligner test. The research is running; candidates are Buckeye and the L2-ARCTIC annotated subset.
+  - **Pitch:**
+    - octave-jump and creak rates per speaker;
+    - a second pitch tracker on a sample, to compare F0 median and p90.
+  - **Resonance:**
+    - plausible range of s and width of its likely range, per corpus;
+    - a second formant method on a sample.
+  - **Failure bias:** whether utterances that fail or are dropped differ by gender label, pitch or corpus. Losing high voices more often would bias the model.
+  - **Channel and corpus shift:**
+    - a band-limit detector on every file, catching upsampled phone audio and MP3 low-passes;
+    - per-corpus noise, clipping and /s/ edge fraction;
+    - how far each cue's distribution, within a gender label, shifts between corpora. A large shift is a channel effect the model must absorb, for example with a corpus term.
+  - **Labels:**
+    - Common Voice client_ids with conflicting gender values;
+    - LibriSpeech against LibriTTS-P listener judgements, inside the training fold only;
+    - the label-noise rate per corpus as an input to the model's flip term.
+  - **Leakage:** duplicate speakers within and across corpora, found by speaker-embedding similarity, must not straddle a train/test split. Common Voice users may hold several client_ids.
+  - **Wrong or multiple speakers:** speaker-embedding consistency within each speaker id.
+  - **Coverage:** speakers and speech minutes by label, pitch band, accent and age where known.
+  - **Outcome:** a report in `data/validation/`. Exclusions and down-weights are decided by stated rules before M3 and reported with their counts.
 - **M3:** core prediction model and challenger; build and register the evaluation suite; score both once.
 - **M3b, formant and resonance improvement round (queued 2026-12-12, owner's request; starts after the M3 core fit):**
   - **Research first, by the researcher agent:** a conclusion and a plan, no code. It covers two kinds of change.
