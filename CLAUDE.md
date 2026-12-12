@@ -30,3 +30,11 @@ Project plan: `docs/plan.md`. Research write-ups: `docs/research/`.
 
 ## Long compute
 - Jobs over about 10 minutes run on GitHub Actions, not on the 4-core dev box.
+
+## UI design process (owner, 2026-12-12)
+No UI implementation without owner-approved mockups. Every visual change goes through these phases:
+1. **Design** (no app code): a design system plus high-fidelity static mockups in `docs/design/`. They follow https://github.com/anthropics/knowledge-work-plugins/tree/main/design, and the agent runs its design-critique and accessibility-review checklists on its own output before showing it.
+2. **Owner review:** the owner's feedback is quoted verbatim, then a revision round, then the critique and accessibility checks again.
+3. **Build:** only after approval, one screen at a time against the approved mockups.
+
+Why: the first redesign was built from a written spec without approved mockups, and the owner found the result "still ugly and not well-designed".
