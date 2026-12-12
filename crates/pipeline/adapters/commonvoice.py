@@ -117,6 +117,12 @@ def api_stream(key, dataset_id):
         raise SystemExit(f"MDC API download request failed: HTTP {e.code} {msg}{hint}")
     except Exception as e:
         raise SystemExit(f"MDC API download request failed: {type(e).__name__}")
+    resp = io.BufferedReader(common.open_url(url), 1 << 20)
+    magic = resp.peek(4)[:4]
+    print(
+        "archive magic bytes:", magic.hex(), "(1f8b = gzip, 504b = zip)"
+    )  # layout probe: no key or URL is printed
+    return resp
 
 
 def meta_of(info, ds):
@@ -157,10 +163,13 @@ def emit(man, info, ds, seen, shard, shards, limit, get_clip):
 
 
 def stream_dataset(key, ds, args, man, seen):
-    tables, info, want = {}, None, {}
+    tables, info, want, names = {}, None, {}, []
     with tarfile.open(fileobj=api_stream(key, ds), mode="r|gz") as tf:
         for m in tf:
             base = os.path.basename(m.name)
+            if len(names) < 25:
+                names.append(m.name)
+                print("member:", m.name)
             if base in ("validated.tsv", "clip_durations.tsv") and m.isfile():
                 tables[base] = tf.extractfile(m).read()
             elif m.isfile() and "/clips/" in m.name:
