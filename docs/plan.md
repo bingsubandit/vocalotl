@@ -169,11 +169,21 @@ Source: `docs/research/voice-quality.md`.
   - Noise and periodicity: CPPS.
   - One tilt number cannot separate heavy versus light (fold thickness) from pressed versus breathy (adduction).
   - Glottal-flow measures (IAIF, NAQ) stay research-only.
-- **Falsetto and register breaks:**
-  - A register-map exercise: a slow pitch glide.
-  - Breaks are joint change points in F0 and tilt, found with BIC or Bayesian change-point detection, not a hand threshold.
-  - The labelled glide frames train a per-user, per-device two-class discriminant.
-  - The user is warned when their speaking pitch nears their own break.
+- **What makes a voice sound unnatural ("falsetto-like"), not falsetto itself:**
+  - Owner, 2026-12-12: being near the break is not a problem. Training often works in the in-between voice near the break on purpose, so the app never warns about proximity to it.
+  - The target is the qualities that make falsetto sound odd in speech:
+    - a thin sound, with a steep tilt and weak upper harmonics (H1\*–H2\*, H2\*–H4\*);
+    - breathiness from incomplete closure (CPPS);
+    - a high pitch over a dark resonance (pitch–resonance mismatch);
+    - flat intonation and weak dynamics (F0 variability, level range);
+    - instability.
+  - Approach: an **atypicality score**, the joint density of these cues under the distribution of natural speech from all speakers, extending the core model's "unusual for both genders" flag.
+    - Each cue's contribution is shown, so the user sees which one makes the voice sound odd.
+    - Atypical is not the same as wrong, so it is shown as information, never as a warning.
+    - The quality cues are compared at matched F0 against the user's baseline.
+  - Deferred to a later version unless found useful:
+    - a dedicated speech-range falsetto detector;
+    - the register-map glide. It could find the break and train a per-user discriminant from change points in F0 and tilt; if built, it only shows where the break is.
 - **Creak and roughness:**
   - A creak detector: Kane–Drugman plus Ishi features in a small MLP.
   - Creak frames are masked out of the F0 and weight statistics. Today creak pulls the F0 median down: the tracker floor is 60 Hz.
@@ -186,7 +196,7 @@ Source: `docs/research/voice-quality.md`.
 
 **In the app**
 - Live meters:
-  - F0 with the user's break zone;
+  - F0;
   - weight at matched F0;
   - a creak light.
 - Per-utterance readouts with confidence intervals.
