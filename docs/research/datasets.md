@@ -455,3 +455,7 @@ Per-group reporting (every locked test):
 - Fair-Speech: https://ai.meta.com/datasets/speech-fairness-dataset/ , arXiv:2408.12734 ; Sonos VCBA: arXiv:2405.19342 ; Casual Conversations v2: https://ai.meta.com/datasets/casual-conversations-v2-dataset/
 - EdAcc: https://groups.inf.ed.ac.uk/edacc/ ; FLEURS gender gaps (speaker estimate): arXiv:2402.17954
 - Frénay & Verleysen 2014, classification with label noise: doi:10.1109/TNNLS.2013.2292894
+
+## Locked human-labelled aligner test sets (added 2026-12-12)
+
+The NLTK TIMIT sample and Hillenbrand et al. 1995 /hVd/ are LOCKED test sets of the aligner evaluation (`eval_human/`, plan in `docs/research/alignment-human-reference.md`, pre-registration `eval_human/PREREGISTRATION.md`). They are never used for fitting, tuning or selection of any model, and TIMIT is not a candidate for the gender model either (rejected above). Fetch and scoring code lives only in `eval_human/`; the training scripts reject their paths. Licences: `crates/align/DATA_LICENCES.md`.

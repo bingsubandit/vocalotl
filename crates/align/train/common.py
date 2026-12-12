@@ -12,6 +12,21 @@ HOP = 0.010
 T0 = 0.0075          # left edge of frame t is T0 + HOP*t (frame centre 12.5 ms + 10 ms t)
 
 
+# Locked human-labelled test corpora (eval_human/): training, pool building and the dev/test evaluation scripts must never read them.
+LOCKED_MARKERS = ('timit', 'hillenbrand', 'h95-alldata', 'h95_data', 'eval_human')
+
+
+def assert_not_locked(*paths):
+    """Raise if any path (file or folder) names one of the locked evaluation corpora. Called with every data path of training and pool building."""
+    for p in paths:
+        if p is None:
+            continue
+        q = (str(p) + '\n' + os.path.realpath(str(p))).lower()
+        for m in LOCKED_MARKERS:
+            if m in q:
+                raise AssertionError('locked evaluation corpus (%s) must not be used for training or selection: %s' % (m, p))
+
+
 def strip(p):
     return p.lower().rstrip('012')
 

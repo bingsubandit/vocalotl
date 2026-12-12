@@ -12,6 +12,7 @@ NF = feats.n_frames(SEG)
 class Corpus:
     """Utterances of a LibriSpeech split with MFA intervals. Only files present on disk are used."""
     def __init__(self, root, parquet, exclude_spk=(), only_spk=None, min_s=4.0, subset=1.0, seed=0):
+        common.assert_not_locked(root, parquet)
         mfa = pd.read_parquet(parquet).set_index('identifier')
         self.items = []
         for f in sorted(glob.glob(f'{root}/*/*/*.flac')):

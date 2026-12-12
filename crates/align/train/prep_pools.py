@@ -126,5 +126,5 @@ if __name__ == '__main__':
     ap = argparse.ArgumentParser()
     ap.add_argument('cmd', choices=['noise', 'rir', 'codec']); ap.add_argument('--demand'); ap.add_argument('--rirs'); ap.add_argument('--libri'); ap.add_argument('--parquet')
     ap.add_argument('--out', required=True); ap.add_argument('--n', type=int, default=4000); ap.add_argument('--procs', type=int, default=os.cpu_count()); ap.add_argument('--max-files', type=int, default=0)
-    a = ap.parse_args(); os.makedirs(a.out, exist_ok=True)
+    a = ap.parse_args(); common.assert_not_locked(a.demand, a.rirs, a.libri, a.parquet, a.out); os.makedirs(a.out, exist_ok=True)
     {'noise': prep_noise, 'rir': prep_rir, 'codec': prep_codec}[a.cmd](a)

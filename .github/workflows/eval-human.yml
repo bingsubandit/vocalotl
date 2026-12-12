@@ -1,0 +1,93 @@
+name: eval-human
+
+# Human-label evaluation of the aligner and of MFA on the locked TIMIT sample and Hillenbrand 1995 (eval_human/, PREREGISTRATION.md).
+# One run = one scoring: fetch (sha256 checked), conditions (clean, phone chain, WORLD +4/+8), MFA (pinned), then the aligner and the scorer.
+# The aligner is run on the real audio only in the last step. `smoke: true` runs the same steps on made-up synthetic corpora to test the plumbing.
+# No audio or converted label is uploaded or committed; the artifact holds the printed tables and per-utterance counts.
+# Dispatch from main:  gh workflow run eval-human.yml            (smoke:  gh workflow run eval-human.yml -f smoke=true)
+on:
+  workflow_dispatch:
+    inputs:
+      smoke:
+        description: 'plumbing test on synthetic corpora (no real data is fetched)'
+        type: boolean
+        default: false
+
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    env:
+      DATA: ${{ runner.temp }}/align-data
+      CORPORA: ${{ runner.temp }}/corpora
+      EW: ${{ runner.temp }}/ehwork
+      MFA_VERSION: 3.4.5
+    steps:
+      - uses: actions/checkout@v4
+        with: { lfs: false }
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache/CodeQL || true
+          df -h / | tail -1
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - name: Tools
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q ffmpeg unzip
+          ffmpeg -hide_banner -encoders 2>/dev/null | grep -cE "libvorbis|libspeex| aac "
+          python3 -m pip install --quiet numpy scipy soundfile pandas pyarrow pytest pyworld "setuptools<81"
+          # the same aligner binary as the training workflow builds (crates/align is not changed)
+          cd crates/align && cargo build --release
+      - name: Frozen files unchanged since the pre-registration
+        if: ${{ !inputs.smoke }}
+        run: python3 eval_human/freeze.py --check
+      - name: Unit tests of the scorer (synthetic and MFA-vs-MFA inputs only)
+        run: ALIGN_CLI=$PWD/crates/align/target/release/align_cli python3 -m pytest eval_human/tests -q
+      - name: Fetch the locked corpora (sha256 checked)
+        if: ${{ !inputs.smoke }}
+        run: sh eval_human/fetch.sh "$CORPORA"
+      - name: Synthetic corpora (smoke run)
+        if: ${{ inputs.smoke }}
+        run: python3 eval_human/tests/synth.py "$CORPORA"
+      - name: Fetch CMUdict, DEMAND and RIRs (for the phone-chain condition)
+        run: sh crates/align/train/fetch_data.sh "$DATA" cmudict rirs demand; df -h / | tail -1
+      - name: Noise and RIR pools of the test split
+        working-directory: crates/align/train
+        run: |
+          mkdir -p "$EW/pools"
+          python3 prep_pools.py noise --demand "$DATA/demand" --rirs "$DATA/rirs" --out "$EW/pools"
+          python3 prep_pools.py rir --rirs "$DATA/rirs" --out "$EW/pools"
+      - name: Conditions (clean, phone chain, WORLD +4 and +8 semitones)
+        run: python3 eval_human/run_eval.py prep --data "$CORPORA" --work "$EW" --cmudict "$DATA/cmudict/cmudict.dict" --pools "$EW/pools"
+      - uses: mamba-org/setup-micromamba@v2
+        with:
+          environment-name: mfa
+          create-args: python=3.12 montreal-forced-aligner=${{ env.MFA_VERSION }}
+          cache-environment: true
+      - name: MFA (english_us_arpa v3.0.0 acoustic model and dictionary, pinned by sha256)
+        shell: bash -el {0}
+        run: |
+          mfa version
+          curl -sSL --fail -o english_us_arpa.zip https://github.com/MontrealCorpusTools/mfa-models/releases/download/acoustic-english_us_arpa-v3.0.0/english_us_arpa.zip
+          curl -sSL --fail -o english_us_arpa.dict https://github.com/MontrealCorpusTools/mfa-models/releases/download/dictionary-english_us_arpa-v3.0.0/english_us_arpa.dict
+          echo "d35ce271ded357d833d2f4b8d1041dc3748b9538567ba13f2c697f4e4126711b  english_us_arpa.zip" | sha256sum -c -
+          echo "e8c6c7b036ae2b7c78d2768b8dc6b1f9359175b842956d00b48c53c9c332e6b0  english_us_arpa.dict" | sha256sum -c -
+          unzip -p english_us_arpa.zip english_us_arpa/meta.json | python3 -c "import json,sys; d=json.load(sys.stdin); print('model meta:', {k: d[k] for k in ('version','architecture','train_date','training')})"
+          bash eval_human/run_mfa.sh "$EW" "$PWD/english_us_arpa.zip" "$PWD/english_us_arpa.dict"
+      - name: Score (the aligner meets the real audio here, once)
+        run: |
+          python3 eval_human/run_eval.py score --data "$CORPORA" --work "$EW" --cmudict "$DATA/cmudict/cmudict.dict" \
+            --model crates/align/models/align.bin --cli crates/align/target/release/align_cli --out "$EW/out" | tee "$EW/score.log"
+      - name: Collect (printed results and per-utterance counts only)
+        if: always()
+        run: |
+          mkdir -p out
+          cp "$EW"/out/* out/ 2>/dev/null || true
+          cp "$EW/score.log" out/ 2>/dev/null || true
+          find "$EW/mfa_out" -name '*.TextGrid' | wc -l > out/n_textgrids.txt 2>/dev/null || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: eval-human-${{ inputs.smoke && 'smoke' || 'locked' }}-${{ github.run_id }}
+          path: out
+          retention-days: 30

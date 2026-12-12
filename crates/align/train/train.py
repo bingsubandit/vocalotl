@@ -15,6 +15,7 @@ ap.add_argument('--width', type=int, default=192); ap.add_argument('--dil', defa
 ap.add_argument('--lr', type=float, default=2e-3); ap.add_argument('--seed', type=int, default=0); ap.add_argument('--threads', type=int, default=0)
 ap.add_argument('--no-aug', action='store_true'); ap.add_argument('--subset', type=float, default=1.0)
 a = ap.parse_args()
+common.assert_not_locked(a.libri, a.parquet, a.pools, a.out)
 torch.set_num_threads(a.threads or os.cpu_count()); torch.manual_seed(a.seed)
 os.makedirs(a.out, exist_ok=True)
 DIL = [int(v) for v in a.dil.split(',')]
