@@ -1,0 +1,132 @@
+#!/usr/bin/env python3
+"""Deterministic speaker split of docs/research/datasets.md section 3 (plan section "Datasets and splits"). Standard library only.
+Usage: python3 -I make_splits.py ROSTER.tsv OUT.json      (run from anywhere; the touched-speaker lists are read from the repo)
+Roster columns (rosters.tsv): corpus, speaker, label (F/M), subset, label_src, libritts_p_sum, libritts_p_majority.
+
+Rules:
+- LibriSpeech train-clean-100 is excluded entirely (the aligner trained on it).
+- Per (corpus, label) stratum, speakers are ordered by sha256("<seed>:<corpus>:<speaker>"), a seeded hash of the speaker id.
+- Locked test fold: the first round(15% x n) speakers of the stratum's eligible list, where eligible = not one of the 172 speakers already used
+  to choose the measurement method (VCTK 80, LibriSpeech 92: bench/real/test_list*.json and spikes/formants-real/results.md) and, for
+  LibriSpeech, not one of the 40 whose label disagrees with the LibriTTS-P listeners (37) or ties (3). Those stay in the fit pool (dev folds)
+  and are flagged (`touched`, `disputed`); nothing is relabelled.
+- Dev: every other speaker of the stratum, in 5 folds by position in the hash order (position mod 5), so folds are speaker-disjoint and stratified.
+A new corpus (Common Voice) is split by the same function with its own roster and no touched speakers; each corpus is independent of the others."""
+
+import hashlib, json, os, re, sys
+
+SEED = 20261212
+TEST_FRAC = 0.15
+FOLDS = 5
+REPO = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../..")
+
+
+def touched():
+    """The 172 speakers: VCTK 80 and LibriSpeech 92, from the committed lists of the measurement-method work."""
+    vctk, libri = set(), set()
+    r = open(os.path.join(REPO, "spikes/formants-real/results.md")).read().splitlines()
+    for l in r[:4]:
+        m = re.match(
+            r"(?:tokens:.*dev speakers \(VCTK, fit only\): |VCTK test speakers \(\d+\): |LibriSpeech test speakers \(\d+\): )(.*)",
+            l,
+        )
+        if m:
+            (vctk if "p" in m.group(1).split()[0] else libri).update(m.group(1).split())
+    for f in ("bench/real/test_list.json", "bench/real/test_list_v2.json"):
+        d = json.load(open(os.path.join(REPO, f)))
+        vctk.update(d["vctk"])
+        libri.update(d.get("libri_dev_clean", {}))
+        libri.update(d.get("libri_test_other", {}))
+    return {"vctk": vctk, "librispeech": libri}
+
+
+def key(corpus, spk):
+    return hashlib.sha256(f"{SEED}:{corpus}:{spk}".encode()).hexdigest()
+
+
+def split(rows, touched_by_corpus):
+    out = []
+    strata = {}
+    for r in rows:
+        strata.setdefault((r["corpus"], r["label"]), []).append(r)
+    for (corpus, label), rs in sorted(strata.items()):
+        rs.sort(key=lambda r: key(corpus, r["speaker"]))
+        t = touched_by_corpus.get(corpus, set())
+        eligible = [
+            r
+            for r in rs
+            if r["speaker"] not in t and r["libritts_p_majority"] in ("none", label)
+        ]
+        n_test = round(TEST_FRAC * len(eligible))
+        test = {r["speaker"] for r in eligible[:n_test]}
+        dev = [r for r in rs if r["speaker"] not in test]
+        for r in rs:
+            if r["speaker"] in test:
+                fold = "test"
+            else:
+                fold = dev.index(r) % FOLDS
+            out.append(
+                {
+                    "corpus": corpus,
+                    "speaker": r["speaker"],
+                    "label": label,
+                    "subset": r["subset"],
+                    "fold": fold,
+                    "touched": r["speaker"] in t,
+                    "disputed": r["libritts_p_majority"] not in ("none", label),
+                    "libritts_p_majority": r["libritts_p_majority"],
+                }
+            )
+    return out
+
+
+def main():
+    roster, outp = sys.argv[1], sys.argv[2]
+    raw = open(roster, "rb").read()
+    lines = raw.decode().splitlines()
+    cols = lines[0].split("\t")
+    rows = [dict(zip(cols, l.split("\t"))) for l in lines[1:]]
+    rows = [
+        r
+        for r in rows
+        if not (r["corpus"] == "librispeech" and r["subset"] == "train-clean-100")
+    ]
+    t = touched()
+    if any(r["corpus"] == "vctk" for r in rows):
+        assert len(t["vctk"]) == 80 and len(t["librispeech"]) == 92, (
+            len(t["vctk"]),
+            len(t["librispeech"]),
+        )
+    res = split(rows, t)
+    # "tie" speakers count as disputed (the 40 of datasets.md): they are excluded from the test fold by the majority rule above.
+    for x in res:
+        x["disputed"] = x["libritts_p_majority"] == "tie" or x["disputed"]
+    summary = {}
+    for x in res:
+        k = f"{x['corpus']}/{x['label']}"
+        s = summary.setdefault(k, {"test": 0, **{str(i): 0 for i in range(FOLDS)}})
+        s[str(x["fold"])] += 1
+    doc = {
+        "seed": SEED,
+        "test_fraction": TEST_FRAC,
+        "folds": FOLDS,
+        "hash": 'sha256("<seed>:<corpus>:<speaker>")',
+        "roster_sha256": hashlib.sha256(raw).hexdigest(),
+        "rules": __doc__,
+        "counts": summary,
+        "speakers": res,
+    }
+    json.dump(doc, open(outp, "w"), indent=1, sort_keys=True)
+    open(outp, "a").write("\n")
+    print(json.dumps(summary, indent=1))
+    # checks
+    assert all(
+        not (x["touched"] and x["fold"] == "test")
+        and not (x["disputed"] and x["fold"] == "test")
+        for x in res
+    )
+    assert not any(x["subset"] == "train-clean-100" for x in res)
+
+
+if __name__ == "__main__":
+    main()
