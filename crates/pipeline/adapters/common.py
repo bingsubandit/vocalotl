@@ -6,7 +6,7 @@ To add a corpus: write adapters/<name>.py with `main()` that (1) lists speakers,
 and (5) `Manifest.close()`. Then add the name to the `corpus` choices in .github/workflows/extract-cues.yml.
 """
 
-import argparse, io, os, subprocess, sys, urllib.request
+import argparse, collections, concurrent.futures, io, os, subprocess, sys, urllib.request
 
 
 def add_common_args(ap):
@@ -49,15 +49,21 @@ def clean(v):
 
 
 class Manifest:
-    def __init__(self, work):
+    """Converts each utterance with ffmpeg on a thread pool (the conversion was the serial bottleneck of big subsets) and writes
+    the manifest lines in submission order, so the output is deterministic."""
+
+    def __init__(self, work, workers=None, max_pending=64):
         self.work = work
         os.makedirs(os.path.join(work, "wav"), exist_ok=True)
         self.f = open(os.path.join(work, "manifest.tsv"), "w", encoding="utf-8")
         self.n = 0
+        self.pool = concurrent.futures.ThreadPoolExecutor(
+            workers or os.cpu_count() or 4
+        )
+        self.pending = collections.deque()
+        self.max_pending = max_pending
 
-    def add(self, corpus, speaker, utt, audio, ext, text, meta):
-        """audio: bytes of the original file (flac, wav, ...); converted to mono 16-bit WAV at its own sampling rate."""
-        rel = os.path.join("wav", f"{clean(speaker)}_{clean(utt)}.wav")
+    def _convert(self, rel, audio, ext, utt):
         r = subprocess.run(
             [
                 "ffmpeg",
@@ -81,14 +87,31 @@ class Manifest:
             print(
                 f"ffmpeg failed for {utt}: {r.stderr.decode()[:200]}", file=sys.stderr
             )
-            return
+            return False
+        return True
+
+    def _drain(self, keep):
+        while len(self.pending) > keep:
+            fut, line = self.pending.popleft()
+            if fut.result():
+                self.f.write(line)
+                self.n += 1
+
+    def add(self, corpus, speaker, utt, audio, ext, text, meta):
+        """audio: bytes of the original file (flac, wav, ...); converted to mono 16-bit WAV at its own sampling rate."""
+        rel = os.path.join("wav", f"{clean(speaker)}_{clean(utt)}.wav")
         m = ";".join(f"{k}={clean(v)}" for k, v in meta.items())
-        self.f.write(
+        line = (
             "\t".join([corpus, clean(speaker), clean(utt), rel, clean(text), m]) + "\n"
         )
-        self.n += 1
+        self.pending.append(
+            (self.pool.submit(self._convert, rel, audio, ext, utt), line)
+        )
+        self._drain(self.max_pending)
 
     def close(self):
+        self._drain(0)
+        self.pool.shutdown()
         self.f.close()
         print(f"manifest: {self.n} utterances in {self.work}/manifest.tsv")
 

@@ -58,6 +58,7 @@ def main():
             info[f[0]] = {
                 "age": f[1],
                 "sex": f[2],
+                "sex_src": "speaker-info.txt",
                 "accent": f[3] if len(f) > 3 else "",
             }
     keep = common.pick_speakers(

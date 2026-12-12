@@ -8,7 +8,7 @@ on:
       corpus:
         description: Corpus adapter
         type: choice
-        options: [librispeech, vctk]
+        options: [librispeech, vctk, commonvoice]
         required: true
       subset:
         description: "Subset (librispeech: dev-clean, test-clean, train-clean-100, ...; vctk: all)"
@@ -18,7 +18,7 @@ on:
         description: Shard index (0-based)
         default: "0"
       shards:
-        description: "Number of shards (LibriSpeech: speaker id mod shards; VCTK: sorted-id index mod shards)"
+        description: "Number of shards (LibriSpeech: k-th group of parquet files; VCTK, Common Voice: sorted-id index mod shards)"
         default: "1"
       limit_speakers:
         description: Keep only the first N speakers of the shard (0 = all; for tests)
@@ -47,7 +47,11 @@ jobs:
           echo "81917843c7f44ce2b094ac63873c2c7a4cf802040792c455ba3ca406891c3d22  cmudict.dict" | sha256sum -c -
       - name: ffmpeg
         run: command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+      - name: pyarrow (LibriSpeech parquet source)
+        run: python3 -m pip install --quiet pyarrow
       - name: Adapter (download this shard, convert to WAV, write the manifest)
+        env:
+          MDC_API_KEY: ${{ secrets.MDC_API_KEY }}
         run: |
           python3 -I crates/pipeline/adapters/${{ inputs.corpus }}.py --subset "${{ inputs.subset }}" \
             --shard ${{ inputs.shard }} --shards ${{ inputs.shards }} --limit-speakers ${{ inputs.limit_speakers }} --work work

@@ -1,9 +1,13 @@
 #!/usr/bin/env python3
 """LibriSpeech (CC BY 4.0, https://www.openslr.org/12) adapter. Subsets: dev-clean, test-clean, train-clean-100, ...
-Streams the subset's tarball and keeps only this shard's speakers (nothing else is written to disk).
-Meta: sex (F/M from SPEAKERS.TXT), subset. Usage: librispeech.py --subset dev-clean --shard 0 --shards 4 --work DIR [--root DIR]"""
+Sources: `hf` (default): the Hugging Face parquet shards of openslr/librispeech_asr (the same audio, ~480 MB files of about 20 speakers each);
+shard k of n is the k-th contiguous group of files, so a job downloads only its own files (plus the few rows of the speaker that
+straddles the last file boundary). `tar`: streams the OpenSLR tarball and keeps the speakers with id mod shards == shard (every shard
+reads the whole tarball; fine for small subsets only). `--root`: a local LibriSpeech/ folder (tar layout).
+Meta: sex (F/M from SPEAKERS.TXT, the corpus authors' label), sex_src, subset. SPEAKERS.TXT is read from the head of the dev-clean tarball
+(its names column is never used). Usage: librispeech.py --subset dev-clean --shard 0 --shards 4 --work DIR [--source hf|tar] [--root DIR]"""
 
-import argparse, os, sys, tarfile
+import argparse, io, json, os, sys, tarfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import common
@@ -11,6 +15,124 @@ import common
 URL = (
     "https://openslr.elda.org/resources/12/{subset}.tar.gz"
 )  # OpenSLR mirror, as crates/align/train/fetch_data.sh
+
+
+HF = "https://huggingface.co/datasets/openslr/librispeech_asr"
+HF_DIR = {
+    "dev-clean": "validation.clean",
+    "dev-other": "validation.other",
+    "test-clean": "test.clean",
+    "test-other": "test.other",
+    "train-clean-100": "train.clean.100",
+    "train-clean-360": "train.clean.360",
+    "train-other-500": "train.other.500",
+}
+
+
+def fetch_speakers_txt():
+    """SPEAKERS.TXT is the fourth member of every OpenSLR LibriSpeech tarball: read it and stop."""
+    resp = common.open_url(URL.format(subset="dev-clean"))
+    with tarfile.open(fileobj=resp, mode="r|gz") as tf:
+        for m in tf:
+            if m.name.endswith("SPEAKERS.TXT"):
+                return tf.extractfile(m).read().decode("utf-8", "replace")
+    raise RuntimeError("SPEAKERS.TXT not found")
+
+
+def hf_files(subset):
+    d = HF_DIR[subset]
+    r = common.open_url(
+        f"https://huggingface.co/api/datasets/openslr/librispeech_asr/tree/main/all/{d}"
+    )
+    names = sorted(x["path"] for x in json.load(r) if x["path"].endswith(".parquet"))
+    return names
+
+
+def hf_group(files, shard, shards):
+    """Contiguous group of files of shard k: ceil(n / shards) files each (later shards may be empty)."""
+    m = -(-len(files) // shards)
+    return files[shard * m : (shard + 1) * m]
+
+
+def hf_open(path):
+    import pyarrow as pa, pyarrow.parquet as pq
+
+    return pq.ParquetFile(
+        pa.PythonFile(common.RangeFile(f"{HF}/resolve/main/{path}"), mode="r")
+    )
+
+
+def iter_hf(args):
+    """Yields (speaker, chapter, utt id, flac bytes, text) of this shard's files. A speaker split over two files belongs to the shard
+    holding its first rows: the shard skips the head speaker of its first file when it equals the last speaker of the previous file,
+    and reads the rows of its own last speaker from the next file (only the row groups that contain them)."""
+    files = hf_files(args.subset)
+    mine = hf_group(files, args.shard, args.shards)
+    if not mine:
+        return
+    i0 = files.index(mine[0])
+    skip = None
+    if i0 > 0:
+        prev = hf_open(files[i0 - 1]).read(columns=["speaker_id"]).column(0).to_pylist()
+        head = (
+            hf_open(mine[0])
+            .read_row_group(0, columns=["speaker_id"])
+            .column(0)[0]
+            .as_py()
+        )
+        if prev[-1] == head:
+            skip = head
+    last = None
+    for p in mine:
+        pf = hf_open(p)
+        for g in range(pf.metadata.num_row_groups):
+            t = pf.read_row_group(g)
+            for r in t.to_pylist():
+                if r["speaker_id"] == skip:
+                    continue
+                last = r["speaker_id"]
+                yield r
+    i1 = files.index(mine[-1]) + 1
+    if i1 < len(files):
+        pf = hf_open(files[i1])
+        for g in range(pf.metadata.num_row_groups):
+            t = pf.read_row_group(g)
+            rows = [r for r in t.to_pylist() if r["speaker_id"] == last]
+            yield from rows
+            if len(rows) < t.num_rows:
+                return
+
+
+def main_hf(args, sex):
+    man = common.Manifest(args.work)
+    seen, n = [], 0
+    for r in iter_hf(args):
+        spk = str(r["speaker_id"])
+        if spk not in seen[-1:]:
+            if spk in seen:
+                print(
+                    f"warning: speaker {spk} is not contiguous in the parquet files",
+                    file=sys.stderr,
+                )
+            if args.limit_speakers and len(seen) >= args.limit_speakers:
+                break
+            seen.append(spk)
+        man.add(
+            "librispeech",
+            spk,
+            r["id"],
+            r["audio"]["bytes"],
+            "flac",
+            r["text"],
+            meta_of(spk, sex, args),
+        )
+        n += 1
+    man.close()
+    print(f"{len(set(seen))} speakers, {n} utterances")
+
+
+def meta_of(spk, sex, args):
+    return {"sex": sex.get(spk, "?"), "sex_src": "SPEAKERS.TXT", "subset": args.subset}
 
 
 def shard_of(spk, shards):
@@ -22,10 +144,8 @@ def iter_members(args):
     """Yields (speaker, chapter, file name, bytes) for this shard's speakers, plus ('', '', 'SPEAKERS.TXT', bytes).
     From a local root (LibriSpeech/ folder) or by streaming the tarball (nothing else is written to disk)."""
     if args.root:
-        yield "",
-        "",
-        "SPEAKERS.TXT",
-        open(os.path.join(args.root, "SPEAKERS.TXT"), "rb").read(),
+        spk_txt = open(os.path.join(args.root, "SPEAKERS.TXT"), "rb").read()
+        yield "", "", "SPEAKERS.TXT", spk_txt
         base = os.path.join(args.root, args.subset)
         for spk in sorted(os.listdir(base)):
             if shard_of(spk, args.shards) != args.shard:
@@ -59,7 +179,12 @@ def parse_speakers(txt):
 
 
 def main():
-    args = common.add_common_args(argparse.ArgumentParser()).parse_args()
+    ap = common.add_common_args(argparse.ArgumentParser())
+    ap.add_argument("--source", choices=["hf", "tar"], default="hf")
+    args = ap.parse_args()
+    if args.source == "hf" and not args.root:
+        main_hf(args, parse_speakers(fetch_speakers_txt()))
+        return
     sex, trans, pending = {}, {}, {}
     # The shard's audio is held in memory until the stream ends (SPEAKERS.TXT may come late): use enough shards that a shard fits.
     for spk, ch, name, data in iter_members(args):
@@ -85,7 +210,7 @@ def main():
                         data,
                         "flac",
                         t[utt],
-                        {"sex": sex.get(spk, "?"), "subset": args.subset},
+                        meta_of(spk, sex, args),
                     )
     man.close()
 
