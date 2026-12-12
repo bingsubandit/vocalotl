@@ -17,6 +17,7 @@ FILES = [
     "eval_human/run_eval.py",
     "eval_human/run_mfa.sh",
     "eval_human/fetch.sh",
+    "eval_human/UTTERANCES.txt",
     "eval_human/tests/test_scorer.py",
     "eval_human/tests/synth.py",
     "crates/align/train/common.py",

@@ -62,7 +62,7 @@ jobs:
       - uses: mamba-org/setup-micromamba@v2
         with:
           environment-name: mfa
-          create-args: python=3.12 montreal-forced-aligner=${{ env.MFA_VERSION }}
+          create-args: python=3.12 montreal-forced-aligner=${{ env.MFA_VERSION }} kalpy=0.10.6
           cache-environment: true
       - name: MFA (english_us_arpa v3.0.0 acoustic model and dictionary, pinned by sha256)
         shell: bash -el {0}
