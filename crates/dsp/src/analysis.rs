@@ -108,7 +108,21 @@ pub fn token_f0(f0: &F0Track, t0: f64, dur: f64) -> Vec<f64> {
         .collect()
 }
 
+/// One vowel token as measured at the chosen ceiling (the one with the largest weight in the scale estimate).
+#[derive(Clone, Debug)]
+pub struct TokenMeasure {
+    /// Index into `Request::norms`.
+    pub norm_index: usize,
+    /// Start time of the token in the recording (s).
+    pub start: f64,
+    /// Median over the token's frames of F1, F2, F3 (Hz).
+    pub f: [f64; 3],
+    /// Median over the token's frames of log F_i minus log of the vowel norm mu_i(v), i = 1..3.
+    pub d: [f64; 3],
+}
+
 pub struct Analysis {
+    pub tokens: Vec<TokenMeasure>,
     pub f0: crate::f0::F0Summary,
     pub method: Method,
     pub criterion: &'static str,
@@ -191,7 +205,49 @@ pub fn analyze(pcm: &[f32], fs: u32, req: &Request, crit: &dyn CeilingCriterion)
         }
     }
     let nw = h.len();
+    let tokens: Vec<TokenMeasure> = cands
+        .get(best)
+        .map(|c| {
+            c.tokens
+                .iter()
+                .zip(&segs)
+                .filter(|(t, _)| !t.track.f.is_empty())
+                .map(|(t, (ni, t0, _))| {
+                    let col = |k: usize| -> f64 {
+                        median(
+                            &mut t
+                                .track
+                                .f
+                                .iter()
+                                .map(|f| f[k])
+                                .filter(|v| v.is_finite())
+                                .collect::<Vec<_>>(),
+                        )
+                    };
+                    let dcol = |k: usize| -> f64 {
+                        median(
+                            &mut t
+                                .d
+                                .iter()
+                                .skip(k)
+                                .step_by(3)
+                                .cloned()
+                                .filter(|v| v.is_finite())
+                                .collect::<Vec<_>>(),
+                        )
+                    };
+                    TokenMeasure {
+                        norm_index: *ni,
+                        start: *t0,
+                        f: [col(0), col(1), col(2)],
+                        d: [dcol(0), dcol(1), dcol(2)],
+                    }
+                })
+                .collect()
+        })
+        .unwrap_or_default();
     Analysis {
+        tokens,
         f0: f0.summary(),
         method: req.method,
         criterion: crit.name(),

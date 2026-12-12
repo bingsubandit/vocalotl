@@ -1,0 +1,62 @@
+# Cue extraction for the gender model (M2): corpus subset shard -> adapter -> vocalotl-cues -> JSONL artifact.
+# Adding a corpus: crates/pipeline/adapters/<name>.py (see adapters/common.py), then add the name to `corpus` below.
+# Example: gh workflow run extract-cues.yml -f corpus=librispeech -f subset=dev-clean -f shard=0 -f shards=8 -f limit_speakers=2
+name: extract-cues
+on:
+  workflow_dispatch:
+    inputs:
+      corpus:
+        description: Corpus adapter
+        type: choice
+        options: [librispeech, vctk]
+        required: true
+      subset:
+        description: "Subset (librispeech: dev-clean, test-clean, train-clean-100, ...; vctk: all)"
+        required: true
+        default: dev-clean
+      shard:
+        description: Shard index (0-based)
+        default: "0"
+      shards:
+        description: Number of shards (speakers are split by sorted id, shard k takes speakers k, k+n, ...)
+        default: "1"
+      limit_speakers:
+        description: Keep only the first N speakers of the shard (0 = all; for tests)
+        default: "0"
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+      - name: Rust toolchain
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+      - name: Build vocalotl-cues
+        working-directory: crates/pipeline
+        env:
+          VOCALOTL_GIT_SHA: ${{ github.sha }}
+        run: cargo build --release
+      - name: CMUdict (pinned by sha256)
+        run: |
+          curl -sSL --fail --retry 5 -o cmudict.dict https://raw.githubusercontent.com/cmusphinx/cmudict/master/cmudict.dict
+          echo "81917843c7f44ce2b094ac63873c2c7a4cf802040792c455ba3ca406891c3d22  cmudict.dict" | sha256sum -c -
+      - name: Adapter (download this shard, convert to WAV, write the manifest)
+        run: |
+          python3 -I crates/pipeline/adapters/${{ inputs.corpus }}.py --subset "${{ inputs.subset }}" \
+            --shard ${{ inputs.shard }} --shards ${{ inputs.shards }} --limit-speakers ${{ inputs.limit_speakers }} --work work
+      - name: Extract cues
+        run: |
+          mkdir -p out
+          crates/pipeline/target/release/vocalotl-cues --manifest work/manifest.tsv --cmudict cmudict.dict \
+            --out out/${{ inputs.corpus }}_${{ inputs.subset }}_${{ inputs.shard }}of${{ inputs.shards }}.jsonl 2>&1 | tee out/summary.txt
+          python3 -I crates/pipeline/tools/summarize.py out/*.jsonl | tee -a out/summary.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cues-${{ inputs.corpus }}-${{ inputs.subset }}-${{ inputs.shard }}of${{ inputs.shards }}
+          path: out/
+          retention-days: 90

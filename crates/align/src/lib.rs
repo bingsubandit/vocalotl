@@ -1,6 +1,9 @@
 //! Forced aligner for read passages in the browser: log-mel front-end, dilated residual CNN phone classifier
 //! (int8 weights), word-graph Viterbi with skips, repeats and garbage, per-phone confidence. No dependencies.
 //! The raw C ABI (for WebAssembly, see `web/align.js`) is in `ffi`.
+/// Crate version, recorded in every pipeline output line.
+pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+
 pub mod cnn;
 pub mod decode;
 pub mod features;

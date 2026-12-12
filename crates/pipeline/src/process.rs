@@ -1,0 +1,495 @@
+//! One utterance: wav + transcript -> alignment -> intervals -> measurement; one speaker: pooled over utterances.
+
+use crate::text::{build_graph, Dict, CLASSES, CLASS_S};
+use crate::wav;
+use std::panic::{catch_unwind, AssertUnwindSafe};
+use vocalotl_align::{cnn::Model, decode};
+use vocalotl_dsp::analysis::{analyze, Analysis, Interval, Request};
+use vocalotl_dsp::ceiling::AveragedFitCriterion;
+use vocalotl_dsp::cues::{self, SPeak};
+use vocalotl_dsp::json::{num, string};
+use vocalotl_dsp::resample::resample_to;
+use vocalotl_dsp::scale::{median, percentile};
+
+pub const FS: u32 = 16000;
+/// Frame t of the aligner starts at T0 + HOP t (crates/align/train/common.py).
+const T0: f64 = 0.0075;
+const HOP: f64 = 0.010;
+/// Seconds of silence put between utterances when a speaker's utterances are pooled.
+const GAP_S: f64 = 0.5;
+const MIN_DUR_FRAMES: usize = 4; // aligner d (decode::Params::strict(0.5, 4)), states per phone
+const VOWELS: [&str; 10] = ["aa", "ae", "ah", "ao", "eh", "er", "ih", "iy", "uh", "uw"];
+
+pub struct Config {
+    pub n_boot: usize,
+    pub seed: u64,
+}
+
+pub struct UttIn {
+    pub corpus: String,
+    pub speaker: String,
+    pub utt: String,
+    pub wav: std::path::PathBuf,
+    pub text: String,
+    /// Pass-through labels from the manifest (for example sex); never used by the measurements.
+    pub meta: Vec<(String, String)>,
+}
+
+#[derive(Default, Clone)]
+struct AlignStats {
+    mode: &'static str,
+    n_words_text: usize,
+    n_words_graph: usize,
+    n_oov: usize,
+    n_words_found: usize,
+    phone_conf_mean: f64,
+    vowel_conf_mean: f64,
+    vowel_conf_p10: f64,
+    word_conf_median: f64,
+    garbage_frac: f64,
+    n_vowel_intervals: usize,
+}
+
+struct Aligned {
+    pcm: Vec<f32>,
+    native_rate: u32,
+    clip_frac: f64,
+    peak: f64,
+    vowels: Vec<Interval>,
+    s_ivs: Vec<(f64, f64)>,
+    speech: Vec<(usize, usize)>,
+    noise: Vec<(usize, usize)>,
+    stats: AlignStats,
+}
+
+fn t_of(frame: u32) -> f64 {
+    T0 + HOP * frame as f64
+}
+
+fn align_one(model: &Model, dict: &Dict, u: &UttIn) -> Result<Aligned, String> {
+    let bytes = std::fs::read(&u.wav).map_err(|e| format!("cannot read audio: {e}"))?;
+    let w = wav::parse(&bytes).map_err(|e| format!("audio: {e}"))?;
+    let pcm: Vec<f32> = if w.rate == FS {
+        w.samples.clone()
+    } else {
+        let x: Vec<f64> = w.samples.iter().map(|&v| v as f64).collect();
+        resample_to(&x, w.rate, FS).into_iter().map(|v| v as f32).collect()
+    };
+    let g = build_graph(&u.text, dict);
+    if g.n_words_text == 0 {
+        return Err("empty transcript".into());
+    }
+    if g.words.is_empty() {
+        return Err("no transcript word in the dictionary".into());
+    }
+    let (t, lp) = model.posteriors(&pcm);
+    let min_frames: usize = g
+        .graph
+        .iter()
+        .map(|v| v.iter().map(|p| p.len()).min().unwrap_or(0))
+        .sum::<usize>()
+        * MIN_DUR_FRAMES;
+    if t < min_frames {
+        return Err(format!(
+            "audio too short for the transcript ({t} frames, at least {min_frames} needed)"
+        ));
+    }
+    // Strict forced alignment (the benchmarked mode) when every word is known; with unknown words left out of
+    // the graph the robust graph is used, so that the audio of an unknown word is garbage rather than being squeezed
+    // into its neighbours.
+    let (params, mode) = if g.oov.is_empty() {
+        (decode::Params::strict(0.5, 4), "strict")
+    } else {
+        (decode::Params::robust(0.5, 4), "robust")
+    };
+    let comp = decode::compile(&g.graph, params.d);
+    let al = decode::align(&comp, &params, &lp, t, model.ncls, &model.log_prior);
+    if al.visits.is_empty() {
+        return Err("no alignment (no word found)".into());
+    }
+    let (mut vowels, mut s_ivs, mut speech, mut noise) = (vec![], vec![], vec![], vec![]);
+    let (mut conf_all, mut conf_v, mut garb) = (vec![], vec![], 0u32);
+    let to_s = |f: u32| (t_of(f) * FS as f64).round().max(0.0) as usize;
+    for s in &al.segs {
+        let n = (s.end - s.start) as u32;
+        match s.kind {
+            0 => noise.push((to_s(s.start), to_s(s.end))),
+            1 => garb += n,
+            _ => {
+                speech.push((to_s(s.start), to_s(s.end)));
+                conf_all.push(s.conf_post as f64);
+                let cls = g.graph[s.word as usize][s.var as usize][s.phone as usize];
+                let name = CLASSES[cls as usize];
+                let (a, b) = (t_of(s.start), t_of(s.end));
+                if cls == CLASS_S {
+                    s_ivs.push((a, b));
+                } else if VOWELS.contains(&name) {
+                    conf_v.push(s.conf_post as f64);
+                    vowels.push(Interval {
+                        label: name.to_uppercase(),
+                        start: a,
+                        end: b,
+                    });
+                }
+            }
+        }
+    }
+    let mut wc: Vec<f64> = al.visits.iter().map(|v| v.conf_mean as f64).collect();
+    let mean = |v: &[f64]| {
+        if v.is_empty() {
+            f64::NAN
+        } else {
+            v.iter().sum::<f64>() / v.len() as f64
+        }
+    };
+    let stats = AlignStats {
+        mode,
+        n_words_text: g.n_words_text,
+        n_words_graph: g.words.len(),
+        n_oov: g.oov.len(),
+        n_words_found: al.visits.len(),
+        phone_conf_mean: mean(&conf_all),
+        vowel_conf_mean: mean(&conf_v),
+        vowel_conf_p10: percentile(&mut conf_v.clone(), 10.0),
+        word_conf_median: median(&mut wc),
+        garbage_frac: garb as f64 / t as f64,
+        n_vowel_intervals: vowels.len(),
+    };
+    Ok(Aligned {
+        pcm,
+        native_rate: w.rate,
+        clip_frac: w.clip_frac,
+        peak: w.peak,
+        vowels,
+        s_ivs,
+        speech,
+        noise,
+        stats,
+    })
+}
+
+struct Measured {
+    a: Analysis,
+    f2: (Vec<cues::VowelF2>, f64),
+    space: cues::VowelSpace,
+    snr: Option<f64>,
+}
+
+#[derive(Clone)]
+struct STok {
+    peak: SPeak,
+}
+
+fn s_tokens(pcm: &[f32], ivs: &[(f64, f64)]) -> Vec<STok> {
+    let x: Vec<f64> = pcm.iter().map(|&v| v as f64).collect();
+    ivs.iter()
+        .filter_map(|&(a, b)| {
+            let (a, b) = ((a * FS as f64) as usize, ((b * FS as f64) as usize).min(x.len()));
+            if b > a {
+                cues::s_peak(&x[a..b], FS).map(|peak| STok { peak })
+            } else {
+                None
+            }
+        })
+        .collect()
+}
+
+fn measure(
+    pcm: &[f32],
+    vowels: &[Interval],
+    speech: &[(usize, usize)],
+    noise: &[(usize, usize)],
+    cfg: &Config,
+) -> Result<Measured, String> {
+    let mut req = Request {
+        intervals: vowels.to_vec(),
+        n_boot: cfg.n_boot,
+        seed: cfg.seed,
+        ..Request::default()
+    };
+    req.norms = vocalotl_dsp::norms::arpa_norms();
+    req.default_norms = true;
+    let a = catch_unwind(AssertUnwindSafe(|| analyze(pcm, FS, &req, &AveragedFitCriterion)))
+        .map_err(|e| format!("analysis panicked: {}", panic_msg(&e)))?;
+    if a.tokens_used == 0 {
+        return Err("no vowel token long enough for the formant tracker".into());
+    }
+    let f2 = cues::normalised_f2(&a.tokens, &req.norms);
+    let space = cues::vowel_space(&a.tokens, req.norms.len());
+    let snr = cues::snr_db(pcm, FS, speech, noise);
+    Ok(Measured { a, f2, space, snr })
+}
+
+fn panic_msg(e: &Box<dyn std::any::Any + Send>) -> String {
+    e.downcast_ref::<&str>()
+        .map(|s| s.to_string())
+        .or_else(|| e.downcast_ref::<String>().cloned())
+        .unwrap_or_else(|| "unknown".into())
+}
+
+fn med(v: impl Iterator<Item = f64>) -> f64 {
+    median(&mut v.collect::<Vec<_>>())
+}
+
+fn obj(fields: Vec<(&str, String)>) -> String {
+    format!(
+        "{{{}}}",
+        fields
+            .iter()
+            .map(|(k, v)| format!("{}:{}", string(k), v))
+            .collect::<Vec<_>>()
+            .join(",")
+    )
+}
+
+fn versions() -> String {
+    obj(vec![
+        ("schema", string(crate::SCHEMA)),
+        ("pipeline", string(crate::VERSION)),
+        ("align", string(vocalotl_align::VERSION)),
+        ("dsp", string(vocalotl_dsp::VERSION)),
+        ("git", string(crate::GIT_SHA)),
+    ])
+}
+
+fn head(kind: &str, u: &UttIn, with_utt: bool) -> Vec<(&'static str, String)> {
+    let mut h = vec![
+        ("kind", string(kind)),
+        ("corpus", string(&u.corpus)),
+        ("speaker", string(&u.speaker)),
+    ];
+    if with_utt {
+        h.push(("utt", string(&u.utt)));
+    }
+    h.push((
+        "meta",
+        obj(u.meta.iter().map(|(k, v)| (k.as_str(), string(v))).collect()),
+    ));
+    h.push(("version", versions()));
+    h
+}
+
+fn failed(kind: &str, u: &UttIn, with_utt: bool, reason: &str) -> String {
+    let mut h = head(kind, u, with_utt);
+    h.push(("status", string("failed")));
+    h.push(("reason", string(reason)));
+    obj(h)
+}
+
+fn cues_json(m: &Measured, st: &[STok]) -> String {
+    let sc = &m.a.scale;
+    let by_vowel = format!(
+        "{{{}}}",
+        m.f2.0
+            .iter()
+            .map(|v| format!(
+                "{}:{{\"n\":{},\"median\":{}}}",
+                string(&v.label),
+                v.n_tokens,
+                num(v.f2_norm)
+            ))
+            .collect::<Vec<_>>()
+            .join(",")
+    );
+    let edge = if st.is_empty() {
+        f64::NAN
+    } else {
+        st.iter().filter(|t| t.peak.peak_at_edge).count() as f64 / st.len() as f64
+    };
+    obj(vec![
+        ("f0_median_hz", num(m.a.f0.median_hz)),
+        ("f0_median_st_re100", num(m.a.f0.median_st)),
+        ("f0_p90_st_re100", num(m.a.f0.p90_st)),
+        ("f0_sd_st", num(m.a.f0.sd_st)),
+        ("f0_voiced_frac", num(m.a.f0.voiced_frac)),
+        ("scale", num(sc.s)),
+        ("scale_ci95", format!("[{},{}]", num(sc.ci.0), num(sc.ci.1))),
+        ("scale_ceiling_hz", num(m.a.chosen_ceiling)),
+        ("f2_norm_median", num(m.f2.1)),
+        ("f2_norm_by_vowel", by_vowel),
+        ("s_peak_hz_median", num(med(st.iter().map(|t| t.peak.peak_hz)))),
+        ("s_cog_hz_median", num(med(st.iter().map(|t| t.peak.cog_hz)))),
+        ("s_n_tokens", st.len().to_string()),
+        ("s_peak_edge_frac", num(edge)),
+        ("vowel_dispersion", num(m.space.dispersion)),
+        ("vowel_hull_area", num(m.space.hull_area)),
+        ("vowel_n_categories", m.space.n_categories.to_string()),
+    ])
+}
+
+fn quality_json(
+    m: &Measured,
+    s: &AlignStats,
+    dur: f64,
+    speech_s: f64,
+    clip: f64,
+    peak: f64,
+    rate: u32,
+    n_s_int: usize,
+) -> String {
+    obj(vec![
+        ("duration_s", num(dur)),
+        ("speech_s", num(speech_s)),
+        ("native_rate", rate.to_string()),
+        ("n_vowel_tokens", m.a.tokens_used.to_string()),
+        ("n_vowel_intervals", s.n_vowel_intervals.to_string()),
+        ("n_s_intervals", n_s_int.to_string()),
+        ("n_words_text", s.n_words_text.to_string()),
+        ("n_words_graph", s.n_words_graph.to_string()),
+        ("n_words_found", s.n_words_found.to_string()),
+        ("n_oov", s.n_oov.to_string()),
+        ("align_mode", string(s.mode)),
+        ("phone_conf_mean", num(s.phone_conf_mean)),
+        ("vowel_conf_mean", num(s.vowel_conf_mean)),
+        ("vowel_conf_p10", num(s.vowel_conf_p10)),
+        ("word_conf_median", num(s.word_conf_median)),
+        ("garbage_frac", num(s.garbage_frac)),
+        ("snr_db", m.snr.map_or("null".into(), num)),
+        ("clip_frac", num(clip)),
+        ("peak_abs", num(peak)),
+    ])
+}
+
+/// Result of one utterance: the JSON line and, when it succeeded, the aligned data kept for the speaker pool.
+pub struct UttOut {
+    pub line: String,
+    aligned: Option<Aligned>,
+}
+
+pub fn process_utt(model: &Model, dict: &Dict, u: &UttIn, cfg: &Config) -> UttOut {
+    let r = catch_unwind(AssertUnwindSafe(|| -> Result<(String, Aligned), String> {
+        let al = align_one(model, dict, u)?;
+        let m = measure(&al.pcm, &al.vowels, &al.speech, &al.noise, cfg)?;
+        let st = s_tokens(&al.pcm, &al.s_ivs);
+        let dur = al.pcm.len() as f64 / FS as f64;
+        let speech_s = al.speech.iter().map(|(a, b)| b.saturating_sub(*a)).sum::<usize>() as f64 / FS as f64;
+        let mut h = head("utterance", u, true);
+        h.push(("status", string("ok")));
+        h.push(("cues", cues_json(&m, &st)));
+        h.push((
+            "quality",
+            quality_json(
+                &m,
+                &al.stats,
+                dur,
+                speech_s,
+                al.clip_frac,
+                al.peak,
+                al.native_rate,
+                al.s_ivs.len(),
+            ),
+        ));
+        h.push(("dsp", m.a.to_json()));
+        Ok((obj(h), al))
+    }));
+    match r {
+        Ok(Ok((line, al))) => UttOut {
+            line,
+            aligned: Some(al),
+        },
+        Ok(Err(e)) => UttOut {
+            line: failed("utterance", u, true, &e),
+            aligned: None,
+        },
+        Err(p) => UttOut {
+            line: failed("utterance", u, true, &format!("panic: {}", panic_msg(&p))),
+            aligned: None,
+        },
+    }
+}
+
+/// Speaker record pooled over the successfully aligned utterances (their audio is concatenated with a short gap, so
+/// the F0 tracker, the ceiling choice, the scale and the bootstrap see all of the speaker's tokens at once).
+pub fn process_speaker(first: &UttIn, outs: &[UttOut], cfg: &Config) -> String {
+    let ok: Vec<&Aligned> = outs.iter().filter_map(|o| o.aligned.as_ref()).collect();
+    let n_total = outs.len();
+    if ok.is_empty() {
+        return failed(
+            "speaker",
+            first,
+            false,
+            &format!("no utterance could be processed (0 of {n_total})"),
+        );
+    }
+    let r = catch_unwind(AssertUnwindSafe(|| -> Result<String, String> {
+        let gap = (GAP_S * FS as f64) as usize;
+        let (mut pcm, mut vowels, mut s_toks) = (Vec::<f32>::new(), vec![], vec![]);
+        let (mut speech, mut noise) = (vec![], vec![]);
+        let mut agg = AlignStats {
+            mode: "mixed",
+            ..Default::default()
+        };
+        let (mut clip_n, mut native_rate, mut peak) = (0.0, 0u32, 0f64);
+        let (mut pc, mut vc, mut vcs, mut wcs, mut garb_w) = (0.0, 0.0, vec![], vec![], 0.0);
+        let mut modes = std::collections::BTreeSet::new();
+        for a in &ok {
+            let off = pcm.len();
+            let offs = off as f64 / FS as f64;
+            vowels.extend(a.vowels.iter().map(|v| Interval {
+                label: v.label.clone(),
+                start: v.start + offs,
+                end: v.end + offs,
+            }));
+            speech.extend(a.speech.iter().map(|&(x, y)| (x + off, y + off)));
+            noise.extend(a.noise.iter().map(|&(x, y)| (x + off, y + off)));
+            s_toks.extend(s_tokens(&a.pcm, &a.s_ivs));
+            pcm.extend(&a.pcm);
+            pcm.extend(std::iter::repeat(0f32).take(gap));
+            clip_n += a.clip_frac * a.pcm.len() as f64;
+            native_rate = native_rate.max(a.native_rate);
+            peak = peak.max(a.peak);
+            let s = &a.stats;
+            agg.n_words_text += s.n_words_text;
+            agg.n_words_graph += s.n_words_graph;
+            agg.n_words_found += s.n_words_found;
+            agg.n_oov += s.n_oov;
+            agg.n_vowel_intervals += s.n_vowel_intervals;
+            let w = a.pcm.len() as f64;
+            pc += s.phone_conf_mean * w;
+            vc += s.vowel_conf_mean * w;
+            garb_w += s.garbage_frac * w;
+            vcs.push(s.vowel_conf_p10);
+            wcs.push(s.word_conf_median);
+            modes.insert(s.mode);
+        }
+        let n_samp: f64 = ok.iter().map(|a| a.pcm.len() as f64).sum();
+        agg.phone_conf_mean = pc / n_samp;
+        agg.vowel_conf_mean = vc / n_samp;
+        agg.garbage_frac = garb_w / n_samp;
+        agg.vowel_conf_p10 = median(&mut vcs);
+        agg.word_conf_median = median(&mut wcs);
+        agg.mode = if modes.len() == 1 {
+            modes.iter().next().unwrap()
+        } else {
+            "mixed"
+        };
+        let m = measure(&pcm, &vowels, &speech, &noise, cfg)?;
+        let dur = n_samp / FS as f64;
+        let speech_s = speech.iter().map(|(a, b)| b.saturating_sub(*a)).sum::<usize>() as f64 / FS as f64;
+        let mut h = head("speaker", first, false);
+        h.push(("status", string("ok")));
+        h.push(("n_utterances", n_total.to_string()));
+        h.push(("n_utterances_ok", ok.len().to_string()));
+        h.push(("cues", cues_json(&m, &s_toks)));
+        h.push((
+            "quality",
+            quality_json(
+                &m,
+                &agg,
+                dur,
+                speech_s,
+                clip_n / n_samp,
+                peak,
+                native_rate,
+                s_toks.len(),
+            ),
+        ));
+        h.push(("dsp", m.a.to_json()));
+        Ok(obj(h))
+    }));
+    match r {
+        Ok(Ok(l)) => l,
+        Ok(Err(e)) => failed("speaker", first, false, &e),
+        Err(p) => failed("speaker", first, false, &format!("panic: {}", panic_msg(&p))),
+    }
+}

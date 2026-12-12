@@ -7,8 +7,12 @@
 
 #![allow(clippy::needless_range_loop)]
 
+/// Crate version, recorded in every pipeline output line.
+pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+
 pub mod analysis;
 pub mod ceiling;
+pub mod cues;
 pub mod estimate;
 pub mod f0;
 pub mod ffi;

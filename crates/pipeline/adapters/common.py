@@ -1,0 +1,172 @@
+"""Shared helpers of the corpus adapters. An adapter turns one corpus subset (or one shard of it) into
+WORK/manifest.tsv plus WORK/wav/*.wav, which `vocalotl-cues --manifest` reads. Standard library only; needs ffmpeg.
+
+To add a corpus: write adapters/<name>.py with `main()` that (1) lists speakers, (2) picks this shard's with `pick_speakers`,
+(3) fetches only their audio and transcripts, (4) calls `Manifest.add(corpus, speaker, utt, audio_bytes_or_path, ext, text, meta)`,
+and (5) `Manifest.close()`. Then add the name to the `corpus` choices in .github/workflows/extract-cues.yml.
+"""
+
+import argparse, io, os, subprocess, sys, urllib.request
+
+
+def add_common_args(ap):
+    ap.add_argument("--subset", required=True)
+    ap.add_argument("--shard", type=int, default=0, help="shard index, 0-based")
+    ap.add_argument("--shards", type=int, default=1, help="number of shards")
+    ap.add_argument(
+        "--limit-speakers",
+        type=int,
+        default=0,
+        help="keep only the first N speakers of the shard (0 = all)",
+    )
+    ap.add_argument(
+        "--work", required=True, help="output folder (manifest.tsv and wav/)"
+    )
+    ap.add_argument(
+        "--root",
+        default="",
+        help="already downloaded and extracted corpus (skips the download)",
+    )
+    return ap
+
+
+def pick_speakers(speakers, shard, shards, limit=0):
+    """Deterministic split by sorted speaker id: speaker k goes to shard k mod shards, so shards never share a speaker."""
+    s = sorted(set(speakers))
+    s = [x for i, x in enumerate(s) if i % shards == shard]
+    return s[:limit] if limit else s
+
+
+def clean(v):
+    return (
+        str(v)
+        .replace("\t", " ")
+        .replace("\n", " ")
+        .replace(";", ",")
+        .replace("=", ":")
+        .strip()
+    )
+
+
+class Manifest:
+    def __init__(self, work):
+        self.work = work
+        os.makedirs(os.path.join(work, "wav"), exist_ok=True)
+        self.f = open(os.path.join(work, "manifest.tsv"), "w", encoding="utf-8")
+        self.n = 0
+
+    def add(self, corpus, speaker, utt, audio, ext, text, meta):
+        """audio: bytes of the original file (flac, wav, ...); converted to mono 16-bit WAV at its own sampling rate."""
+        rel = os.path.join("wav", f"{clean(speaker)}_{clean(utt)}.wav")
+        r = subprocess.run(
+            [
+                "ffmpeg",
+                "-v",
+                "error",
+                "-y",
+                "-f",
+                ext,
+                "-i",
+                "pipe:0",
+                "-ac",
+                "1",
+                "-c:a",
+                "pcm_s16le",
+                os.path.join(self.work, rel),
+            ],
+            input=audio,
+            capture_output=True,
+        )
+        if r.returncode:
+            print(
+                f"ffmpeg failed for {utt}: {r.stderr.decode()[:200]}", file=sys.stderr
+            )
+            return
+        m = ";".join(f"{k}={clean(v)}" for k, v in meta.items())
+        self.f.write(
+            "\t".join([corpus, clean(speaker), clean(utt), rel, clean(text), m]) + "\n"
+        )
+        self.n += 1
+
+    def close(self):
+        self.f.close()
+        print(f"manifest: {self.n} utterances in {self.work}/manifest.tsv")
+
+
+def open_url(url, retries=4):
+    last = None
+    for _ in range(retries):
+        try:
+            return urllib.request.urlopen(
+                urllib.request.Request(url, headers={"User-Agent": "vocalotl-extract"}),
+                timeout=120,
+            )
+        except Exception as e:  # network errors: retry
+            last = e
+    raise last
+
+
+class RangeFile(io.RawIOBase):
+    """Seekable read-only file over an HTTP URL that supports Range requests (lets zipfile read single members of a huge zip)."""
+
+    BLOCK = 1 << 20
+
+    def __init__(self, url):
+        r = urllib.request.Request(
+            url, headers={"Range": "bytes=0-0", "User-Agent": "vocalotl-extract"}
+        )
+        resp = urllib.request.urlopen(r, timeout=120)
+        self.url = resp.geturl()
+        self.size = int(resp.headers["Content-Range"].split("/")[1])
+        self.pos = 0
+        self.cache = {}
+
+    def seekable(self):
+        return True
+
+    def readable(self):
+        return True
+
+    def tell(self):
+        return self.pos
+
+    def seek(self, off, whence=0):
+        self.pos = {0: off, 1: self.pos + off, 2: self.size + off}[whence]
+        return self.pos
+
+    def _block(self, b):
+        if b not in self.cache:
+            if len(self.cache) > 64:
+                self.cache.pop(next(iter(self.cache)))
+            a = b * self.BLOCK
+            req = urllib.request.Request(
+                self.url,
+                headers={
+                    "Range": f"bytes={a}-{min(a + self.BLOCK, self.size) - 1}",
+                    "User-Agent": "vocalotl-extract",
+                },
+            )
+            for t in range(4):
+                try:
+                    self.cache[b] = urllib.request.urlopen(req, timeout=120).read()
+                    break
+                except Exception:
+                    if t == 3:
+                        raise
+        return self.cache[b]
+
+    def read(self, n=-1):
+        n = self.size - self.pos if n is None or n < 0 else min(n, self.size - self.pos)
+        out = bytearray()
+        while n > 0:
+            b, o = divmod(self.pos, self.BLOCK)
+            chunk = self._block(b)[o : o + n]
+            out += chunk
+            self.pos += len(chunk)
+            n -= len(chunk)
+        return bytes(out)
+
+    def readinto(self, buf):
+        d = self.read(len(buf))
+        buf[: len(d)] = d
+        return len(d)

@@ -1,0 +1,87 @@
+# crates/pipeline: batch cue extraction (M2)
+
+`vocalotl-cues` turns a recording and its transcript into the cue vector of the gender model (`docs/plan.md` section 2), with
+exactly the app's code: the aligner (`crates/align`, model embedded) and the measurement core (`crates/dsp`). One JSON line per
+utterance and one per speaker (all of the speaker's utterances pooled). A file that fails (unreadable, empty or unknown
+transcript, too short, no alignment, no usable vowel) gets a line with `"status":"failed"` and a `reason`; it never stops the batch.
+
+## Use
+
+```
+cargo build --release                       # in crates/pipeline
+curl -O https://raw.githubusercontent.com/cmusphinx/cmudict/master/cmudict.dict
+target/release/vocalotl-cues --manifest M.tsv --cmudict cmudict.dict --out OUT.jsonl [--threads N] [--boot 100] [--seed 1]
+target/release/vocalotl-cues --audio a.wav --text "any English text" --cmudict cmudict.dict      # one file, JSON on stdout
+python3 -I tools/summarize.py OUT.jsonl      # table per speaker and failure reasons
+```
+
+Manifest (UTF-8 TSV, paths relative to the manifest): `corpus  speaker  utt  wav  transcript  [key=value;key=value]` (the last column
+is passed through as `meta`, e.g. `sex=F`; it is never used in a measurement). WAV in any rate (resampled to 16 kHz with the dsp
+resampler), PCM or float, any channel count (mixed to mono). Output order and content are deterministic (same bytes for any `--threads`).
+
+## Alignment of arbitrary text
+
+The transcript is split into words (letters and inner apostrophes), each word gets all its CMUdict pronunciations
+(`cmudict.dict`, stress removed), and the word graph goes to the aligner. All words known: strict forced alignment (the benchmarked mode).
+A word not in CMUdict is left out of the graph and counted (`n_oov`) and that utterance uses the robust graph (skip, repeat, garbage), so the
+audio of the unknown word becomes garbage and does not distort its neighbours' phones (`align_mode`). No G2P fallback.
+
+## Output (schema `vocalotl-cues/1`)
+
+Line keys: `kind` (`utterance`|`speaker`), `corpus`, `speaker`, `utt`, `meta`, `version` (`schema`, `pipeline`, `align`, `dsp`, `git`),
+`status`, then `reason` (failed) or `cues`, `quality`, `dsp` (the dsp crate's whole JSON, so the weight measures and anything added
+to it pass through untouched; the v1 model does not use them).
+`cues`: `f0_median_hz`, `f0_median_st_re100`, `f0_p90_st_re100`, `f0_sd_st`, `f0_voiced_frac`; `scale` (s), `scale_ci95` (inflated), `scale_ceiling_hz`;
+`f2_norm_median`, `f2_norm_by_vowel` (`{AA:{n,median}}`); `s_peak_hz_median`, `s_cog_hz_median`, `s_n_tokens`, `s_peak_edge_frac`;
+`vowel_dispersion`, `vowel_hull_area`, `vowel_n_categories`. Numbers that cannot be computed are `null`.
+`quality`: `duration_s`, `speech_s`, `native_rate`, `n_vowel_tokens` (tokens the scale used), `n_vowel_intervals`, `n_s_intervals`, `n_words_text`,
+`n_words_graph`, `n_words_found`, `n_oov`, `align_mode`, `phone_conf_mean`, `vowel_conf_mean`, `vowel_conf_p10`, `word_conf_median`, `garbage_frac`,
+`snr_db` (null without 0.1 s of aligned silence), `clip_frac` (share of samples at full scale, native rate), `peak_abs`.
+A speaker line's `dsp` block covers the pooled recording (utterances joined by 0.5 s of silence): its `duration_s` includes the gaps, `quality.duration_s` does not.
+
+## Cue definitions (code: `crates/dsp/src/cues.rs`, tests there)
+
+- **Normalised F2**: per vowel token the median over frames of `ln F2 - ln mu_2(v)`, F2 from the dsp tracker at the ceiling of largest weight in the scale
+  estimate, `mu` the shipped ARPA norms. Per vowel: median over tokens; plus the median over all tokens. Not divided by `s`.
+- **/s/ spectral peak**: aligner /s/ intervals; the middle 50% is cut into 20 ms Hann frames (10 ms hop), power spectra averaged, peak = largest bin in
+  **3 to 7 kHz** (parabolic interpolation). Intervals under 40 ms are dropped (no full window in the middle). Per utterance or speaker: median of the tokens.
+  Band: below 3 kHz voicing and formant leakage; the upper edge 7 kHz is under the 8 kHz Nyquist of the 16 kHz aligner/browser rate and under the cut-off of wideband
+  phone paths; the same band is used for every corpus (48 kHz VCTK is resampled to 16 kHz first), so the cue is the same everywhere. Women's /s/ often peaks above 7 kHz
+  (Fuchs & Toda 2010; Jongman et al. 2000), so the peak is then at the band edge; `s_peak_edge_frac` says how often, and the centre of gravity in the same band
+  (`s_cog_hz_median`) is reported as the cue that does not saturate. Not usable below 15 kHz sampling rate (returns null). Spectral peak and CoG are the standard /s/ measures (Jongman et al. 2000;
+  Fuchs & Toda 2010); the citations are from memory, the full texts were not re-read.
+- **Vowel-space spread**: category medians (at least 3 tokens each) of (ln F1, ln F2) of the ARPA vowels; dispersion = RMS distance of the medians from their centroid;
+  convex-hull area reported too. In log space, so the speaker's size scale cancels. Dispersion over all categories is the primary measure (not a corner-vowel triangle: the close
+  vowels are the least reliable tokens, `crates/dsp/README.md`); after Bradlow et al. 1996 (dispersion) and Neel 2008, Sandoval et al. 2013 (area vs dispersion), cited from memory.
+- **Quality**: SNR from the aligner's silence segments (noise power) and phone segments (signal power minus noise power); clipping = share of samples at |x| >= 0.999.
+
+## Corpora (adapters in `adapters/`)
+
+`adapters/<corpus>.py --subset S --shard I --shards N [--limit-speakers K] --work DIR [--root LOCAL_COPY]` writes `DIR/manifest.tsv` and `DIR/wav/`; needs ffmpeg.
+Speakers are split over shards by sorted id. LibriSpeech streams the subset tarball (OpenSLR) and keeps only the shard's speakers; VCTK 0.92 reads single members of the
+11.7 GB zip with HTTP range requests. New corpus: copy an adapter (a page), use `common.pick_speakers` and `Manifest.add`, add the name to the workflow choices.
+Workflow: `.github/workflows/extract-cues.yml` (inputs: corpus, subset, shard, shards, limit_speakers); artifact `cues-<corpus>-<subset>-<k>of<n>` holds the JSONL and `summary.txt`.
+Licences and splits are the researcher's call (M2); this crate chooses none.
+
+## Check
+
+`cargo test --release` (unit tests in `crates/dsp/src/cues.rs`, failure and determinism tests in `tests/batch.rs`).
+
+## Local proof run (LibriSpeech dev-clean, shard 0 of 8, first 5 speakers; 308 utterances, 40.1 min)
+
+Speaker lines: `results/librispeech_dev-clean_5speakers.speakers.jsonl`. `python3 -I tools/summarize.py` prints (F0 in Hz and semitones re 100 Hz, F2n = normalised F2 in ln units, disp/hull = vowel space, s-peak/s-cog in Hz):
+
+```
+305/308 utterances ok
+speaker sex  utts  vowels  F0med  F0p90st  s      CI95            F2n    disp  hull   s-peak  s-cog  edge  SNR   conf
+   1272   M    72     493    117    7.71 0.888 [0.878,0.901] -0.104 0.361 0.381   6219   5633  0.07  26.9 0.51
+   2078   M    51     626    152   13.38 1.010 [0.991,1.026]  0.031 0.349 0.368   4413   4844  0.04  21.0 0.65
+   3000   M    47     555    104    9.01 0.902 [0.889,0.975] -0.058 0.413 0.522   4847   5055  0.01  32.2 0.60
+   5338   F    59     597    201   17.23 1.099 [1.082,1.117]  0.075 0.407 0.475   6458   6071  0.16  30.3 0.57
+   6345   F    76     591    213   17.74 1.141 [1.125,1.156]  0.117 0.330 0.332   6461   6103  0.05  31.9 0.59
+FAILED utterance: no vowel token long enough for the formant tracker x3
+```
+
+The three failures are utterances with no vowel token of at least 80 ms. Sex in the table is the corpus label (not used by any measurement): the 3 M speakers have s 0.89 to 1.01 and F0 104 to 152 Hz, the 2 F speakers s 1.10 and 1.14 and F0 201 and 213 Hz.
+
+Speed (4-core dev box, release build): 1.8 s per minute of audio on one thread (80 utterances, 9.3 min, utterance and speaker passes both included, 100 bootstrap draws each); 5 speakers on 4 threads: 34 s for 40.1 min = 0.85 s wall per minute of audio. Output is byte-identical for 1 and 4 threads. A LibriSpeech speaker is about 8 min, so one speaker costs about 15 s of one core.

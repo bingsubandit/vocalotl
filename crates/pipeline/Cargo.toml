@@ -1,0 +1,27 @@
+[package]
+name = "vocalotl-pipeline"
+version = "0.1.0"
+edition = "2021"
+description = "Batch cue extraction: recording + transcript -> aligner (crates/align) -> measurement core (crates/dsp) -> one JSON line per utterance and speaker"
+publish = false
+
+[lib]
+name = "vocalotl_pipeline"
+
+[[bin]]
+name = "vocalotl-cues"
+path = "src/main.rs"
+
+[dependencies]
+vocalotl-align = { path = "../align" }
+vocalotl-dsp = { path = "../dsp" }
+
+# Unwinding stays on (the dependency crates ask for panic = abort in their own profiles, which does not apply here):
+# one bad recording must be caught and recorded, never end the batch.
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+
+# Standalone, like the other crates.
+[workspace]
