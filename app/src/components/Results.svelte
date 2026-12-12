@@ -5,12 +5,17 @@
     describeQuality,
     describeScale,
   } from '../lib/describe';
+  import { groupBands } from '../lib/bands';
   import { predictor, type PredictionResult } from '../lib/prediction';
-  import type { Reference } from '../lib/reference';
-  import Tabs from '../design/Tabs.svelte';
+  import { nearestVoices, type Reference } from '../lib/reference';
   import Dialog from '../design/Dialog.svelte';
-  import Findings from './Findings.svelte';
+  import ChecksChip from './ChecksChip.svelte';
+  import ClipButton from './ClipButton.svelte';
+  import MetricCard from './MetricCard.svelte';
   import VoiceMap from './VoiceMap.svelte';
+  import AudioWaveform from '@lucide/svelte/icons/audio-waveform';
+  import Gauge from '@lucide/svelte/icons/gauge';
+  import Maximize2 from '@lucide/svelte/icons/maximize-2';
 
   let {
     result,
@@ -25,7 +30,6 @@
     label: [],
     corpus: [],
   };
-  let tab = $state('numbers');
   const mapUser = $derived({
     f0: result.cues.f0MedianHz,
     scale: result.cues.scale,
@@ -34,66 +38,107 @@
   });
   const pitch = $derived(describePitch(result.cues));
   const scale = $derived(describeScale(result.cues, reference));
-  const problems = $derived(
-    result.flags.filter((f) => f.level === 'problem').length,
+  const near = $derived(
+    reference
+      ? nearestVoices(reference, result.cues.f0MedianHz, result.cues.scale)
+      : [],
   );
+  const groupName = (i: number) =>
+    reference?.label[i] === 'F' ? 'Female' : 'Male';
   let prediction = $state<PredictionResult | null>(null);
   $effect(() => {
     void predictor.predict(result.cues).then((p) => (prediction = p));
   });
-  const tabs = $derived([
-    { id: 'numbers', label: 'Your numbers' },
-    { id: 'map', label: 'Map' },
-    {
-      id: 'checks',
-      label: problems ? `Recording checks (${problems})` : 'Recording checks',
-    },
-  ]);
 </script>
 
 <section class="stack" aria-labelledby="res-h">
-  <h2 id="res-h">Your results</h2>
-  {#if problems}
-    <p class="notice" role="status">
-      {problems}
-      {problems === 1 ? 'problem' : 'problems'} in the recording: see "Recording
-      checks".
-    </p>
-  {/if}
-  <Tabs {tabs} bind:value={tab}>
-    {#snippet children(id)}
-      {#if id === 'numbers'}
-        <div class="stack">
-          <div class="card" data-testid="pitch">
-            <h3>Pitch</h3>
-            <p class="num big">{pitch.headline}</p>
-            <p class="muted">{pitch.line}</p>
-          </div>
-          <div class="card" data-testid="resonance">
-            <h3>Resonance</h3>
-            <p class="num big">{scale.headline}</p>
-            <p class="muted">{scale.line}</p>
-          </div>
-          <div class="card" data-testid="prediction">
-            <h3>Prediction</h3>
-            <p class="muted">
-              {
-                prediction?.status === 'unavailable'
-                  ? prediction.message
-                  : prediction
-                    ? prediction.explanation
-                    : '...'
-              }
-            </p>
-          </div>
-        </div>
-      {:else if id === 'map'}
+  <div class="head">
+    <h2 id="res-h">Your results</h2>
+    <ChecksChip flags={result.flags} />
+  </div>
+  <div class="cols">
+    <div class="stack">
+      <MetricCard
+        testid="pitch"
+        title="Pitch"
+        icon={AudioWaveform}
+        value={result.cues.f0MedianHz}
+        ci={result.cues.f0MedianCi ?? null}
+        unit="Hz"
+        log
+        line={pitch.line}
+        missing={
+          Number.isFinite(result.cues.f0MedianHz) ? undefined : pitch.headline
+        }
+        female={groupBands(reference, 'F', 'f0')}
+        male={groupBands(reference, 'M', 'f0')}
+      />
+      <MetricCard
+        testid="resonance"
+        title="Resonance"
+        icon={Gauge}
+        value={result.cues.scale}
+        ci={result.cues.scaleCi}
+        digits={2}
+        line={scale.line}
+        female={groupBands(reference, 'F', 'scale')}
+        male={groupBands(reference, 'M', 'scale')}
+      />
+    </div>
+    <div class="card mapcard">
+      <div class="maphead">
+        <h3>Where you are on the map</h3>
+        <a class="btn ghost" href="#/map"
+          ><Maximize2 size={16} aria-hidden="true" />Open the map</a
+        >
+      </div>
+      <!-- TODO(step 2): pass variant="preview" once VoiceMap has it, and drop the .near rule below. -->
+      <div class="mapwrap">
         <VoiceMap reference={reference ?? EMPTY} user={mapUser} />
-      {:else}
-        <Findings flags={result.flags} />
-      {/if}
-    {/snippet}
-  </Tabs>
+      </div>
+    </div>
+  </div>
+  {#if near.length}
+    <section class="card" aria-labelledby="near-h">
+      <h3 id="near-h">Voices near you</h3>
+      <p class="small muted">
+        The five closest reference speakers in pitch and resonance.
+      </p>
+      <ol class="near">
+        {#each near as n (n.index)}
+          {@const i = n.index}
+          <li>
+            <ClipButton
+              clip={reference?.clip?.[i] ?? ''}
+              what="{reference!.f0[i].toFixed(0)} Hz, scale {reference!.scale[i].toFixed(2)}"
+            />
+            <span>
+              {reference!.f0[i].toFixed(0)} Hz, scale
+              {reference!.scale[i].toFixed(2)}
+              <span class="muted small"
+                >{groupName(i)
+                }{
+                  reference?.corpus?.[i] ? `, ${reference.corpus[i]}` : ''
+                }</span
+              >
+            </span>
+          </li>
+        {/each}
+      </ol>
+    </section>
+  {/if}
+  <div class="card quiet" data-testid="prediction">
+    <h3>Prediction</h3>
+    <p class="muted">
+      {
+        prediction?.status === 'unavailable'
+          ? prediction.message
+          : prediction
+            ? prediction.explanation
+            : '...'
+      }
+    </p>
+  </div>
   <Dialog
     title="How these numbers are measured"
     trigger="How are these measured?"
@@ -123,11 +168,56 @@
 </section>
 
 <style>
-  .big {
-    font-size: var(--text-xl);
-    margin: 0 0 var(--space-2);
+  .head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+  .head h2 {
+    margin: var(--space-3) 0;
+  }
+  .cols {
+    display: grid;
+    gap: var(--space-4);
+    align-items: start;
+  }
+  @media (min-width: 900px) {
+    .cols {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    }
   }
   h3 {
     margin-top: 0;
+  }
+  .maphead {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+  .maphead h3 {
+    margin: 0;
+    font-size: var(--text-md);
+  }
+  /* The map component still carries its own "Voices near you" list; this page has the only one. */
+  .mapwrap :global(.near) {
+    display: none;
+  }
+  .near {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    gap: var(--space-2);
+  }
+  .near li {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+  }
+  .quiet {
+    box-shadow: none;
   }
 </style>

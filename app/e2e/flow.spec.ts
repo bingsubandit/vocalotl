@@ -8,11 +8,11 @@ const fixtureSeconds = (readFileSync(fixture).length - 44) / 32000; // 16 kHz, 1
 async function expectResults(page: import('@playwright/test').Page) {
   const pitch = page.getByTestId('pitch');
   await expect(pitch).toBeVisible({ timeout: 90_000 });
-  const hz = Number(
-    (await pitch.locator('.num').innerText()).match(/^(\d+) Hz/)![1],
-  );
-  expect(hz).toBeGreaterThan(100);
-  expect(hz).toBeLessThan(300);
+  // the number counts up into place; its final value is in data-value
+  const hz = () =>
+    pitch.locator('.num').getAttribute('data-value').then(Number);
+  expect(await hz()).toBeGreaterThan(100);
+  expect(await hz()).toBeLessThan(300);
   await expect(page.getByTestId('resonance')).toContainText(
     /95% range \d\.\d\d to \d\.\d\d/,
   );
@@ -23,7 +23,6 @@ test('uploading a recording gives results, a map and a saved session', async ({ 
   await page.goto('./');
   await page.getByTestId('file-input').setInputFiles(fixture);
   await expectResults(page);
-  await page.getByRole('tab', { name: 'Map' }).click();
   await expect(
     page.getByRole('application', { name: /Pitch and resonance map/ }),
   ).toBeVisible();
@@ -42,7 +41,7 @@ test('uploading a recording gives results, a map and a saved session', async ({ 
     });
   }
   await page.screenshot({ path: 'test-results/upload-map.png' });
-  await page.getByRole('tab', { name: /Recording checks/ }).click();
+  await page.getByTestId('checks-chip').click();
   await expect(page.getByText(/provisional/).first()).toBeVisible();
 
   // the session is stored, exported, deleted and imported back
@@ -72,7 +71,6 @@ test('reference voices play: a dot, then the nearest-voices list, one at a time'
   await page.goto('./');
   await page.getByTestId('file-input').setInputFiles(fixture);
   await expectResults(page);
-  await page.getByRole('tab', { name: 'Map' }).click();
   const near = page.getByRole('region', { name: 'Voices near you' });
   const buttons = near.getByRole('button', { name: /^Play voice/ });
   await expect(buttons).toHaveCount(5);

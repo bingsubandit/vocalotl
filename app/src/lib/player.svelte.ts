@@ -87,6 +87,18 @@ export class ClipPlayer {
     else this.play(id);
   }
 
+  /** Playback position of the current clip: seconds played and total seconds (NaN until the length is known). */
+  position(): { t: number; d: number } {
+    const a = this.#audio;
+    return a ? { t: a.currentTime || 0, d: a.duration } : { t: 0, d: NaN };
+  }
+
+  /** Fraction played of the current clip, 0 to 1 (0 until the length is known). */
+  progress(): number {
+    const { t, d } = this.position();
+    return Number.isFinite(d) && d > 0 ? Math.min(1, t / d) : 0;
+  }
+
   /** True while this clip is loading or playing. */
   active(id: string) {
     return this.current === id && this.state !== 'error';

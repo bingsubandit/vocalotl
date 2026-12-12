@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, within } from '@testing-library/svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ClipPlayer } from '../lib/player.svelte';
 import ClipButton from './ClipButton.svelte';
 import VoiceMap from './VoiceMap.svelte';
 import { player } from '../lib/player.svelte';
@@ -49,6 +50,56 @@ describe('ClipButton', () => {
     expect(b).toHaveAttribute('aria-pressed', 'false');
     await fireEvent.click(b);
     expect(play).toHaveBeenCalledWith('vctk-a');
+  });
+});
+
+describe('ClipButton ring', () => {
+  class Fake {
+    src = '';
+    preload = '';
+    currentTime = 0;
+    duration = 10;
+    #on = new Map<string, (() => void)[]>();
+    canPlayType() {
+      return 'probably';
+    }
+    addEventListener(n: string, f: () => void) {
+      this.#on.set(n, [...(this.#on.get(n) ?? []), f]);
+    }
+    emit(n: string) {
+      for (const f of this.#on.get(n) ?? []) f();
+    }
+    pause() {}
+    play() {
+      queueMicrotask(() => this.emit('playing'));
+      return Promise.resolve();
+    }
+  }
+  it('fills the ring to within 5% of currentTime / duration and shows the seconds left', async () => {
+    const a = new Fake();
+    const src = new ClipPlayer('/', () => a as unknown as HTMLAudioElement);
+    render(ClipButton, { clip: 'c', what: 'x', source: src });
+    const b = screen.getByRole('button', { name: 'Play voice: x' });
+    await fireEvent.click(b);
+    await vi.waitFor(() => expect(b).toHaveAttribute('data-state', 'playing'));
+    expect(screen.getByRole('button', { name: 'Stop voice: x' })).toBe(b);
+    const circ = 2 * Math.PI * 19;
+    for (const t of [0, 2.5, 5, 7.5, 9.9]) {
+      a.currentTime = t;
+      await vi.waitFor(() => {
+        const p = Number(b.getAttribute('data-progress'));
+        expect(Math.abs(p - t / 10)).toBeLessThanOrEqual(0.05);
+      });
+      // the drawn ring agrees with the progress: dashoffset = circumference * (1 - p)
+      const off = Number(
+        b.querySelector('circle.fill')!.getAttribute('stroke-dashoffset'),
+      );
+      expect(Math.abs(1 - off / circ - t / 10)).toBeLessThanOrEqual(0.05);
+    }
+    expect(screen.getByText(/s left/)).toBeInTheDocument();
+    a.emit('ended');
+    await vi.waitFor(() => expect(b).toHaveAttribute('data-state', 'idle'));
+    expect(b).toHaveAttribute('data-progress', '0.000');
   });
 });
 

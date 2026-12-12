@@ -16,6 +16,9 @@
   import { newId, saveSession, type Session } from './lib/storage';
   import { applyTheme, loadTheme, type Theme } from './design/theme';
   import Button from './design/Button.svelte';
+  import Axolotl from './design/Axolotl.svelte';
+  import LevelMeter from './design/LevelMeter.svelte';
+  import Home from './components/Home.svelte';
   import Nav from './design/Nav.svelte';
   import About from './design/About.svelte';
   import SettingsMenu from './design/SettingsMenu.svelte';
@@ -25,7 +28,8 @@
   import Results from './components/Results.svelte';
   import { router, startRouter } from './lib/router.svelte';
   import MicIcon from '@lucide/svelte/icons/mic';
-  import Upload from '@lucide/svelte/icons/upload';
+  import Ear from '@lucide/svelte/icons/ear';
+  import BookOpen from '@lucide/svelte/icons/book-open';
   import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
   import Play from '@lucide/svelte/icons/play';
   import Square from '@lucide/svelte/icons/square';
@@ -251,11 +255,15 @@
 </header>
 <About bind:open={aboutOpen} version={VERSION} />
 
-<main class="stack page" id="main" tabindex="-1" bind:this={mainEl}>
-  <p class="notice info small" role="note">
-    Early version: measures only, no prediction yet. Recordings stay in your
-    browser.
-  </p>
+<main
+  class="stack page"
+  class:wide={
+    router.route === 'home' && (step === 'start' || step === 'results')
+  }
+  id="main"
+  tabindex="-1"
+  bind:this={mainEl}
+>
   {#if error}
     <p class="notice" role="alert" data-testid="error">{error}</p>
   {/if}
@@ -269,33 +277,14 @@
   {:else if router.route === 'map'}
     <MapPage {reference} />
   {:else if step === 'start'}
-    <h1>Measure your voice</h1>
-    <p>
-      Read a short passage aloud (about a minute) to measure your pitch and
-      resonance.
-    </p>
-    <div class="row">
-      <Button
-        variant="primary"
-        icon={MicIcon}
-        onclick={startMic}
-        data-testid="start-mic"
-        >Record with the microphone</Button
-      >
-      <label class="btn secondary filelabel">
-        <Upload size={18} aria-hidden="true" />
-        Use a recording file
-        <input
-          type="file"
-          accept="audio/*"
-          class="sr-only"
-          onchange={onFile}
-          data-testid="file-input"
-        />
-      </label>
-    </div>
+    <Home
+      {reference}
+      onrecord={startMic}
+      onfile={onFile}
+      onopen={openSession}
+    />
   {:else if step === 'check-intro'}
-    <h1>Sound check</h1>
+    <h1><Ear size={26} aria-hidden="true" />Sound check</h1>
     <p>9 seconds: stay quiet, say “aaah”, stay quiet.</p>
     <Button
       variant="primary"
@@ -305,16 +294,11 @@
       >Start the sound check</Button
     >
   {:else if step === 'checking'}
-    <h1>Sound check</h1>
+    <h1><Ear size={26} aria-hidden="true" />Sound check</h1>
     <p class="phase" role="status" data-testid="phase">
       {phase || 'Stay quiet'}
     </p>
-    <meter
-      min="0"
-      max="1"
-      value={Math.min(1, level * 4)}
-      aria-label="Input level"
-    ></meter>
+    <LevelMeter level={Math.min(1, level * 4)} />
     <progress
       max={2 * SILENCE_S + VOWEL_S}
       value={elapsed}
@@ -343,7 +327,7 @@
       <p class="small muted">Results will carry these warnings.</p>
     {/if}
   {:else if step === 'passage' || step === 'recording'}
-    <h1>Read the passage</h1>
+    <h1><BookOpen size={26} aria-hidden="true" />Read the passage</h1>
     <p>Stay quiet a second, read the text, stay quiet a second.</p>
     <blockquote class="passage card" data-testid="passage">
       {passageText}
@@ -358,12 +342,7 @@
       >
     {:else}
       <p role="status" class="num">Recording: {elapsed.toFixed(0)} s</p>
-      <meter
-        min="0"
-        max="1"
-        value={Math.min(1, level * 4)}
-        aria-label="Input level"
-      ></meter>
+      <LevelMeter level={Math.min(1, level * 4)} />
       <div>
         <Button
           variant="primary"
@@ -375,9 +354,11 @@
       </div>
     {/if}
   {:else if step === 'analyzing'}
-    <h1>Analysing</h1>
-    <p role="status" data-testid="analyzing">Measuring… a few seconds.</p>
-    <progress aria-label="Analysing"></progress>
+    <div class="analysing">
+      <Axolotl pose="listening" pulse size={120} />
+      <h1>Analysing</h1>
+      <p role="status" data-testid="analyzing">Measuring… a few seconds.</p>
+    </div>
   {:else if step === 'results' && result}
     <Results {result} {reference} />
     {#if savedNote}
@@ -459,6 +440,25 @@
     margin: 0 auto;
     padding: var(--space-4);
   }
+  h1 {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .analysing {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: var(--space-6) 0;
+  }
+  .page.wide {
+    max-width: 68rem;
+  }
+  progress {
+    width: 100%;
+    height: 1rem;
+  }
   .phase {
     font-size: var(--text-2xl);
     font-weight: 700;
@@ -467,18 +467,5 @@
     margin: 0;
     font-size: var(--text-lg);
     line-height: 1.7;
-  }
-  meter,
-  progress {
-    width: 100%;
-    height: 1.5rem;
-  }
-  .filelabel {
-    display: inline-flex;
-    align-items: center;
-  }
-  .filelabel:focus-within {
-    outline: 3px solid var(--focus);
-    outline-offset: 2px;
   }
 </style>
