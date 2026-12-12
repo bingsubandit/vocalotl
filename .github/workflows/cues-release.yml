@@ -1,0 +1,42 @@
+# Rebuilds the per-utterance cue tables of data/cues from the extract-cues run artifacts and publishes them as a release asset.
+# The merged speaker tables must be byte-identical to the committed ones (sha256 in data/cues/*.stats.<version>.json), otherwise the job fails.
+name: cues-release
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Table version (v1)
+        default: v1
+      since:
+        description: Only artifacts created after this time
+        default: "2026-12-12T05:00:00Z"
+      corpora:
+        description: Corpora to merge
+        default: "librispeech vctk"
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+      - name: Collect, merge, verify
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 -I data/cues/collect.py art --since "${{ inputs.since }}"
+          for c in ${{ inputs.corpora }}; do
+            python3 -I data/cues/merge.py "$c" "art/$c" out "${{ inputs.version }}" --rosters data/splits/rosters.tsv > /dev/null
+            cmp "out/$c.speakers.${{ inputs.version }}.jsonl" "data/cues/$c.speakers.${{ inputs.version }}.jsonl"
+          done
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "cues-${{ inputs.version }}" out/*.utterances.*.jsonl.gz --title "Per-utterance cue tables ${{ inputs.version }}" \
+            --notes "Per-utterance JSONL (vocalotl-cues/1), gzip. Counts and sha256: data/cues/*.stats.${{ inputs.version }}.json. CC BY 4.0 source corpora (see data/cues/README.md)."

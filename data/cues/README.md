@@ -1,0 +1,40 @@
+# Per-speaker cue tables (v1)
+
+Cue extraction with `vocalotl-cues` (`crates/pipeline/README.md`; schema `vocalotl-cues/1`), one JSON line per speaker (all of the speaker's utterances pooled).
+Produced on GitHub Actions (`.github/workflows/extract-cues.yml`, LibriSpeech from the Hugging Face parquet shards, VCTK from the datashare zip) on 2026-12-12.
+
+**Pipeline commit.** The Rust extraction code (`crates/pipeline/src`, `crates/dsp`, `crates/align`, model embedded) is byte-identical in the three commits the runs used
+(`868bbfdb`, `a5d4565f`, `db7b205a`, the `git` field of each line; between them only adapters, workflow files and align training scripts changed). The data
+splits are `data/splits/m3_speakers.json` (committed before these tables existed in the repository and before any distribution analysis).
+
+## Files
+
+| file | content | where |
+|---|---|---|
+| `librispeech.speakers.v1.jsonl`, `vctk.speakers.v1.jsonl` | speaker lines (cues, quality, `meta`) | this folder |
+| `*.stats.v1.json` | counts, hours, failures by reason, pipeline versions, sha256 of both tables | this folder |
+| `*.utterances.v1.jsonl.gz` (157 MB, 20 MB) | per-utterance lines | release `cues-v1` of this repository (workflow `cues-release.yml` rebuilds it from the run artifacts and checks the sha256 of the speaker tables against the committed ones) |
+
+`meta.sex` is the corpus label (never used by a measurement), `meta.sex_src` its source: LibriSpeech `SPEAKERS.TXT` (assigned by the corpus authors, not self-reported; 1.5% disagree
+with the LibriTTS-P listeners), VCTK `speaker-info.txt`. LibriSpeech lines also carry `libritts_p_sum` (sum of the three annotators' femininity scores, slightly/plain/very = 1/2/3; absent = empty)
+and `libritts_p_majority` (F, M, tie, none = speaker not annotated): an extra column, no relabelling (`docs/research/datasets.md`, label audit).
+
+## Counts
+
+| corpus | speakers (ok / failed) | speakers F / M | utterances ok / all | hours (ok) | failures |
+|---|---|---|---|---|---|
+| LibriSpeech train-clean-360, train-other-500, dev-clean, dev-other, test-clean, test-other (not train-clean-100) | 2233 / 0 | 1076 / 1157 | 263098 / 263828 | 881.2 | utterance: no transcript word in the dictionary: 32; utterance: no vowel token long enough for the formant tracker: 698 |
+| VCTK 0.92 mic1 | 109 / 0 | 63 / 46 | 40471 / 44283 | 38.5 | utterance: no vowel token long enough for the formant tracker: 3812 |
+
+Speaker failure rate 0% in both corpora (stop limit was 5%). Every utterance failure is a single utterance (a speaker line is still produced from the rest). VCTK p315 has no text in the corpus
+(a known issue), so it has no row; its entry in the split file stays (dev fold 2) and is simply empty. All speaker ids of the split file are in the tables, except p315.
+
+## Licences
+
+- LibriSpeech: CC BY 4.0 (OpenSLR 12). VCTK 0.92: CC BY 4.0 (Edinburgh DataShare 10283/3443). LibriTTS-P annotation columns: CC BY 4.0 (github.com/line/LibriTTS-P). The tables contain derived numbers
+  only (no audio, no transcripts, no speaker names; `SPEAKERS.TXT` names are not carried).
+
+## Common Voice
+
+Not in these tables yet. Status and the fetch/quota rules: `crates/pipeline/README.md`, section Common Voice. Quota note: the MDC daily limit is 7 downloads a day; the 429 response said
+`retry-after: 57774` s at 07:57 UTC on 2026-12-12, i.e. a reset at about 00:00 UTC (midnight UTC, not Pacific).

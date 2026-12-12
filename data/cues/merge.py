@@ -13,7 +13,9 @@ def main():
     corpus, indir, outdir, ver = sys.argv[1:5]
     ros = {}
     if "--rosters" in sys.argv:
-        for i, l in enumerate(open(sys.argv[sys.argv.index("--rosters") + 1]).read().splitlines()):
+        for i, l in enumerate(
+            open(sys.argv[sys.argv.index("--rosters") + 1]).read().splitlines()
+        ):
             f = l.split("\t")
             if i and f[0] == corpus:
                 ros[f[1]] = f
@@ -34,7 +36,9 @@ def main():
                     fails[("utterance", r["reason"][:80])] += 1
             else:
                 k = r["speaker"]
-                if k not in spk or r.get("n_utterances_ok", 0) > spk[k].get("n_utterances_ok", 0):
+                if k not in spk or r.get("n_utterances_ok", 0) > spk[k].get(
+                    "n_utterances_ok", 0
+                ):
                     spk[k] = r
     n_spk_fail = 0
     lines = []
@@ -65,13 +69,25 @@ def main():
         "utterances": n_utt,
         "utterances_ok": n_ok,
         "hours_ok_utterances": round(hours, 1),
-        "hours_ok_speakers": round(sum(r["quality"]["duration_s"] for r in ok_spk) / 3600, 1),
+        "hours_ok_speakers": round(
+            sum(r["quality"]["duration_s"] for r in ok_spk) / 3600, 1
+        ),
         "failures": {f"{k[0]}: {k[1]}": v for k, v in fails.most_common()},
         "pipeline_versions": {k: v for k, v in versions.items()},
         "sha256": {os.path.basename(sp): sha(sp), os.path.basename(up): sha(up)},
     }
-    json.dump(st, open(f"{outdir}/{corpus}.stats.{ver}.json", "w"), indent=1, sort_keys=True)
-    print(json.dumps({k: v for k, v in st.items() if k not in ("failures", "pipeline_versions", "sha256")}))
+    json.dump(
+        st, open(f"{outdir}/{corpus}.stats.{ver}.json", "w"), indent=1, sort_keys=True
+    )
+    print(
+        json.dumps(
+            {
+                k: v
+                for k, v in st.items()
+                if k not in ("failures", "pipeline_versions", "sha256")
+            }
+        )
+    )
     print(json.dumps(st["failures"], indent=1))
 
 

@@ -1,0 +1,22 @@
+{
+ "corpus": "vctk",
+ "failures": {
+  "utterance: no vowel token long enough for the formant tracker": 3812
+ },
+ "hours_ok_speakers": 38.5,
+ "hours_ok_utterances": 38.5,
+ "pipeline_versions": {
+  "{\"align\": \"0.2.0\", \"dsp\": \"0.1.0\", \"git\": \"db7b205a44d26819187a72d7b195697c8b17f2e7\", \"pipeline\": \"0.1.0\", \"schema\": \"vocalotl-cues/1\"}": 44392
+ },
+ "sha256": {
+  "vctk.speakers.v1.jsonl": "4505822c3500e0af89a8cce382556ee064f458a4201769eafd90dc04110c5f0d",
+  "vctk.utterances.v1.jsonl.gz": "009e186280e2ea1287ef31e9651d3f78825bbdaace435126ddcb64306bc47c20"
+ },
+ "speaker_failure_rate": 0.0,
+ "speakers": 109,
+ "speakers_failed": 0,
+ "speakers_ok": 109,
+ "utterances": 44283,
+ "utterances_ok": 40471,
+ "version": "v1"
+}
