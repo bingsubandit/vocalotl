@@ -33,3 +33,9 @@ Decision rules: a method is judged "better than m0avg" on a test set when the pa
 ## Dev checks the researcher left open
 - Stress-0 vowel tokens in the Rainbow Passage (CMUdict first pronunciation, ten vowels): 41 of 104 (39%): AH 27, IH 8, ER 3, IY 2, UW 1. Stress-specific norms were not fitted separately; the stress covariate sits in the token-weight model and gave no SDC gain on dev.
 - Harmonic amplitudes (`hstw::tests::harmonic_amplitudes_are_accurate_up_to_high_f0`, noise 30 dB, 3% F0 glide): median |error| 0.5, 1.1, 0.7, 1.3, 1.6, 1.4, 1.8 dB at F0 100, 150, 200, 250, 300, 350, 400 Hz; worst single harmonic 5-9 dB (deep valleys next to strong neighbours).
+
+## Amendment 1 (2026-12-12, lead decisions of commit 0ecba11; written before any test audio of this round was generated)
+1. Selection criterion (iii) becomes non-inferiority to m0avg: the lower bound of the WORLD warp-slope difference (method minus m0avg) is at least -0.03. Reason: the absolute band of 0.03 around 1 fails for every method including the baseline (m0avg 0.899), and WORLD's warp is not an exact tract scaling. Decided on dev data only.
+2. Minimum token duration 40 ms for all methods (the estimators and the baseline use the same tokens). fuse and HSTW go to the test; the token-weighted variants and the multi-frame DAP are dropped.
+3. The real-voice alignment is the Rust aligner (the product path), not MFA: the m0avg baseline of this round differs slightly from the M1 numbers (dev SDC 3.35% vs 3.28%, ICC 0.864 vs 0.873).
+The original text above is unchanged. Test data generation after this amendment (nothing scored, no test metric looked at): see the hashes appended below by the generation commit.

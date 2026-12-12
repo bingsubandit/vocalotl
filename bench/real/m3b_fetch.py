@@ -168,9 +168,37 @@ def main():
                 add("vctk", s, i, fl, "flac", tx.decode("utf-8", "replace"), 0)
             print("vctk", s, len(ids), flush=True)
     # ---- LibriSpeech
+    only = a[a.index("--only-subset") + 1] if "--only-subset" in a else None
+    fixed = lst.get("chapters", {})
     for sub in sorted(set(lst["libri"].values())):
+        if only and sub != only:
+            continue
         want = {s for s, x in lst["libri"].items() if x == sub and s in mine}
         if not want:
+            continue
+        if fixed:
+            # test list: the listed chapters (first 3), the first 8 utterances of each seen in the tarball; streamed (the training subsets are 20-30 GB)
+            chs = {s: sorted(fixed[s])[:n_ch] for s in want}
+            got, trans, cnt = {}, {}, {}
+            r = urllib.request.urlopen(urllib.request.Request(LIBRI_URL % sub, headers={"User-Agent": "vocalotl-m3b"}), timeout=300)
+            with tarfile.open(fileobj=r, mode="r|gz") as t:
+                for m in t:
+                    p = m.name.split("/")
+                    if len(p) != 5 or not m.isfile() or p[2] not in want or p[3] not in chs[p[2]]:
+                        continue
+                    if p[4].endswith(".trans.txt"):
+                        for l in t.extractfile(m).read().decode().splitlines():
+                            u, _, tx = l.partition(" ")
+                            trans.setdefault((p[2], p[3]), {})[u] = tx
+                    elif p[4].endswith(".flac"):
+                        key = (p[2], p[3])
+                        if cnt.get(key, 0) < per_ch:
+                            cnt[key] = cnt.get(key, 0) + 1
+                            got.setdefault(key, []).append((p[4][:-5], t.extractfile(m).read()))
+            for (s, ch), items in sorted(got.items()):
+                for u, b in sorted(items):
+                    add("librispeech", s, u, b, "flac", trans.get((s, ch), {}).get(u, ""), ch)
+            print("libri test", sub, len(got), "chapters", flush=True)
             continue
         tgz = f"{work}/{sub}.tar.gz"
         subprocess.check_call(
