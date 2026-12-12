@@ -85,7 +85,11 @@ The design was chosen with the owner on 2026-12-11. It uses no listener-rated da
 
 ### Core model: Bayesian ideal listener
 - Fit the joint distribution of the cues for each self-reported gender, on thousands of speakers from open read-speech datasets (LibriSpeech, VCTK, Common Voice), measured with our own pipeline.
-- Cues: F0 median, upper range and variability; `s`; normalised F2; the /s/ spectral peak; vowel-space spread; weight.
+- Cues: F0 median, upper range and variability; `s`; normalised F2; the /s/ spectral peak; vowel-space spread.
+  - Voice quality (weight, breathiness, creak) is left out of the v1 posterior (`docs/research/voice-quality.md`). Two reasons:
+    - Its perceptual effect is weak: in Zhang et al. 2022, the F0 coefficient was 0.753 against 0.114 for H1–H2.
+    - Devices distort it in ways a same-device baseline does not cancel.
+  - Voice quality enters the posterior only if a pre-registered ablation lowers held-out log loss without hurting calibration.
 - Prediction: the posterior P(female | cues) and P(male | cues), with an uncertainty range.
 - The model also reports how typical the voice is (its density under each gender's distribution). If a voice is unusual for both genders, it shows "less certain" instead of a confident number.
 - Why this method:
@@ -154,6 +158,48 @@ Source: `docs/research/resonance-trainability.md`.
   - Progress is the share of the user's own range they use in everyday speech.
   - Say plainly that anatomy sets part of the gap, and that pitch carries more weight in perception.
 - **Strain:** warn when raised-larynx effort is sustained. A high larynx is associated with muscle tension dysphonia; this is an association only, with no injury data.
+
+### Voice quality: weight, falsetto, roughness
+Source: `docs/research/voice-quality.md`.
+
+**Measures**
+- **Weight:**
+  - Main measure: H1\*–H2\* with the Iseli–Alwan correction.
+  - Second tilt measure: H2\*–H4\*.
+  - Noise and periodicity: CPPS.
+  - One tilt number cannot separate heavy versus light (fold thickness) from pressed versus breathy (adduction).
+  - Glottal-flow measures (IAIF, NAQ) stay research-only.
+- **Falsetto and register breaks:**
+  - A register-map exercise: a slow pitch glide.
+  - Breaks are joint change points in F0 and tilt, found with BIC or Bayesian change-point detection, not a hand threshold.
+  - The labelled glide frames train a per-user, per-device two-class discriminant.
+  - The user is warned when their speaking pitch nears their own break.
+- **Creak and roughness:**
+  - A creak detector: Kane–Drugman plus Ishi features in a small MLP.
+  - Creak frames are masked out of the F0 and weight statistics. Today creak pulls the F0 median down: the tracker floor is 60 Hz.
+  - CPPS, the subharmonic-to-harmonic ratio and F0 irregularity replace jitter and shimmer.
+
+**Comparisons**
+- Each measure is compared only against the user's own baseline, at matched F0 and loudness.
+- Device differences are mostly signal-dependent slopes (Penney et al. 2021), so a same-device baseline alone does not cancel them.
+- Fit a per-session regression of each measure on F0, level and vowel, and compare at matched F0. This remedy still needs validating.
+
+**In the app**
+- Live meters:
+  - F0 with the user's break zone;
+  - weight at matched F0;
+  - a creak light.
+- Per-utterance readouts with confidence intervals.
+- Warnings:
+  - They come from a fixed "voice check" plus self-report.
+  - They key on irregularity, never on CPPS alone, so deliberate breathiness raises no alarm.
+  - Changes that persist for 4 weeks lead to "see a voice professional" (AAO-HNS guideline, Stachler 2018). The app never diagnoses.
+
+**Data**
+- Training and development: VocalSet and the Saarbrücken Voice Database (both CC BY 4.0).
+- Locked test: PVQD (CC BY 4.0, clinician ratings).
+- GTSinger has falsetto labels but is CC BY-NC-SA; whether to use it is an open decision for the owner.
+- No openly licensed creak-labelled English speech corpus exists, so we annotate a fresh one.
 
 ## 5. Validation of the measurements (no listener data needed)
 
