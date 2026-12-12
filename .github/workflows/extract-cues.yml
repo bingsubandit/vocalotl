@@ -35,6 +35,12 @@ jobs:
       - uses: actions/checkout@v4
         with:
           lfs: false
+      - name: Common Voice key present
+        if: inputs.corpus == 'commonvoice'
+        env:
+          MDC_API_KEY: ${{ secrets.MDC_API_KEY }}
+        run: |
+          if [ -z "$MDC_API_KEY" ]; then echo "MDC_API_KEY not set"; exit 1; fi
       - name: Rust toolchain
         run: |
           rustup toolchain install stable --profile minimal
