@@ -18,15 +18,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 360
     env:
-      DATA: ${{ runner.temp }}/align-data
-      CORPORA: ${{ runner.temp }}/corpora
-      EW: ${{ runner.temp }}/ehwork
       MFA_VERSION: 3.4.5
     steps:
       - uses: actions/checkout@v4
         with: { lfs: false }
       - name: Free disk space
         run: |
+          echo "DATA=$RUNNER_TEMP/align-data" >> "$GITHUB_ENV"
+          echo "CORPORA=$RUNNER_TEMP/corpora" >> "$GITHUB_ENV"
+          echo "EW=$RUNNER_TEMP/ehwork" >> "$GITHUB_ENV"
           sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache/CodeQL || true
           df -h / | tail -1
       - uses: actions/setup-python@v5
