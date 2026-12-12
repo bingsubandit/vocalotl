@@ -54,3 +54,7 @@ Reports from the owner's devices, with `deviceId` and `groupId` removed.
 - **Implication for the app:**
   - Detect this signature: near-zero energy above about 15 kHz, plus an unusually low floor.
   - Then ask the user to switch Mic Mode to Standard. ML voice isolation may change the spectral envelope, harmonics and /s/, so treat it as unsupported until measured.
+
+## 2026-12-12: iPhone, iOS 18.7, Safari, Wide Spectrum
+
+- Not tested: Control Center shows Wide Spectrum greyed out for Safari, so users can't select it there. Users can only choose Standard or Voice Isolation, and the app detects Voice Isolation from the audio.
