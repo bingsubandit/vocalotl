@@ -201,10 +201,11 @@ test('your recording on the result screen: a waveform you can scrub, with the pl
   ]);
   await page.goto('./#/progress');
   const rows = page.getByTestId('session-row');
-  await expect(rows.nth(0).getByTestId('rec-size')).toContainText(
-    'Recording kept, 625 KB',
-  );
-  await rows.nth(0).getByRole('button', { name: 'Open' }).click();
+  await expect(rows.nth(0).getByTestId('has-recording')).toBeVisible();
+  await rows.nth(0).getByTestId('row-menu').click();
+  await expect(page.getByTestId('rec-size')).toContainText('625 KB');
+  await page.keyboard.press('Escape');
+  await rows.nth(0).getByTestId('open-session').click();
   const wave = page.getByTestId('waveform');
   await expect(wave).toBeVisible();
   const slider = wave.getByRole('slider', {
@@ -238,7 +239,7 @@ test('your recording on the result screen: a waveform you can scrub, with the pl
   await page
     .getByTestId('session-row')
     .nth(1)
-    .getByRole('button', { name: 'Open' })
+    .getByTestId('open-session')
     .click();
   await expect(page.getByTestId('no-recording')).toBeVisible();
 });
@@ -251,8 +252,10 @@ test('a fresh measurement keeps its recording; delete one, export with audio, de
     page.getByRole('status').filter({ hasText: 'with its recording' }),
   ).toBeVisible();
   await page.getByRole('link', { name: 'Progress' }).first().click();
-  const size = page.getByTestId('rec-size');
-  await expect(size).toContainText('Recording kept, 1.3 MB');
+  const row = page.getByTestId('session-row').first();
+  await row.getByTestId('row-menu').click();
+  await expect(page.getByTestId('rec-size')).toContainText('1.3 MB');
+  await page.keyboard.press('Escape');
 
   // export with recordings carries them
   const [download] = await Promise.all([
@@ -277,7 +280,7 @@ test('a fresh measurement keeps its recording; delete one, export with audio, de
   await page.getByRole('menuitem', { name: 'Delete all recordings' }).click();
   await expect(page.getByTestId('confirm-delete')).toContainText('1 recording');
   await page.getByTestId('confirm-delete-yes').click();
-  await expect(size).toContainText('No recording kept');
+  await expect(page.getByTestId('has-recording')).toHaveCount(0);
   await expect(page.getByTestId('session-row')).toHaveCount(1);
   await page.getByRole('button', { name: 'Settings' }).click();
   await page.getByRole('menuitem', { name: 'Delete all recordings' }).click();

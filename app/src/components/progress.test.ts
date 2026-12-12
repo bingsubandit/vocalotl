@@ -144,22 +144,31 @@ describe('Progress page', () => {
     });
   });
 
-  it('lists the recording size and deletes just the recording', async () => {
+  it('rows open the session; the menu holds the size and deletes only after a confirm', async () => {
     await saveSessionWithAudio(mkSession('a', weeks(3)), new Int16Array(16000));
     await saveSession(mkSession('b', weeks(1)));
-    render(Progress, { onopen: vi.fn() });
+    const onopen = vi.fn();
+    render(Progress, { onopen });
     const rows = await screen.findAllByTestId('session-row');
-    expect(within(rows[1]).getByTestId('rec-size')).toHaveTextContent(
-      'Recording kept, 31 KB',
+    expect(within(rows[1]).getByTestId('has-recording')).toBeInTheDocument();
+    expect(within(rows[0]).queryByTestId('has-recording')).toBeNull();
+    await fireEvent.click(within(rows[0]).getByTestId('open-session'));
+    expect(onopen).toHaveBeenCalledTimes(1);
+    // the size appears only in the menu
+    expect(within(rows[1]).queryByTestId('rec-size')).toBeNull();
+    await fireEvent.keyDown(within(rows[1]).getByTestId('row-menu'), {
+      key: 'Enter',
+    });
+    expect(await screen.findByTestId('rec-size')).toHaveTextContent('31 KB');
+    await fireEvent.click(screen.getByTestId('delete-recording'));
+    // nothing is deleted until the confirm
+    expect(await screen.findByTestId('confirm-row-delete')).toHaveTextContent(
+      'Delete this recording?',
     );
-    expect(within(rows[0]).getByTestId('rec-size')).toHaveTextContent(
-      'No recording kept',
-    );
-    await fireEvent.click(within(rows[1]).getByTestId('delete-recording'));
+    expect(within(rows[1]).getByTestId('has-recording')).toBeInTheDocument();
+    await fireEvent.click(screen.getByTestId('confirm-row-yes'));
     await vi.waitFor(() =>
-      expect(screen.getAllByTestId('rec-size')[1]).toHaveTextContent(
-        'No recording kept',
-      ),
+      expect(screen.queryAllByTestId('has-recording')).toHaveLength(0),
     );
     expect(screen.getAllByTestId('session-row')).toHaveLength(2);
   });

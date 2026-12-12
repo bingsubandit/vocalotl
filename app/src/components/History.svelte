@@ -1,12 +1,16 @@
 <script lang="ts">
+  import { AlertDialog, DropdownMenu } from 'bits-ui';
   import { deleteAudio, deleteSession, type Session } from '../lib/storage';
   import { localPlayer } from '../lib/localplayer.svelte';
   import { formatBytes } from '../lib/pcm';
   import Button from '../design/Button.svelte';
-  import FolderOpen from '@lucide/svelte/icons/folder-open';
   import Trash from '@lucide/svelte/icons/trash';
   import Trash2 from '@lucide/svelte/icons/trash-2';
+  import Ellipsis from '@lucide/svelte/icons/ellipsis';
+  import FileIcon from '@lucide/svelte/icons/file';
   import MicIcon from '@lucide/svelte/icons/mic';
+  import AudioLines from '@lucide/svelte/icons/audio-lines';
+  import ChevronRight from '@lucide/svelte/icons/chevron-right';
   import Axolotl from '../design/Axolotl.svelte';
   import Sparkline from './Sparkline.svelte';
 
@@ -25,16 +29,30 @@
     selected?: string | null;
   } = $props();
 
-  async function remove(id: string) {
-    localPlayer.forget(id);
-    await deleteSession(id);
+  // A delete always asks first, in one shared dialog.
+  let pending = $state<{ kind: 'session' | 'recording'; s: Session } | null>(
+    null,
+  );
+  let confirmOpen = $state(false);
+  function ask(kind: 'session' | 'recording', s: Session) {
+    pending = { kind, s };
+    confirmOpen = true;
+  }
+  async function confirm() {
+    const p = pending;
+    if (!p) return;
+    localPlayer.forget(p.s.id);
+    if (p.kind === 'session') await deleteSession(p.s.id);
+    else await deleteAudio(p.s.id);
+    confirmOpen = false;
     onchange();
   }
-  async function removeAudio(id: string) {
-    localPlayer.forget(id);
-    await deleteAudio(id);
-    onchange();
-  }
+  const day = (s: Session) =>
+    new Date(s.createdAt).toLocaleDateString(undefined, {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+    });
   const when = (s: Session) =>
     new Date(s.createdAt).toLocaleString(undefined, {
       dateStyle: 'medium',
@@ -71,56 +89,129 @@
   {/if}
   <ul class="list" data-testid="sessions">
     {#each sessions as s (s.id)}
-      <li
-        class="card row item"
-        class:sel={s.id === selected}
-        data-testid="session-row"
-      >
-        <span>
-          <strong>{when(s)}</strong><br />
-          <span class="small muted">
-            Pitch
-            {
-              Number.isFinite(s.result.cues.f0MedianHz)
-                ? s.result.cues.f0MedianHz.toFixed(0) + ' Hz'
-                : 'not measured'
-
-            }, resonance {s.result.cues.scale.toFixed(2)} ({
-            s.result.cues.scaleCi[0].toFixed(2)} to
-            {s.result.cues.scaleCi[1].toFixed(2)}),
-            {s.source === 'file' ? 'from a file' : 'microphone'}.
-            <span data-testid="rec-size">
-              {
-                s.audio
-                  ? `Recording kept, ${formatBytes(s.audio.bytes)}.`
-                  : 'No recording kept.'
+      <li class="item" class:sel={s.id === selected} data-testid="session-row">
+        <button
+          type="button"
+          class="open"
+          data-testid="open-session"
+          onclick={() => onopen(s)}
+        >
+          <span class="date">{when(s)}</span>
+          <span class="chips">
+            <span class="chip num"
+              >{
+                Number.isFinite(s.result.cues.f0MedianHz)
+                  ? s.result.cues.f0MedianHz.toFixed(0) + ' Hz'
+                  : 'No pitch'
               }</span
             >
-          </span>
-        </span>
-        <span class="row">
-          <Button icon={FolderOpen} onclick={() => onopen(s)}>Open</Button>
-          {#if s.audio}
-            <Button
-              icon={Trash2}
-              variant="ghost"
-              onclick={() => removeAudio(s.id)}
-              data-testid="delete-recording"
-              aria-label="Delete recording of {when(s)}"
-              >Delete recording</Button
+            <span class="chip num"
+              >Resonance {s.result.cues.scale.toFixed(2)}</span
             >
-          {/if}
-          <Button
-            icon={Trash}
-            variant="danger"
-            onclick={() => remove(s.id)}
-            aria-label="Delete session of {when(s)}"
-            >Delete session</Button
+          </span>
+          <span class="icons">
+            <span
+              class="ic"
+              title={s.source === 'file' ? 'From a file' : 'Microphone'}
+            >
+              {#if s.source === 'file'}
+                <FileIcon size={16} aria-hidden="true" />
+              {:else}
+                <MicIcon size={16} aria-hidden="true" />
+              {/if}
+              <span class="sr-only"
+                >{s.source === 'file' ? 'From a file' : 'Microphone'}</span
+              >
+            </span>
+            {#if s.audio}
+              <span
+                class="ic"
+                title="Recording kept"
+                data-testid="has-recording"
+              >
+                <AudioLines size={16} aria-hidden="true" />
+                <span class="sr-only">Recording kept</span>
+              </span>
+            {/if}
+          </span>
+          <ChevronRight size={18} aria-hidden="true" class="go" />
+        </button>
+        <DropdownMenu.Root>
+          <DropdownMenu.Trigger
+            class="more"
+            aria-label="More actions for {when(s)}"
+            data-testid="row-menu"
           >
-        </span>
+            <Ellipsis size={20} aria-hidden="true" />
+          </DropdownMenu.Trigger>
+          <DropdownMenu.Portal>
+            <DropdownMenu.Content class="menu" align="end" sideOffset={4}>
+              {#if s.audio}
+                <DropdownMenu.Item
+                  class="menu-item"
+                  data-testid="delete-recording"
+                  onSelect={() => ask('recording', s)}
+                >
+                  <Trash2 size={18} aria-hidden="true" />
+                  Delete recording
+                  <span class="small muted num" data-testid="rec-size"
+                    >{formatBytes(s.audio.bytes)}</span
+                  >
+                </DropdownMenu.Item>
+              {/if}
+              <DropdownMenu.Item
+                class="menu-item"
+                data-testid="delete-session"
+                onSelect={() => ask('session', s)}
+              >
+                <Trash size={18} aria-hidden="true" />
+                Delete session
+              </DropdownMenu.Item>
+            </DropdownMenu.Content>
+          </DropdownMenu.Portal>
+        </DropdownMenu.Root>
       </li>
     {/each}
   </ul>
+  <AlertDialog.Root bind:open={confirmOpen}>
+    <AlertDialog.Portal>
+      <AlertDialog.Overlay class="overlay" />
+      <AlertDialog.Content class="dialog" data-testid="confirm-row-delete">
+        <AlertDialog.Title class="dialog-title">
+          {
+            pending?.kind === 'session'
+              ? 'Delete this session?'
+              : 'Delete this recording?'
+          }
+        </AlertDialog.Title>
+        <AlertDialog.Description class="muted">
+          {#if pending?.kind === 'session'}
+            {pending ? day(pending.s) : ''}: its numbers{
+            pending?.s.audio ? ' and its recording' : ''} are removed from this
+            browser. It cannot be undone.
+          {:else}
+            The recording of {pending ? day(pending.s) : ''} is removed from
+            this browser. Its numbers stay, but it can no longer be recomputed
+            when the measuring method changes. It cannot be undone.
+          {/if}
+        </AlertDialog.Description>
+        <div class="row confirm">
+          <AlertDialog.Action
+            class="btn danger"
+            onclick={confirm}
+            data-testid="confirm-row-yes"
+          >
+            <Trash size={18} aria-hidden="true" />{
+              pending?.kind === 'session'
+                ? 'Delete session'
+                : 'Delete recording'
+            }
+          </AlertDialog.Action>
+          <AlertDialog.Cancel class="btn ghost">Keep it</AlertDialog.Cancel>
+        </div>
+      </AlertDialog.Content>
+    </AlertDialog.Portal>
+  </AlertDialog.Root>
 </section>
 
 <style>
@@ -147,14 +238,96 @@
   }
   .list {
     list-style: none;
+    margin: 0;
     padding: 0;
     display: grid;
-    gap: var(--space-3);
+    gap: var(--space-2);
   }
-  .list .row {
-    justify-content: space-between;
+  .item {
+    display: flex;
+    align-items: center;
+    background: var(--surface);
+    border: 1px solid var(--border-soft);
+    border-radius: var(--radius-lg);
+    transition:
+      border-color var(--dur-1) var(--ease),
+      background-color var(--dur-1) var(--ease);
+  }
+  .item:hover {
+    border-color: var(--accent);
+    background: var(--accent-soft);
   }
   .item.sel {
     border-color: var(--accent);
+  }
+  .open {
+    flex: 1;
+    min-width: 0;
+    min-height: var(--touch);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-3);
+    padding: var(--space-2) var(--space-3);
+    border: 0;
+    border-radius: var(--radius-lg);
+    background: none;
+    color: var(--text);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .open:focus-visible,
+  :global(.more:focus-visible) {
+    outline: 3px solid var(--focus);
+    outline-offset: -3px;
+  }
+  .date {
+    font-weight: 600;
+    min-width: 11rem;
+  }
+  .chips {
+    display: flex;
+    gap: var(--space-2);
+  }
+  .chip {
+    padding: 2px var(--space-2);
+    border-radius: 999px;
+    background: var(--surface-2);
+    font-size: var(--text-sm);
+  }
+  .icons {
+    display: flex;
+    gap: var(--space-2);
+    color: var(--text-muted);
+    margin-left: auto;
+  }
+  .ic {
+    display: inline-flex;
+  }
+  :global(.go) {
+    color: var(--text-muted);
+  }
+  :global(.more) {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--touch);
+    height: var(--touch);
+    margin-right: var(--space-1);
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: background-color var(--dur-1) var(--ease);
+  }
+  :global(.more:hover) {
+    background: var(--surface-2);
+    color: var(--text);
+  }
+  .confirm {
+    margin-top: var(--space-4);
   }
 </style>

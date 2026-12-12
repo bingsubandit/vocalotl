@@ -48,7 +48,7 @@
   } = $props();
 
   const ML = 46;
-  const MR = 16;
+  const MR = 64;
   const MT = 14;
   const PH = 150;
   const MB = $derived(axis ? 30 : 8);
@@ -79,16 +79,14 @@
         : null,
   );
 
-  // Where the Baseline label goes: the x (of five candidates) farthest from every point, so it sits in a gap.
-  const baseLabX = $derived(
-    [4, pw * 0.25, pw * 0.5, pw * 0.75].reduce(
-      (best, c) => {
-        const gap = Math.min(...pts.map((p) => Math.abs(x(p.t) - (c + 28))));
-        return gap > best.gap ? { c, gap } : best;
-      },
-      { c: 4, gap: -1 },
-    ).c,
-  );
+  // The labels sit right of the plot; the Target label moves off the Baseline label when the two would touch.
+  const targetLabY = $derived.by(() => {
+    if (!tband) return 0;
+    const mid = (y.scale(tband.hi) + y.scale(tband.lo)) / 2;
+    if (!baseline) return mid;
+    const b = y.scale(baseline);
+    return Math.abs(mid - b) < 16 ? (mid <= b ? b - 16 : b + 16) : mid;
+  });
   const line = $derived(
     pts.map((p, i) => `${i ? 'L' : 'M'}${x(p.t)} ${y.scale(p.v)}`).join(' '),
   );
@@ -219,7 +217,7 @@
             y1={y.scale(baseline)}
             y2={y.scale(baseline)}
           />
-          <text class="lab" x={baseLabX} y={y.scale(baseline) - 6}
+          <text class="lab" x={pw + 8} y={y.scale(baseline)} dy="0.32em"
             >Baseline</text
           >
         {/if}
@@ -337,11 +335,11 @@
     stroke-linejoin: round;
   }
   .target {
-    fill: var(--ok);
-    opacity: 0.16;
+    fill: var(--accent);
+    opacity: 0.14;
   }
   .target-lab {
-    fill: var(--ok);
+    fill: var(--accent);
     font-weight: 600;
   }
   .base {
@@ -376,9 +374,9 @@
   }
   .bar {
     stroke: var(--accent);
-    stroke-width: 6;
+    stroke-width: 8;
     stroke-linecap: round;
-    opacity: 0.25;
+    opacity: 0.4;
   }
   .dot {
     fill: var(--accent);

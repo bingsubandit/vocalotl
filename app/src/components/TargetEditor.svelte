@@ -48,7 +48,7 @@
     <Dialog.Content class="dialog">
       <Dialog.Title class="dialog-title">Your target</Dialog.Title>
       <Dialog.Description class="muted">
-        A range you are aiming for, drawn as a green band on the charts. Leave
+        A range you are aiming for, drawn as a shaded band on the charts. Leave
         both boxes of a row empty for no target. It stays on this device.
       </Dialog.Description>
       <form

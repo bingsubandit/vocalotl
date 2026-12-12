@@ -69,10 +69,6 @@
   <RecomputeNotice {sessions} ondone={refresh} />
   {#if ready}
     <section class="stack" aria-labelledby="chart-h" data-testid="charts">
-      <div class="head">
-        <h2 id="chart-h">Over time</h2>
-        <TargetEditor {targets} onsave={setTargets} />
-      </div>
       {#if trend.length}
         <ul class="trend" data-testid="trend">
           {#each trend as t (t.kind)}
@@ -93,6 +89,10 @@
         </p>
       {/if}
       <div class="card charts">
+        <div class="head">
+          <h2 id="chart-h">Over time</h2>
+          <TargetEditor {targets} onsave={setTargets} />
+        </div>
         <TimeChart
           kind="pitch"
           title="Pitch"
@@ -124,7 +124,7 @@
         />
         <p class="small muted legend">
           Dot: one session; bar: its 95% range. Dashed line: your first session.
-          Green band: your target.
+          Shaded band: your target.
         </p>
         {#if flagged}
           <p class="small flagnote" data-testid="flag-note">
