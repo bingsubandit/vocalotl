@@ -68,7 +68,7 @@ jobs:
             want=$(python3 -c "import json;print(json.load(open('data/cues/$c.stats.v1.json'))['sha256']['$c.utterances.v1.jsonl.gz'])")
             echo "$want  utt/$c.utterances.v1.jsonl.gz" | sha256sum -c -
           done
-      - run: python3 -I data/validation/scripts/table_checks.py utt tables.json --corpora ${{ inputs.corpora }}
+      - run: python3 data/validation/scripts/table_checks.py utt tables.json --corpora ${{ inputs.corpora }}
       - uses: actions/upload-artifact@v4
         with: { name: val-tables, path: tables.json, retention-days: 90 }
 
@@ -161,7 +161,7 @@ jobs:
       - uses: mamba-org/setup-micromamba@v2
         with:
           environment-name: mfa
-          create-args: python=3.12 montreal-forced-aligner=${{ env.MFA_VERSION }} kalpy=0.10.6
+          create-args: python=3.12 montreal-forced-aligner=${{ env.MFA_VERSION }} kalpy=0.10.6 numpy
           cache-environment: true
       - name: MFA (english_us_arpa v3.0.0, pinned by sha256, as eval-human.yml)
         shell: bash -el {0}
@@ -176,7 +176,8 @@ jobs:
           done
           find mfa_out -name '*.TextGrid' | wc -l
       - name: Compare with the pipeline's vowel intervals
-        run: python3 -I data/validation/scripts/mfa_compare.py ours mfa_out mfa.json
+        shell: bash -el {0}
+        run: python3 data/validation/scripts/mfa_compare.py ours mfa_out mfa.json
       - uses: actions/upload-artifact@v4
         with: { name: val-mfa-result, path: mfa.json, retention-days: 90 }
 
@@ -194,6 +195,6 @@ jobs:
           path: art
       - run: |
           ls art | head -50
-          python3 -I data/validation/scripts/audio_merge.py art audio.json --corpora ${{ inputs.corpora }}
+          python3 data/validation/scripts/audio_merge.py art audio.json --corpora ${{ inputs.corpora }}
       - uses: actions/upload-artifact@v4
         with: { name: val-audio-result, path: audio.json, retention-days: 90 }
