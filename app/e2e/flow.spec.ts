@@ -83,17 +83,22 @@ test('reference voices play: a dot, then the nearest-voices list, one at a time'
   );
   expect(clipRequests).toEqual([]);
 
-  // keyboard: select a dot with the arrow keys, play it with the tooltip button
+  // keyboard: step to a voice with Shift+arrow (until one has a clip), play it with Enter; the panel shows its button
   await page.getByRole('application').focus();
-  await page.keyboard.press('ArrowRight');
-  const tip = page.locator('.tip');
+  const tip = page.getByRole('complementary', { name: 'Selected voice' });
+  for (
+    let i = 0;
+    i < 40 && !(await tip.getByRole('button', { name: /^Play voice/ }).count());
+    i++
+  )
+    await page.keyboard.press('Shift+ArrowRight');
   await expect(tip.getByRole('button', { name: /^Play voice/ })).toBeVisible();
   const reply = page.waitForResponse((r) =>
     /\/clips\/(webm|m4a)\/.+\.(webm|m4a)$/.test(r.url()),
   );
   await page.keyboard.press('Enter');
   expect([200, 206]).toContain((await reply).status());
-  await expect(tip.getByRole('button')).toHaveAttribute(
+  await expect(tip.getByRole('button', { name: /voice:/ })).toHaveAttribute(
     'data-state',
     'playing',
   );
