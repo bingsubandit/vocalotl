@@ -122,6 +122,27 @@ Rules:
 
 The full texts of these studies have not been retrieved yet. Extracting their tables is part of milestone M3.
 
+### Datasets and splits (decided 2026-12-12)
+Source: `docs/research/datasets.md`.
+
+- **Fit pool** (5 speaker-disjoint dev folds, plus one locked 15% test fold per corpus):
+  - LibriSpeech, except train-clean-100, which trained the aligner;
+  - VCTK;
+  - Common Voice English: speakers who chose female_feminine or male_masculine, with at least 60 s of speech.
+- **The 172 speakers already used** to choose the measurement method stay in the fit pool and are excluded from every locked test.
+- **Label noise:** LibriSpeech gender labels were assigned by the corpus authors, and about 1.5% disagree with the LibriTTS-P listeners. A per-corpus label-flip term models this. A sensitivity fit without the disputed speakers is reported.
+- **Locked whole-dataset tests, untouched so far:**
+  - EARS: 107 speakers reading the Rainbow Passage.
+  - The Speech Accent Archive: test use only.
+  - The LibriTTS-P listener scores give a graded perception check on the locked LibriSpeech fold.
+- **Trans and non-binary speakers** (PTMV, the Common Voice categories, EARS):
+  - They are left out of the female and male class densities, and included in the all-speaker typicality density.
+  - Evaluation is descriptive and pre-registered, reported only for groups of at least 5 speakers.
+- **Licences:** non-commercial licences are accepted because the project is non-commercial (owner decision of 2026-12-12 on GTSinger).
+  - EARS clips may appear as reference voices only after its test has been scored.
+  - The Speech Accent Archive and PTMV are used for evaluation only.
+- **Neural challenger:** frozen speaker embeddings plus a small head, because free runners have no GPU.
+
 ## 3. Map and reference voices
 
 - A 2D map (pitch × resonance scale) showing the user, the predicted perception range, and reference voices from the open datasets (self-reported gender, licences checked).
