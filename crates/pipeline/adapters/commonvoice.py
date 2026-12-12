@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Common Voice Scripted Speech 26.0 (version 26.0, not 27.0: no full English release exists on the Data Collective; the nine "MDC Curators" accent subsets, CC0, listed in data/cues/README.md) (CC0; Mozilla Data Collective, https://datacollective.mozillafoundation.org) adapter.
+"""Common Voice Scripted Speech 26.0 (version 26.0, not 27.0: no full English release exists on the Data Collective; the nine "MDC Curators" accent subsets, CC0, listed in data/cues/README.md) (CC0; Mozilla Data Collective) adapter.
 Speakers (client_id) are kept when they declared a gender label (female_feminine, male_masculine or another self-described category;
 undeclared and do_not_wish_to_say are dropped), the label is the same on every clip, and their validated clips total at least 60 s.
 Meta: sex (F for female_feminine, M for male_masculine, O for every other category), gender_cv (the raw category), sex_src
@@ -7,12 +7,12 @@ Meta: sex (F for female_feminine, M for male_masculine, O for every other catego
 Speaker ids are the first 16 hex digits of sha256(client_id) (the raw client_id is a hash of a device id and is not written out).
 
 Two sources (needs ffmpeg):
-  --root DIR   an extracted release folder (validated.tsv, clip_durations.tsv, clips/); how the tests run.
-  (default)    download through the MDC API with the key in the environment variable MDC_API_KEY (never printed or logged):
-               the archive is streamed (r|gz) and only this shard's speakers are kept. The metadata tables must come before the clips in
-               the archive; if they do not, the adapter stops with a message (the layout of the real archive was not seen: no key existed
-               when this was written, so the API route is UNTESTED against the real service).
-Dataset ids/slugs are passed with --datasets a,b,c (or MDC_DATASETS); a speaker present in two subsets is taken from the first. Sharding is hash(speaker id) mod shards,
+  --root DIR   an extracted release folder (validated.tsv, clip_durations.tsv, clips/); how the mock tests run.
+  (default)    the dataset's archive from the release (tag = slug) of the private repo --release-repo (default bingsubandit/vocalotl-data), read part by
+               part with `gh` (env GH_TOKEN = the DATA_REPO_TOKEN secret) and verified against SHA256SUMS; never from MDC (tools/mdc_fetch.py, workflow
+               cv-fetch.yml, does the one MDC download). The archive is streamed (r|gz) and only this shard's speakers are kept. Common Voice audio is
+               never put in an artifact or cache.
+Dataset slugs are passed with --datasets a,b,c; a speaker present in two subsets is taken from the first. Sharding is hash(speaker id) mod shards,
 so the same client_id always lands in the same shard whatever the subset. The two American subsets already hold only F/M speakers; the others hold all labels.
 Usage: commonvoice.py --subset cv26 --shard 0 --shards 40 --work DIR (--datasets slug1,slug2 | --root DIR [--extra-root DIR2]) [--min-seconds 60]"""
 
@@ -21,7 +21,6 @@ import argparse, csv, hashlib, io, json, os, sys, tarfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import common
 
-API = "https://mozilladatacollective.com/api"
 UNDECLARED = {
     "",
     "do_not_wish_to_say",
@@ -93,40 +92,85 @@ def read_durations(data):
     return out
 
 
-def api_stream(key, dataset_id):
-    """Download URL through the MDC API (Bearer key), then the archive as a stream. The key is only ever put in the header."""
-    import urllib.error, urllib.request
+class ReleaseStream(io.RawIOBase):
+    """The archive of a dataset from its release in the private data repo, read part by part: each part is downloaded (gh, GH_TOKEN = the DATA_REPO_TOKEN
+    secret), verified against SHA256SUMS, read and deleted, so the disk holds one part (< 2 GiB). Never reaches MDC."""
 
-    # the download endpoint wants the dataset id, not the slug; the public metadata endpoint maps one to the other (no key needed)
-    dataset_id = json.load(common.open_url(f"{API}/datasets/{dataset_id}"))["id"]
-    req = urllib.request.Request(
-        f"{API}/datasets/{dataset_id}/download",
-        method="POST",
-        headers={"Authorization": f"Bearer {key}", "User-Agent": "vocalotl-extract"},
-    )
-    try:
-        url = json.load(urllib.request.urlopen(req, timeout=120))["downloadUrl"]
-    except urllib.error.HTTPError as e:
-        try:
-            msg = str(json.load(e).get("error", ""))[
-                :200
-            ]  # the service's own error text, never the request
-        except Exception:
-            msg = ""
-        hint = (
-            " (403: the owner must accept this dataset's terms on the website)"
-            if e.code == 403
-            else ""
+    def __init__(self, repo, tag, tmp):
+        import subprocess
+
+        self.repo, self.tag, self.tmp, self.sp = repo, tag, tmp, subprocess
+        os.makedirs(tmp, exist_ok=True)
+        sums = self._gh(
+            "release", "download", tag, "-R", repo, "-p", "SHA256SUMS", "-O", "-"
         )
-        raise SystemExit(f"MDC API download request failed: HTTP {e.code} {msg}{hint}")
-    except Exception as e:
-        raise SystemExit(f"MDC API download request failed: {type(e).__name__}")
-    resp = io.BufferedReader(common.open_url(url), 1 << 20)
-    magic = resp.peek(4)[:4]
-    print(
-        "archive magic bytes:", magic.hex(), "(1f8b = gzip, 504b = zip)"
-    )  # layout probe: no key or URL is printed
-    return resp
+        self.parts = [
+            (l.split()[0], l.split()[1])
+            for l in sums.decode().splitlines()
+            if len(l.split()) >= 2 and l.split()[1] != "ALL"
+        ]
+        if not self.parts:
+            raise SystemExit(
+                f"release {tag} in {repo} has no complete SHA256SUMS: run cv-fetch first"
+            )
+        self.i, self.f = 0, None
+
+    def _gh(self, *a):
+        r = self.sp.run(["gh", *a], capture_output=True)
+        if r.returncode:
+            raise SystemExit(f"gh {a[0]} {a[1]} failed: {r.stderr.decode()[:200]}")
+        return r.stdout
+
+    def _next(self):
+        if self.f:
+            self.f.close()
+            os.remove(self.path)
+            self.f = None
+        if self.i >= len(self.parts):
+            return False
+        want, name = self.parts[self.i]
+        self.i += 1
+        self._gh(
+            "release",
+            "download",
+            self.tag,
+            "-R",
+            self.repo,
+            "-p",
+            name,
+            "-D",
+            self.tmp,
+            "--clobber",
+        )
+        self.path = os.path.join(self.tmp, name)
+        h = hashlib.sha256()
+        with open(self.path, "rb") as f:
+            while b := f.read(1 << 22):
+                h.update(b)
+        if h.hexdigest() != want:
+            raise SystemExit(f"checksum mismatch for {name}")
+        self.f = open(self.path, "rb")
+        return True
+
+    def readable(self):
+        return True
+
+    def readinto(self, buf):
+        while True:
+            if self.f is None and not self._next():
+                return 0
+            n = self.f.readinto(buf)
+            if n:
+                return n
+            if not self._next():
+                return 0
+
+
+def open_archive(ds, args):
+    """Buffered stream of the dataset's tar.gz from the private release (tag = slug)."""
+    return io.BufferedReader(
+        ReleaseStream(args.release_repo, ds, os.path.join(args.work, "_parts")), 1 << 20
+    )
 
 
 TABLES = {"train.tsv", "dev.tsv", "test.tsv", "validated.tsv", "clip_durations.tsv"}
@@ -188,10 +232,16 @@ def plan_speakers(info, seen, args):
     ]
     if args.limit_speakers:
         cand = cand[: args.limit_speakers]
-    cap = max(args.cap_min, min(args.cap_max, args.clip_budget // max(1, len(cand))))
-    cand = cand[: args.clip_budget // cap]
+    cap = (
+        None
+    )  # default: everything (the 6 h limit no longer forces a cap: sharding is free once the data sits in the private release)
+    if args.clip_budget:
+        cap = max(
+            args.cap_min, min(args.cap_max, args.clip_budget // max(1, len(cand)))
+        )
+        cand = cand[: args.clip_budget // cap]
     print(
-        f"speakers planned: {len(cand)} of {len(ids)} eligible; cap {cap} clips per speaker"
+        f"speakers planned: {len(cand)} of {len(ids)} eligible; cap {cap or 'none'} clips per speaker"
     )
     out = []
     for x in cand:
@@ -201,11 +251,11 @@ def plan_speakers(info, seen, args):
     return out
 
 
-def stream_dataset(key, ds, args, man, seen):
+def stream_dataset(ds, args, man, seen):
     """The 26.0 subsets are tar.gz archives with train.tsv, dev.tsv, test.tsv (speaker-disjoint, validated clips only) before clips/*.mp3 and no
     duration table, so the 60 s rule is applied after conversion (`drop_short`). cv_split records the archive's own split."""
     tables, info, want, names = {}, None, {}, []
-    with tarfile.open(fileobj=api_stream(key, ds), mode="r|gz") as tf:
+    with tarfile.open(fileobj=open_archive(ds, args), mode="r|gz") as tf:
         for m in tf:
             base = os.path.basename(m.name)
             if len(names) < 6:
@@ -289,8 +339,8 @@ def main():
     ap.add_argument(
         "--clip-budget",
         type=int,
-        default=50000,
-        help="clips one job can process in about 4 h (README.md)",
+        default=0,
+        help="0 = no cap (default); else total clips per job, which sets a per-speaker cap between --cap-min and --cap-max",
     )
     ap.add_argument(
         "--cap-min",
@@ -304,6 +354,7 @@ def main():
         default=60,
         help="most clips per speaker (about 5 min of speech)",
     )
+    ap.add_argument("--release-repo", default="bingsubandit/vocalotl-data")
     ap.add_argument(
         "--datasets",
         default=os.environ.get("MDC_DATASETS", ""),
@@ -339,12 +390,11 @@ def main():
                 lambda p, rd=rd: rd(os.path.join("clips", p)),
             )
     else:
-        key = os.environ.get("MDC_API_KEY", "")
         dss = [x for x in args.datasets.split(",") if x]
-        if not key or not dss:
-            raise SystemExit("MDC_API_KEY and --datasets (or MDC_DATASETS) must be set")
+        if not dss:
+            raise SystemExit("--datasets (or MDC_DATASETS) must be set")
         for ds in dss:
-            stream_dataset(key, ds, args, man, seen)
+            stream_dataset(ds, args, man, seen)
     man.close()
     if not roots:
         print(

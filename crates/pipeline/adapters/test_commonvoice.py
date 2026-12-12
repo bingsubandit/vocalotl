@@ -116,20 +116,20 @@ class T(unittest.TestCase):
                 tf.addfile(ti, io.BytesIO(b))
             for p in sorted(os.listdir(f"{d}/clips")):
                 tf.add(f"{d}/clips/{p}", f"clips/{p}")
-        cv.api_stream = lambda key, ds: open(arc, "rb")
+        cv.open_archive = lambda ds, args: open(arc, "rb")
         out = tempfile.mkdtemp()
         man = cv.common.Manifest(out)
         args = argparse.Namespace(
             cap_min=15,
             cap_max=60,
-            clip_budget=50000,
+            clip_budget=0,
             shard=0,
             shards=1,
             limit_speakers=0,
             min_seconds=60.0,
             work=out,
         )
-        cv.stream_dataset("k", "ds", args, man, set())
+        cv.stream_dataset("ds", args, man, set())
         man.close()
         self.assertEqual(cv.drop_short(out, 60.0), 1)  # b has 10 s
         lines = open(f"{out}/manifest.tsv").read().splitlines()
@@ -157,6 +157,40 @@ class T(unittest.TestCase):
         a.clip_budget = 60  # cap_min 15 -> 4 speakers
         p3 = cv.plan_speakers(info, set(), a)
         self.assertEqual((len(p3), len(p3[0][2])), (4, 15))
+
+    def test_release_stream_verifies_and_reassembles(self):
+        import hashlib, stat
+
+        store = tempfile.mkdtemp()
+        data = os.urandom(5000)
+        parts = [data[:2000], data[2000:4000], data[4000:]]
+        sums = ""
+        for k, b in enumerate(parts):
+            open(f"{store}/x.part-{k:03d}", "wb").write(b)
+            sums += f"{hashlib.sha256(b).hexdigest()}  x.part-{k:03d}\n"
+        sums += f"{hashlib.sha256(data).hexdigest()}  ALL 5000\n"
+        open(f"{store}/SHA256SUMS", "w").write(sums)
+        bindir = tempfile.mkdtemp()
+        fake = (
+            "#!/bin/bash\n"
+            'name=""; out=""; dir="."\n'
+            'while [ $# -gt 0 ]; do case "$1" in -p) name="$2"; shift;; -O) out="$2"; shift;; -D) dir="$2"; shift;; esac; shift; done\n'
+            f'if [ "$out" = "-" ]; then cat "{store}/$name"; else cp "{store}/$name" "$dir/$name"; fi\n'
+        )
+        open(f"{bindir}/gh", "w").write(fake)
+        os.chmod(f"{bindir}/gh", 0o755)
+        old = os.environ["PATH"]
+        os.environ["PATH"] = bindir + ":" + old
+        try:
+            tmp = tempfile.mkdtemp()
+            r = cv.ReleaseStream("o/r", "tag", tmp)
+            self.assertEqual(r.read(), data)
+            self.assertEqual(os.listdir(tmp), [])  # parts deleted after use
+            open(f"{store}/x.part-001", "wb").write(b"corrupt")
+            with self.assertRaises(SystemExit):
+                cv.ReleaseStream("o/r", "tag", tempfile.mkdtemp()).read()
+        finally:
+            os.environ["PATH"] = old
 
 
 if __name__ == "__main__":

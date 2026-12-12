@@ -1,0 +1,135 @@
+#!/usr/bin/env python3
+"""ONE Mozilla Data Collective download of a dataset, stored as a release of the private repo bingsubandit/vocalotl-data (workflow cv-fetch.yml).
+Usage: mdc_fetch.py SLUG WORKDIR     env: MDC_API_KEY (never printed), GH_TOKEN (the DATA_REPO_TOKEN secret, never printed).
+The archive is streamed from the MDC download URL into parts of PART_BYTES (< 2 GiB, the release asset limit), each part is uploaded to the release
+tagged SLUG as soon as it is complete and deleted (about 2 GiB of disk), and SHA256SUMS (sha256 of every part plus `ALL` = sha256 of the whole archive and
+its size) is uploaded last: a release without SHA256SUMS is incomplete. Skips everything (no MDC call) when the release already has a SHA256SUMS whose parts
+all exist: the quota guard (7 downloads a day on the Free plan). Audio never goes to a public place."""
+
+import hashlib, json, os, subprocess, sys, urllib.error, urllib.request
+
+REPO = "bingsubandit/vocalotl-data"
+API = "https://mozilladatacollective.com/api"
+PART_BYTES = 2000 * 1024 * 1024
+
+
+def gh(*a, check=True):
+    return subprocess.run(["gh", *a], check=check, capture_output=True, text=True)
+
+
+def complete():
+    r = gh("release", "view", sys.argv[1], "-R", REPO, "--json", "assets", check=False)
+    if r.returncode:
+        return False
+    names = {a["name"] for a in json.loads(r.stdout)["assets"]}
+    if "SHA256SUMS" not in names:
+        return False
+    d = gh(
+        "release",
+        "download",
+        sys.argv[1],
+        "-R",
+        REPO,
+        "-p",
+        "SHA256SUMS",
+        "-O",
+        "-",
+        check=False,
+    )
+    parts = [
+        l.split()[1]
+        for l in d.stdout.splitlines()
+        if len(l.split()) >= 2 and l.split()[1] != "ALL"
+    ]
+    return bool(parts) and all(p in names for p in parts)
+
+
+def main():
+    slug, work = sys.argv[1:3]
+    os.makedirs(work, exist_ok=True)
+    if not os.environ.get("MDC_API_KEY"):
+        raise SystemExit("MDC_API_KEY not set")
+    if complete():
+        print(f"{slug}: release already complete in {REPO}, no MDC download")
+        return
+    gh("release", "view", slug, "-R", REPO, check=False)
+    if gh("release", "view", slug, "-R", REPO, check=False).returncode:
+        gh(
+            "release",
+            "create",
+            slug,
+            "-R",
+            REPO,
+            "--title",
+            slug,
+            "--notes",
+            f"Mozilla Data Collective archive of {slug}, split in parts (concatenate in order). Private; do not redistribute.",
+        )
+    ds = json.load(
+        urllib.request.urlopen(
+            urllib.request.Request(
+                f"{API}/datasets/{slug}", headers={"User-Agent": "vocalotl-extract"}
+            ),
+            timeout=120,
+        )
+    )["id"]
+    req = urllib.request.Request(
+        f"{API}/datasets/{ds}/download",
+        method="POST",
+        headers={
+            "Authorization": f"Bearer {os.environ['MDC_API_KEY']}",
+            "User-Agent": "vocalotl-extract",
+        },
+    )
+    try:
+        url = json.load(urllib.request.urlopen(req, timeout=120))["downloadUrl"]
+    except urllib.error.HTTPError as e:
+        try:
+            msg = str(json.load(e).get("error", ""))[:200]
+        except Exception:
+            msg = ""
+        rl = {
+            k: v
+            for k, v in e.headers.items()
+            if any(w in k.lower() for w in ("retry", "ratelimit", "reset"))
+        }
+        raise SystemExit(
+            f"MDC API download request failed: HTTP {e.code} {msg} {rl if rl else ''}"
+        )
+    except Exception as e:
+        raise SystemExit(f"MDC API download request failed: {type(e).__name__}")
+    resp = urllib.request.urlopen(
+        urllib.request.Request(url, headers={"User-Agent": "vocalotl-extract"}),
+        timeout=300,
+    )
+    allh, sums, k, total = hashlib.sha256(), [], 0, 0
+    done = False
+    while not done:
+        name = f"{slug}.tar.gz.part-{k:03d}"
+        path = os.path.join(work, name)
+        h, n = hashlib.sha256(), 0
+        with open(path, "wb") as f:
+            while n < PART_BYTES:
+                b = resp.read(min(1 << 22, PART_BYTES - n))
+                if not b:
+                    done = True
+                    break
+                f.write(b)
+                h.update(b)
+                allh.update(b)
+                n += len(b)
+        if n:
+            gh("release", "upload", slug, path, "-R", REPO, "--clobber")
+            sums.append(f"{h.hexdigest()}  {name}\n")
+            total += n
+            k += 1
+        os.remove(path)
+    sums.append(f"{allh.hexdigest()}  ALL {total}\n")
+    sp = os.path.join(work, "SHA256SUMS")
+    open(sp, "w").write("".join(sums))
+    gh("release", "upload", slug, sp, "-R", REPO, "--clobber")
+    print(f"{slug}: {k} parts, {total} bytes uploaded to {REPO}")
+
+
+if __name__ == "__main__":
+    main()

@@ -88,25 +88,27 @@ Speed (4-core dev box, release build): 1.8 s per minute of audio on one thread (
 
 ## Common Voice (Mozilla Data Collective, version 26.0)
 
-Adapter `adapters/commonvoice.py`, mock tests `python3 -I adapters/test_commonvoice.py`. No full English release exists on the Data Collective, so
-nine "MDC Curators" subsets of Common Voice Scripted Speech 26.0 (CC0, validated clips only, each archive a tar.gz of `train.tsv`, `dev.tsv`, `test.tsv`
-and `clips/*.mp3`) are used; the slugs are `common-voice-scripted-speech-26-0-<s>` with s = americ-079c33be (American, female only), americ-34c3c133
-(American, male only), britis-0fe481c3, south-9d6029b6 (South Asian), austra-c6a1c1a1, scotti-2e8071cc, irish-857fe3eb, malays-80cb1833, southe-d50b474b.
-The download call needs the dataset id (the adapter looks it up from the slug) and the `MDC_API_KEY` secret, which is never printed.
+Adapter `adapters/commonvoice.py` (mock tests: `python3 -I adapters/test_commonvoice.py`), fetch `tools/mdc_fetch.py` + `.github/workflows/cv-fetch.yml`.
+No full English release exists on the Data Collective, so nine "MDC Curators" subsets of Common Voice Scripted Speech 26.0 (CC0, validated clips only, each archive a
+tar.gz of `train.tsv`, `dev.tsv`, `test.tsv` and `clips/*.mp3`) are used; slug = `common-voice-scripted-speech-26-0-<s>`, s = americ-079c33be (American, female only),
+americ-34c3c133 (American, male only), britis-0fe481c3, south-9d6029b6 (South Asian), austra-c6a1c1a1, scotti-2e8071cc, irish-857fe3eb, malays-80cb1833, southe-d50b474b.
 
-- **Daily limit: 7 downloads a day on the Free plan** (HTTP 429 "Daily download limit reached"). A first attempt that sharded every dataset over up to 20 jobs
-  used the day's quota in a few seconds and all 56 jobs failed. Rule: ONE job per dataset (`shards=1`, `shard=0`), one download each, 9 downloads over two days.
-  Never re-host the audio in artifacts or caches (redistribution against the MDC terms); artifacts hold only the cue JSONL.
-- **Per-speaker cap** (derivation): a job must fit the 6 h limit without sharding. Extraction ran at 3.25 s wall per minute of audio on 4 cores (smoke run), so
-  4 h is about 4400 min = 53000 clips of the median 5 s: `--clip-budget 50000`. Per speaker: `cap = clamp(budget // n_speakers, 15, 60)` clips, the clips with the
-  smallest sha256 of the clip file name (never chosen by quality); if even 15 clips of every speaker exceed the budget, the first `budget // 15` speakers in hash order
-  (sorted `sha256(client_id)[:16]`) are kept. 60 clips are about 5 min of speech: the M1 smallest detectable change is 3.0% for one reading (about 1 min) and 2.1% for two,
-  and falls as 1/sqrt(readings) if the errors are independent (extrapolation, not measured), about 1.3% at 5 min, against a 15 to 18% sex gap in formant spacing
-  (`docs/research/datasets.md`, section 6 proposed a 5 min cap). 15 clips (about 75 s) keep the 60 s rule satisfiable. The rule that a speaker has at least 60 s is applied
-  after conversion on the real audio (`drop_short`), because the archives carry no durations. The job prints the planned speaker count and the cap.
-- **Speakers:** modal self-reported gender label; clients whose label changes between clips, undeclared and "do_not_wish_to_say" are dropped. `meta.sex` is F (female_feminine),
-  M (male_masculine) or O (other self-described category, `meta.gender_cv` has it); `meta.cv_split` is the archive's own speaker-disjoint split, `meta.dataset` the subset.
-  Speaker id = first 16 hex digits of sha256(client_id). The same client in two subsets is kept once at merge time (the line with more usable utterances).
-- **Run and resume:** `gh workflow run extract-cues.yml -f corpus=commonvoice -f subset=<s> -f shard=0 -f shards=1 -f datasets=common-voice-scripted-speech-26-0-<s>`
-  (REST dispatch from Claude Code sessions). A run that fails with 429 costs nothing: re-dispatch it after the quota resets (time of reset: see the note in
-  `data/cues/README.md`). Merged datasets are listed there; dispatch only the missing ones, at most 7 per day.
+- **Two steps, MDC is touched once per dataset.** (1) `cv-fetch.yml` (input: slug; secrets `MDC_API_KEY`, `DATA_REPO_TOKEN`, each checked first with a plain
+  "... not set" failure, neither ever printed) streams the one MDC download into parts of 2000 MiB, uploads each to the release tagged `<slug>` of the private repo
+  `bingsubandit/vocalotl-data` and deletes it (about 2 GiB of runner disk), then uploads `SHA256SUMS` (sha256 of every part and `ALL` = sha256 and size of the whole archive).
+  A release without `SHA256SUMS` is incomplete. **Quota guard:** before any MDC call the job exits if the release already has a SHA256SUMS whose parts all exist; a
+  per-slug concurrency group stops two parallel fetches of one slug. (2) `extract-cues.yml` with `corpus=commonvoice`, `datasets=<slug>`, any `shards` (hash of the speaker id mod
+  shards) reads the archive from the release part by part (`gh release download`, each part verified against SHA256SUMS, read, deleted), never from MDC.
+- **MDC limit: 7 downloads a day on the Free plan** (20 on Pro): HTTP 429 "Daily download limit reached". A first attempt that dispatched 56 sharded jobs, each downloading
+  from MDC, spent the day's quota in seconds. A 429 fetch costs nothing; the reset time is not in the response body (the fetch now prints any retry/rate-limit headers).
+  Fetch order: American female, American male, British, South Asian, Australian, Scottish, Irish on day 1; Malaysian and Southern American on day 2. To resume: dispatch cv-fetch for the
+  slugs whose release is missing (a complete release is skipped without a download), then extract.
+- **No Common Voice audio in artifacts, caches or the public repo.** Artifacts hold the cue JSONL only; the audio lives only in the private data repo (MDC terms).
+- **Per-speaker cap:** none by default (all validated clips of a qualifying speaker): the 6 h limit is met by sharding, and more speech only narrows a speaker's own CI (the cue
+  tables carry the token counts). `--clip-budget N` (total clips per job, for a single-job run) turns on a cap of `clamp(N // speakers, 15, 60)` clips per speaker chosen by
+  smallest sha256 of the clip file name (never by quality; 60 clips are about 5 min and the M1 smallest detectable change falls from 3.0% at one reading to about 1.3% at
+  five if errors are independent, an extrapolation), and keeps only the first `N // cap` speakers in hash order; it is off.
+- **Speakers:** modal self-reported gender label; clients whose label changes between clips, undeclared and "do_not_wish_to_say" are dropped. At least 60 s of validated speech is
+  checked after conversion on the real audio (`drop_short`; the archives carry no durations). `meta.sex` is F (female_feminine), M (male_masculine) or O (another self-described
+  category, kept as `meta.gender_cv`); `meta.cv_split` is the archive's own speaker-disjoint split, `meta.dataset` the subset. Speaker id = first 16 hex digits of sha256(client_id).
+  The same client in two subsets is kept once at merge time (the line with more usable utterances).

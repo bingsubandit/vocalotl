@@ -1,0 +1,35 @@
+# ONE Mozilla Data Collective download per Common Voice dataset, stored as a release of the private repo bingsubandit/vocalotl-data (parts < 2 GiB + SHA256SUMS).
+# The MDC Free plan allows 7 downloads a day: the job skips the download when the release already exists and is complete. Never dispatch a slug twice in parallel.
+# Common Voice audio never goes to an artifact, cache or this (public) repo. Example: gh api -X POST repos/bingsubandit/vocalotl/actions/workflows/cv-fetch.yml/dispatches -f ref=main -f inputs[slug]=common-voice-scripted-speech-26-0-americ-079c33be
+name: cv-fetch
+on:
+  workflow_dispatch:
+    inputs:
+      slug:
+        description: "MDC dataset slug, e.g. common-voice-scripted-speech-26-0-americ-079c33be"
+        required: true
+
+concurrency:
+  group: cv-fetch-${{ inputs.slug }}
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - name: Secrets present
+        env:
+          DATA_REPO_TOKEN: ${{ secrets.DATA_REPO_TOKEN }}
+          MDC_API_KEY: ${{ secrets.MDC_API_KEY }}
+        run: |
+          if [ -z "$DATA_REPO_TOKEN" ]; then echo "DATA_REPO_TOKEN not set"; exit 1; fi
+          if [ -z "$MDC_API_KEY" ]; then echo "MDC_API_KEY not set"; exit 1; fi
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+      - name: Fetch once (skips when the release is complete)
+        env:
+          GH_TOKEN: ${{ secrets.DATA_REPO_TOKEN }}
+          MDC_API_KEY: ${{ secrets.MDC_API_KEY }}
+        run: python3 -I crates/pipeline/tools/mdc_fetch.py "${{ inputs.slug }}" fetch-work
