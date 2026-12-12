@@ -1,0 +1,116 @@
+alpha 0.0 d 3 mean(le20+vowel_in) over conditions 1.8035
+alpha 0.0 d 4 mean(le20+vowel_in) over conditions 1.8243
+alpha 0.0 d 5 mean(le20+vowel_in) over conditions 1.7906
+alpha 0.5 d 3 mean(le20+vowel_in) over conditions 1.8043
+alpha 0.5 d 4 mean(le20+vowel_in) over conditions 1.8249
+alpha 0.5 d 5 mean(le20+vowel_in) over conditions 1.7896
+alpha 1.0 d 3 mean(le20+vowel_in) over conditions 1.7973
+alpha 1.0 d 4 mean(le20+vowel_in) over conditions 1.8214
+alpha 1.0 d 5 mean(le20+vowel_in) over conditions 1.7844
+chosen alpha=0.5 d=4
+| condition | subset | boundaries | <=20 ms | <=40 ms | median | vowels | vowel mid-in |
+|---|---|---|---|---|---|---|---|
+| clean | ALL | 6048 | 88.9% | 97.7% | 7.5 ms | 1174 | 98.6% |
+| clean | sex F | 3404 | 89.3% | 97.8% | 7.5 ms | 652 | 98.8% |
+| clean | sex M | 2644 | 88.3% | 97.5% | 7.5 ms | 522 | 98.5% |
+| clean | F0 0-150 | 1688 | 89.4% | 98.4% | 7.5 ms | 334 | 98.5% |
+| clean | F0 150-200 | 996 | 87.3% | 97.8% | 7.5 ms | 197 | 99.0% |
+| clean | F0 200-999 | 3364 | 89.1% | 97.3% | 7.5 ms | 643 | 98.6% |
+| noise_snr10 | ALL | 6048 | 85.5% | 96.6% | 7.5 ms | 1174 | 98.2% |
+| noise_snr10 | sex F | 3404 | 86.3% | 97.2% | 7.5 ms | 652 | 98.8% |
+| noise_snr10 | sex M | 2644 | 84.5% | 95.9% | 7.5 ms | 522 | 97.5% |
+| noise_snr10 | F0 0-150 | 1688 | 86.1% | 96.9% | 7.5 ms | 334 | 98.2% |
+| noise_snr10 | F0 150-200 | 996 | 83.6% | 97.0% | 7.5 ms | 197 | 99.5% |
+| noise_snr10 | F0 200-999 | 3364 | 85.7% | 96.4% | 7.5 ms | 643 | 97.8% |
+| noise_snr20 | ALL | 6048 | 87.3% | 97.2% | 7.5 ms | 1174 | 98.8% |
+| noise_snr20 | sex F | 3404 | 88.0% | 97.4% | 7.5 ms | 652 | 99.4% |
+| noise_snr20 | sex M | 2644 | 86.3% | 96.9% | 7.5 ms | 522 | 98.1% |
+| noise_snr20 | F0 0-150 | 1688 | 87.3% | 97.5% | 7.5 ms | 334 | 97.9% |
+| noise_snr20 | F0 150-200 | 996 | 86.0% | 97.0% | 7.5 ms | 197 | 99.5% |
+| noise_snr20 | F0 200-999 | 3364 | 87.7% | 97.1% | 7.5 ms | 643 | 99.1% |
+| noise_snr5 | ALL | 6048 | 83.3% | 95.6% | 7.5 ms | 1174 | 97.5% |
+| noise_snr5 | sex F | 3404 | 84.2% | 95.7% | 7.5 ms | 652 | 98.0% |
+| noise_snr5 | sex M | 2644 | 82.1% | 95.3% | 7.5 ms | 522 | 96.9% |
+| noise_snr5 | F0 0-150 | 1688 | 82.0% | 96.0% | 7.5 ms | 334 | 96.7% |
+| noise_snr5 | F0 150-200 | 996 | 85.5% | 96.5% | 7.5 ms | 197 | 99.0% |
+| noise_snr5 | F0 200-999 | 3364 | 83.2% | 95.1% | 7.5 ms | 643 | 97.5% |
+| phone | ALL | 6048 | 79.3% | 94.3% | 7.5 ms | 1174 | 95.9% |
+| phone | sex F | 3404 | 80.2% | 94.1% | 7.5 ms | 652 | 96.0% |
+| phone | sex M | 2644 | 78.0% | 94.6% | 7.5 ms | 522 | 95.8% |
+| phone | F0 0-150 | 1688 | 77.6% | 95.6% | 7.5 ms | 334 | 95.2% |
+| phone | F0 150-200 | 996 | 77.0% | 91.8% | 7.5 ms | 197 | 95.9% |
+| phone | F0 200-999 | 3364 | 80.8% | 94.4% | 7.5 ms | 643 | 96.3% |
+| reverb | ALL | 6048 | 84.6% | 96.5% | 7.5 ms | 1174 | 97.0% |
+| reverb | sex F | 3404 | 86.3% | 97.1% | 7.5 ms | 652 | 98.2% |
+| reverb | sex M | 2644 | 82.5% | 95.8% | 7.5 ms | 522 | 95.6% |
+| reverb | F0 0-150 | 1688 | 82.3% | 96.2% | 7.5 ms | 334 | 95.8% |
+| reverb | F0 150-200 | 996 | 86.9% | 97.2% | 7.5 ms | 197 | 98.5% |
+| reverb | F0 200-999 | 3364 | 85.1% | 96.5% | 7.5 ms | 643 | 97.2% |
+{
+ "clean": {
+  "auroc_boundary_post": 0.5884479797523275,
+  "auroc_boundary_gop": 0.6021209336426727,
+  "auroc_vowel_post": 0.7796848013816926,
+  "auroc_vowel_gop": 0.7793609671848014,
+  "vowel_mid_in_all": 0.9863713798977853,
+  "vowel_mid_in_top80": 0.9925452609158679,
+  "vowel_mid_in_bottom20": 0.9617021276595744,
+  "n_vowels": 1174,
+  "phones_le40": 0.9543650793650794
+ },
+ "noise_snr10": {
+  "auroc_boundary_post": 0.6164037739973043,
+  "auroc_boundary_gop": 0.626362427598266,
+  "auroc_vowel_post": 0.7557510428282328,
+  "auroc_vowel_gop": 0.7664890761161359,
+  "vowel_mid_in_all": 0.9821124361158433,
+  "vowel_mid_in_top80": 0.9914802981895634,
+  "vowel_mid_in_bottom20": 0.9446808510638298,
+  "n_vowels": 1174,
+  "phones_le40": 0.9358465608465608
+ },
+ "noise_snr20": {
+  "auroc_boundary_post": 0.6011020425977653,
+  "auroc_boundary_gop": 0.6111284479748603,
+  "auroc_vowel_post": 0.7911022167487685,
+  "auroc_vowel_gop": 0.7560344827586207,
+  "vowel_mid_in_all": 0.9880749574105622,
+  "vowel_mid_in_top80": 0.9946751863684771,
+  "vowel_mid_in_bottom20": 0.9617021276595744,
+  "n_vowels": 1174,
+  "phones_le40": 0.9470899470899471
+ },
+ "noise_snr5": {
+  "auroc_boundary_post": 0.6534241644456699,
+  "auroc_boundary_gop": 0.6438945562601477,
+  "auroc_vowel_post": 0.813311248305978,
+  "auroc_vowel_gop": 0.7834362294835115,
+  "vowel_mid_in_all": 0.975298126064736,
+  "vowel_mid_in_top80": 0.9904153354632588,
+  "vowel_mid_in_bottom20": 0.9148936170212766,
+  "n_vowels": 1174,
+  "phones_le40": 0.9226190476190477
+ },
+ "phone": {
+  "auroc_boundary_post": 0.6079913283994917,
+  "auroc_boundary_gop": 0.5999732127283147,
+  "auroc_vowel_post": 0.7158914298401421,
+  "auroc_vowel_gop": 0.6985272350503257,
+  "vowel_mid_in_all": 0.959114139693356,
+  "vowel_mid_in_top80": 0.9712460063897763,
+  "vowel_mid_in_bottom20": 0.9106382978723404,
+  "n_vowels": 1174,
+  "phones_le40": 0.9027777777777778
+ },
+ "reverb": {
+  "auroc_boundary_post": 0.595887474288629,
+  "auroc_boundary_gop": 0.6228823347865379,
+  "auroc_vowel_post": 0.7726200928132447,
+  "auroc_vowel_gop": 0.7512730465320456,
+  "vowel_mid_in_all": 0.9701873935264055,
+  "vowel_mid_in_top80": 0.9829605963791267,
+  "vowel_mid_in_bottom20": 0.9191489361702128,
+  "n_vowels": 1174,
+  "phones_le40": 0.9368386243386243
+ }
+}

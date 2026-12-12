@@ -1,0 +1,1 @@
+skip=16 rep=12 garb=2.0 enter=12

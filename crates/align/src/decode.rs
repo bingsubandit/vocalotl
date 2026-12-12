@@ -33,11 +33,11 @@ impl Params {
         Params { alpha, d, skip_pen: DEFAULT_SKIP, rep_pen: DEFAULT_REP, rep_back: 12, garb_pen: DEFAULT_GARB, garb_enter: DEFAULT_GARB_ENTER, garb_on: true }
     }
 }
-// Placeholders, set from the dev-speaker selection (see README).
-pub const DEFAULT_SKIP: f32 = 8.0;
-pub const DEFAULT_REP: f32 = 8.0;
+// Chosen on the dev speakers (coordinate search, run 48915156302; see README).
+pub const DEFAULT_SKIP: f32 = 16.0;
+pub const DEFAULT_REP: f32 = 12.0;
 pub const DEFAULT_GARB: f32 = 2.0;
-pub const DEFAULT_GARB_ENTER: f32 = 4.0;
+pub const DEFAULT_GARB_ENTER: f32 = 12.0;
 
 /// words[i][v] = phone class ids of variant v of word i.
 pub type Words = Vec<Vec<Vec<u16>>>;

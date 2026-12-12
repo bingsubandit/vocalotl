@@ -7,7 +7,7 @@
 export const HOP = 0.01, T0 = 0.0075;
 export const frameTime = (f) => T0 + HOP * f;
 export const STRICT = { skip: 1e9, rep: 1e9, back: 0, garb: 0, enter: 0, garbOn: 0 };
-export const DEFAULTS = { alpha: 0.5, d: 4, skip: 8, rep: 8, back: 12, garb: 2, enter: 4, garbOn: 1 };
+export const DEFAULTS = { alpha: 0.5, d: 4, skip: 16, rep: 12, back: 12, garb: 2, enter: 12, garbOn: 1 };
 
 export async function loadAligner(wasmUrl, modelUrl) {
   const [w, m] = await Promise.all([fetch(wasmUrl).then((r) => r.arrayBuffer()), fetch(modelUrl).then((r) => r.arrayBuffer())]);

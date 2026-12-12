@@ -1,0 +1,88 @@
+{
+ "throttle": 1,
+ "baselineRssMB": 377,
+ "peakRssMB_allChromium": 502,
+ "runs": [
+  {
+   "audioSec": 62.21,
+   "wasmBytes": 75549,
+   "modelBytes": 1057408,
+   "load_ms": 27.5,
+   "posteriors_ms": 1031,
+   "strict": {
+    "states": 3920,
+    "graph_ms": 1.4049999993294477,
+    "decode_ms": 265.27500000037253,
+    "decodeBytes": 2477756
+   },
+   "robust": {
+    "states": 3238,
+    "graph_ms": 0.5650000013411045,
+    "decode_ms": 193.64499999955297,
+    "decodeBytes": 2046732
+   },
+   "wasmMemoryMB": 31.6,
+   "jsHeapMB": 10,
+   "strict_within20_40": [
+    0.8859111791730475,
+    0.9770290964777948
+   ],
+   "words_found": 108,
+   "n_words": 108
+  },
+  {
+   "audioSec": 62.21,
+   "wasmBytes": 75549,
+   "modelBytes": 1057408,
+   "load_ms": 17.5,
+   "posteriors_ms": 863.6,
+   "strict": {
+    "states": 3920,
+    "graph_ms": 4.470000000670552,
+    "decode_ms": 259.4899999983609,
+    "decodeBytes": 2477756
+   },
+   "robust": {
+    "states": 3238,
+    "graph_ms": 0.19500000029802322,
+    "decode_ms": 195.30000000074506,
+    "decodeBytes": 2046732
+   },
+   "wasmMemoryMB": 31.6,
+   "jsHeapMB": 10,
+   "strict_within20_40": [
+    0.8859111791730475,
+    0.9770290964777948
+   ],
+   "words_found": 108,
+   "n_words": 108
+  },
+  {
+   "audioSec": 62.21,
+   "wasmBytes": 75549,
+   "modelBytes": 1057408,
+   "load_ms": 17.9,
+   "posteriors_ms": 830.5,
+   "strict": {
+    "states": 3920,
+    "graph_ms": 0.27999999932944775,
+    "decode_ms": 250.06499999947846,
+    "decodeBytes": 2477756
+   },
+   "robust": {
+    "states": 3238,
+    "graph_ms": 0.17500000074505806,
+    "decode_ms": 188.11999999918044,
+    "decodeBytes": 2046732
+   },
+   "wasmMemoryMB": 31.6,
+   "jsHeapMB": 10,
+   "strict_within20_40": [
+    0.8859111791730475,
+    0.9770290964777948
+   ],
+   "words_found": 108,
+   "n_words": 108
+  }
+ ]
+}
