@@ -27,6 +27,10 @@ RATIOS = {
     "vow_mid_in_ref": ("vow_in", "vow_ref"),
     "vow_match": ("vow_n", "vow_ref"),
     "vow_purity": ("vow_ov", "vow_dur"),
+    "slot_mid_in": ("slot_in", "slot_n"),
+    "slot_cov": ("slot_n", "vow_ref"),
+    "slot_agree": ("slot_same", "slot_n"),
+    "slot_purity": ("slot_ov", "slot_dur"),
     "s_purity": ("s_ov", "s_dur"),
 }
 QUANT = {
@@ -65,6 +69,11 @@ class Agg:
             c["old_n"] += len(e)
             c["old_k20"] += (e <= 0.02 + TOL).sum()
             c["old_k40"] += (e <= 0.04 + TOL).sum()
+            c["slot_n"] += len(r.slot)
+            c["slot_in"] += sum(1 for v in r.slot if v[1])
+            c["slot_same"] += sum(1 for v in r.slot if v[0])
+            c["slot_ov"] += sum(v[2] for v in r.slot)
+            c["slot_dur"] += sum(v[3] for v in r.slot)
             c["vow_n"] += len(r.vow)
             c["vow_in"] += sum(1 for v in r.vow if v[1])
             c["vow_ref"] += r.n_vow_ref
@@ -92,6 +101,7 @@ def metrics(agg):
         n_ref_int=int(agg.c["ref_int"]),
         n_edge=int(agg.c["edge_n"]),
         n_old=int(agg.c["old_n"]),
+        n_slot=int(agg.c["slot_n"]),
         n_vow=int(agg.c["vow_n"]),
         n_vow_ref=int(agg.c["vow_ref"]),
         n_s=int(agg.c["s_n"]),

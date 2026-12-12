@@ -11,7 +11,9 @@ Pre-registered rules (PREREGISTRATION.md):
  * Edge: a phone edge next to a gap in the reference (silence, a dropped q, utterance start or end). It is scored when the phone is matched.
    Edges are reported separately from internal boundaries.
  * Old convention (crates/align/train/score.py): the start and the end of every matched phone, so a shared boundary counts twice.
- * Vowel midpoint in: the midpoint of the hypothesis vowel lies inside [start, end] of the matched reference vowel (inclusive).
+ * Vowel slot (PRIMARY): the alignment is repeated with all vowels collapsed to one symbol; a reference vowel aligned to a hypothesis vowel is a slot
+   even if the labels differ. Slot midpoint in = midpoint of the hypothesis vowel inside the reference vowel of the slot. Label agreement = share of slots with equal labels.
+ * Vowel midpoint in (secondary, label-matched vowels only): the midpoint of the hypothesis vowel lies inside [start, end] of the matched reference vowel (inclusive).
  * Purity of a phone class: sum over matched hypothesis phones of the overlap with the reference phone, over the sum of their durations.
 """
 
@@ -83,6 +85,9 @@ class Rec:
     vow: list = field(
         default_factory=list
     )  # (label, midpoint inside, overlap s, hypothesis duration s) of the matched vowels
+    slot: list = field(
+        default_factory=list
+    )  # (same label, midpoint inside, overlap s, hypothesis duration s) of the slot-matched vowels
     n_s_ref: int = 0
     sph: list = field(
         default_factory=list
@@ -104,6 +109,17 @@ def compare(ref, hyp):
                 flat.append((p, None, False))
             continue
         pairs = dict(match([p.lab for p in rw.phones], [p.lab for p in hw.phones]))
+        # vowel slots: the same alignment with every vowel collapsed to one symbol, so a reference vowel aligned to a hypothesis vowel
+        # counts as a slot even when the labels differ (TIMIT ix -> ih against CMUdict AH0)
+        col = lambda ps: ["V" if p.lab in PH.VOWELS else p.lab for p in ps]
+        for i, j in match(col(rw.phones), col(hw.phones)):
+            p, h = rw.phones[i], hw.phones[j]
+            if p.lab in PH.VOWELS:
+                mid = 0.5 * (h.t0 + h.t1)
+                ov = max(0.0, min(h.t1, p.t1) - max(h.t0, p.t0))
+                rec.slot.append(
+                    (p.lab == h.lab, bool(p.t0 <= mid <= p.t1), ov, h.t1 - h.t0)
+                )
         for i, p in enumerate(rw.phones):
             flat.append((p, hw.phones[pairs[i]] if i in pairs else None, True))
     for p, h, sc in flat:

@@ -494,3 +494,51 @@ def test_pipeline_runs_end_to_end_on_synthetic_corpora(tmp_path):
         t["oracle_h|human"]["metrics"]["bd_cov"] > 0.9
     )  # the oracle string matches every reference phone
     assert t["mfa|human"]["metrics"]["bd_le20"] == 1.0  # TextGrid shifted by 10 ms only
+
+
+def test_vowel_slot_counts_label_mismatch():
+    ref = utt(
+        words=[
+            Word(
+                "w",
+                [
+                    Ph("s", 0, 0.1),
+                    Ph("ih", 0.1, 0.2),
+                    Ph("t", 0.2, 0.3),
+                    Ph("aa", 0.3, 0.5),
+                ],
+            )
+        ]
+    )
+    hyp = utt(
+        words=[
+            Word(
+                "w",
+                [
+                    Ph("s", 0, 0.1),
+                    Ph("ah", 0.1, 0.2),
+                    Ph("t", 0.2, 0.3),
+                    Ph("aa", 0.3, 0.5),
+                ],
+            )
+        ]
+    )
+    r = matching.compare(ref, hyp)
+    assert len(r.vow) == 1 and r.n_vow_ref == 2  # label-matched: only aa
+    assert len(r.slot) == 2  # slots: both vowels
+    assert [x[0] for x in r.slot] == [False, True]  # label agreement within slots
+    m = stats.metrics(stats.Agg([r]))
+    assert (
+        m["slot_cov"] == 1
+        and m["slot_agree"] == 0.5
+        and m["slot_mid_in"] == 1
+        and m["vow_match"] == 0.5
+    )
+
+
+def test_slot_is_not_made_by_deletion():
+    ref = utt(words=[chain(["s", "ih", "t"])])
+    hyp = utt(
+        words=[Word("w", [Ph("s", 0.1, 0.2), Ph("t", 0.2, 0.3)])]
+    )  # hypothesis has no vowel
+    assert matching.compare(ref, hyp).slot == []

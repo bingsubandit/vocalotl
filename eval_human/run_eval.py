@@ -40,7 +40,7 @@ TIMIT_CONDS = {
     "p8": 8,
 }  # name -> semitones (phone chain: None)
 HB_CONDS = {"clean": 0, "phone": None}
-SUB_KEYS = ["le20", "vow_mid_in"]
+SUB_KEYS = ["le20", "slot_mid_in"]
 NO_VISITS = np.zeros((0, 7))
 
 
@@ -376,8 +376,10 @@ def score_corpus(a, rep, corpus, man, refs, cmu, strict, robust, f0_of_cond):
         p + "_le40",
         p + "_med_ms",
         p + "_p90_ms",
+        "slot_mid_in",
+        "slot_agree",
         "vow_mid_in",
-        "vow_purity",
+        "slot_purity",
     ]
     res = {}
     mfa = (
@@ -418,10 +420,10 @@ def score_corpus(a, rep, corpus, man, refs, cmu, strict, robust, f0_of_cond):
         idx = stats.make_idx(spks, tag=f"{corpus}/{cond}")
         out_line(
             rep,
-            "| system | ref | utts | %s (scored/ref, cover) | median ms | P90 ms | <=10 ms | <=20 ms | <=40 ms | vowels (matched/ref) | vowel mid-in | purity |"
+            "| system | ref | utts | %s (scored/ref, cover) | median ms | P90 ms | <=10 ms | <=20 ms | <=40 ms | vowel slots (n/ref) | SLOT mid-in (primary) | label agree in slots | label-matched vowels (n) | label-matched mid-in | slot purity |"
             % ("boundaries" if p == "bd" else "vowel edges"),
         )
-        out_line(rep, "|---|---|---|---|---|---|---|---|---|---|---|---|")
+        out_line(rep, "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|")
         res[cond] = dict(table={})
         for (run, ref), rs in recs.items():
             rl = [rs[u] for u in uids if u in rs]
@@ -436,7 +438,7 @@ def score_corpus(a, rep, corpus, man, refs, cmu, strict, robust, f0_of_cond):
             )
             out_line(
                 rep,
-                "| %s | %s | %d | %d/%d (%s%%) | %s | %s | %s | %s | %s | %d/%d | %s | %s |"
+                "| %s | %s | %d | %d/%d (%s%%) | %s | %s | %s | %s | %s | %d/%d | %s | %s | %d | %s | %s |"
                 % (
                     run,
                     ref,
@@ -449,10 +451,13 @@ def score_corpus(a, rep, corpus, man, refs, cmu, strict, robust, f0_of_cond):
                     ci_str(m, ci, p + "_le10"),
                     ci_str(m, ci, p + "_le20"),
                     ci_str(m, ci, p + "_le40"),
-                    m["n_vow"],
+                    m["n_slot"],
                     m["n_vow_ref"],
+                    ci_str(m, ci, "slot_mid_in"),
+                    ci_str(m, ci, "slot_agree"),
+                    m["n_vow"],
                     ci_str(m, ci, "vow_mid_in"),
-                    ci_str(m, ci, "vow_purity"),
+                    ci_str(m, ci, "slot_purity"),
                 ),
             )
             res[cond]["table"]["%s|%s" % (run, ref)] = dict(metrics=m, ci=ci)
@@ -493,7 +498,7 @@ def score_corpus(a, rep, corpus, man, refs, cmu, strict, robust, f0_of_cond):
             )
             res[cond].setdefault("paired", {})[name] = d
 
-        pk = [p + "_le20", p + "_le40", "vow_mid_in", p + "_med_ms"]
+        pk = [p + "_le20", p + "_le40", "slot_mid_in", "vow_mid_in", p + "_med_ms"]
         for run in hyps:
             if run in ("mfa", "oracle_h") or (corpus != "timit" and run != "strict"):
                 continue
@@ -541,15 +546,15 @@ def score_corpus(a, rep, corpus, man, refs, cmu, strict, robust, f0_of_cond):
                 m = stats.metrics(stats.Agg(sub))
                 out_line(
                     rep,
-                    "- %s %s: %d speakers, %d utts, <=20 ms %s, vowel mid-in %s (%d vowels)"
+                    "- %s %s: %d speakers, %d utts, <=20 ms %s, slot mid-in %s (%d slots)"
                     % (
                         kind,
                         name,
                         len(sp),
                         len(sub),
                         ci_str(m, ci, p + "_le20"),
-                        ci_str(m, ci, "vow_mid_in"),
-                        m["n_vow"],
+                        ci_str(m, ci, "slot_mid_in"),
+                        m["n_slot"],
                     ),
                 )
             if cond == "clean":
@@ -576,7 +581,7 @@ def score_corpus(a, rep, corpus, man, refs, cmu, strict, robust, f0_of_cond):
                         rep,
                         "- by speaker (<=20 ms %, vowel mid-in %): "
                         + "; ".join(
-                            "%s %s %s" % (s, pct(x["bd_le20"]), pct(x["vow_mid_in"]))
+                            "%s %s %s" % (s, pct(x["bd_le20"]), pct(x["slot_mid_in"]))
                             for s, x in (
                                 (s, stats.metrics(stats.Agg(r)))
                                 for s, r in sorted(stats.by_speaker(rl).items())
