@@ -1,0 +1,16 @@
+== ladder, dap10 low3, all vowels
+('R1', 'fixed5000') {'n': 24, 'slope_mean': 0.518, 'slope_huber': 0.726, 'rmse_huber': 0.045, 'corr_huber': 0.882, 'slope_by_band': [0.73, nan, nan, nan, nan], 'bias_by_bin': [-0.017, -0.018, -0.022, -0.022, -0.0, 0.079]}
+('R1', 'm0fit') {'n': 24, 'slope_mean': 0.758, 'slope_huber': 0.993, 'rmse_huber': 0.019, 'corr_huber': 0.98, 'slope_by_band': [0.99, nan, nan, nan, nan], 'bias_by_bin': [-0.008, 0.0, -0.004, 0.016, 0.011, -0.016]}
+('R1', 'A') {'n': 24, 'slope_mean': 0.667, 'slope_huber': 0.896, 'rmse_huber': 0.014, 'corr_huber': 0.993, 'slope_by_band': [0.9, nan, nan, nan, nan], 'bias_by_bin': [-0.023, -0.004, 0.002, 0.006, 0.017, 0.002]}
+('R2', 'fixed5000') {'n': 120, 'slope_mean': 0.476, 'slope_huber': 0.633, 'rmse_huber': 0.054, 'corr_huber': 0.823, 'slope_by_band': [0.76, 0.78, 0.58, 0.65, 0.39], 'bias_by_bin': [-0.032, -0.023, -0.026, -0.021, 0.015, 0.088]}
+('R2', 'm0fit') {'n': 120, 'slope_mean': 0.761, 'slope_huber': 0.999, 'rmse_huber': 0.025, 'corr_huber': 0.966, 'slope_by_band': [0.97, 0.99, 0.95, 1.09, 0.99], 'bias_by_bin': [-0.004, 0.004, -0.007, 0.011, 0.004, -0.009]}
+('R2', 'A') {'n': 120, 'slope_mean': 0.662, 'slope_huber': 0.893, 'rmse_huber': 0.02, 'corr_huber': 0.979, 'slope_by_band': [0.91, 0.93, 0.84, 0.93, 0.86], 'bias_by_bin': [-0.024, -0.004, 0.002, 0.008, 0.015, 0.003]}
+('R3', 'fixed5000') {'n': 120, 'slope_mean': 0.465, 'slope_huber': 0.59, 'rmse_huber': 0.068, 'corr_huber': 0.712, 'slope_by_band': [0.72, 0.7, 0.54, 0.48, 0.5], 'bias_by_bin': [-0.036, -0.029, -0.027, -0.024, 0.018, 0.098]}
+('R3', 'm0fit') {'n': 120, 'slope_mean': 0.753, 'slope_huber': 0.997, 'rmse_huber': 0.019, 'corr_huber': 0.98, 'slope_by_band': [1.05, 0.95, 0.97, 1.03, 0.99], 'bias_by_bin': [-0.003, 0.001, 0.002, 0.003, 0.004, -0.008]}
+('R3', 'A') {'n': 120, 'slope_mean': 0.646, 'slope_huber': 0.722, 'rmse_huber': 0.084, 'corr_huber': 0.654, 'slope_by_band': [0.91, 0.92, 0.61, 0.89, 0.28], 'bias_by_bin': [-0.033, -0.02, -0.013, -0.001, 0.003, 0.064]}
+('R4a', 'fixed5000') {'n': 120, 'slope_mean': 0.372, 'slope_huber': 0.499, 'rmse_huber': 0.069, 'corr_huber': 0.691, 'slope_by_band': [0.5, 0.59, 0.52, 0.43, 0.45], 'bias_by_bin': [-0.056, -0.03, -0.026, -0.016, 0.021, 0.106]}
+('R4a', 'm0fit') {'n': 120, 'slope_mean': 0.695, 'slope_huber': 0.926, 'rmse_huber': 0.029, 'corr_huber': 0.952, 'slope_by_band': [0.91, 0.94, 0.85, 0.92, 1.01], 'bias_by_bin': [-0.02, -0.004, 0.005, 0.014, 0.007, -0.003]}
+('R4a', 'A') {'n': 120, 'slope_mean': 0.522, 'slope_huber': 0.674, 'rmse_huber': 0.089, 'corr_huber': 0.612, 'slope_by_band': [0.88, 0.69, 0.68, 0.62, 0.5], 'bias_by_bin': [-0.038, -0.027, -0.009, -0.004, 0.023, 0.055]}
+('R4', 'fixed5000') {'n': 120, 'slope_mean': 0.277, 'slope_huber': 0.353, 'rmse_huber': 0.075, 'corr_huber': 0.625, 'slope_by_band': [0.34, 0.37, 0.44, 0.31, 0.31], 'bias_by_bin': [-0.08, -0.039, -0.031, -0.01, 0.045, 0.114]}
+('R4', 'm0fit') {'n': 120, 'slope_mean': 0.631, 'slope_huber': 0.863, 'rmse_huber': 0.04, 'corr_huber': 0.908, 'slope_by_band': [0.88, 0.95, 0.79, 0.84, 0.86], 'bias_by_bin': [-0.021, 0.0, -0.011, 0.005, 0.008, 0.02]}
+('R4', 'A') {'n': 120, 'slope_mean': 0.418, 'slope_huber': 0.447, 'rmse_huber': 0.12, 'corr_huber': 0.366, 'slope_by_band': [0.09, 0.8, 0.55, 0.44, 0.37], 'bias_by_bin': [-0.053, -0.042, -0.028, -0.016, 0.01, 0.129]}

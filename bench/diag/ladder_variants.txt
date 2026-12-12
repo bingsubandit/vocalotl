@@ -1,0 +1,63 @@
+== estimator variants (Huber s_true reference)
+('dap10', 'low3') ('R3', 'fixed5000') {'n': 120, 'slope_huber': 0.59, 'rmse_huber': 0.068, 'corr_huber': 0.712}
+('dap10', 'low3') ('R3', 'm0fit') {'n': 120, 'slope_huber': 0.997, 'rmse_huber': 0.019, 'corr_huber': 0.98}
+('dap10', 'low3') ('R3', 'A') {'n': 120, 'slope_huber': 0.722, 'rmse_huber': 0.084, 'corr_huber': 0.654}
+('dap10', 'low3') ('R4', 'fixed5000') {'n': 120, 'slope_huber': 0.353, 'rmse_huber': 0.075, 'corr_huber': 0.625}
+('dap10', 'low3') ('R4', 'm0fit') {'n': 120, 'slope_huber': 0.863, 'rmse_huber': 0.04, 'corr_huber': 0.908}
+('dap10', 'low3') ('R4', 'A') {'n': 120, 'slope_huber': 0.447, 'rmse_huber': 0.12, 'corr_huber': 0.366}
+('dap12', 'low3') ('R3', 'fixed5000') {'n': 120, 'slope_huber': 0.179, 'rmse_huber': 0.098, 'corr_huber': 0.275}
+('dap12', 'low3') ('R3', 'm0fit') {'n': 120, 'slope_huber': 0.721, 'rmse_huber': 0.093, 'corr_huber': 0.611}
+('dap12', 'low3') ('R3', 'A') {'n': 120, 'slope_huber': 0.015, 'rmse_huber': 0.129, 'corr_huber': 0.016}
+('dap12', 'low3') ('R4', 'fixed5000') {'n': 120, 'slope_huber': 0.011, 'rmse_huber': 0.115, 'corr_huber': 0.015}
+('dap12', 'low3') ('R4', 'm0fit') {'n': 120, 'slope_huber': 0.771, 'rmse_huber': 0.076, 'corr_huber': 0.709}
+('dap12', 'low3') ('R4', 'A') {'n': 120, 'slope_huber': 0.072, 'rmse_huber': 0.142, 'corr_huber': 0.061}
+('dap14', 'low3') ('R3', 'fixed5000') {'n': 120, 'slope_huber': 0.078, 'rmse_huber': 0.118, 'corr_huber': 0.094}
+('dap14', 'low3') ('R3', 'm0fit') {'n': 120, 'slope_huber': 0.655, 'rmse_huber': 0.099, 'corr_huber': 0.556}
+('dap14', 'low3') ('R3', 'A') {'n': 120, 'slope_huber': 0.259, 'rmse_huber': 0.133, 'corr_huber': 0.214}
+('dap14', 'low3') ('R4', 'fixed5000') {'n': 120, 'slope_huber': 0.01, 'rmse_huber': 0.122, 'corr_huber': 0.013}
+('dap14', 'low3') ('R4', 'm0fit') {'n': 120, 'slope_huber': 0.468, 'rmse_huber': 0.127, 'corr_huber': 0.359}
+('dap14', 'low3') ('R4', 'A') {'n': 120, 'slope_huber': -0.094, 'rmse_huber': 0.173, 'corr_huber': -0.065}
+('lp10', 'low3') ('R3', 'fixed5000') {'n': 120, 'slope_huber': 0.579, 'rmse_huber': 0.062, 'corr_huber': 0.759}
+('lp10', 'low3') ('R3', 'm0fit') {'n': 120, 'slope_huber': 0.949, 'rmse_huber': 0.025, 'corr_huber': 0.965}
+('lp10', 'low3') ('R3', 'A') {'n': 120, 'slope_huber': 0.738, 'rmse_huber': 0.065, 'corr_huber': 0.763}
+('lp10', 'low3') ('R4', 'fixed5000') {'n': 120, 'slope_huber': 0.338, 'rmse_huber': 0.076, 'corr_huber': 0.597}
+('lp10', 'low3') ('R4', 'm0fit') {'n': 120, 'slope_huber': 0.819, 'rmse_huber': 0.045, 'corr_huber': 0.88}
+('lp10', 'low3') ('R4', 'A') {'n': 120, 'slope_huber': 0.341, 'rmse_huber': 0.136, 'corr_huber': 0.26}
+('lp12', 'low3') ('R3', 'fixed5000') {'n': 120, 'slope_huber': 0.066, 'rmse_huber': 0.107, 'corr_huber': 0.105}
+('lp12', 'low3') ('R3', 'm0fit') {'n': 120, 'slope_huber': 0.562, 'rmse_huber': 0.114, 'corr_huber': 0.45}
+('lp12', 'low3') ('R3', 'A') {'n': 120, 'slope_huber': 0.048, 'rmse_huber': 0.135, 'corr_huber': 0.045}
+('lp12', 'low3') ('R4', 'fixed5000') {'n': 120, 'slope_huber': -0.094, 'rmse_huber': 0.123, 'corr_huber': -0.136}
+('lp12', 'low3') ('R4', 'm0fit') {'n': 120, 'slope_huber': 0.597, 'rmse_huber': 0.107, 'corr_huber': 0.495}
+('lp12', 'low3') ('R4', 'A') {'n': 120, 'slope_huber': 0.027, 'rmse_huber': 0.152, 'corr_huber': 0.021}
+('lp14', 'low3') ('R3', 'fixed5000') {'n': 120, 'slope_huber': 0.048, 'rmse_huber': 0.112, 'corr_huber': 0.068}
+('lp14', 'low3') ('R3', 'm0fit') {'n': 120, 'slope_huber': 0.793, 'rmse_huber': 0.064, 'corr_huber': 0.781}
+('lp14', 'low3') ('R3', 'A') {'n': 120, 'slope_huber': 0.251, 'rmse_huber': 0.139, 'corr_huber': 0.196}
+('lp14', 'low3') ('R4', 'fixed5000') {'n': 120, 'slope_huber': 0.015, 'rmse_huber': 0.117, 'corr_huber': 0.021}
+('lp14', 'low3') ('R4', 'm0fit') {'n': 120, 'slope_huber': 0.485, 'rmse_huber': 0.11, 'corr_huber': 0.424}
+('lp14', 'low3') ('R4', 'A') {'n': 120, 'slope_huber': -0.074, 'rmse_huber': 0.178, 'corr_huber': -0.048}
+('dap10', 'bw0.2') ('R3', 'fixed5000') {'n': 120, 'slope_huber': 0.288, 'rmse_huber': 0.083, 'corr_huber': 0.491}
+('dap10', 'bw0.2') ('R3', 'm0fit') {'n': 120, 'slope_huber': 0.618, 'rmse_huber': 0.058, 'corr_huber': 0.79}
+('dap10', 'bw0.2') ('R3', 'A') {'n': 120, 'slope_huber': 0.617, 'rmse_huber': 0.094, 'corr_huber': 0.562}
+('dap10', 'bw0.2') ('R4', 'fixed5000') {'n': 120, 'slope_huber': 0.208, 'rmse_huber': 0.101, 'corr_huber': 0.284}
+('dap10', 'bw0.2') ('R4', 'm0fit') {'n': 120, 'slope_huber': 0.403, 'rmse_huber': 0.083, 'corr_huber': 0.539}
+('dap10', 'bw0.2') ('R4', 'A') {'n': 120, 'slope_huber': 0.233, 'rmse_huber': 0.191, 'corr_huber': 0.125}
+('dap10', 'bw0.5') ('R3', 'fixed5000') {'n': 120, 'slope_huber': 0.156, 'rmse_huber': 0.115, 'corr_huber': 0.178}
+('dap10', 'bw0.5') ('R3', 'm0fit') {'n': 120, 'slope_huber': 0.483, 'rmse_huber': 0.114, 'corr_huber': 0.408}
+('dap10', 'bw0.5') ('R3', 'A') {'n': 120, 'slope_huber': -0.237, 'rmse_huber': 0.214, 'corr_huber': -0.125}
+('dap10', 'bw0.5') ('R4', 'fixed5000') {'n': 120, 'slope_huber': -0.065, 'rmse_huber': 0.125, 'corr_huber': -0.083}
+('dap10', 'bw0.5') ('R4', 'm0fit') {'n': 120, 'slope_huber': 0.288, 'rmse_huber': 0.134, 'corr_huber': 0.231}
+('dap10', 'bw0.5') ('R4', 'A') {'n': 120, 'slope_huber': -0.643, 'rmse_huber': 0.238, 'corr_huber': -0.322}
+== close vs open vowels, dap10 low3, R4 (bias_by_bin: s_hat - s_true_H per tract-length bin 0..5, mean-removed)
+close i u o U ('R4', 'fixed5000') {'n': 113, 'slope_huber': -0.603, 'rmse_huber': 0.223, 'corr_huber': -0.546} bias by bin [-0.221, -0.176, -0.062, 0.043, 0.205, 0.265]
+close i u o U ('R4', 'm0fit') {'n': 113, 'slope_huber': -0.47, 'rmse_huber': 0.288, 'corr_huber': -0.242} bias by bin [-0.363, -0.042, 0.064, 0.022, 0.169, 0.193]
+close i u o U ('R4', 'A') {'n': 113, 'slope_huber': -0.262, 'rmse_huber': 0.264, 'corr_huber': -0.145} bias by bin [-0.136, -0.171, -0.051, 0.054, 0.113, 0.243]
+open a E @ I O ('R4', 'fixed5000') {'n': 120, 'slope_huber': 0.758, 'rmse_huber': 0.045, 'corr_huber': 0.874} bias by bin [-0.021, -0.009, -0.018, -0.016, -0.002, 0.067]
+open a E @ I O ('R4', 'm0fit') {'n': 120, 'slope_huber': 0.98, 'rmse_huber': 0.02, 'corr_huber': 0.976} bias by bin [-0.005, 0.003, -0.001, 0.002, -0.005, 0.006]
+open a E @ I O ('R4', 'A') {'n': 120, 'slope_huber': 0.531, 'rmse_huber': 0.111, 'corr_huber': 0.437} bias by bin [-0.041, -0.032, -0.021, -0.014, -0.017, 0.125]
+== share of tokens losing F1 or F2 (median frame off the truth by > 20%), dap10 low3 ceiling 5000, per rung / tract bin / vowel group
+R1 {'short/open': 'F1 0.03 F2 0.00 (n 120)', 'short/close': 'F1 0.20 F2 0.07 (n 112)', 'long/open': 'F1 0.05 F2 0.00 (n 120)', 'long/close': 'F1 0.29 F2 0.23 (n 112)'}
+R2 {'short/open': 'F1 0.13 F2 0.01 (n 600)', 'short/close': 'F1 0.38 F2 0.10 (n 557)', 'long/open': 'F1 0.17 F2 0.03 (n 600)', 'long/close': 'F1 0.52 F2 0.26 (n 560)'}
+R3 {'short/open': 'F1 0.17 F2 0.04 (n 600)', 'short/close': 'F1 0.44 F2 0.07 (n 553)', 'long/open': 'F1 0.20 F2 0.08 (n 600)', 'long/close': 'F1 0.51 F2 0.24 (n 558)'}
+R4a {'short/open': 'F1 0.33 F2 0.04 (n 600)', 'short/close': 'F1 0.49 F2 0.13 (n 564)', 'long/open': 'F1 0.26 F2 0.07 (n 600)', 'long/close': 'F1 0.56 F2 0.34 (n 570)'}
+R4 {'short/open': 'F1 0.30 F2 0.01 (n 600)', 'short/close': 'F1 0.58 F2 0.28 (n 566)', 'long/open': 'F1 0.31 F2 0.10 (n 600)', 'long/close': 'F1 0.70 F2 0.53 (n 571)'}
+done
