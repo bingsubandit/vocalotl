@@ -1,0 +1,351 @@
+{
+ "chapters_txt_sha256": "2e9db25c250a143b031ca003180acfce84b364e31fbc79250e306303e6f25306",
+ "commonvoice": "pending: Common Voice is not in data/splits/m3_speakers.json yet; run with --cv-dates",
+ "librispeech": {
+  "1230": {
+   "chapters": [
+    "1060",
+    "1068",
+    "139216",
+    "139225"
+   ],
+   "label": "M",
+   "subset": "train-other-500"
+  },
+  "1390": {
+   "chapters": [
+    "130493",
+    "130494",
+    "130495"
+   ],
+   "label": "F",
+   "subset": "train-clean-360"
+  },
+  "1601": {
+   "chapters": [
+    "136848",
+    "136862"
+   ],
+   "label": "M",
+   "subset": "train-other-500"
+  },
+  "1629": {
+   "chapters": [
+    "139707",
+    "139710"
+   ],
+   "label": "F",
+   "subset": "train-clean-360"
+  },
+  "1819": {
+   "chapters": [
+    "144391",
+    "144398",
+    "144401",
+    "144402"
+   ],
+   "label": "F",
+   "subset": "train-other-500"
+  },
+  "1826": {
+   "chapters": [
+    "139361",
+    "142752"
+   ],
+   "label": "M",
+   "subset": "train-clean-360"
+  },
+  "192": {
+   "chapters": [
+    "128344",
+    "128345"
+   ],
+   "label": "F",
+   "subset": "train-clean-360"
+  },
+  "2010": {
+   "chapters": [
+    "121416",
+    "147045"
+   ],
+   "label": "F",
+   "subset": "train-clean-360"
+  },
+  "2074": {
+   "chapters": [
+    "147193",
+    "149033",
+    "159371"
+   ],
+   "label": "M",
+   "subset": "train-clean-360"
+  },
+  "227": {
+   "chapters": [
+    "126539",
+    "129974"
+   ],
+   "label": "F",
+   "subset": "train-clean-360"
+  },
+  "246": {
+   "chapters": [
+    "122825",
+    "224"
+   ],
+   "label": "F",
+   "subset": "train-clean-360"
+  },
+  "2488": {
+   "chapters": [
+    "155508",
+    "155524",
+    "155526"
+   ],
+   "label": "F",
+   "subset": "train-other-500"
+  },
+  "2504": {
+   "chapters": [
+    "154288",
+    "154289"
+   ],
+   "label": "F",
+   "subset": "train-other-500"
+  },
+  "2624": {
+   "chapters": [
+    "173598",
+    "88360"
+   ],
+   "label": "M",
+   "subset": "train-other-500"
+  },
+  "2853": {
+   "chapters": [
+    "164187",
+    "164188"
+   ],
+   "label": "F",
+   "subset": "train-clean-360"
+  },
+  "2960": {
+   "chapters": [
+    "155151",
+    "155152"
+   ],
+   "label": "M",
+   "subset": "train-clean-360"
+  },
+  "3109": {
+   "chapters": [
+    "144137",
+    "165420"
+   ],
+   "label": "M",
+   "subset": "train-other-500"
+  },
+  "3221": {
+   "chapters": [
+    "138045",
+    "9174"
+   ],
+   "label": "M",
+   "subset": "train-clean-360"
+  },
+  "3379": {
+   "chapters": [
+    "132592",
+    "132601"
+   ],
+   "label": "F",
+   "subset": "train-clean-360"
+  },
+  "362": {
+   "chapters": [
+    "123013",
+    "123047",
+    "123048",
+    "123049"
+   ],
+   "label": "F",
+   "subset": "train-clean-360"
+  },
+  "4235": {
+   "chapters": [
+    "7631",
+    "7632",
+    "7633"
+   ],
+   "label": "F",
+   "subset": "train-other-500"
+  },
+  "4246": {
+   "chapters": [
+    "12544",
+    "12545"
+   ],
+   "label": "M",
+   "subset": "train-clean-360"
+  },
+  "4748": {
+   "chapters": [
+    "25901",
+    "28399"
+   ],
+   "label": "M",
+   "subset": "train-other-500"
+  },
+  "4979": {
+   "chapters": [
+    "26551",
+    "26563"
+   ],
+   "label": "M",
+   "subset": "train-other-500"
+  },
+  "5093": {
+   "chapters": [
+    "26496",
+    "29101",
+    "39749",
+    "48377"
+   ],
+   "label": "F",
+   "subset": "train-clean-360"
+  },
+  "5126": {
+   "chapters": [
+    "27504",
+    "34483",
+    "36956"
+   ],
+   "label": "M",
+   "subset": "train-clean-360"
+  },
+  "5285": {
+   "chapters": [
+    "41928",
+    "48598",
+    "80687"
+   ],
+   "label": "F",
+   "subset": "train-other-500"
+  },
+  "6065": {
+   "chapters": [
+    "109178",
+    "111797"
+   ],
+   "label": "M",
+   "subset": "train-other-500"
+  },
+  "6104": {
+   "chapters": [
+    "58843",
+    "58845"
+   ],
+   "label": "F",
+   "subset": "train-clean-360"
+  },
+  "6399": {
+   "chapters": [
+    "278844",
+    "278846",
+    "278847",
+    "278849"
+   ],
+   "label": "M",
+   "subset": "train-other-500"
+  },
+  "6510": {
+   "chapters": [
+    "62516",
+    "62558"
+   ],
+   "label": "M",
+   "subset": "train-clean-360"
+  },
+  "6557": {
+   "chapters": [
+    "65546",
+    "66462"
+   ],
+   "label": "F",
+   "subset": "train-other-500"
+  },
+  "6670": {
+   "chapters": [
+    "112764",
+    "296083",
+    "84209"
+   ],
+   "label": "M",
+   "subset": "train-other-500"
+  },
+  "6683": {
+   "chapters": [
+    "63839",
+    "63841",
+    "67218"
+   ],
+   "label": "F",
+   "subset": "train-clean-360"
+  },
+  "707": {
+   "chapters": [
+    "138866",
+    "161166"
+   ],
+   "label": "M",
+   "subset": "train-clean-360"
+  },
+  "7139": {
+   "chapters": [
+    "75360",
+    "75362",
+    "88748"
+   ],
+   "label": "M",
+   "subset": "train-clean-360"
+  },
+  "7198": {
+   "chapters": [
+    "76169",
+    "80652",
+    "80654"
+   ],
+   "label": "F",
+   "subset": "train-other-500"
+  },
+  "7424": {
+   "chapters": [
+    "98598",
+    "98608",
+    "98623"
+   ],
+   "label": "M",
+   "subset": "train-other-500"
+  },
+  "7691": {
+   "chapters": [
+    "108625",
+    "293948"
+   ],
+   "label": "M",
+   "subset": "train-other-500"
+  },
+  "8040": {
+   "chapters": [
+    "111641",
+    "260923",
+    "260924"
+   ],
+   "label": "F",
+   "subset": "train-other-500"
+  }
+ },
+ "rule": "Fresh real test list v3 for the M3b formant round (drawn 2026-12-12, before any M3b computation).\nLibriSpeech part (this script, seed 20261214): speakers of M3 dev fold 4 (data/splits/m3_speakers.json) that are NOT among the 172\nspeakers already used to choose the measurement method (`touched`) and whose label is not disputed (`disputed`), with at least\n2 chapters of at least 3 minutes in the subset the roster lists them in (CHAPTERS.TXT of the OpenSLR LibriSpeech release).\nPer label (F, M) the eligible speakers are ordered by sha256(\"<seed>:librispeech:<speaker>\") and the first 20 are taken (40 in all).\nCommon Voice part (about 30 speakers, clips on at least 2 dates, fold 4 of the Common Voice split): `draw_commonvoice` below, the same rule.\nIt is NOT run yet: Common Voice is not in the splits file. When it is, run this script with --cv-dates TABLE.tsv and the committed seed,\nand commit the output next to this one. Nothing is computed on any of these speakers here.",
+ "seed": 20261214,
+ "splits_sha256": "03a58729f5a43d1df202e82be5322c99f00d5c1e32e2fb51b231a80dc3084d74"
+}
