@@ -1,58 +1,46 @@
 {
- "librispeech": {
-  "end_abs_diff_median_s": 0.007500000000000284,
-  "end_within_20ms": 0.8678850446428571,
-  "end_within_50ms": 0.9740513392857143,
-  "matched_frac_of_ours": 0.9393264316603328,
-  "midpoint_mfa_inside_ours": {
-   "ci95": [
-    0.9644142074353115,
-    0.97412789233822
-   ],
-   "value": 0.9691685267857143
+  "librispeech": {
+    "end_abs_diff_median_s": 0.007500000000000284,
+    "end_within_20ms": 0.8678850446428571,
+    "end_within_50ms": 0.9740513392857143,
+    "matched_frac_of_ours": 0.9393264316603328,
+    "midpoint_mfa_inside_ours": {
+      "ci95": [0.9644142074353115, 0.97412789233822],
+      "value": 0.9691685267857143
+    },
+    "midpoint_ours_inside_mfa": {
+      "ci95": [0.9429824215168174, 0.9552159644038645],
+      "value": 0.9493582589285714
+    },
+    "missing_textgrids": 0,
+    "start_abs_diff_median_s": 0.007500000000000284,
+    "start_within_20ms": 0.8536551339285714,
+    "start_within_50ms": 0.9592633928571429,
+    "utterances": 200,
+    "vowels_matched": 7168,
+    "vowels_mfa": 7782,
+    "vowels_ours": 7631
   },
-  "midpoint_ours_inside_mfa": {
-   "ci95": [
-    0.9429824215168174,
-    0.9552159644038645
-   ],
-   "value": 0.9493582589285714
-  },
-  "missing_textgrids": 0,
-  "start_abs_diff_median_s": 0.007500000000000284,
-  "start_within_20ms": 0.8536551339285714,
-  "start_within_50ms": 0.9592633928571429,
-  "utterances": 200,
-  "vowels_matched": 7168,
-  "vowels_mfa": 7782,
-  "vowels_ours": 7631
- },
- "vctk": {
-  "end_abs_diff_median_s": 0.007500000000000062,
-  "end_within_20ms": 0.8620689655172413,
-  "end_within_50ms": 0.9775862068965517,
-  "matched_frac_of_ours": 0.9420682187330807,
-  "midpoint_mfa_inside_ours": {
-   "ci95": [
-    0.9615822726434238,
-    0.978419813330334
-   ],
-   "value": 0.9706896551724138
-  },
-  "midpoint_ours_inside_mfa": {
-   "ci95": [
-    0.9335258358662614,
-    0.9574016524079026
-   ],
-   "value": 0.9459770114942528
-  },
-  "missing_textgrids": 0,
-  "start_abs_diff_median_s": 0.007500000000000062,
-  "start_within_20ms": 0.8528735632183908,
-  "start_within_50ms": 0.9701149425287356,
-  "utterances": 200,
-  "vowels_matched": 1740,
-  "vowels_mfa": 1845,
-  "vowels_ours": 1847
- }
+  "vctk": {
+    "end_abs_diff_median_s": 0.007500000000000062,
+    "end_within_20ms": 0.8620689655172413,
+    "end_within_50ms": 0.9775862068965517,
+    "matched_frac_of_ours": 0.9420682187330807,
+    "midpoint_mfa_inside_ours": {
+      "ci95": [0.9615822726434238, 0.978419813330334],
+      "value": 0.9706896551724138
+    },
+    "midpoint_ours_inside_mfa": {
+      "ci95": [0.9335258358662614, 0.9574016524079026],
+      "value": 0.9459770114942528
+    },
+    "missing_textgrids": 0,
+    "start_abs_diff_median_s": 0.007500000000000062,
+    "start_within_20ms": 0.8528735632183908,
+    "start_within_50ms": 0.9701149425287356,
+    "utterances": 200,
+    "vowels_matched": 1740,
+    "vowels_mfa": 1845,
+    "vowels_ours": 1847
+  }
 }

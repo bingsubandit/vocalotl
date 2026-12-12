@@ -88,6 +88,7 @@ def fetch(a):
         open(os.path.join(a.work, "selected.tsv"), "w") as sf,
         open(os.path.join(a.work, "manifest_dump.tsv"), "w") as md,
         open(os.path.join(a.work, "manifest_half.tsv"), "w") as mh,
+        open(os.path.join(a.work, "manifest_full.tsv"), "w") as mf,
     ):
         by_half = collections.defaultdict(list)
         for (spk, utt), f in lines.items():
