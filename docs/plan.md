@@ -210,6 +210,18 @@ Source: `docs/research/voice-quality.md`.
   - Creak frames are masked out of the F0 and weight statistics. Today creak pulls the F0 median down: the tracker floor is 60 Hz.
   - CPPS, the subharmonic-to-harmonic ratio and F0 irregularity replace jitter and shimmer.
 
+**Status of the weight measures (2026-12-12, `crates/dsp`, commit 8b66802)**
+- The Iseli–Alwan correction is accurate with true formants: worst error 0.18 dB, against 24 dB uncorrected.
+- With the crate's own formant tracker it meets 1 dB only at F0 100 Hz. Worst errors are 4–10 dB at 150–300 Hz, from spurious wide poles and biased LP bandwidths.
+- Decision:
+  - Keep the measure.
+  - Attach an empirical uncertainty per F0 band, measured on a fresh synthetic set.
+  - Revisit together with formant-tracker improvements.
+  - Weight is feedback only and is not in the gender model, so this is lower priority.
+- CPPS matches Praat within 0.03 dB median.
+  - Default fit: Praat's fast "Robust" (about 0.5 s per 15 s of audio). It sits about 0.6 dB below Praat's slower default, which does not matter for same-device baseline comparisons.
+  - Comparisons with published clinical CPPS values need the slow fit (`cpps_fit: "slow"`).
+
 **Comparisons**
 - Each measure is compared only against the user's own baseline, at matched F0 and loudness.
 - Device differences are mostly signal-dependent slopes (Penney et al. 2021), so a same-device baseline alone does not cancel them.
