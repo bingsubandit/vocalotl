@@ -1,0 +1,121 @@
+// The whole measurement pipeline on the synthetic fixture (tests/fixtures/make_fixture.py): real WASM, real aligner.
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
+import {
+  analyzeRecording,
+  createEngines,
+  extractIntervals,
+  parseGraph,
+  type Engines,
+} from './analysis';
+import { parseWav } from './audio';
+
+const data = (f: string) => resolve(process.cwd(), 'public/data', f);
+const fixture = resolve(process.cwd(), 'tests/fixtures/fixture.wav');
+let eng: Engines;
+let rec: { samples: Float32Array; rate: number };
+
+beforeAll(async () => {
+  vi.stubGlobal('fetch', async (u: string) => new Response(readFileSync(u)));
+  eng = await createEngines({
+    dsp: data('dsp.wasm'),
+    alignWasm: data('align.wasm'),
+    alignModel: data('align.bin'),
+    graph: data('rainbow.graph'),
+  });
+  const b = readFileSync(fixture);
+  rec = parseWav(
+    b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer,
+  )!;
+});
+
+describe('pipeline on the fixture', () => {
+  it('reads the fixture', () => {
+    expect(rec.rate).toBe(16000);
+    expect(rec.samples.length / 16000).toBeGreaterThan(40);
+  });
+
+  it('measures pitch and resonance with uncertainty, and the passage is found', () => {
+    const r = analyzeRecording(eng, rec.samples, rec.rate);
+    console.log(
+      'fixture result',
+      JSON.stringify({ cues: r.cues, passage: r.passage }),
+    );
+    expect(r.passage.wordsFound / r.passage.wordsInScript).toBeGreaterThan(0.9);
+    expect(r.cues.vowelTokens).toBeGreaterThan(20);
+    expect(r.cues.f0MedianHz).toBeGreaterThan(80);
+    expect(r.cues.f0MedianHz).toBeLessThan(300);
+    expect(r.cues.scaleCi[0]).toBeLessThanOrEqual(r.cues.scale);
+    expect(r.cues.scaleCi[1]).toBeGreaterThanOrEqual(r.cues.scale);
+    expect(r.cues.scale).toBeGreaterThan(0.7);
+    expect(r.cues.scale).toBeLessThan(1.5);
+    expect(r.checks.thresholds.provisional).toBe(true);
+    expect(r.checks.findings.find((f) => f.id === 'gate')?.status).toBe('pass');
+  });
+
+  it('resamples a 48 kHz copy and still measures about the same', () => {
+    const up = eng.dsp.resample(rec.samples, 16000, 48000);
+    expect(up.length).toBe(rec.samples.length * 3);
+    const a = analyzeRecording(eng, rec.samples, 16000);
+    const b = analyzeRecording(eng, up, 48000);
+    expect(Math.abs(b.cues.f0MedianHz - a.cues.f0MedianHz)).toBeLessThan(3);
+    expect(Math.abs(b.cues.scale - a.cues.scale)).toBeLessThan(0.03);
+  });
+
+  it('a recording of only noise is refused with a plain error', () => {
+    const noise = new Float32Array(16000 * 40).map(
+      (_, i) => 0.001 * Math.sin(i * 12.9898),
+    );
+    expect(() => analyzeRecording(eng, noise, 16000)).toThrow();
+  });
+});
+
+describe('interval extraction', () => {
+  const graph = parseGraph('36,11,23|16,36,11,23;10,3');
+  it('keeps vowels with upper-case labels, silence as noise and counts garbage', () => {
+    const segs = [
+      {
+        kind: 'sil',
+        word: 0,
+        variant: 0,
+        phone: 0,
+        start: 0,
+        end: 0.5,
+        conf: 1,
+      },
+      {
+        kind: 'phone',
+        word: 0,
+        variant: 0,
+        phone: 1,
+        start: 0.5,
+        end: 0.6,
+        conf: 0.9,
+      }, // 11 = eh
+      {
+        kind: 'phone',
+        word: 0,
+        variant: 0,
+        phone: 2,
+        start: 0.6,
+        end: 0.7,
+        conf: 0.8,
+      }, // 23 = n
+      {
+        kind: 'garbage',
+        word: 0,
+        variant: 0,
+        phone: 0,
+        start: 0.7,
+        end: 0.9,
+        conf: 0,
+      },
+    ];
+    const r = extractIntervals(segs, graph);
+    expect(r.vowels).toEqual([{ label: 'EH', start: 0.5, end: 0.6 }]);
+    expect(r.noise).toEqual([[0, 0.5]]);
+    expect(r.speech).toHaveLength(2);
+    expect(r.garbage).toBeCloseTo(0.2);
+  });
+});

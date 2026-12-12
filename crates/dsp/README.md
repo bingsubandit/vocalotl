@@ -124,3 +124,7 @@ Limits. Absolute H1*-H2* and CPPS depend on device and processing (phones high-p
 the user's own baseline at matched F0 and level (`docs/research/voice-quality.md`); no clinical cut-offs. Correction accuracy is bounded by the
 formant tracker (above). Praat's CPPS needs >= 100 ms and is meant for running speech or sustained vowels.
 Data: LibriSpeech dev-clean (CC BY 4.0, speakers 84, 777, 1673, 1988, 2035, 2086, 2277, 7976) for validation, the existing fixture clip for tests.
+
+
+## Audio checks (`src/checks.rs`, WASM `vl_check`, `vl_quality`, `vl_resample`)
+Ported from the M0 mic-test page: level, clipping, noise floor and SNR, gate, gain pumping in pauses, band limit and the iOS Voice Isolation signature, with tests including the stored real-device spectra. The limits marked PROVISIONAL in the file are not yet derived from the benchmark; every report carries `thresholds.provisional`.

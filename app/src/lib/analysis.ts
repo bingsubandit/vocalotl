@@ -1,0 +1,223 @@
+// The measurement pipeline of the app: recording -> checks -> 16 kHz -> alignment -> vowel intervals -> cues.
+// The same steps as crates/pipeline/src/process.rs (the code that produced the reference tables), with the aligner's
+// robust graph because a person reading aloud skips, repeats and stumbles.
+import { DEFAULTS, loadAligner, type Aligner } from '@align/align.js';
+import { loadDsp, type CheckReport, type Dsp, type Interval } from './dsp';
+import { assessPassage, type Flag } from './quality';
+
+export const RATE = 16000;
+/// Phone classes of the aligner (crates/align/train/classes.json), as crates/pipeline/src/text.rs.
+export const CLASSES = [
+  'sil',
+  'aa',
+  'ae',
+  'ah',
+  'ao',
+  'aw',
+  'ay',
+  'b',
+  'ch',
+  'd',
+  'dh',
+  'eh',
+  'er',
+  'ey',
+  'f',
+  'g',
+  'hh',
+  'ih',
+  'iy',
+  'jh',
+  'k',
+  'l',
+  'm',
+  'n',
+  'ng',
+  'ow',
+  'oy',
+  'p',
+  'r',
+  's',
+  'sh',
+  't',
+  'th',
+  'uh',
+  'uw',
+  'v',
+  'w',
+  'y',
+  'z',
+  'zh',
+];
+/// Vowels the scale estimate uses (crates/pipeline/src/process.rs VOWELS).
+export const VOWELS = [
+  'aa',
+  'ae',
+  'ah',
+  'ao',
+  'eh',
+  'er',
+  'ih',
+  'iy',
+  'uh',
+  'uw',
+];
+export const MIN_DUR_FRAMES = 4;
+
+export interface Engines {
+  dsp: Dsp;
+  aligner: Aligner;
+  graph: number[][][];
+}
+
+export interface Cues {
+  f0MedianHz: number;
+  f0P90Hz: number;
+  f0SdSt: number;
+  f0VoicedSeconds: number;
+  scale: number;
+  scaleCi: [number, number];
+  ceilingHz: number;
+  vowelTokens: number;
+}
+export interface PassageStats {
+  durationS: number;
+  wordsInScript: number;
+  wordsFound: number;
+  garbageFrac: number;
+  vowelConfMean: number;
+  vowelIntervals: number;
+  vowelTokens: number;
+  snrDb: number | null;
+  clipFrac: number;
+}
+export interface AnalysisResult {
+  cues: Cues;
+  passage: PassageStats;
+  checks: CheckReport;
+  flags: Flag[];
+}
+
+export function parseGraph(text: string): number[][][] {
+  return text
+    .split(';')
+    .map((w) => w.trim())
+    .filter(Boolean)
+    .map((w) =>
+      w.split('|').map((v) => v.split(',').map((x) => Number(x.trim()))),
+    );
+}
+
+export async function createEngines(urls: {
+  dsp: string;
+  alignWasm: string;
+  alignModel: string;
+  graph: string;
+}): Promise<Engines> {
+  const [dspBytes, graphText, aligner] = await Promise.all([
+    fetch(urls.dsp).then((r) => r.arrayBuffer()),
+    fetch(urls.graph).then((r) => r.text()),
+    loadAligner(urls.alignWasm, urls.alignModel),
+  ]);
+  return {
+    dsp: await loadDsp(dspBytes),
+    aligner,
+    graph: parseGraph(graphText),
+  };
+}
+
+export const stToHz = (st: number) => 100 * 2 ** (st / 12);
+
+/// Vowel intervals, /s/-free: the vowels of the alignment with their ARPAbet label (upper case, as the dsp norms).
+export function extractIntervals(
+  segs: {
+    kind: string;
+    word: number;
+    variant: number;
+    phone: number;
+    start: number;
+    end: number;
+    conf: number;
+  }[],
+  graph: number[][][],
+): {
+  vowels: Interval[];
+  speech: [number, number][];
+  noise: [number, number][];
+  garbage: number;
+  vowelConf: number[];
+} {
+  const vowels: Interval[] = [];
+  const speech: [number, number][] = [];
+  const noise: [number, number][] = [];
+  const vowelConf: number[] = [];
+  let garbage = 0;
+  for (const s of segs) {
+    if (s.kind === 'sil') noise.push([s.start, s.end]);
+    else if (s.kind === 'garbage') garbage += s.end - s.start;
+    else {
+      speech.push([s.start, s.end]);
+      const name = CLASSES[graph[s.word][s.variant][s.phone]];
+      if (VOWELS.includes(name)) {
+        vowels.push({ label: name.toUpperCase(), start: s.start, end: s.end });
+        vowelConf.push(s.conf);
+      }
+    }
+  }
+  return { vowels, speech, noise, garbage, vowelConf };
+}
+
+export function analyzeRecording(
+  eng: Engines,
+  audio: Float32Array,
+  rate: number,
+): AnalysisResult {
+  const checks = eng.dsp.check(audio, rate);
+  const pcm = rate === RATE ? audio : eng.dsp.resample(audio, rate, RATE);
+  const { T, lp } = eng.aligner.posteriors(pcm);
+  const minFrames =
+    eng.graph.reduce((a, w) => a + Math.min(...w.map((v) => v.length)), 0) *
+    MIN_DUR_FRAMES;
+  if (T < minFrames) throw new Error('too-short');
+  eng.aligner.setGraph(eng.graph, DEFAULTS.d);
+  const al = eng.aligner.align(lp, T, DEFAULTS);
+  if (al.visits.length === 0) throw new Error('no-alignment');
+  const iv = extractIntervals(al.segs, eng.graph);
+  if (iv.vowels.length === 0) throw new Error('no-vowels');
+  const an = eng.dsp.analyze(pcm, RATE, {
+    intervals: iv.vowels,
+    bootstrap: 100,
+    seed: 1,
+    cpps: false,
+  });
+  if (an.error) throw new Error(an.error);
+  if (an.formants.tokens_used === 0) throw new Error('no-vowels');
+  const q = eng.dsp.quality(pcm, RATE, { speech: iv.speech, noise: iv.noise });
+  const dur = pcm.length / RATE;
+  const mean = (a: number[]) =>
+    a.length ? a.reduce((s, x) => s + x, 0) / a.length : NaN;
+  const passage: PassageStats = {
+    durationS: dur,
+    wordsInScript: eng.graph.length,
+    wordsFound: al.visits.length,
+    garbageFrac: iv.garbage / dur,
+    vowelConfMean: mean(iv.vowelConf),
+    vowelIntervals: iv.vowels.length,
+    vowelTokens: an.formants.tokens_used,
+    snrDb: q.snr_db,
+    clipFrac: checks.clip_frac,
+  };
+  const cues: Cues = {
+    f0MedianHz: an.f0.median_hz,
+    f0P90Hz: stToHz(an.f0.p90_st_re100),
+    f0SdSt: an.f0.sd_st,
+    f0VoicedSeconds: an.f0.n_voiced * 0.01,
+    scale: an.formants.scale,
+    scaleCi: an.formants.scale_ci95,
+    ceilingHz: an.formants.ceiling,
+    vowelTokens: an.formants.tokens_used,
+  };
+  return { cues, passage, checks, flags: assessPassage(passage, checks) };
+}
+
+export { loadDsp };

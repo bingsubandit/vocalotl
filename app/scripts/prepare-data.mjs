@@ -1,0 +1,86 @@
+// Copies the WASM modules and data the app needs into public/data (gitignored) and builds the reference-speaker table.
+// The dsp WASM is built from source first: (cd ../crates/dsp && cargo build --release --target wasm32-unknown-unknown).
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const root = path.join(here, '../..');
+const out = path.join(here, '../public/data');
+fs.mkdirSync(out, { recursive: true });
+
+const copy = (from, to) => {
+  const src = path.join(root, from);
+  if (!fs.existsSync(src)) {
+    throw new Error(
+      `missing ${from}. Build the dsp crate first: (cd crates/dsp && cargo build --release --target wasm32-unknown-unknown)`,
+    );
+  }
+  fs.copyFileSync(src, path.join(out, to));
+};
+copy(
+  'crates/dsp/target/wasm32-unknown-unknown/release/vocalotl_dsp.wasm',
+  'dsp.wasm',
+);
+copy('crates/align/models/vocalotl_align.wasm', 'align.wasm');
+copy('crates/align/models/align.bin', 'align.bin');
+copy('crates/align/data/rainbow.graph', 'rainbow.graph');
+copy('crates/align/data/rainbow.txt', 'rainbow.txt');
+
+// Reference speakers: DEV-FOLD speakers only (folds 0 to 4 of data/splits/m3_speakers.json). The locked test fold
+// ('test') never enters the app. Speaker ids are not carried; only the label of the corpus metadata, F0 and scale.
+const split = JSON.parse(
+  fs.readFileSync(path.join(root, 'data/splits/m3_speakers.json'), 'utf8'),
+);
+const dev = new Map();
+for (const s of split.speakers) {
+  if (s.fold !== 'test') dev.set(`${s.corpus}/${s.speaker}`, s.label);
+}
+const f0 = [],
+  scale = [],
+  lo = [],
+  hi = [],
+  label = [];
+let nTest = 0;
+for (const file of ['librispeech', 'vctk']) {
+  const text = fs.readFileSync(
+    path.join(root, `data/cues/${file}.speakers.v1.jsonl`),
+    'utf8',
+  );
+  for (const line of text.split('\n')) {
+    if (!line.trim()) continue;
+    const r = JSON.parse(line);
+    if (r.status !== 'ok') continue;
+    const key = `${r.corpus}/${r.speaker}`;
+    if (!dev.has(key)) {
+      nTest++;
+      continue;
+    }
+    const c = r.cues;
+    if (!Number.isFinite(c.f0_median_hz) || !Number.isFinite(c.scale)) continue;
+    f0.push(+c.f0_median_hz.toFixed(2));
+    scale.push(+c.scale.toFixed(4));
+    lo.push(+c.scale_ci95[0].toFixed(4));
+    hi.push(+c.scale_ci95[1].toFixed(4));
+    label.push(dev.get(key));
+  }
+}
+fs.writeFileSync(
+  path.join(out, 'reference.json'),
+  JSON.stringify({
+    schema: 'vocalotl-reference/1',
+    source:
+      'data/cues/*.speakers.v1.jsonl, dev folds of data/splits/m3_speakers.json',
+    labels:
+      'corpus metadata label (LibriSpeech SPEAKERS.TXT, VCTK speaker-info), not self-identification',
+    n: f0.length,
+    f0,
+    scale,
+    lo,
+    hi,
+    label,
+  }),
+);
+console.log(
+  `reference.json: ${f0.length} dev-fold speakers (${nTest} locked-test or unlisted speakers left out)`,
+);

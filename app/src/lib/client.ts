@@ -1,0 +1,49 @@
+// Promise client of the analysis worker.
+import type { AnalysisResult } from './analysis';
+import type { CheckReport } from './dsp';
+
+let worker: Worker | null = null;
+let next = 1;
+const pending = new Map<
+  number,
+  { ok: (v: never) => void; fail: (e: Error) => void }
+>();
+
+function get(): Worker {
+  if (!worker) {
+    worker = new Worker(new URL('./worker.ts', import.meta.url), {
+      type: 'module',
+    });
+    worker.onmessage = (
+      e: MessageEvent<{
+        id: number;
+        ok: boolean;
+        result?: never;
+        error?: string;
+      }>,
+    ) => {
+      const p = pending.get(e.data.id);
+      pending.delete(e.data.id);
+      if (e.data.ok) p?.ok(e.data.result as never);
+      else p?.fail(new Error(e.data.error));
+    };
+  }
+  return worker;
+}
+
+function call<T>(
+  type: 'check' | 'analyze',
+  audio: Float32Array,
+  rate: number,
+): Promise<T> {
+  return new Promise<T>((ok, fail) => {
+    const id = next++;
+    pending.set(id, { ok: ok as (v: never) => void, fail });
+    get().postMessage({ id, type, audio, rate });
+  });
+}
+
+export const checkAudio = (audio: Float32Array, rate: number) =>
+  call<CheckReport>('check', audio, rate);
+export const analyze = (audio: Float32Array, rate: number) =>
+  call<AnalysisResult>('analyze', audio, rate);

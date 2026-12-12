@@ -1,0 +1,88 @@
+/* Design tokens. Neutral palette: no pink/blue gender coding. Text pairs are WCAG AA (4.5:1 normal text, 3:1 large
+   text and UI parts); the pairs are tested in src/design/contrast.test.ts. */
+:root {
+  color-scheme: light dark;
+
+  /* type scale (1.2 ratio) */
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+  --text-sm: 0.875rem;
+  --text-md: 1rem;
+  --text-lg: 1.2rem;
+  --text-xl: 1.44rem;
+  --text-2xl: 1.728rem;
+  --text-3xl: 2.07rem;
+  --leading: 1.5;
+
+  /* spacing */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+
+  /* radius and touch */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 14px;
+  --touch: 44px;
+  --measure: 40rem;
+}
+
+/* light (default) */
+:root,
+:root[data-theme="light"] {
+  --bg: #fbfaf7;
+  --surface: #ffffff;
+  --surface-2: #efede6;
+  --border: #8a867b; /* 3.4:1 on bg: UI part */
+  --border-soft: #d6d2c6;
+  --text: #1c1b18; /* 16.6:1 */
+  --text-muted: #55524a; /* 7.6:1 */
+  --accent: #0b5d56; /* teal; 7.4:1 on bg */
+  --accent-text: #ffffff;
+  --accent-soft: #d5ebe8;
+  --warn: #8a3b00; /* 7.0:1 on bg */
+  --warn-soft: #fbe8d4;
+  --ok: #1d5c2a;
+  --focus: #0b5d56;
+  --ref-dot: #6e6a5f;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #14130f;
+    --surface: #1d1c17;
+    --surface-2: #2a2822;
+    --border: #8f8b7f;
+    --border-soft: #3b3930;
+    --text: #f0eee6;
+    --text-muted: #b9b5a8;
+    --accent: #6fd0c5;
+    --accent-text: #0a1c1a;
+    --accent-soft: #14403b;
+    --warn: #ffb27a;
+    --warn-soft: #3d2610;
+    --ok: #86d395;
+    --focus: #6fd0c5;
+    --ref-dot: #a9a598;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #14130f;
+  --surface: #1d1c17;
+  --surface-2: #2a2822;
+  --border: #8f8b7f;
+  --border-soft: #3b3930;
+  --text: #f0eee6;
+  --text-muted: #b9b5a8;
+  --accent: #6fd0c5;
+  --accent-text: #0a1c1a;
+  --accent-soft: #14403b;
+  --warn: #ffb27a;
+  --warn-soft: #3d2610;
+  --ok: #86d395;
+  --focus: #6fd0c5;
+  --ref-dot: #a9a598;
+}

@@ -12,6 +12,7 @@ pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 pub mod analysis;
 pub mod ceiling;
+pub mod checks;
 pub mod cues;
 pub mod cpps;
 pub mod estimate;

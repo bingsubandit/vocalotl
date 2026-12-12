@@ -1,0 +1,155 @@
+// Wrapper of the dsp WASM (crates/dsp/src/ffi.rs): plain C ABI, request and result as JSON.
+export interface Finding {
+  id: string;
+  status: 'pass' | 'suspect' | 'inconclusive';
+  value: number | null;
+  detail: string;
+}
+export interface CheckReport {
+  sample_rate: number;
+  seconds: number;
+  peak_db: number;
+  peak_abs: number;
+  clip_frac: number;
+  voiced_seconds: number;
+  noise_floor_db: number | null;
+  snr_db: number | null;
+  digital_silence_frac: number | null;
+  pause_floor_change_db: number | null;
+  pause_runs: [number, number][];
+  band_db: number[];
+  findings: Finding[];
+  thresholds: { provisional: boolean } & Record<string, number | boolean>;
+}
+export interface Interval {
+  label: string;
+  start: number;
+  end: number;
+}
+export interface AnalysisJson {
+  duration_s: number;
+  sample_rate: number;
+  f0: {
+    median_hz: number;
+    median_st_re100: number;
+    p90_st_re100: number;
+    sd_st: number;
+    voiced_frac: number;
+    n_voiced: number;
+  };
+  formants: {
+    scale: number;
+    scale_ci95: [number, number];
+    ceiling: number;
+    tokens_used: number;
+    tokens_skipped: number;
+    method: string;
+  };
+  error?: string;
+}
+export interface QualityJson {
+  snr_db: number | null;
+  clip_frac: number;
+  peak_abs: number;
+}
+
+interface Exports {
+  memory: WebAssembly.Memory;
+  vl_alloc(n: number): number;
+  vl_free(p: number, n: number): void;
+  vl_free_result(p: number): void;
+  vl_analyze(
+    pcm: number,
+    n: number,
+    rate: number,
+    req: number,
+    len: number,
+  ): number;
+  vl_check(pcm: number, n: number, rate: number): number;
+  vl_quality(
+    pcm: number,
+    n: number,
+    rate: number,
+    req: number,
+    len: number,
+  ): number;
+  vl_resample(pcm: number, n: number, from: number, to: number): number;
+}
+
+export interface Dsp {
+  analyze(pcm: Float32Array, rate: number, request: object): AnalysisJson;
+  check(pcm: Float32Array, rate: number): CheckReport;
+  quality(pcm: Float32Array, rate: number, request: object): QualityJson;
+  resample(pcm: Float32Array, from: number, to: number): Float32Array;
+}
+
+export async function loadDsp(wasm: ArrayBuffer | Uint8Array): Promise<Dsp> {
+  const { instance } = await WebAssembly.instantiate(wasm as BufferSource, {});
+  const w = instance.exports as unknown as Exports;
+  const enc = new TextEncoder();
+  const dec = new TextDecoder();
+
+  const withPcm = <T>(pcm: Float32Array, f: (p: number) => T): T => {
+    const p = w.vl_alloc(pcm.length * 4);
+    new Float32Array(w.memory.buffer, p, pcm.length).set(pcm);
+    try {
+      return f(p);
+    } finally {
+      w.vl_free(p, pcm.length * 4);
+    }
+  };
+  const readResult = (r: number): Uint8Array => {
+    const len = new DataView(w.memory.buffer).getUint32(r, true);
+    const bytes = new Uint8Array(w.memory.buffer.slice(r + 4, r + 4 + len));
+    w.vl_free_result(r);
+    return bytes;
+  };
+  const withReq = <T>(req: object, f: (q: number, len: number) => T): T => {
+    const bytes = enc.encode(JSON.stringify(req));
+    const q = w.vl_alloc(bytes.length);
+    new Uint8Array(w.memory.buffer, q, bytes.length).set(bytes);
+    try {
+      return f(q, bytes.length);
+    } finally {
+      w.vl_free(q, bytes.length);
+    }
+  };
+  return {
+    analyze: (pcm, rate, request) =>
+      JSON.parse(
+        dec.decode(
+          withPcm(pcm, (p) =>
+            withReq(request, (q, l) =>
+              readResult(w.vl_analyze(p, pcm.length, rate, q, l)),
+            ),
+          ),
+        ),
+      ),
+    check: (pcm, rate) =>
+      JSON.parse(
+        dec.decode(
+          withPcm(pcm, (p) => readResult(w.vl_check(p, pcm.length, rate))),
+        ),
+      ),
+    quality: (pcm, rate, request) =>
+      JSON.parse(
+        dec.decode(
+          withPcm(pcm, (p) =>
+            withReq(request, (q, l) =>
+              readResult(w.vl_quality(p, pcm.length, rate, q, l)),
+            ),
+          ),
+        ),
+      ),
+    resample: (pcm, from, to) => {
+      const bytes = withPcm(pcm, (p) =>
+        readResult(w.vl_resample(p, pcm.length, from, to)),
+      );
+      return new Float32Array(
+        bytes.buffer,
+        bytes.byteOffset,
+        bytes.byteLength / 4,
+      );
+    },
+  };
+}
