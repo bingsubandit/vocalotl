@@ -29,4 +29,4 @@ Reports from the owner's devices, with `deviceId` and `groupId` removed.
   - Room noise from 0.5 to 11 kHz was about 8 dB lower than in the Standard take. That is far less than Apple's voice isolation normally removes, and a quieter room would explain it equally well.
   - Likely cause: macOS Mic Modes apply only to apps using Apple's voice-processing path, which a raw request does not use. This is unconfirmed.
 - **A/B:** defaults sit 7.4 dB below raw. Chrome's own processing still works on top.
-- **To confirm:** take Standard and Voice Isolation back to back, with steady noise such as a fan.
+- **Decision (owner, 2026-12-12): the fan test is skipped.** We assume that macOS Mic Modes do not affect a raw Chrome capture. Revisit only if real users report otherwise.
