@@ -54,12 +54,19 @@ choices, not derived; they are the first thing to revisit.
   more than 12 dB during a pause of 1.2 s or more (gate closing).
 - AGC: noise floor rising more than 3 dB between 0.1-0.3 s and the last 0.5 s of a pause after voice (gain recovery).
   Weak extra hint: voiced loudness spread (p90 - p10) under 4 dB.
-- Band-limiting / resampling: the pause-noise spectrum in 500 Hz bands falls more than 25 dB below its 1-3 kHz level
-  from some band at or above 3 kHz and stays there (ignored in the last 1.5 kHz below Nyquist). Reports "nothing above
-  X kHz" when the rate itself is under 16 kHz.
-- A/B button: 4 s of silence with the raw request and 4 s with defaults. If the default floor is lower than the raw
-  floor by more than 3 dB, the default path suppresses noise and the raw request bypasses it (good evidence);
-  equal floors mean either no noise processing exists on that device or the request is ignored.
+- Band-limiting / resampling: judged only below the normal anti-alias edge (5/12 of the sample rate, 20 kHz at
+  48 kHz). Flagged when the pause spectrum (500 Hz bands) falls, from one band to the next, by more than the steepest
+  natural noise tilt (brown noise, 6 dB/octave: 6*log2(edge/3 kHz) = 16 dB) and stays that low to the edge, or when a
+  band is digital zero (exactly zero power; real capture never is). It does not compare against the 1-3 kHz level.
+  Reports "nothing above X kHz" when the rate itself is under 16 kHz. Derivations are in the code comments.
+- Voice Isolation: digital zero in the pause spectrum below the edge is the iOS Voice Isolation signature; the page
+  then says to switch Mic Mode to Standard. (A very low floor goes with it on the real take, -87 dBFS, but is not
+  part of the rule: exact digital zero needs no second condition.)
+- A/B button: 4 s of silence with the raw request and 4 s with defaults. Compares both the silence floor and the
+  energy above 10 kHz, in either direction, with a 3 dB limit (3x the 1 dB repeat spread of two raw runs). Default
+  floor lower = noise suppression; higher = gain applied (Safari voice processing); highs lower = low-pass.
+  No difference means either no processing exists on that device or the request is ignored.
+- `node test-bands.js` runs the band and A/B checks on the stored `device-results/*.json` arrays.
 - Limits: cannot detect gentle slow AGC or mild noise suppression that keeps a plausible floor; the pause must be
   quiet and the take must follow the protocol; the page cannot see the unprocessed truth. A steady reference tone from
   a second device would make the AGC test stronger (not built).
