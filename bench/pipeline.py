@@ -8,11 +8,11 @@ def make_methods(params):
     cref, kap, tau = params["cref"], np.array(params["kappa"]), params["tau"]
     def A(u, mu):
         s, info = M.method_a(u, mu, cref, kap, starts=(1.0,))
-        return s, cref * kap[u.vf] * np.exp(s)
+        return s, np.clip(cref * kap[u.vf] * np.exp(s), *M.CLIP)
     def B(u, mu):
         terms = M.method_b_terms(u, mu, cref, kap)
         s = M.method_b(terms, tau)
-        return s, cref * kap[u.vf] * np.exp(s)
+        return s, np.clip(cref * kap[u.vf] * np.exp(s), *M.CLIP)
     return {
         "fixed5000": lambda u, mu: (M.fixed(u, mu, 5000), np.full(u.LL.shape[1], 5000.0)),
         "fixed5500": lambda u, mu: (M.fixed(u, mu, 5500), np.full(u.LL.shape[1], 5500.0)),
@@ -47,7 +47,7 @@ def fit_norms(units, est, nv, iters=4, mu0=None, spk_of=None):
     return mu
 
 
-def tune_kappa(units, strue, spk_of, mu, nv, cref0=5500.0, grid=np.arange(3500, 8001, 125.0)):
+def tune_kappa(units, strue, spk_of, mu, nv, cref0=5500.0, grid=np.arange(4500, 6501, 125.0)):
     """Per-vowel ceiling multiplier m_v (ceiling = m_v * s) minimising the RMSE of the single-vowel fixed-point estimate on dev
     units (truth s_true).  Returns cref = geometric mean of m_v and kappa_v = m_v / cref."""
     m = np.zeros(nv)

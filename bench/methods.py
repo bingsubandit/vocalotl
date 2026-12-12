@@ -9,6 +9,7 @@ import numpy as np
 GRID = np.arange(3500, 8001, 250.0)
 G0, DG = GRID[0], GRID[1] - GRID[0]
 M0_GRID = [4500, 5000, 5500, 6000, 6500]
+CLIP = (4500.0, 6500.0)  # adaptive ceilings stay inside the range of the M0 grid (DAP order 10 loses F1/F2 of close vowels above it)
 
 
 class Unit:
@@ -96,8 +97,9 @@ def m0_fit(u, mu):
 
 
 def escudero(u, mu):
-    ll = [loglik(u, np.full(u.LL.shape[1], float(c))) for c in GRID]
-    c = GRID[int(np.argmax(ll))]
+    cg = GRID[(GRID >= CLIP[0]) & (GRID <= CLIP[1])]
+    ll = [loglik(u, np.full(u.LL.shape[1], float(c))) for c in cg]
+    c = cg[int(np.argmax(ll))]
     return pool(u, np.full(u.LL.shape[1], float(c)), mu), c
 
 
@@ -105,11 +107,11 @@ def fixed_point(u, mu, cref, kappa, s0, eta=0.0, tol=0.002, maxit=40):
     """Method A: log s_{k+1} = pool at ceiling cref * kappa_v * exp(log s_k + eta).  Returns (log s, converged, ceilings per frame)."""
     s = s0
     for _ in range(maxit):
-        c = cref * kappa[u.vf] * np.exp(s + eta)
+        c = np.clip(cref * kappa[u.vf] * np.exp(s + eta), *CLIP)
         s2 = pool(u, c, mu)
         if not np.isfinite(s2): return np.nan, False, c
         if abs(s2 - s) < tol:
-            return s2, True, cref * kappa[u.vf] * np.exp(s2 + eta)
+            return s2, True, np.clip(cref * kappa[u.vf] * np.exp(s2 + eta), *CLIP)
         s = s2
     return s, False, c
 

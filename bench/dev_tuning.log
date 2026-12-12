@@ -1,0 +1,17 @@
+60 dev speakers
+units 300 300 1s
+m_v (ceiling per unit s): {'a': np.float64(5000.0), 'e': np.float64(5000.0), 'i': np.float64(4500.0), 'o': np.float64(4500.0), 'u': np.float64(6500.0), 'E': np.float64(5000.0), 'I': np.float64(5000.0), 'O': np.float64(4500.0), 'U': np.float64(4500.0), '@': np.float64(4750.0)} cref0 4896 103s
+c_ref 5092 dev rmse (dev-scored vowels) 0.1083 122s
+tau EB 0.12 tau by dev RMSE 0.0 {0.0: 0.1031, 0.005: 0.1251, 0.01: 0.1335, 0.02: 0.135, 0.03: 0.133, 0.04: 0.1337, 0.06: 0.1338, 0.08: 0.1338, 0.12: 0.1338, 0.2: 0.1338, 0.4: 0.1338}
+norms fixed5000 137s
+norms fixed5500 140s
+norms m0fit 143s
+norms escudero 148s
+norms A 153s
+norms B 196s
+DEV fixed5000 {'slope': 0.1754, 'bias': 0.0052, 'rmse': 0.1161, 'bias_cells': 0.0471, 'sd': 0.108, 'icc': 0.8348, 'retest': 0.0189, 'f0slope': 0.0418, 'coverage': 0.0}
+DEV fixed5500 {'slope': 0.0138, 'bias': 0.0008, 'rmse': 0.1349, 'bias_cells': 0.0752, 'sd': 0.1125, 'icc': 0.7859, 'retest': 0.0171, 'f0slope': 0.022, 'coverage': 0.0}
+DEV m0fit {'slope': 0.3575, 'bias': 0.0066, 'rmse': 0.1082, 'bias_cells': 0.0246, 'sd': 0.1095, 'icc': 0.8644, 'retest': 0.0176, 'f0slope': 0.0451, 'coverage': 0.0}
+DEV escudero {'slope': 0.2098, 'bias': 0.006, 'rmse': 0.1418, 'bias_cells': 0.0437, 'sd': 0.1374, 'icc': 0.1511, 'retest': 0.0405, 'f0slope': 0.0453, 'coverage': 0.0}
+DEV A {'slope': 0.357, 'bias': -0.0139, 'rmse': 0.1034, 'bias_cells': 0.0287, 'sd': 0.1031, 'icc': 0.7109, 'retest': 0.0147, 'f0slope': 0.0355, 'coverage': 0.0}
+DEV B {'slope': 0.2599, 'bias': -0.0024, 'rmse': 0.1321, 'bias_cells': 0.0397, 'sd': 0.1299, 'icc': 0.3999, 'retest': 0.0204, 'f0slope': 0.0235, 'coverage': 0.0}

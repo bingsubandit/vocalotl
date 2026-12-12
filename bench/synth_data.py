@@ -8,10 +8,17 @@ VIDX = {v: i for i, v in enumerate(VOWELS)}
 
 
 def load(dirs):
-    recs = []
+    """Shard records (audio features) with the truth replaced by the truth_*.pkl records when present (revised labelling)."""
+    recs, tr = [], {}
     for d in dirs:
         for f in sorted(glob.glob(f"{d}/shard_*.pkl")):
             recs += pickle.load(open(f, "rb"))
+        for f in sorted(glob.glob(f"{d}/truth_*.pkl")):
+            for r in pickle.load(open(f, "rb")):
+                tr[r["spec"]["id"]] = r
+    for r in recs:
+        if r["spec"]["id"] in tr:
+            r["truth"], r["ref"] = tr[r["spec"]["id"]]["truth"], tr[r["spec"]["id"]]["ref"]
     return recs
 
 
