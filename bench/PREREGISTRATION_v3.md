@@ -39,3 +39,6 @@ Decision rules: a method is judged "better than m0avg" on a test set when the pa
 2. Minimum token duration 40 ms for all methods (the estimators and the baseline use the same tokens). fuse and HSTW go to the test; the token-weighted variants and the multi-frame DAP are dropped.
 3. The real-voice alignment is the Rust aligner (the product path), not MFA: the m0avg baseline of this round differs slightly from the M1 numbers (dev SDC 3.35% vs 3.28%, ICC 0.864 vs 0.873).
 The original text above is unchanged. Test data generation after this amendment (nothing scored, no test metric looked at): see the hashes appended below by the generation commit.
+
+## Amendment 2 (2026-12-12, before any scoring): speaker 2074 removed
+LibriSpeech speaker 2074 (fold 4) is removed from the scored set: data validation excluded it as a multi-speaker id (`data/validation/exclusions.json`, commit 684696a). The exclusion rule was decided before any scoring and is not based on test metrics. The list stays at 39 speakers (no replacement draw); `bench/real/test_list_v3.json` is unchanged (its splits_sha256 field is the one at draw time). Splits file now: sha256 `f29d2296455162f7ce59a7c8e4899723d71fd546f25a11b1d1d57ab6f868237d`. Its tokens are generated with the others but must be dropped before scoring.

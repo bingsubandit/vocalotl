@@ -10,7 +10,8 @@ recs = {}
 for f in sorted(glob.glob(sys.argv[1] + "/truth_*.pkl")):
     for r in pickle.load(open(f, "rb")):
         recs[r["spec"]["id"]] = r
-dev = {k: r for k, r in recs.items() if r["spec"]["group"] == "dev"}
+GROUP = sys.argv[3] if len(sys.argv) > 3 else "dev"
+dev = {k: r for k, r in recs.items() if r["spec"]["group"] == GROUP}
 val = {}
 for k, r in dev.items():
     x = []
