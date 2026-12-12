@@ -41,3 +41,16 @@ Reports from the owner's devices, with `deviceId` and `groupId` removed.
   - loudness is not flattened (10 dB spread).
 - **A/B:** the defaults floor is 9.4 dB lower, so Safari's default path processes the audio and the raw request bypasses it.
 - **Level is low:** voice peak -41 dBFS against a -66.5 dBFS floor. With no auto gain, the app needs a level check that asks the user to hold the phone closer when speech is too quiet.
+
+## 2026-12-12: iPhone, iOS 18.7, Safari, Mic Mode Voice Isolation, raw request (`*-iphone-*-raw-voiceisolation.json`)
+
+- **Voice Isolation DOES process the raw capture on iOS**, unlike on Mac Chrome. Safari reports the same settings as in Standard (`echoCancellation: false`), so the page cannot see the mode.
+- **Its signature in the audio:**
+  - The pause floor is -87 dBFS, against -66.5 in Standard: about 20 dB of noise removed.
+  - The spectrum is hard-cut at about 14 kHz, with digital zero (-200 dB) from about 15 kHz up.
+  - Energy above 7 kHz is -78 dB relative to 1-3 kHz, against -32 in Standard.
+- **A/B:** raw is 9.6 dB below the defaults. The defaults floor (-78.4) equals the Standard run's, so the mode changes the raw path, not the echo-cancelling one.
+- **Page bug:** the band-limit check said "reaches 24 kHz" although every band above about 15 kHz is digital zero. Fix it together with the steep-drop check.
+- **Implication for the app:**
+  - Detect this signature: near-zero energy above about 15 kHz, plus an unusually low floor.
+  - Then ask the user to switch Mic Mode to Standard. ML voice isolation may change the spectral envelope, harmonics and /s/, so treat it as unsupported until measured.
