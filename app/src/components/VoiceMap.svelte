@@ -134,10 +134,10 @@
     {/if}
   </svg>
   <figcaption class="small muted">
-    <span aria-hidden="true">●</span> circles and
-    <span aria-hidden="true">▲</span> triangles are {reference.n} reference
-    speakers from the open corpora (LibriSpeech, VCTK), grouped by the label in
-    the corpus metadata, which is not how anyone described themselves.
+    {reference.n} reference speakers from the open corpora (LibriSpeech, VCTK):
+    <span aria-hidden="true">●</span> circles are labelled female and
+    <span aria-hidden="true">▲</span> triangles male in the corpus metadata,
+    which may not match how each person describes themselves.
     <span aria-hidden="true">◆</span> The large diamond is you; its vertical bar
     is the 95% range of your resonance scale.
   </figcaption>
