@@ -91,7 +91,7 @@ def read_durations(data):
 
 def api_stream(key, dataset_id):
     """Download URL through the MDC API (Bearer key), then the archive as a stream. The key is only ever put in the header."""
-    import urllib.request
+    import urllib.error, urllib.request
 
     req = urllib.request.Request(
         f"{API}/datasets/{dataset_id}/download",
@@ -100,11 +100,21 @@ def api_stream(key, dataset_id):
     )
     try:
         url = json.load(urllib.request.urlopen(req, timeout=120))["downloadUrl"]
+    except urllib.error.HTTPError as e:
+        try:
+            msg = str(json.load(e).get("error", ""))[
+                :200
+            ]  # the service's own error text, never the request
+        except Exception:
+            msg = ""
+        hint = (
+            " (403: the owner must accept this dataset's terms on the website)"
+            if e.code == 403
+            else ""
+        )
+        raise SystemExit(f"MDC API download request failed: HTTP {e.code} {msg}{hint}")
     except Exception as e:
-        raise SystemExit(
-            f"MDC API download request failed: {type(e).__name__}"
-        )  # no message text: it could echo the request
-    return common.open_url(url)
+        raise SystemExit(f"MDC API download request failed: {type(e).__name__}")
 
 
 def meta_of(info, ds):
