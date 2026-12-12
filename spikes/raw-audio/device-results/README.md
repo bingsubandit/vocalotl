@@ -19,3 +19,14 @@ Reports from the owner's devices, with `deviceId` and `groupId` removed.
 **Page fixes to make:**
 - Make the band-limit check look for a steep drop, not a level relative to 1-3 kHz.
 - Make A/B compare the energy above 10 kHz, not the broadband floor.
+
+## 2026-12-12: same Mac, Chrome 158, macOS Mic Mode set to Voice Isolation, raw request (`*-raw-voiceisolation.json`)
+
+- Chrome still reports `voiceIsolation: false`. It can't see the macOS Mic Mode.
+- **No sign that Voice Isolation was applied:**
+  - No gating; full band up to about 23 kHz.
+  - The mic's own hiss floor above 12 kHz is unchanged (about -62 dBFS).
+  - Room noise from 0.5 to 11 kHz was about 8 dB lower than in the Standard take. That is far less than Apple's voice isolation normally removes, and a quieter room would explain it equally well.
+  - Likely cause: macOS Mic Modes apply only to apps using Apple's voice-processing path, which a raw request does not use. This is unconfirmed.
+- **A/B:** defaults sit 7.4 dB below raw. Chrome's own processing still works on top.
+- **To confirm:** take Standard and Voice Isolation back to back, with steady noise such as a fan.

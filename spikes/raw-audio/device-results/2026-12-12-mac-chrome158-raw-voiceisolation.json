@@ -1,0 +1,228 @@
+{
+ "tool": "vocalotl raw-audio spike",
+ "when": "2026-12-12T05:25:10.529Z",
+ "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+ "platform": "macOS",
+ "isSecureContext": true,
+ "supportedConstraints": {
+  "aspectRatio": true,
+  "autoGainControl": true,
+  "brightness": true,
+  "channelCount": true,
+  "colorTemperature": true,
+  "contrast": true,
+  "displaySurface": true,
+  "echoCancellation": true,
+  "exposureCompensation": true,
+  "exposureMode": true,
+  "exposureTime": true,
+  "facingMode": true,
+  "focusDistance": true,
+  "focusMode": true,
+  "frameRate": true,
+  "height": true,
+  "iso": true,
+  "latency": true,
+  "noiseSuppression": true,
+  "pan": true,
+  "pointsOfInterest": true,
+  "resizeMode": true,
+  "restrictOwnAudio": true,
+  "sampleRate": true,
+  "sampleSize": true,
+  "saturation": true,
+  "sharpness": true,
+  "suppressLocalAudioPlayback": true,
+  "tilt": true,
+  "torch": true,
+  "voiceIsolation": true,
+  "whiteBalanceMode": true,
+  "width": true,
+  "zoom": true
+ },
+ "requested": {
+  "echoCancellation": false,
+  "noiseSuppression": false,
+  "autoGainControl": false,
+  "channelCount": 1,
+  "voiceIsolation": false
+ },
+ "settings": {
+  "autoGainControl": false,
+  "channelCount": 1,
+  "echoCancellation": false,
+  "latency": 0.002666,
+  "noiseSuppression": false,
+  "sampleRate": 48000,
+  "sampleSize": 16,
+  "voiceIsolation": false
+ },
+ "appliedConstraints": {
+  "autoGainControl": false,
+  "channelCount": 1,
+  "echoCancellation": false,
+  "noiseSuppression": false,
+  "voiceIsolation": false
+ },
+ "capabilities": {
+  "autoGainControl": [
+   true,
+   false
+  ],
+  "channelCount": {
+   "max": 1,
+   "min": 1
+  },
+  "echoCancellation": [
+   true,
+   false,
+   "remote-only",
+   "all"
+  ],
+  "latency": {
+   "max": 0.085333,
+   "min": 0.002666
+  },
+  "noiseSuppression": [
+   true,
+   false
+  ],
+  "sampleRate": {
+   "max": 48000,
+   "min": 48000
+  },
+  "sampleSize": {
+   "max": 16,
+   "min": 16
+  },
+  "voiceIsolation": [
+   false
+  ]
+ },
+ "label": "MacBook Air Microphone (Built-in)",
+ "contextSampleRate": 48000,
+ "analysis": {
+  "sampleRateAnalysed": 48000,
+  "seconds": 9.936,
+  "findings": [
+   {
+    "id": "gate",
+    "status": "pass",
+    "text": "Pauses keep a noise floor (median -66 dBFS), no gating."
+   },
+   {
+    "id": "agc-release",
+    "status": "pass",
+    "text": "Noise floor stable in pauses (0.6 dB change); no gain recovery seen."
+   },
+   {
+    "id": "bandlimit",
+    "status": "pass",
+    "text": "Pause noise reaches 24 kHz (above 7 kHz is -17 dB re 1-3 kHz); no sharp low-pass."
+   },
+   {
+    "id": "agc-range",
+    "status": "pass",
+    "text": "Loudness varied 9.5 dB in voiced frames (not flattened). Weak evidence only: AGC can still act slowly."
+   }
+  ],
+  "peakDb": -28.6,
+  "pauseThresholdDb": -58.5,
+  "pauseRuns": [
+   [
+    1.02,
+    2.64
+   ],
+   [
+    7.42,
+    9.92
+   ]
+  ],
+  "voicedSeconds": 4.2,
+  "noiseFloorDb": -66.1,
+  "digitalSilenceFraction": 0,
+  "pauseFloorChangeDb": 0.6,
+  "pauseBandDb": [
+   -19.5,
+   -37.1,
+   -41.3,
+   -43.4,
+   -44.3,
+   -45.3,
+   -48.1,
+   -49.9,
+   -48.9,
+   -48.3,
+   -50.5,
+   -51.6,
+   -47.2,
+   -47.4,
+   -47.4,
+   -47.1,
+   -48.9,
+   -45.6,
+   -46.1,
+   -45.3,
+   -47,
+   -50.6,
+   -51.6,
+   -56.5,
+   -57.3,
+   -58.5,
+   -59.2,
+   -60.7,
+   -61,
+   -61.9,
+   -61.8,
+   -62.4,
+   -62,
+   -62.6,
+   -62.9,
+   -62.7,
+   -62.9,
+   -62.7,
+   -62.8,
+   -62.3,
+   -62.6,
+   -62.2,
+   -62.1,
+   -61.7,
+   -61.2,
+   -62.3,
+   -88.4,
+   -128.8
+  ],
+  "above7kHzRelDb": -17,
+  "voicedSpreadDb": 9.5
+ },
+ "ab": {
+  "raw": {
+   "floorDb": -66.2,
+   "settings": {
+    "autoGainControl": false,
+    "channelCount": 1,
+    "echoCancellation": false,
+    "latency": 0.002666,
+    "noiseSuppression": false,
+    "sampleRate": 48000,
+    "sampleSize": 16,
+    "voiceIsolation": false
+   }
+  },
+  "defaults": {
+   "floorDb": -73.6,
+   "settings": {
+    "autoGainControl": true,
+    "channelCount": 1,
+    "echoCancellation": true,
+    "latency": 0.01,
+    "noiseSuppression": true,
+    "sampleRate": 48000,
+    "sampleSize": 16,
+    "voiceIsolation": false
+   }
+  },
+  "rawMinusDefaultsDb": 7.4,
+  "text": "Raw floor is 7.4 dB above the default (processed) floor: the default path does suppress noise, and the raw request bypasses it. Good evidence the raw request is honoured."
+ }
+}
