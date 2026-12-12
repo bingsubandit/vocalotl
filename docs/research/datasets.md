@@ -387,6 +387,7 @@ Per-group reporting (every locked test):
 1. Common Voice:
    1. Create an account on https://datacollective.mozillafoundation.org.
    2. Open "Common Voice Scripted Speech 27.0 - English" (or the newest), read and accept its terms in the web UI.
+      Update 2026-12-12: the Data Collective lists no full English release. We use the nine "MDC Curators" accent subsets of release 26.0 (CC0, validated clips, speaker-disjoint splits): American English (Female), American English (Male), British, South Asian, Australian, Scottish, Irish, Malaysian and Southern American English, about 30 GB together. The two American subsets keep only male_masculine and female_feminine speakers; the others apply no gender filter. Speakers are deduplicated by client_id across subsets before our own splits.
    3. In profile settings, create an API key.
    4. Run `gh secret set MDC_API_KEY -R bingsubandit/vocalotl` and paste the key.
    5. Confirm that the terms allow automated download from CI and use in a public non-commercial app (unverified; read them while accepting).
