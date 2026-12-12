@@ -93,6 +93,8 @@ def api_stream(key, dataset_id):
     """Download URL through the MDC API (Bearer key), then the archive as a stream. The key is only ever put in the header."""
     import urllib.error, urllib.request
 
+    # the download endpoint wants the dataset id, not the slug; the public metadata endpoint maps one to the other (no key needed)
+    dataset_id = json.load(common.open_url(f"{API}/datasets/{dataset_id}"))["id"]
     req = urllib.request.Request(
         f"{API}/datasets/{dataset_id}/download",
         method="POST",
