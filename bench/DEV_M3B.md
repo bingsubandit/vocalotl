@@ -1,0 +1,6 @@
+# M3b dev run (2026-12-12; dev data only)
+
+Reproduce: synthetic audio `bench-audio.yml` (dev manifest, arms clean and stress; the clean arm was also generated locally with the same script) -> `m3b extract-synth` -> `m3b eval-syn --tokens clean,stress --truth bench/m3b_dev/dev_truth.json --boot 20 --per-vowel` ->
+`m3b_report.py syn`. Truth: `m3b_truth.py` (run 48908362881 artifacts). Real: `m3b-real.yml` (run 48992831247: 189 speakers, 132 M1 dev + 57 from M3 dev folds 0-3, WORLD copies of the 132) -> `M3B_MIN_DUR=0.04 m3b eval-real --boot 20` -> `m3b_report.py real` / `select`.
+Real alignment is the Rust aligner (not MFA), so the m0avg baseline differs from the M1 numbers (SDC 3.35% vs 3.28%, ICC 0.864 vs 0.873). Templates: cubic B-splines (nc = 40, knot spacing 0.15 in ln f), smoothing chosen by an inner hold-out (synthetic), EM from m0avg (real).
+Outputs: `bench/m3b_dev/*.csv` (all readings), `select.txt`. Clean synthetic per-vowel RMSE (single-vowel readings, m0avg vs HSTW): U 0.315 vs 0.085, O 0.170 vs 0.057, u 0.257 vs 0.116, o 0.229 vs 0.159, i 0.134 vs 0.092, I 0.063 vs 0.024, a 0.042 vs 0.037. RMSE by F0 band (m0avg vs HSTW): 100-150 0.032/0.014, 250-300 0.034/0.017, 300-350 0.041/0.018.
