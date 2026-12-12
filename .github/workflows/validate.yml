@@ -1,0 +1,199 @@
+# M2 data validation (docs/plan.md, "M2 data validation"; report in data/validation/README.md). DEV folds only for every cue-bearing number.
+#   tables  table-based checks from the committed speaker tables and the release cues-v1 utterance tables (no audio)
+#   shard   audio checks per corpus shard: dump of alignment/F0/formant tokens (crates/pipeline vocalotl-dump), split-half runs of vocalotl-cues,
+#           band limit, second F0 tracker (Praat), second formant method (Praat Burg), ECAPA speaker embeddings
+#   mfa     Montreal Forced Aligner on the 200 dev utterances per corpus of the selection (data/validation/selection.v1.tsv), agreement with the aligner
+#   merge   audio_merge.py over every shard output -> results/audio.json
+# Adding a corpus: an adapter branch in audio_shard.py `fetch`, its name in `corpora`, a row in the plan job below.
+# Dispatch:  gh workflow run validate.yml            (smoke: -f smoke=true  runs LibriSpeech dev-clean only)
+name: validate
+on:
+  workflow_dispatch:
+    inputs:
+      smoke:
+        description: "plumbing test: LibriSpeech dev-clean shard only, no table checks"
+        type: boolean
+        default: false
+      corpora:
+        description: Corpora
+        default: "librispeech vctk"
+
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { lfs: false }
+      - run: python3 -m pip install --quiet numpy scipy pytest soundfile praat-parselmouth
+      - run: python3 -m pytest data/validation/tests -q
+
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.m.outputs.matrix }}
+    steps:
+      - id: m
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json
+          smoke = "${{ inputs.smoke }}" == "true"
+          corpora = "${{ inputs.corpora }}".split()
+          inc = []
+          if "librispeech" in corpora:
+              if smoke:
+                  inc.append(dict(corpus="librispeech", subset="dev-clean", shard=0, shards=1))
+              else:
+                  inc += [dict(corpus="librispeech", subset=s, shard=0, shards=1) for s in ("dev-clean", "dev-other", "test-clean", "test-other")]
+                  inc += [dict(corpus="librispeech", subset="train-clean-360", shard=k, shards=12) for k in range(12)]
+                  inc += [dict(corpus="librispeech", subset="train-other-500", shard=k, shards=16) for k in range(16)]
+          if "vctk" in corpora and not smoke:
+              inc += [dict(corpus="vctk", subset="all", shard=k, shards=3) for k in range(3)]
+          print("matrix=" + json.dumps({"include": inc}))
+          PY
+
+  tables:
+    if: ${{ !inputs.smoke }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { lfs: false }
+      - run: python3 -m pip install --quiet numpy scipy
+      - name: Release tables
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download cues-v1 -p '*.utterances.v1.jsonl.gz' -D utt
+      - name: Verify the tables against the committed sha256
+        run: |
+          for c in librispeech vctk; do
+            want=$(python3 -c "import json;print(json.load(open('data/cues/$c.stats.v1.json'))['sha256']['$c.utterances.v1.jsonl.gz'])")
+            echo "$want  utt/$c.utterances.v1.jsonl.gz" | sha256sum -c -
+          done
+      - run: python3 -I data/validation/scripts/table_checks.py utt tables.json --corpora ${{ inputs.corpora }}
+      - uses: actions/upload-artifact@v4
+        with: { name: val-tables, path: tables.json, retention-days: 90 }
+
+  shard:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { lfs: false }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Tools
+        run: |
+          command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+          python3 -m pip install --quiet torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+          python3 -m pip install --quiet numpy scipy soundfile pyarrow praat-parselmouth speechbrain
+      - name: Build vocalotl-dump and vocalotl-cues
+        working-directory: crates/pipeline
+        env:
+          VOCALOTL_GIT_SHA: ${{ github.sha }}
+        run: cargo build --release
+      - name: CMUdict (pinned by sha256)
+        run: |
+          curl -sSL --fail --retry 5 -o cmudict.dict https://raw.githubusercontent.com/cmusphinx/cmudict/master/cmudict.dict
+          echo "81917843c7f44ce2b094ac63873c2c7a4cf802040792c455ba3ca406891c3d22  cmudict.dict" | sha256sum -c -
+      - name: Fetch the selected utterances
+        run: |
+          python3 data/validation/scripts/audio_shard.py fetch --corpus ${{ matrix.corpus }} --subset ${{ matrix.subset }} \
+            --shard ${{ matrix.shard }} --shards ${{ matrix.shards }} --work work --selection data/validation/selection.v1.tsv
+          wc -l work/manifest_dump.tsv work/manifest_half.tsv
+      - name: Dump (alignment, tokens, F0 frames) of the dev sample
+        run: crates/pipeline/target/release/vocalotl-dump --manifest work/manifest_dump.tsv --cmudict cmudict.dict --out work/dump.jsonl
+      - name: Split-half runs of the pipeline (speaker halves A and B)
+        run: |
+          mkdir -p out
+          if [ -s work/manifest_half.tsv ]; then
+            crates/pipeline/target/release/vocalotl-cues --manifest work/manifest_half.tsv --cmudict cmudict.dict --out work/half_all.jsonl
+            grep '"kind":"speaker"' work/half_all.jsonl > out/half.jsonl || true
+          fi
+      - name: Band limit, second F0 and formant methods, embeddings
+        run: python3 data/validation/scripts/audio_shard.py measure --work work --out out --dump work/dump.jsonl --embed
+      - name: Collect
+        run: |
+          mkdir -p mfa_out
+          [ -d out/mfa ] && mv out/mfa mfa_out/ || true
+          du -sh out mfa_out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: val-${{ matrix.corpus }}-${{ matrix.subset }}-${{ matrix.shard }}of${{ matrix.shards }}
+          path: out
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        with:
+          name: valmfa-${{ matrix.corpus }}-${{ matrix.subset }}-${{ matrix.shard }}of${{ matrix.shards }}
+          path: mfa_out
+          retention-days: 30
+          if-no-files-found: ignore
+
+  mfa:
+    needs: shard
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    env:
+      MFA_VERSION: 3.4.5
+    steps:
+      - uses: actions/checkout@v4
+        with: { lfs: false }
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: valmfa-*
+          path: art
+          merge-multiple: true
+      - name: Arrange (MFA corpus layout; the pipeline's intervals kept apart)
+        run: |
+          python3 - <<'PY'
+          import glob, os, shutil
+          for f in glob.glob("art/mfa/*/*"):
+              spk, name = f.split("/")[-2:]
+              corpus = "vctk" if spk.startswith("p") and not spk.isdigit() else "librispeech"
+              dst = "ours" if name.endswith(".ours.json") else "mfa_in"
+              os.makedirs(f"{dst}/{corpus}/{spk}", exist_ok=True)
+              shutil.copy(f, f"{dst}/{corpus}/{spk}/{name}")
+          PY
+          find mfa_in -name '*.wav' | wc -l
+      - uses: mamba-org/setup-micromamba@v2
+        with:
+          environment-name: mfa
+          create-args: python=3.12 montreal-forced-aligner=${{ env.MFA_VERSION }} kalpy=0.10.6
+          cache-environment: true
+      - name: MFA (english_us_arpa v3.0.0, pinned by sha256, as eval-human.yml)
+        shell: bash -el {0}
+        run: |
+          curl -sSL --fail -o english_us_arpa.zip https://github.com/MontrealCorpusTools/mfa-models/releases/download/acoustic-english_us_arpa-v3.0.0/english_us_arpa.zip
+          curl -sSL --fail -o english_us_arpa.dict https://github.com/MontrealCorpusTools/mfa-models/releases/download/dictionary-english_us_arpa-v3.0.0/english_us_arpa.dict
+          echo "d35ce271ded357d833d2f4b8d1041dc3748b9538567ba13f2c697f4e4126711b  english_us_arpa.zip" | sha256sum -c -
+          echo "e8c6c7b036ae2b7c78d2768b8dc6b1f9359175b842956d00b48c53c9c332e6b0  english_us_arpa.dict" | sha256sum -c -
+          for c in mfa_in/*/; do
+            n=$(basename "$c")
+            mfa align "$c" english_us_arpa.dict english_us_arpa.zip "mfa_out/$n" -j 4 --clean --output_format long_textgrid --use_mp
+          done
+          find mfa_out -name '*.TextGrid' | wc -l
+      - name: Compare with the pipeline's vowel intervals
+        run: python3 -I data/validation/scripts/mfa_compare.py ours mfa_out mfa.json
+      - uses: actions/upload-artifact@v4
+        with: { name: val-mfa-result, path: mfa.json, retention-days: 90 }
+
+  merge:
+    needs: shard
+    if: ${{ always() && needs.shard.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { lfs: false }
+      - run: python3 -m pip install --quiet numpy scipy
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: val-*-*of*
+          path: art
+      - run: |
+          ls art | head -50
+          python3 -I data/validation/scripts/audio_merge.py art audio.json --corpora ${{ inputs.corpora }}
+      - uses: actions/upload-artifact@v4
+        with: { name: val-audio-result, path: audio.json, retention-days: 90 }

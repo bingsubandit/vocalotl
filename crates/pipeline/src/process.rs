@@ -493,3 +493,62 @@ pub fn process_speaker(first: &UttIn, outs: &[UttOut], cfg: &Config) -> String {
         Err(p) => failed("speaker", first, false, &format!("panic: {}", panic_msg(&p))),
     }
 }
+
+/// Validation dump (data/validation, M2 data validation): per-token alignment and formants of one utterance, with the F0 frames of the
+/// same tracker the cues use. Reuses the production alignment and measurement unchanged; it only prints what they computed.
+/// JSON: `vowels` = every aligned vowel interval [label, start s, end s]; `tokens` = the tokens the formant tracker kept
+/// [label, start s, F1, F2, F3 (Hz at the chosen ceiling), d1, d2, d3 (ln F - ln norm)]; `f0` = Hz per frame (0 = unvoiced) with hop `f0_hop`.
+pub fn dump_utt(model: &Model, dict: &Dict, u: &UttIn, cfg: &Config) -> String {
+    let r = catch_unwind(AssertUnwindSafe(|| -> Result<String, String> {
+        let al = align_one(model, dict, u)?;
+        let m = measure(&al.pcm, &al.vowels, &al.speech, &al.noise, cfg)?;
+        let norms = vocalotl_dsp::norms::arpa_norms();
+        let x: Vec<f64> = al.pcm.iter().map(|&v| v as f64).collect();
+        let f0 = vocalotl_dsp::f0::track_f0(&x, FS);
+        let vow = al
+            .vowels
+            .iter()
+            .map(|v| format!("[{},{},{}]", string(&v.label), num(v.start), num(v.end)))
+            .collect::<Vec<_>>()
+            .join(",");
+        let tok = m
+            .a
+            .tokens
+            .iter()
+            .map(|t| {
+                format!(
+                    "[{},{},{},{},{},{},{},{}]",
+                    string(&norms[t.norm_index].0.to_uppercase()),
+                    num(t.start),
+                    num(t.f[0]),
+                    num(t.f[1]),
+                    num(t.f[2]),
+                    num(t.d[0]),
+                    num(t.d[1]),
+                    num(t.d[2])
+                )
+            })
+            .collect::<Vec<_>>()
+            .join(",");
+        let f0s = f0.f0.iter().map(|v| format!("{:.1}", v)).collect::<Vec<_>>().join(",");
+        Ok(obj(vec![
+            ("kind", string("dump")),
+            ("speaker", string(&u.speaker)),
+            ("utt", string(&u.utt)),
+            ("status", string("ok")),
+            ("align_mode", string(al.stats.mode)),
+            ("scale", num(m.a.scale.s)),
+            ("ceiling", num(m.a.chosen_ceiling)),
+            ("duration_s", num(al.pcm.len() as f64 / FS as f64)),
+            ("vowels", format!("[{vow}]")),
+            ("tokens", format!("[{tok}]")),
+            ("f0_hop", num(f0.hop)),
+            ("f0", format!("[{f0s}]")),
+        ]))
+    }));
+    match r {
+        Ok(Ok(l)) => l,
+        Ok(Err(e)) => failed("dump", u, true, &e),
+        Err(p) => failed("dump", u, true, &format!("panic: {}", panic_msg(&p))),
+    }
+}

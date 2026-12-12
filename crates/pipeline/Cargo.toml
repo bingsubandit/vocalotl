@@ -12,6 +12,10 @@ name = "vocalotl_pipeline"
 name = "vocalotl-cues"
 path = "src/main.rs"
 
+[[bin]]
+name = "vocalotl-dump"
+path = "src/bin/dump.rs"
+
 [dependencies]
 vocalotl-align = { path = "../align" }
 vocalotl-dsp = { path = "../dsp" }
