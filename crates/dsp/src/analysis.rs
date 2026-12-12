@@ -38,7 +38,7 @@ impl Default for Request {
             method: Method::Dap,
             order: 10,
             ceilings: CEILINGS.to_vec(),
-            n_boot: 500,
+            n_boot: 100, // as in the benchmark that calibrated the 1.95 inflation (bench/m1v2.py)
             seed: 1,
             min_dur: 0.08,
             default_norms: false,

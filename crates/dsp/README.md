@@ -26,7 +26,7 @@ req_ptr, req_len) -> result_ptr`, `vl_free_result(p)`. The result is `[u32 LE le
 `bench/bench.mjs` for a complete JS caller.
 
 Request JSON (`norms` may be omitted: the shipped ARPA norms are used and interval labels are matched case- and stress-insensitively, `ih1` = `IH`): `{"intervals":[{"label":"iy","start":1.20,"end":1.31}], "norms":{"iy":[F1,F2,F3 in Hz], ...},
-"method":"dap"|"lp"|"burg", "order":10, "ceilings":[4500,...], "bootstrap":500, "seed":1, "min_dur":0.08}`.
+"method":"dap"|"lp"|"burg", "order":10, "ceilings":[4500,...], "bootstrap":100, "seed":1, "min_dur":0.08}`.
 Result: `f0{median_hz, median_st_re100, p90_st_re100, sd_st, voiced_frac}`, `formants{method, criterion, ceilings,
 scores, ceiling_weights, n_eff_ceilings, ceiling (largest weight), scale, scale_ci95 (inflated, the default), scale_ci95_raw,
 ci_inflation, norms ("request" or the shipped set), tokens_used, ...}`, `weight{h1h2_db_uncorrected, cpps_db, n_tokens}`.
@@ -40,7 +40,7 @@ Pre-registered and scored in `bench/PREREGISTRATION_v2.md` and `bench/RESULTS_v2
 - Averaged ceiling (`AveragedFitCriterion`): sigma(c) is the M0 fit score at ceiling c (1.4826 MAD of the residuals + 0.5 x missing share), N the
   token count, `w(c) = exp(-(N/2) log sigma(c)^2)` normalised, `log s = sum_c w(c) log s(c)` with `s(c)` the Huber pool at c. The reported
   ceiling is the one of largest weight. `FitCriterion` (argmin, `m0fit`) is kept.
-- Interval: 95% percentile bootstrap over tokens (default 500 draws; the benchmark used 100), each draw refits the whole estimator (weights
+- Interval: 95% percentile bootstrap over tokens (default 100 draws, as in the benchmark that calibrated the inflation factor), each draw refits the whole estimator (weights
   included), taken in log space and widened about `log s` by the frozen factor 1.95: `[s - k (s - lo), s + k (hi - s)]`. Both intervals are in
   the result: `scale_ci95_raw` and `scale_ci95` (inflated, the default). The factor is `infl["all|m0avg"]` of `bench/m1v2_frozen_params.json`
   (sha256 `447f2ee22858f4c58b80a62337605de75a11da6556ea9dcf175f51b8e00eea5b`), frozen by `bench/m1v2_freeze_params.py` in bench commit `e713b62` from
@@ -86,4 +86,4 @@ agrees with Praat only to about 0.2 to 0.5% (not exactly); F0 is offline (whole-
 no Kalman smoother (the spike's recommendation was DAP without it).
 
 WASM time (Node 22, `bench/bench.mjs`, 15 s clip, 19 tokens, 5 ceilings, DAP, m0avg, no bootstrap): 0.081 ms per 10 ms frame of audio
-(121 ms in all); the 500-draw bootstrap adds about 540 ms (the averaged estimator refits all ceilings per draw; `fit` took 214 ms in total).
+(121 ms in all); the 100-draw default bootstrap adds about 110 ms (500 draws: about 540 ms) (the averaged estimator refits all ceilings per draw; `fit` took 214 ms in total).
