@@ -70,7 +70,13 @@ b0 = [f([base[i] for i in ii]) for ii in idx]
 for cfg, rr in out.items():
     p = f(rr)
     dl = [f([rr[i] for i in ii]) - b for ii, b in zip(idx, b0)]
+    sdc = lambda z: float(
+        np.exp(1.96 * np.sqrt(2) * np.std([x["sA"] - x["sB"] for x in z], ddof=1) / 2)
+        - 1
+    ) * 100
+    neff = np.nanmean([x.get("neff", np.nan) for x in rr])
     print(
         cfg,
+        f"SDC {sdc(rr):.2f}% (VCTK {sdc([x for x in rr if x['corp'] == 'vctk']):.2f}, Libri {sdc([x for x in rr if x['corp'] == 'libri']):.2f}) eff.ceilings {neff:.2f}",
         f"{p:.3f} diff {p - f(base):+.3f} [{np.percentile(dl, 2.5):.3f},{np.percentile(dl, 97.5):.3f}]  halves choose different ceiling {np.mean([x['ceilA'] != x['ceilB'] for x in rr]):.2f}",
     )

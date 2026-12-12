@@ -79,6 +79,11 @@ def run_task(a):
                     lo=lo,
                     hi=hi,
                     ceil=float(X.CEIL[ci]),
+                    neff=(
+                        float(1 / (X.m0avg_weights(u, mu) ** 2).sum())
+                        if m == "m0avg"
+                        else np.nan
+                    ),
                 )
             )
         out[(variant, m)] = dict(rows=res, mu=mu)

@@ -54,6 +54,11 @@ def task(variant):
                         sA=ra[0],
                         sB=rb[0],
                         ceil=float(X.CEIL[ci]),
+                        neff=(
+                            float(1 / (X.m0avg_weights(u, mu) ** 2).sum())
+                            if m == "m0avg"
+                            else np.nan
+                        ),
                         ceilA=float(X.CEIL[ra[1]]),
                         ceilB=float(X.CEIL[rb[1]]),
                         ntok=u.ntok,
