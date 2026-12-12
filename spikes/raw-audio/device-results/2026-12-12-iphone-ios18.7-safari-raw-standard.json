@@ -1,0 +1,168 @@
+{
+ "tool": "vocalotl raw-audio spike",
+ "when": "2026-12-12T05:46:38.885Z",
+ "userAgent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Mobile/15E148 Safari/604.1",
+ "platform": "iPhone",
+ "isSecureContext": true,
+ "supportedConstraints": {
+  "aspectRatio": true,
+  "backgroundBlur": true,
+  "displaySurface": true,
+  "echoCancellation": true,
+  "facingMode": true,
+  "frameRate": true,
+  "height": true,
+  "powerEfficient": true,
+  "sampleRate": true,
+  "sampleSize": true,
+  "torch": true,
+  "volume": true,
+  "whiteBalanceMode": true,
+  "width": true,
+  "zoom": true
+ },
+ "requested": {
+  "echoCancellation": false,
+  "noiseSuppression": false,
+  "autoGainControl": false,
+  "channelCount": 1
+ },
+ "settings": {
+  "echoCancellation": false,
+  "sampleRate": 48000,
+  "volume": 1
+ },
+ "appliedConstraints": {
+  "echoCancellation": false
+ },
+ "capabilities": {
+  "echoCancellation": [
+   true,
+   false
+  ],
+  "sampleRate": {
+   "max": 96000,
+   "min": 8000
+  },
+  "volume": {
+   "max": 1,
+   "min": 0
+  }
+ },
+ "label": "iPhone Microphone",
+ "contextSampleRate": 48000,
+ "analysis": {
+  "sampleRateAnalysed": 48000,
+  "seconds": 9.949333333333334,
+  "findings": [
+   {
+    "id": "gate",
+    "status": "pass",
+    "text": "Pauses keep a noise floor (median -67 dBFS), no gating."
+   },
+   {
+    "id": "agc-release",
+    "status": "pass",
+    "text": "Noise floor stable in pauses (0.9 dB change); no gain recovery seen."
+   },
+   {
+    "id": "bandlimit",
+    "status": "pass",
+    "text": "Pause noise reaches 24 kHz (above 7 kHz is -32 dB re 1-3 kHz); no sharp low-pass."
+   },
+   {
+    "id": "agc-range",
+    "status": "pass",
+    "text": "Loudness varied 10.0 dB in voiced frames (not flattened). Weak evidence only: AGC can still act slowly."
+   }
+  ],
+  "peakDb": -41.2,
+  "pauseThresholdDb": -60.5,
+  "pauseRuns": [
+   [
+    0,
+    2.52
+   ],
+   [
+    6.88,
+    9.94
+   ]
+  ],
+  "voicedSeconds": 4.4,
+  "noiseFloorDb": -66.5,
+  "digitalSilenceFraction": 0.01,
+  "pauseFloorChangeDb": 0.9,
+  "pauseBandDb": [
+   -21.1,
+   -33.1,
+   -42.3,
+   -38.3,
+   -45.8,
+   -44.5,
+   -46.4,
+   -49.7,
+   -48.6,
+   -50.9,
+   -57,
+   -58.6,
+   -60.2,
+   -61.5,
+   -61.7,
+   -62.2,
+   -64.9,
+   -65.1,
+   -65.3,
+   -66.2,
+   -65.4,
+   -67.2,
+   -68.2,
+   -68.7,
+   -69,
+   -69.8,
+   -70.2,
+   -69.9,
+   -70.1,
+   -70.5,
+   -71.1,
+   -71.9,
+   -71.6,
+   -70.4,
+   -70.5,
+   -71.2,
+   -70.7,
+   -69.2,
+   -68.7,
+   -68.1,
+   -68,
+   -73,
+   -82.2,
+   -92.9,
+   -102.3,
+   -109.3,
+   -112.4,
+   -113
+  ],
+  "above7kHzRelDb": -31.7,
+  "voicedSpreadDb": 10
+ },
+ "ab": {
+  "raw": {
+   "floorDb": -69,
+   "settings": {
+    "echoCancellation": false,
+    "sampleRate": 48000,
+    "volume": 1
+   }
+  },
+  "defaults": {
+   "floorDb": -78.4,
+   "settings": {
+    "echoCancellation": true,
+    "sampleRate": 48000,
+    "volume": 1
+   }
+  },
+  "rawMinusDefaultsDb": 9.4,
+  "text": "Raw floor is 9.4 dB above the default (processed) floor: the default path does suppress noise, and the raw request bypasses it. Good evidence the raw request is honoured."
+ }
+}

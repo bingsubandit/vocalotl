@@ -30,3 +30,14 @@ Reports from the owner's devices, with `deviceId` and `groupId` removed.
   - Likely cause: macOS Mic Modes apply only to apps using Apple's voice-processing path, which a raw request does not use. This is unconfirmed.
 - **A/B:** defaults sit 7.4 dB below raw. Chrome's own processing still works on top.
 - **Decision (owner, 2026-12-12): the fan test is skipped.** We assume that macOS Mic Modes do not affect a raw Chrome capture. Revisit only if real users report otherwise.
+
+## 2026-12-12: iPhone, iOS 18.7, Safari, Mic Mode Standard, raw request (`*-iphone-*-raw-standard.json`)
+
+- Safari supports only the `echoCancellation` constraint; there is no separate noise-suppression or auto-gain switch. Turning echo cancellation off is the one switch, and it was applied.
+- **The raw request is honoured:**
+  - no gating;
+  - the noise floor is stable (0.9 dB change);
+  - full band, with the normal anti-alias roll-off above about 20.5 kHz;
+  - loudness is not flattened (10 dB spread).
+- **A/B:** the defaults floor is 9.4 dB lower, so Safari's default path processes the audio and the raw request bypasses it.
+- **Level is low:** voice peak -41 dBFS against a -66.5 dBFS floor. With no auto gain, the app needs a level check that asks the user to hold the phone closer when speech is too quiet.
