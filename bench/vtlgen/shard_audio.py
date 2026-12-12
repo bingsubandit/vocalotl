@@ -8,7 +8,13 @@ import numpy as np
 from multiprocessing import Pool
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import gen, gen_v3, shard
+import gen, gen_v3
+
+
+def load_base(name):
+    import vocaltractlab_cython as v
+    if name != "JD3":
+        v.VocalTractLabApi._close(); v.VocalTractLabApi._initialize(os.environ["BENCH_JD2_PATH"])
 
 DEFAULT_ARMS = dict(
     clean=dict(tokens_per_vowel=4, q_range=[0.0, 1.0], velum_prob=0.3, velum_range=[0.1, 0.4], channel="room", seed_offset=0),
@@ -36,10 +42,10 @@ def main():
     t0 = time.time()
     idx = open(f"{out}/index_{k}of{n}.jsonl", "w")
     for base in sorted({s["base"] for s in spks}):
-        shard.load_base(base)
+        load_base(base)
         for s in [s for s in spks if s["base"] == base]:
             spk = gen.draw_speaker(s["seed"], s["length_cm"])
-            with Pool(procs, initializer=shard.load_base, initargs=(base,)) as p:
+            with Pool(procs, initializer=load_base, initargs=(base,)) as p:
                 res = p.map(job, [(spk, b, s["seed"] * 10 + b + arm["seed_offset"], arm) for b in range(len(gen.BANDS))])
             for band_i, seed, meta, ch, x in res:
                 name = f"{s['id']}.{armname}.b{band_i}"
