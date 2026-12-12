@@ -18,7 +18,7 @@ on:
         description: Shard index (0-based)
         default: "0"
       shards:
-        description: Number of shards (LibriSpeech: speaker id mod shards; VCTK: sorted-id index mod shards)
+        description: "Number of shards (LibriSpeech: speaker id mod shards; VCTK: sorted-id index mod shards)"
         default: "1"
       limit_speakers:
         description: Keep only the first N speakers of the shard (0 = all; for tests)
