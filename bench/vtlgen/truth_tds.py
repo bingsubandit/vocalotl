@@ -89,7 +89,10 @@ def pulse_check(tube, f, h, f0, dur_s=6.0, fmax=4500.0):
     return np.array(errs)
 
 
-def _peaks_prom(f, h, fmax=6000.0, prom=0.05):
+PROM = 0.5  # ln|H| prominence: keeps formant peaks (>= 0.8 in the JD3 tubes and their scalings), drops numerical ripple
+
+
+def _peaks_prom(f, h, fmax=6000.0, prom=PROM):
     sel = f <= fmax
     ff, hh = f[sel], np.log(h[sel])
     idx, _ = ss.find_peaks(hh, prominence=prom)
@@ -127,8 +130,18 @@ def label(f, h, predicted, ambig=AMBIG):
     return out, amb
 
 
-def formants_tds(tube, seed=1):
+def reference_formants(tube):
+    """Reference (JD3, k=1) F1..F3: the three lowest prominent H peaks (checked against Burg on steady synthesis, bench/README.md)."""
+    f, h, sel = multisine_h(tube)
+    return _peaks_prom(f[sel], h[sel])[:3]
+
+
+def formants_tds(tube, ref_tube=None, ref_f=None, seed=1):
+    """Truth F1..F3 of a tube.  Prior for the monotone labelling: the reference formants moved by the oral chain-matrix ratio
+    chain(tube) / chain(reference) (the chain model's absolute error cancels in the ratio); without a reference, the chain prediction."""
     f, h, sel = multisine_h(tube, seed=seed)
     f, h = f[sel], h[sel]
     pred = truth.formants(tube["tube_length"], tube["tube_area"], n=3)
+    if ref_tube is not None:
+        pred = np.asarray(ref_f) * pred / truth.formants(ref_tube["tube_length"], ref_tube["tube_area"], n=3)
     return label(f, h, pred)
