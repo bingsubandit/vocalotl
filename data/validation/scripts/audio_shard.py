@@ -100,6 +100,8 @@ def fetch(a):
                 md.write("\t".join(f[:5]) + "\n")
             if "half" in roles:
                 by_half[spk].append(f)
+            if "full" in roles:
+                mf.write("\t".join(f[:5]) + "\n")
         for spk, fs in by_half.items():
             fs.sort(key=lambda f: V.hkey("halfsplit", f[2]))
             for i, f in enumerate(fs):  # alternate over the hash order: balanced halves
@@ -295,6 +297,34 @@ def measure(a):
         )
 
 
+def praat_pool(a):
+    """Praat autocorrelation F0 pooled over the utterances of role `praat` per speaker: median (Hz) of all voiced frames, and of the frames above
+    the censoring limit (f0.rs F0_CENSOR_HZ), for the f0-refresh comparison."""
+    import audio_lib as L
+
+    per = collections.defaultdict(list)
+    for l in open(os.path.join(a.work, "selected.tsv")):
+        corpus, spk, utt, fold, roles, wav = l.rstrip("\n").split("\t")
+        if "praat" not in roles.split(","):
+            continue
+        x, fs = read_wav(os.path.join(a.work, wav))
+        f = praat_f0(to16k(x, fs))
+        per[(corpus, spk)].append(f[f > 0])
+    out = {}
+    for (c, s_), fs_ in per.items():
+        v = np.concatenate(fs_) if fs_ else np.array([])
+        out[f"{c}/{s_}"] = {
+            "utterances": len(fs_),
+            "frames": int(len(v)),
+            "median_hz": float(np.median(v)) if len(v) else None,
+            "median_above_censor_hz": float(np.median(v[v > 63.57]))
+            if (v > 63.57).any()
+            else None,
+            "share_at_or_below_censor": float(np.mean(v <= 63.57)) if len(v) else None,
+        }
+    json.dump(out, open(a.out, "w"), indent=1)
+
+
 def main():
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -308,8 +338,11 @@ def main():
     m.add_argument("--out", required=True)
     m.add_argument("--dump", default="")
     m.add_argument("--embed", action="store_true")
+    pp = sub.add_parser("praat-pool")
+    pp.add_argument("--work", required=True)
+    pp.add_argument("--out", required=True)
     a = ap.parse_args()
-    fetch(a) if a.cmd == "fetch" else measure(a)
+    {"fetch": fetch, "measure": measure, "praat-pool": praat_pool}[a.cmd](a)
 
 
 if __name__ == "__main__":

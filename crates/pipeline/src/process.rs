@@ -17,6 +17,8 @@ const T0: f64 = 0.0075;
 const HOP: f64 = 0.010;
 /// Seconds of silence put between utterances when a speaker's utterances are pooled.
 const GAP_S: f64 = 0.5;
+/// Hop of the F0 track (crates/dsp/src/f0.rs: 80 samples at 8 kHz).
+const F0_HOP_S: f64 = 0.01;
 const MIN_DUR_FRAMES: usize = 4; // aligner d (decode::Params::strict(0.5, 4)), states per phone
 const VOWELS: [&str; 10] = ["aa", "ae", "ah", "ao", "eh", "er", "ih", "iy", "uh", "uw"];
 
@@ -327,7 +329,7 @@ fn failed(kind: &str, u: &UttIn, with_utt: bool, reason: &str) -> String {
     obj(h)
 }
 
-fn cues_json(m: &Measured, st: &[STok]) -> String {
+fn cues_json(m: &Measured, st: &[STok], f0: &vocalotl_dsp::f0::F0Summary) -> String {
     let sc = &m.a.scale;
     let by_vowel = format!(
         "{{{}}}",
@@ -348,11 +350,13 @@ fn cues_json(m: &Measured, st: &[STok]) -> String {
         st.iter().filter(|t| t.peak.peak_at_edge).count() as f64 / st.len() as f64
     };
     obj(vec![
-        ("f0_median_hz", num(m.a.f0.median_hz)),
-        ("f0_median_st_re100", num(m.a.f0.median_st)),
-        ("f0_p90_st_re100", num(m.a.f0.p90_st)),
-        ("f0_sd_st", num(m.a.f0.sd_st)),
-        ("f0_voiced_frac", num(m.a.f0.voiced_frac)),
+        ("f0_median_hz", num(f0.median_hz)),
+        ("f0_median_st_re100", num(f0.median_st)),
+        ("f0_p90_st_re100", num(f0.p90_st)),
+        ("f0_sd_st", num(f0.sd_st)),
+        ("f0_voiced_frac", num(f0.voiced_frac)),
+        ("f0_creak_frac", num(f0.creak_frac)),
+        ("f0_uncensored_frames", f0.n_uncensored.to_string()),
         ("scale", num(sc.s)),
         ("scale_ci95", format!("[{},{}]", num(sc.ci.0), num(sc.ci.1))),
         ("scale_ceiling_hz", num(m.a.chosen_ceiling)),
@@ -416,7 +420,7 @@ pub fn process_utt(model: &Model, dict: &Dict, u: &UttIn, cfg: &Config) -> UttOu
         let speech_s = al.speech.iter().map(|(a, b)| b.saturating_sub(*a)).sum::<usize>() as f64 / FS as f64;
         let mut h = head("utterance", u, true);
         h.push(("status", string("ok")));
-        h.push(("cues", cues_json(&m, &st)));
+        h.push(("cues", cues_json(&m, &st, &m.a.f0)));
         h.push((
             "quality",
             quality_json(
@@ -521,7 +525,7 @@ pub fn process_speaker(first: &UttIn, outs: &[UttOut], cfg: &Config) -> String {
         h.push(("status", string("ok")));
         h.push(("n_utterances", n_total.to_string()));
         h.push(("n_utterances_ok", ok.len().to_string()));
-        h.push(("cues", cues_json(&m, &s_toks)));
+        h.push(("cues", cues_json(&m, &s_toks, &m.a.f0.clone().blank_below(F0_HOP_S, vocalotl_dsp::f0::MIN_F0_VOICED_S))));
         h.push((
             "quality",
             quality_json(

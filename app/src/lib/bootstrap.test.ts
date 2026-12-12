@@ -46,3 +46,13 @@ describe('moving-block bootstrap for the median F0', () => {
     expect(medianF0Ci(new Float32Array(3000))).toBeNull();
   });
 });
+
+describe('censored frames', () => {
+  it('leaves floor-locked frames out of the interval', () => {
+    const track = Array.from({ length: 600 }, (_, i) =>
+      i % 3 === 0 ? 62 : 200,
+    );
+    const ci = medianF0Ci(track)!;
+    expect(ci[0]).toBeGreaterThan(190);
+  });
+});

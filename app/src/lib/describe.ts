@@ -1,6 +1,7 @@
 // Short descriptions of the numbers: value with its range on one line, at most one sentence. The explanations
 // (what the scale means, how ranges are computed, percentiles) are `details`, shown behind one disclosure.
 import type { Cues, PassageStats } from './analysis';
+import { MIN_F0_VOICED_S } from './quality';
 import { describeShare, shareBelow, type Reference } from './reference';
 
 const NOTES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
@@ -19,6 +20,12 @@ export interface Described {
 }
 
 export function describePitch(c: Cues): Described {
+  if (!Number.isFinite(c.f0MedianHz))
+    return {
+      headline: 'No pitch number',
+      line: 'Too little steady voice to measure pitch.',
+      detail: `Only ${c.f0VoicedSeconds.toFixed(1)} seconds of steady voiced speech were found; pitch needs at least ${MIN_F0_VOICED_S} seconds. Creaky stretches are left out of the pitch.`,
+    };
   const ci = c.f0MedianCi;
   return {
     headline: `${c.f0MedianHz.toFixed(0)} Hz${ci ? ` (95% range ${ci[0].toFixed(0)} to ${ci[1].toFixed(0)})` : ''}`,

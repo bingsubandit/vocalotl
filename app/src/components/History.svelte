@@ -57,8 +57,13 @@
         <span>
           <strong>{new Date(s.createdAt).toLocaleString()}</strong><br />
           <span class="small muted">
-            Pitch {s.result.cues.f0MedianHz.toFixed(0)} Hz, resonance
-            {s.result.cues.scale.toFixed(2)} ({
+            Pitch
+            {
+              Number.isFinite(s.result.cues.f0MedianHz)
+                ? s.result.cues.f0MedianHz.toFixed(0) + ' Hz'
+                : 'not measured'
+
+            }, resonance {s.result.cues.scale.toFixed(2)} ({
             s.result.cues.scaleCi[0].toFixed(2)} to
             {s.result.cues.scaleCi[1].toFixed(2)}),
             {s.source === 'file' ? 'from a file' : 'microphone'}

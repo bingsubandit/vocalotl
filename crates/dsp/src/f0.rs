@@ -9,6 +9,12 @@ use crate::scale::{median, percentile};
 
 pub const F0_MIN: f64 = 60.0;
 pub const F0_MAX: f64 = 500.0;
+/// Frames at or below this F0 are left-censored (creak or tracker lock at the floor): the tracker cannot report below `F0_MIN`, so a value within
+/// one semitone of it is an observation of "at or below the floor", not a measurement (the usual treatment of readings at an instrument limit).
+/// `F0_MIN * 2^(1/12)` = 63.57 Hz. Derivation and the dev-set check: data/validation/README.md, "Item 8".
+pub const F0_CENSOR_HZ: f64 = F0_MIN * 1.059_463_094_359_295_3;
+/// Least uncensored voiced time (s) for an F0 cue: the same minimum as the recording check `checks::MIN_VOICE_S`, so one rule for users and corpora.
+pub const MIN_F0_VOICED_S: f64 = crate::checks::MIN_VOICE_S;
 const FS_TRACK: u32 = 8000;
 const BIN_ST: f64 = 0.2; // pitch-bin width (semitones); the output F0 is the exact candidate frequency inside the bin
 const MAX_RATE_OCT_S: f64 = 35.92; // librosa's default maximum pitch transition rate
@@ -36,7 +42,26 @@ pub struct F0Summary {
     /// Standard deviation of voiced F0 in semitones (variability).
     pub sd_st: f64,
     pub voiced_frac: f64,
+    /// Voiced frames, censored ones included.
     pub n_voiced: usize,
+    /// Voiced frames above `F0_CENSOR_HZ`: the frames the median, p90 and sd are computed from.
+    pub n_uncensored: usize,
+    /// Share of voiced frames at or below `F0_CENSOR_HZ` (creak or floor lock), left out of the F0 statistics.
+    pub creak_frac: f64,
+}
+
+impl F0Summary {
+    /// The F0 statistics become NaN when the uncensored voiced time (`n_uncensored` frames of `hop` s) is under `min_s`
+    /// (`MIN_F0_VOICED_S`): too little steady voice for a cue. Counts and fractions are kept.
+    pub fn blank_below(mut self, hop: f64, min_s: f64) -> F0Summary {
+        if (self.n_uncensored as f64) * hop < min_s {
+            self.median_hz = f64::NAN;
+            self.median_st = f64::NAN;
+            self.p90_st = f64::NAN;
+            self.sd_st = f64::NAN;
+        }
+        self
+    }
 }
 
 pub fn hz_to_st(f: f64) -> f64 {
@@ -278,7 +303,8 @@ impl F0Track {
     }
 
     pub fn summary(&self) -> F0Summary {
-        let mut v: Vec<f64> = self.f0.iter().cloned().filter(|f| *f > 0.0).collect();
+        let n_voiced = self.f0.iter().filter(|f| **f > 0.0).count();
+        let mut v: Vec<f64> = self.f0.iter().cloned().filter(|f| *f > F0_CENSOR_HZ).collect();
         let n = v.len();
         let mut st: Vec<f64> = v.iter().map(|f| hz_to_st(*f)).collect();
         let mean = st.iter().sum::<f64>() / n.max(1) as f64;
@@ -288,8 +314,56 @@ impl F0Track {
             median_st: median(&mut st.clone()),
             p90_st: percentile(&mut st, 90.0),
             sd_st: if n > 0 { sd } else { f64::NAN },
-            voiced_frac: n as f64 / self.f0.len().max(1) as f64,
-            n_voiced: n,
+            voiced_frac: n_voiced as f64 / self.f0.len().max(1) as f64,
+            n_voiced,
+            n_uncensored: n,
+            creak_frac: if n_voiced > 0 { (n_voiced - n) as f64 / n_voiced as f64 } else { 0.0 },
         }
+    }
+}
+
+#[cfg(test)]
+mod censor_tests {
+    use super::*;
+
+    fn track(f0: Vec<f64>) -> F0Track {
+        let n = f0.len();
+        F0Track { hop: 0.01, f0, voiced_prob: vec![1.0; n] }
+    }
+
+    #[test]
+    fn frames_within_a_semitone_of_the_floor_are_censored() {
+        let mut f = vec![0.0; 10];
+        f.extend(vec![62.0; 20]); // floor lock
+        f.extend(vec![63.5; 5]); // still within one semitone (63.57 Hz)
+        f.extend(vec![200.0; 75]);
+        let s = track(f).summary();
+        assert_eq!(s.n_voiced, 100);
+        assert_eq!(s.n_uncensored, 75);
+        assert!((s.creak_frac - 0.25).abs() < 1e-12);
+        assert!((s.median_hz - 200.0).abs() < 1e-9, "median {}", s.median_hz);
+        assert!((s.voiced_frac - 100.0 / 110.0).abs() < 1e-12);
+    }
+
+    #[test]
+    fn clean_tracks_are_unchanged() {
+        let f: Vec<f64> = (0..300).map(|i| 100.0 + i as f64 % 40.0).collect();
+        let s = track(f.clone()).summary();
+        let mut v = f;
+        assert_eq!(s.median_hz, median(&mut v));
+        assert_eq!(s.creak_frac, 0.0);
+        assert_eq!(s.n_uncensored, s.n_voiced);
+    }
+
+    #[test]
+    fn too_little_steady_voice_gives_no_f0_cue() {
+        let mut f = vec![62.0; 500];
+        f.extend(vec![180.0; 150]); // 1.5 s uncensored
+        let s = track(f).summary().blank_below(0.01, MIN_F0_VOICED_S);
+        assert!(s.median_hz.is_nan() && s.p90_st.is_nan() && s.sd_st.is_nan());
+        assert!(s.creak_frac > 0.7 && s.n_uncensored == 150);
+        let mut g = vec![62.0; 500];
+        g.extend(vec![180.0; 250]);
+        assert!(track(g).summary().blank_below(0.01, MIN_F0_VOICED_S).median_hz > 100.0);
     }
 }

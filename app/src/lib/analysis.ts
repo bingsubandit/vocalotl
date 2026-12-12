@@ -4,7 +4,7 @@
 import { DEFAULTS, loadAligner, type Aligner } from '@align/align.js';
 import { loadDsp, type CheckReport, type Dsp, type Interval } from './dsp';
 import { medianF0Ci } from './bootstrap';
-import { assessPassage, type Flag } from './quality';
+import { assessPassage, MIN_F0_VOICED_S, type Flag } from './quality';
 
 export const RATE = 16000;
 /// Phone classes of the aligner (crates/align/train/classes.json), as crates/pipeline/src/text.rs.
@@ -88,6 +88,8 @@ export interface PassageStats {
   wordsInScript: number;
   wordsFound: number;
   garbageFrac: number;
+  /** Share of voiced frames that were creaky (at the tracker floor) and left out of the pitch. */
+  creakFrac: number;
   vowelConfMean: number;
   vowelIntervals: number;
   vowelTokens: number;
@@ -204,18 +206,22 @@ export function analyzeRecording(
     wordsInScript: eng.graph.length,
     wordsFound: new Set(al.visits.map((v) => v.word)).size, // a repeated word has two visits, counted once
     garbageFrac: iv.garbage / dur,
+    creakFrac: an.f0.creak_frac,
     vowelConfMean: mean(iv.vowelConf),
     vowelIntervals: iv.vowels.length,
     vowelTokens: an.formants.tokens_used,
     snrDb: q.snr_db,
     clipFrac: checks.clip_frac,
   };
+  // Too little steady (uncensored) voice: no pitch numbers, the same rule as the corpus tables.
+  const f0Seconds = an.f0.n_uncensored * 0.01;
+  const f0Ok = f0Seconds >= MIN_F0_VOICED_S;
   const cues: Cues = {
-    f0MedianHz: an.f0.median_hz,
-    f0MedianCi: medianF0Ci(eng.dsp.f0Track(pcm, RATE)),
-    f0P90Hz: stToHz(an.f0.p90_st_re100),
-    f0SdSt: an.f0.sd_st,
-    f0VoicedSeconds: an.f0.n_voiced * 0.01,
+    f0MedianHz: f0Ok ? an.f0.median_hz : NaN,
+    f0MedianCi: f0Ok ? medianF0Ci(eng.dsp.f0Track(pcm, RATE)) : null,
+    f0P90Hz: f0Ok ? stToHz(an.f0.p90_st_re100) : NaN,
+    f0SdSt: f0Ok ? an.f0.sd_st : NaN,
+    f0VoicedSeconds: f0Seconds,
     scale: an.formants.scale,
     scaleCi: an.formants.scale_ci95,
     ceilingHz: an.formants.ceiling,

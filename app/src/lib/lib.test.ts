@@ -118,6 +118,26 @@ describe('quality copy', () => {
   });
 });
 
+describe('creak and censored pitch', () => {
+  const base = {
+    wordsInScript: 98,
+    wordsFound: 97,
+    garbageFrac: 0,
+    vowelConfMean: 0.7,
+    vowelTokens: 50,
+    snrDb: 30,
+  };
+  it('notes creak as information, in plain words, only when it is a real share', () => {
+    expect(assessPassage({ ...base, creakFrac: 0.01 }, checks([]))).toEqual([]);
+    const f = assessPassage({ ...base, creakFrac: 0.3 }, checks([]));
+    expect(f).toHaveLength(1);
+    expect(f[0].level).toBe('note');
+    expect(f[0].title).toBe(
+      'Some of your reading was creaky; it was left out of your pitch.',
+    );
+  });
+});
+
 describe('map geometry', () => {
   it('scales cover the user and the reference, and the paths have one marker per speaker', () => {
     const { x, y } = makeScales(ref, {

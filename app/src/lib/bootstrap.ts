@@ -8,6 +8,8 @@
 // the voiced frames in the drawn blocks. 1000 resamples, 95% percentile interval, seeded for repeatable output.
 export const BLOCK_S = 0.5;
 export const HOP_S = 0.01;
+/** Frames at or below this F0 (Hz) are censored, as in crates/dsp/src/f0.rs: 60 Hz floor times one semitone. */
+export const F0_CENSOR_HZ = 60 * 2 ** (1 / 12);
 
 function mulberry32(seed: number) {
   let a = seed >>> 0;
@@ -35,7 +37,7 @@ export function medianF0Ci(
   const N = track.length;
   if (N < 2 * L) return null;
   let voiced = 0;
-  for (let i = 0; i < N; i++) if (track[i] > 0) voiced++;
+  for (let i = 0; i < N; i++) if (track[i] > F0_CENSOR_HZ) voiced++;
   if (voiced < 20) return null;
   const rnd = mulberry32(opts.seed ?? 1);
   const starts = N - L + 1;
@@ -45,7 +47,8 @@ export function medianF0Ci(
     const v: number[] = [];
     for (let d = 0; d < draws; d++) {
       const s = Math.floor(rnd() * starts);
-      for (let i = s; i < s + L; i++) if (track[i] > 0) v.push(track[i]);
+      for (let i = s; i < s + L; i++)
+        if (track[i] > F0_CENSOR_HZ) v.push(track[i]);
     }
     if (v.length) meds.push(median(v));
   }

@@ -36,6 +36,10 @@ export interface AnalysisJson {
     sd_st: number;
     voiced_frac: number;
     n_voiced: number;
+    /** Voiced frames above the censoring limit (crates/dsp/src/f0.rs F0_CENSOR_HZ). */
+    n_uncensored: number;
+    /** Share of voiced frames at or below the limit (creak or floor lock), left out of the F0 numbers. */
+    creak_frac: number;
   };
   formants: {
     scale: number;

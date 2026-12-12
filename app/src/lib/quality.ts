@@ -14,6 +14,9 @@ export interface Flag {
   effect: string;
 }
 
+/// Least uncensored voiced time (s) for a pitch number: the minimum of the voice check (crates/dsp/src/checks.rs MIN_VOICE_S) and of the corpus tables.
+export const MIN_F0_VOICED_S = 2;
+
 /// Passage-level limits. PROVISIONAL (hand-picked, not derived).
 export const PASSAGE_LIMITS = {
   /// Fewer found words than this share of the script: the read is too incomplete to trust.
@@ -25,6 +28,8 @@ export const PASSAGE_LIMITS = {
   minVowelTokens: 20,
   /// Mean aligner posterior of the vowels below this: the alignment is unsure.
   minVowelConf: 0.5,
+  /// Creaky share of the voiced frames from which a note is shown (information only). Same status as the others.
+  creakNoteFrac: 0.05,
   provisional: true,
 } as const;
 
@@ -151,6 +156,7 @@ export interface PassageLike {
   wordsInScript: number;
   wordsFound: number;
   garbageFrac: number;
+  creakFrac?: number;
   vowelConfMean: number;
   vowelTokens: number;
   snrDb: number | null;
@@ -186,6 +192,15 @@ export function assessPassage(p: PassageLike, checks: CheckReport): Flag[] {
       title: `Only ${p.vowelTokens} vowel sounds long enough to measure.`,
       fix: 'Read the whole passage.',
       effect: 'The resonance scale rests on few sounds and is less certain.',
+    });
+  }
+  if ((p.creakFrac ?? 0) >= L.creakNoteFrac) {
+    flags.push({
+      id: 'creaky',
+      level: 'note',
+      title: 'Some of your reading was creaky; it was left out of your pitch.',
+      fix: '',
+      effect: '',
     });
   }
   if (p.vowelConfMean < L.minVowelConf) {

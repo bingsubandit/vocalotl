@@ -26,6 +26,7 @@ const result: AnalysisResult = {
     wordsInScript: 98,
     wordsFound: 97,
     garbageFrac: 0,
+    creakFrac: 0,
     vowelConfMean: 0.7,
     vowelIntervals: 120,
     vowelTokens: 50,

@@ -352,7 +352,7 @@ impl Analysis {
         format!(
             concat!(
                 "{{\"duration_s\":{},\"sample_rate\":{},",
-                "\"f0\":{{\"median_hz\":{},\"median_st_re100\":{},\"p90_st_re100\":{},\"sd_st\":{},\"voiced_frac\":{},\"n_voiced\":{}}},",
+                "\"f0\":{{\"median_hz\":{},\"median_st_re100\":{},\"p90_st_re100\":{},\"sd_st\":{},\"voiced_frac\":{},\"n_voiced\":{},\"n_uncensored\":{},\"creak_frac\":{}}},",
                 "\"formants\":{{\"method\":{},\"criterion\":{},\"ceilings\":[{}],\"scores\":[{}],\"ceiling\":{},",
                 "\"scale\":{},\"scale_ci95\":[{},{}],\"scale_ci95_raw\":[{},{}],\"ci_inflation\":{},\"ceiling_weights\":[{}],\"n_eff_ceilings\":{},\"norms\":{},\"tokens_used\":{},\"tokens_skipped\":{},\"frames_tracked\":{},\"n_values\":{}}},",
                 "\"weight\":{{\"h1h2_db_uncorrected\":{},\"cpps_db\":{},\"n_tokens\":{},",
@@ -368,6 +368,8 @@ impl Analysis {
             num(f.sd_st),
             num(f.voiced_frac),
             f.n_voiced,
+            f.n_uncensored,
+            num(f.creak_frac),
             string(self.method.name()),
             string(self.criterion),
             self.ceilings.iter().map(|v| num(*v)).collect::<Vec<_>>().join(","),
