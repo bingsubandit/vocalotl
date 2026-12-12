@@ -27,8 +27,8 @@
   const ys = $derived(
     scaleLinear()
       .domain([
-        Math.min(...points.map((p) => p.lo)),
-        Math.max(...points.map((p) => p.hi)),
+        points.length ? Math.min(...points.map((p) => p.lo)) : 0,
+        points.length ? Math.max(...points.map((p) => p.hi)) : 1,
       ])
       .nice()
       .range([H - P, P]),

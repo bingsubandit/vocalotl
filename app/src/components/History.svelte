@@ -4,7 +4,11 @@
   import Button from '../design/Button.svelte';
   import FolderOpen from '@lucide/svelte/icons/folder-open';
   import Trash from '@lucide/svelte/icons/trash';
+  import MicIcon from '@lucide/svelte/icons/mic';
+  import Axolotl from '../design/Axolotl.svelte';
+  import Sparkline from './Sparkline.svelte';
 
+  const NO_POINTS: never[] = [];
   let { onopen }: { onopen: (s: Session) => void } = $props();
   let sessions = $state<Session[]>([]);
   async function refresh() {
@@ -28,9 +32,24 @@
     settings menu (the gear) to keep a copy or move to another device.
   </p>
   {#if sessions.length === 0}
-    <p data-testid="no-sessions">
-      No sessions yet. Record on Home and each session is listed here.
-    </p>
+    <div class="card empty" data-testid="no-sessions">
+      <Axolotl pose="sleeping" size={140} />
+      <div class="ghostchart" aria-hidden="true">
+        <Sparkline points={NO_POINTS} label="" />
+      </div>
+      <p class="lead">Nothing to chart yet.</p>
+      <p class="muted">
+        Record on two different days to see a trend. Each session is listed
+        here.
+      </p>
+      <Button
+        variant="primary"
+        icon={MicIcon}
+        href="#/"
+        data-testid="empty-record"
+        >Record</Button
+      >
+    </div>
   {/if}
   <ul class="list" data-testid="sessions">
     {#each sessions as s (s.id)}
@@ -62,6 +81,27 @@
 </section>
 
 <style>
+  .empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: var(--space-2);
+    padding: var(--space-5);
+  }
+  .empty p {
+    margin: 0;
+  }
+  .lead {
+    font-family: var(--font-display);
+    font-size: var(--text-lg);
+    font-weight: 650;
+  }
+  .ghostchart {
+    width: 100%;
+    max-width: 18rem;
+    opacity: 0.8;
+  }
   .list {
     list-style: none;
     padding: 0;

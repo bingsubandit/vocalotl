@@ -125,3 +125,20 @@ describe('banner', () => {
     expect(screen.queryByTestId('banner')).toBeNull();
   });
 });
+
+describe('Progress empty state', () => {
+  it('shows the sleeping axolotl, a ghosted chart, a Record action, and keeps the list', async () => {
+    const { default: History } = await import('./History.svelte');
+    const { container } = render(History, { onopen: vi.fn() });
+    const empty = await screen.findByTestId('no-sessions');
+    expect(empty.querySelector('svg[data-pose="sleeping"]')).not.toBeNull();
+    expect(empty).toHaveTextContent(
+      'Record on two different days to see a trend',
+    );
+    expect(screen.getByRole('link', { name: 'Record' })).toHaveAttribute(
+      'href',
+      '#/',
+    );
+    expect(container.querySelector('[data-testid="sessions"]')).not.toBeNull();
+  });
+});

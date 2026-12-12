@@ -22,6 +22,17 @@ Own, small. Tokens in `tokens.css` (CSS custom properties), base styles in `base
   bottom bar below 720 px; the gear (`SettingsMenu`) holds theme, export, import and About. A route change moves focus to the page.
 - **Mobile first:** single column, `max-width` 46rem, touch targets at least 44 px, visible focus ring, reduced motion honoured.
 - **Colour is never the only carrier of meaning:** problems have an icon and a heading, map groups have shapes, states have text.
+- **Buttons:** `primary` (filled accent), `secondary` (tonal: soft accent fill, no outline or shadow, so it weighs less than the content), `ghost`
+  (text only) and `danger`. Every button has hover, press, focus-visible and disabled states.
+- **Axolotl** (`Axolotl.svelte`): one original SVG line character, poses `waving`, `listening`, `sleeping`; `pulse` makes the gills
+  pulse (loading). Only in onboarding, loading and empty states, never next to a result judgement. Decorative (`aria-hidden`).
+- **Play button** (`components/ClipButton.svelte`, the one play control): a 44 px circle whose SVG ring fills with `currentTime / duration`
+  (stroke-dashoffset, set every animation frame while it plays), a play/pause icon that turns between the two, and the seconds left.
+  `data-progress` carries the drawn fraction (tested within 5% of the audio position). One clip plays at a time.
+- **Level meter** (`LevelMeter.svelte`): `role="meter"`, a bar that eases up and down with a peak tick.
+- **Range strip** (`components/RangeStrip.svelte`): the middle 80% and middle half of Female and Male reference speakers on two rows, your
+  diamond and 95% whisker on a third; text summary in `aria-label`. Dataviz anatomy: bars 10 px with rounded ends, hairline grid, 2 px
+  surface ring on the marker. SVG text is 11 px (not a type token: it is drawn in a fixed-width viewBox that scales with the card).
 - **Primitives (Bits UI headless, our styles):** `Button`, `Dialog`, `Tabs`, `Tooltip`. No pre-styled kit.
 - **Copy rule: short.** A result shows its value with the range on one line and at most one short sentence. Explanations (what the scale means, how
   ranges are computed, percentiles, the label caveat) go behind one "How are these measured?" disclosure. One fix per problem; its effect sits in a
