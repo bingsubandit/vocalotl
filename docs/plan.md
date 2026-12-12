@@ -198,7 +198,9 @@ Source: `docs/research/voice-quality.md`.
 **Data**
 - Training and development: VocalSet and the Saarbrücken Voice Database (both CC BY 4.0).
 - Locked test: PVQD (CC BY 4.0, clinician ratings).
-- GTSinger has falsetto labels but is CC BY-NC-SA; whether to use it is an open decision for the owner.
+- GTSinger (falsetto labels; CC BY-NC-SA) is approved by the owner (2026-12-12) because vocalotl will not be commercialised.
+  - Any model trained on GTSinger is attributed, and released under CC BY-NC-SA in case it counts as an adaptation.
+  - Keep such models in a separate, clearly licensed file, so the rest of the app is unaffected.
 - No openly licensed creak-labelled English speech corpus exists, so we annotate a fresh one.
 
 ## 5. Validation of the measurements (no listener data needed)
