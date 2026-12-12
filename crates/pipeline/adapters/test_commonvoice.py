@@ -120,7 +120,14 @@ class T(unittest.TestCase):
         out = tempfile.mkdtemp()
         man = cv.common.Manifest(out)
         args = argparse.Namespace(
-            shard=0, shards=1, limit_speakers=0, min_seconds=60.0, work=out
+            cap_min=15,
+            cap_max=60,
+            clip_budget=50000,
+            shard=0,
+            shards=1,
+            limit_speakers=0,
+            min_seconds=60.0,
+            work=out,
         )
         cv.stream_dataset("k", "ds", args, man, set())
         man.close()
@@ -128,6 +135,28 @@ class T(unittest.TestCase):
         lines = open(f"{out}/manifest.tsv").read().splitlines()
         self.assertEqual(len(lines), 5)
         self.assertIn("cv_split=train", lines[0])
+
+    def test_plan_caps_clips_and_speakers_deterministically(self):
+        import argparse
+
+        info = {
+            f"c{k}": {"clips": [{"path": f"x{k}_{j}.mp3"} for j in range(100)]}
+            for k in range(10)
+        }
+        a = argparse.Namespace(
+            cap_min=15, cap_max=60, clip_budget=300, shard=0, shards=1, limit_speakers=0
+        )
+        p1 = cv.plan_speakers(info, set(), a)
+        p2 = cv.plan_speakers(info, set(), a)
+        self.assertEqual(
+            [(s, [r["path"] for r in c]) for s, _, c in p1],
+            [(s, [r["path"] for r in c]) for s, _, c in p2],
+        )
+        self.assertEqual(len(p1), 10)  # 300 // 10 = 30 clips each
+        self.assertTrue(all(len(c) == 30 for _, _, c in p1))
+        a.clip_budget = 60  # cap_min 15 -> 4 speakers
+        p3 = cv.plan_speakers(info, set(), a)
+        self.assertEqual((len(p3), len(p3[0][2])), (4, 15))
 
 
 if __name__ == "__main__":

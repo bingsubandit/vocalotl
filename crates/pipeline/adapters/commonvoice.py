@@ -170,6 +170,37 @@ def emit(man, info, ds, seen, shard, shards, limit, get_clip):
             )
 
 
+def clip_key(path):
+    return hashlib.sha256(os.path.basename(path).encode()).hexdigest()
+
+
+def plan_speakers(info, seen, args):
+    """Which speakers and which clips of each are processed. One download per dataset per day is all the service allows, so a job gets one
+    dataset and a compute budget, and the per-speaker cap makes it fit the 6 h job limit without sharding:
+      cap = clamp(budget // n_speakers, cap_min, cap_max) clips per speaker; if even cap_min clips of every speaker exceed the budget, the first
+      budget // cap_min speakers in hash order (sorted speaker id = sha256 of client_id) are kept.
+    Clips of a speaker: the `cap` smallest sha256(clip file name), never chosen by audio quality. Derivation of the constants: README.md."""
+    ids = {sid(c): c for c in info}
+    cand = [
+        x
+        for x in sorted(ids)
+        if x not in seen and int(x, 16) % args.shards == args.shard
+    ]
+    if args.limit_speakers:
+        cand = cand[: args.limit_speakers]
+    cap = max(args.cap_min, min(args.cap_max, args.clip_budget // max(1, len(cand))))
+    cand = cand[: args.clip_budget // cap]
+    print(
+        f"speakers planned: {len(cand)} of {len(ids)} eligible; cap {cap} clips per speaker"
+    )
+    out = []
+    for x in cand:
+        seen.add(x)
+        i = info[ids[x]]
+        out.append((x, i, sorted(i["clips"], key=lambda r: clip_key(r["path"]))[:cap]))
+    return out
+
+
 def stream_dataset(key, ds, args, man, seen):
     """The 26.0 subsets are tar.gz archives with train.tsv, dev.tsv, test.tsv (speaker-disjoint, validated clips only) before clips/*.mp3 and no
     duration table, so the 60 s rule is applied after conversion (`drop_short`). cv_split records the archive's own split."""
@@ -213,17 +244,9 @@ def stream_dataset(key, ds, args, man, seen):
                         "dropped by reason:",
                         json.dumps(drop),
                     )
-                    ids = {sid(c): c for c in info}
-                    n = 0
-                    for s in sorted(ids):
-                        if s in seen or int(s, 16) % args.shards != args.shard:
-                            continue
-                        if args.limit_speakers and n >= args.limit_speakers:
-                            break
-                        seen.add(s)
-                        n += 1
-                        for r in info[ids[s]]["clips"]:
-                            want[os.path.basename(r["path"])] = (s, info[ids[s]], r)
+                    for s, i, clips in plan_speakers(info, seen, args):
+                        for r in clips:
+                            want[os.path.basename(r["path"])] = (s, i, r)
                 p = os.path.basename(m.name)
                 if p in want:
                     s, i, r = want[p]
@@ -263,6 +286,24 @@ def drop_short(work, min_seconds):
 def main():
     ap = common.add_common_args(argparse.ArgumentParser())
     ap.add_argument("--min-seconds", type=float, default=60.0)
+    ap.add_argument(
+        "--clip-budget",
+        type=int,
+        default=50000,
+        help="clips one job can process in about 4 h (README.md)",
+    )
+    ap.add_argument(
+        "--cap-min",
+        type=int,
+        default=15,
+        help="fewest clips per speaker (about 75 s, above the 60 s rule)",
+    )
+    ap.add_argument(
+        "--cap-max",
+        type=int,
+        default=60,
+        help="most clips per speaker (about 5 min of speech)",
+    )
     ap.add_argument(
         "--datasets",
         default=os.environ.get("MDC_DATASETS", ""),
