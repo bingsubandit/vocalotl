@@ -375,6 +375,17 @@ Source: `docs/research/voice-quality.md`.
   - **Weakest vowels:** reduced ih, ah and er.
   - **Lead to test in M3b, on dev data only:** leave unstressed and reduced vowels (CMUdict stress 0) out of the resonance pooling, or down-weight them.
 - **M4:** web app with map, recording flow and live exercises.
+  - **Stack and design system (lead decision, 2026-12-12):**
+    - Vite + TypeScript (strict) + Svelte 5, built as a static site for GitHub Pages.
+    - AudioWorklet for capture and live meters; the Rust crates run as WASM in a Web Worker.
+    - The map is drawn in SVG with d3-scale; storage is IndexedDB via `idb`; tests are Vitest and Playwright.
+    - The design system is our own, in `app/src/design/`:
+      - tokens for colour, type, spacing and radius, in light and dark;
+      - WCAG AA contrast, mobile-first, touch targets of at least 44 px;
+      - no pink/blue gender coding: map groups are told apart by marker shape and labels;
+      - headless Bits UI primitives styled with our tokens;
+      - every number says what it means and how sure we are.
+    - Why: small bundle and cheap reactivity for live meters on phones; the custom pieces (map, meters, audio checks) gain little from a pre-styled kit.
 - **M5:** shifted demos and next-step suggestions.
 - **M6:** progress history and sync.
 
