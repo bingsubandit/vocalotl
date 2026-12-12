@@ -309,10 +309,31 @@ def escudero(u, mu):
     return pool(u, ci, mu), ci
 
 
+def m0avg_weights(u, mu):
+    """(e) model averaging over the M0 grid: w(c) proportional to exp(-(N/2) log sigma^2(c)), sigma(c) = the M0 criterion score at c, N = tokens."""
+    sc = np.array([m0_score(u, ci, mu) for ci in M0IDX])
+    lw = -(u.ntok / 2.0) * np.log(sc**2)
+    w = np.exp(lw - lw.max())
+    return w / w.sum()
+
+
+def m0avg(u, mu):
+    """log s = sum_c w(c) log s(c); the returned ceiling index (for the norm update and reporting) is that of the largest weight."""
+    w = m0avg_weights(u, mu)
+    s = np.array([pool(u, ci, mu) for ci in M0IDX])
+    ok = np.isfinite(s)
+    if not ok.any():
+        return np.nan, M0IDX[int(np.argmax(w))]
+    w = w * ok
+    w = w / w.sum()
+    return float((w[ok] * s[ok]).sum()), M0IDX[int(np.argmax(w))]
+
+
 METHODS = {
     "fixed5000": lambda u, mu: (pool(u, CI[5000], mu), CI[5000]),
     "fixed5500": lambda u, mu: (pool(u, CI[5500], mu), CI[5500]),
     "m0fit": m0fit,
+    "m0avg": m0avg,
     "escudero": escudero,
 }
 

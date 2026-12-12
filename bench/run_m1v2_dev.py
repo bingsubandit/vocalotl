@@ -8,7 +8,7 @@ from multiprocessing import Pool
 import m1v2 as X, m1v2_data as D, m1v2_truth as T, synth_data as S
 
 VARIANTS = ["all", "drop", "wt", "f3"]
-METH = ["fixed5500", "m0fit", "escudero"]
+METH = ["fixed5500", "m0fit", "escudero", "m0avg"]
 CONFIGS = [(v, m) for v in VARIANTS for m in METH] + [("all", "fixed5000")]
 NV = len(S.VOWELS)
 BOOT = 100

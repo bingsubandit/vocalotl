@@ -8,6 +8,12 @@ on:
       which:
         description: "dev, test or both"
         default: "both"
+      list:
+        description: "test list (v2: bench/real/test_list_v2.json)"
+        default: "bench/real/test_list.json"
+      tag:
+        description: "artifact name suffix (v2 runs: v2)"
+        default: ""
 jobs:
   dev:
     if: ${{ inputs.which != 'test' }}
@@ -33,7 +39,7 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: "3.13" }
       - run: pip install numpy scipy praat-parselmouth soundfile remotezip pyworld "setuptools<81"
-      - run: python3 bench/real/fetch_test.py bench/real/test_list.json data
+      - run: python3 bench/real/fetch_test.py ${{ inputs.list }} data
       - uses: mamba-org/setup-micromamba@v2
         with:
           environment-name: mfa
@@ -48,7 +54,7 @@ jobs:
       - run: python3 bench/real/real_features.py data vowels_test.tsv.gz out_test.pkl --world --procs 4
       - uses: actions/upload-artifact@v4
         with:
-          name: bench-real-test
+          name: bench-real-test${{ inputs.tag }}
           path: |
             out_test.pkl
             vowels_test.tsv.gz
