@@ -10,6 +10,7 @@ import { findingsToFlags } from '../lib/quality';
 const result: AnalysisResult = {
   cues: {
     f0MedianHz: 200,
+    f0MedianCi: [195, 206],
     f0P90Hz: 260,
     f0SdSt: 3,
     f0VoicedSeconds: 25,

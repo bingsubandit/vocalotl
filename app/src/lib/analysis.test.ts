@@ -43,6 +43,9 @@ describe('pipeline on the fixture', () => {
       JSON.stringify({ cues: r.cues, passage: r.passage }),
     );
     expect(r.passage.wordsFound / r.passage.wordsInScript).toBeGreaterThan(0.9);
+    expect(r.passage.wordsFound).toBeLessThanOrEqual(r.passage.wordsInScript);
+    expect(r.cues.f0MedianCi![0]).toBeLessThan(r.cues.f0MedianHz);
+    expect(r.cues.f0MedianCi![1]).toBeGreaterThan(r.cues.f0MedianHz);
     expect(r.cues.vowelTokens).toBeGreaterThan(20);
     expect(r.cues.f0MedianHz).toBeGreaterThan(80);
     expect(r.cues.f0MedianHz).toBeLessThan(300);

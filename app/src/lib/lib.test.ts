@@ -26,6 +26,7 @@ import type { CheckReport } from './dsp';
 
 const cues: Cues = {
   f0MedianHz: 200,
+  f0MedianCi: [195, 206],
   f0P90Hz: 260,
   f0SdSt: 3,
   f0VoicedSeconds: 25,
@@ -51,7 +52,12 @@ describe('describe', () => {
     expect(noteName(196)).toBe('G3');
   });
   it('states meaning and certainty for pitch and scale', () => {
-    expect(describePitch(cues).headline).toBe('200 Hz (about G3)');
+    expect(describePitch(cues).headline).toBe(
+      '200 Hz (about G3), 95% range 195 to 206 Hz',
+    );
+    expect(describePitch(cues).sure).toContain(
+      '95% sure your median pitch lies between 195 and 206 Hz',
+    );
     const d = describeScale(cues, ref);
     expect(d.headline).toBe('1.05 (95% range 1.01 to 1.10)');
     expect(d.meaning).toContain('5% higher than');

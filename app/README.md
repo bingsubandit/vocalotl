@@ -18,6 +18,16 @@ Live: https://bingsubandit.github.io/vocalotl/ (GitHub Pages, deployed from `mai
 6. Gender prediction: not ready (M3). `src/lib/prediction.ts` holds the `Predictor` interface; the app shows "prediction
    coming soon". The M3 model plugs in with `setPredictor`.
 
+## Uncertainty
+
+- Scale `s`: the dsp bootstrap over vowel tokens, inflated by 1.95 (`bench/RESULTS_v2.md`). With few usable tokens the interval is wide and can be skewed:
+  on the synthetic fixture the raw bootstrap was 0.967 to 1.129 around 0.988 (upper tail 7x the lower), inflated to 0.948 to 1.281. The skew comes from the
+  data and the estimator, not from the app (a 16 kHz to 48 kHz to 16 kHz round trip gives the same numbers; the real-voice dsp fixture with 6 tokens is skewed too).
+- Median F0: a moving-block bootstrap over the F0 track (`src/lib/bootstrap.ts`): 0.5 s blocks (pitch is correlated over about a phrase; stated, not tuned), 1000 resamples,
+  95% percentile interval. The track comes from `vl_f0_track`, the same track the dsp summary uses.
+- Tokens: the dsp drops vowels shorter than 80 ms (`min_dur`, the value that built the reference tables), so a brisk read keeps a third of the intervals (37 of 105 on the
+  fixture; 76 at 50 ms with nearly the same `s`). The app keeps the default for consistency with the reference tables.
+
 ## Provisional thresholds
 
 Every audio-check limit (`crates/dsp/src/checks.rs`, `THRESHOLDS_JSON`, shown to the user as "provisional") and the passage

@@ -3,6 +3,7 @@
 // robust graph because a person reading aloud skips, repeats and stumbles.
 import { DEFAULTS, loadAligner, type Aligner } from '@align/align.js';
 import { loadDsp, type CheckReport, type Dsp, type Interval } from './dsp';
+import { medianF0Ci } from './bootstrap';
 import { assessPassage, type Flag } from './quality';
 
 export const RATE = 16000;
@@ -72,6 +73,8 @@ export interface Engines {
 
 export interface Cues {
   f0MedianHz: number;
+  /** 95% interval of the median (moving-block bootstrap, 0.5 s blocks); null when the track is too short. */
+  f0MedianCi: [number, number] | null;
   f0P90Hz: number;
   f0SdSt: number;
   f0VoicedSeconds: number;
@@ -199,7 +202,7 @@ export function analyzeRecording(
   const passage: PassageStats = {
     durationS: dur,
     wordsInScript: eng.graph.length,
-    wordsFound: al.visits.length,
+    wordsFound: new Set(al.visits.map((v) => v.word)).size, // a repeated word has two visits, counted once
     garbageFrac: iv.garbage / dur,
     vowelConfMean: mean(iv.vowelConf),
     vowelIntervals: iv.vowels.length,
@@ -209,6 +212,7 @@ export function analyzeRecording(
   };
   const cues: Cues = {
     f0MedianHz: an.f0.median_hz,
+    f0MedianCi: medianF0Ci(eng.dsp.f0Track(pcm, RATE)),
     f0P90Hz: stToHz(an.f0.p90_st_re100),
     f0SdSt: an.f0.sd_st,
     f0VoicedSeconds: an.f0.n_voiced * 0.01,

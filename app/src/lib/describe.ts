@@ -17,9 +17,11 @@ export interface Described {
 export function describePitch(c: Cues): Described {
   const spread = c.f0SdSt;
   return {
-    headline: `${c.f0MedianHz.toFixed(0)} Hz (about ${noteName(c.f0MedianHz)})`,
+    headline: `${c.f0MedianHz.toFixed(0)} Hz (about ${noteName(c.f0MedianHz)})${c.f0MedianCi ? `, 95% range ${c.f0MedianCi[0].toFixed(0)} to ${c.f0MedianCi[1].toFixed(0)} Hz` : ''}`,
     meaning: `This is the middle of your speaking pitch while reading: half of the voiced moments were higher, half lower. Your upper range reached ${c.f0P90Hz.toFixed(0)} Hz (9 in 10 voiced moments were lower), and your pitch varied by about ${spread.toFixed(1)} semitones.`,
-    sure: `Measured over ${c.f0VoicedSeconds.toFixed(0)} seconds of voiced speech. We do not give a margin for the median yet; a different day or mood will move it by the natural variation of your voice, usually a few hertz.`,
+    sure: c.f0MedianCi
+      ? `We are 95% sure your median pitch lies between ${c.f0MedianCi[0].toFixed(0)} and ${c.f0MedianCi[1].toFixed(0)} Hz. It is measured over ${c.f0VoicedSeconds.toFixed(0)} seconds of voiced speech; reading on another day will move it by the natural variation of your voice as well.`
+      : `Measured over ${c.f0VoicedSeconds.toFixed(0)} seconds of voiced speech; the recording was too short to give a margin.`,
   };
 }
 
