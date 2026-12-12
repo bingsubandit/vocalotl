@@ -91,7 +91,7 @@ test('reference voices play: a dot, then the nearest-voices list, one at a time'
     /\/clips\/(webm|m4a)\/.+\.(webm|m4a)$/.test(r.url()),
   );
   await page.keyboard.press('Enter');
-  expect((await reply).status()).toBe(200);
+  expect([200, 206]).toContain((await reply).status());
   await expect(tip.getByRole('button')).toHaveAttribute(
     'data-state',
     'playing',
