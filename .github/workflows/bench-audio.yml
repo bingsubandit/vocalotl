@@ -1,0 +1,49 @@
+# Audio of the synthetic benchmark (M3b): int16 utterances plus vowel intervals (bench/vtlgen/shard_audio.py). GPL-3.0 VocalTractLab runs here only.
+# Dev data for the M3b formant round: manifest bench/vtlgen/manifest.json, group dev (60 speakers), arms clean and stress.
+name: bench-audio
+on:
+  workflow_dispatch:
+    inputs:
+      manifest:
+        default: "bench/vtlgen/manifest.json"
+      group:
+        default: "dev"
+      arms:
+        description: "comma-separated arms (clean, stress)"
+        default: "clean,stress"
+      shards:
+        description: "JSON list of shard indices (of nshards)"
+        default: "[0,1,2,3,4,5,6,7]"
+      nshards:
+        default: "8"
+      tag:
+        default: "dev"
+jobs:
+  gen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(inputs.shards) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -r bench/vtlgen/requirements.txt
+      - name: generate
+        run: |
+          for arm in $(echo "${{ inputs.arms }}" | tr ',' ' '); do
+            python3 bench/vtlgen/shard_audio.py ${{ inputs.manifest }} out ${{ matrix.shard }}/${{ inputs.nshards }} --arm $arm --group ${{ inputs.group }} --procs 4
+          done
+          tar czf audio.tgz -C out .
+          ls -la audio.tgz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: audio-${{ inputs.tag }}-${{ matrix.shard }}
+          path: audio.tgz
+          retention-days: 30
+          compression-level: 0
