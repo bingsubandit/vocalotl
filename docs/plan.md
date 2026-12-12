@@ -278,6 +278,18 @@ Source: `docs/research/voice-quality.md`.
     - **macOS Mic Mode does not reach a raw Chrome capture** (assumption accepted by the owner).
     - **Raw iPhone levels are low** (voice peak about -41 dBFS), so the app needs a level check.
     - **Still to test:** Bluetooth earbuds, Android.
+  - **Decision (owner, 2026-12-12): check every recording, never trust a device list.** What reaches the app depends on the mic, the room, the OS mode and the browser, so the device results above are evidence for the checks, not a support list.
+    - **Before the first reading of each session, a short audio check:** a few seconds of silence plus a sustained vowel.
+    - **The same checks run on every recording afterwards:**
+      - level and clipping;
+      - noise floor and signal-to-noise ratio;
+      - gating, where the silence drops out;
+      - automatic gain, where loudness is flattened or the floor pumps;
+      - band limits and low-pass;
+      - the Voice Isolation signature.
+    - **Each problem gets a plain-language fix,** for example "hold the phone closer", "switch Mic Mode to Standard", "a quieter room would help" or "this headset limits the sound".
+    - **Each check's effect on the measurements is stated,** and readings from a flagged recording carry that warning or wider uncertainty.
+    - The detectors start from the mic test page's code and move into `crates/dsp` with tests. The thresholds are derived from how much each problem shifts resonance, pitch and weight in the benchmark, not hand-picked.
 - **M1:** measurement core plus the measurement validation report (section 5).
   - Provisional estimator: DAP with a per-speaker ceiling.
   - **M1 estimator result (2026-12-12).** See `bench/RESULTS_v2.md`; it was pre-registered in `bench/PREREGISTRATION_v2.md` before scoring.
