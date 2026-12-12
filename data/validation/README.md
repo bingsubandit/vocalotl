@@ -154,3 +154,7 @@ for the corpus labels (item 8 above). It is the lead's decision; no speaker-leve
 Recommendation: batch the re-extraction with Common Voice processing (one run, new `f0_creak_frac` and `f0_uncensored_frames` columns, version v2 of the tables); until then F0 numbers in the v1 tables are the uncensored ones.
 **App.** The recording checks show an information line "Some of your reading was creaky; it was left out of your pitch." from 5% creaky frames (provisional like the other passage limits); under 2 s of steady voice the pitch card says "No pitch number".
 **README numbers above** (computed on the old split) were not recomputed: it needs `table_checks.py` and `audio_merge.py` to be re-run and the prose updated, not just `summarize.py`.
+
+**Decision (lead, 2026-12-12): plain exclusion stays.** Floor-locked frames are treated as missing, not as low values: the dev evidence shows most floor-locked speakers really sit at 125 to 210 Hz, so those frames are tracking failures with unknown F0, and a censored-low (Tobit) median would assume the wrong thing.
+**Known limitation:** against pooled Praat, 11 of 119 refreshed speakers end up more than 1 st too high after censoring (1 before) and 5 more than 1 st too low. Praat is a reference, not the truth; a second-tracker comparison can revisit it.
+**Map:** a missing pitch (under 2 s of steady voice) leaves the user off the map with one line ("Your pitch could not be measured, so you are not shown on the map."); component test in `components.test.ts`.

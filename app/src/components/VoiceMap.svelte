@@ -11,7 +11,14 @@
   } from '../lib/mapgeom';
   import type { Reference } from '../lib/reference';
 
-  let { reference, user }: { reference: Reference; user?: MapUser } = $props();
+  let { reference, user: given }: { reference: Reference; user?: MapUser } =
+    $props();
+  // No pitch (too little steady voice) or no scale: you are absent from the map, with a note.
+  const user = $derived(
+    given && Number.isFinite(given.f0) && Number.isFinite(given.scale)
+      ? given
+      : undefined,
+  );
   const sc = $derived(makeScales(reference, user));
   const xTicks = $derived(
     [70, 100, 150, 200, 300, 400].filter(
@@ -105,6 +112,11 @@
 </script>
 
 <div class="map">
+  {#if given && !user}
+    <p class="small muted" role="note">
+      Your pitch could not be measured, so you are not shown on the map.
+    </p>
+  {/if}
   <ul class="legend" aria-label="Legend">
     {#each groups as g (g.label)}
       <li>

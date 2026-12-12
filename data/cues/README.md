@@ -38,3 +38,8 @@ Speaker failure rate 0% in both corpora (stop limit was 5%). Every utterance fai
 
 Not in these tables yet. Status and the fetch/quota rules: `crates/pipeline/README.md`, section Common Voice. Quota note: the MDC daily limit is 7 downloads a day; the 429 response said
 `retry-after: 57774` s at 07:57 UTC on 2026-12-12, i.e. a reset at about 00:00 UTC (midnight UTC, not Pacific).
+
+## v2 tables (decided 2026-12-12)
+
+The F0 censoring of floor-locked frames (`crates/dsp/src/f0.rs`, `data/validation/README.md`, "F0 censoring at the tracker floor") changes the `f0_*` cues of almost every LibriSpeech speaker and a few VCTK ones, and adds `f0_creak_frac` and `f0_uncensored_frames`.
+The v1 tables above are NOT recomputed. The full re-extraction becomes the **v2 tables**, batched with the Common Voice processing; **M3 fits on v2 only** (v1 F0 cues carry the floor-lock artefact).

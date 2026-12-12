@@ -153,6 +153,13 @@ describe('VoiceMap', () => {
       /Labelled (fe)?male, (LibriSpeech|VCTK)/,
     );
   });
+  it('leaves you off the map, with one line, when pitch is missing', () => {
+    render(VoiceMap, { reference: ref, user: { ...user, f0: NaN } });
+    expect(screen.getByRole('note')).toHaveTextContent(
+      'Your pitch could not be measured, so you are not shown on the map.',
+    );
+    expect(screen.queryByText(/You, with 95% ranges/)).toBeNull();
+  });
   it('has a table view with the same facts', async () => {
     render(VoiceMap, { reference: ref, user });
     await fireEvent.click(
