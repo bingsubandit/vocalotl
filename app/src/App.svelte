@@ -228,8 +228,8 @@
 
 <main class="stack page">
   <p class="notice info small" role="note">
-    Early version: it measures your pitch and resonance. The prediction of how
-    listeners hear a voice is not ready yet. Recordings stay in your browser.
+    Early version: measures only, no prediction yet. Recordings stay in your
+    browser.
   </p>
   {#if error}
     <p class="notice" role="alert" data-testid="error">{error}</p>
@@ -238,9 +238,8 @@
   {#if step === 'start'}
     <h1>Measure your voice</h1>
     <p>
-      You will read a short passage aloud (about a minute). The app measures
-      your typical pitch and the resonance of your vowels, and shows where you
-      sit among reference speakers.
+      Read a short passage aloud (about a minute) to measure your pitch and
+      resonance.
     </p>
     <div class="row">
       <Button variant="primary" onclick={startMic} data-testid="start-mic"
@@ -257,17 +256,9 @@
         />
       </label>
     </div>
-    <p class="small muted">
-      A quiet room and the microphone about a hand span from your mouth work
-      best.
-    </p>
   {:else if step === 'check-intro'}
-    <h1>First, a quick sound check</h1>
-    <p>
-      It takes about 9 seconds: stay quiet for a moment, say "aaah" steadily for
-      four seconds, then stay quiet again. This shows whether your microphone or
-      phone is changing the sound.
-    </p>
+    <h1>Sound check</h1>
+    <p>9 seconds: stay quiet, say “aaah”, stay quiet.</p>
     <Button variant="primary" onclick={runCheck} data-testid="run-check"
       >Start the sound check</Button
     >
@@ -290,17 +281,6 @@
   {:else if step === 'check-result'}
     <h1>Sound check result</h1>
     <Findings flags={checkFlags} />
-    {#if sessionCheck}
-      <p class="small muted">
-        Loudest parts {sessionCheck.peak_db.toFixed(0)} dBFS{
-
-          sessionCheck.snr_db !== null
-            ? `, voice ${sessionCheck.snr_db.toFixed(0)} dB above the background`
-            : ''
-
-        }.
-      </p>
-    {/if}
     <div class="row">
       <Button variant={blocked ? 'primary' : 'secondary'} onclick={runCheck}
         >Do the check again</Button
@@ -314,16 +294,11 @@
       </Button>
     </div>
     {#if blocked}
-      <p class="small muted">
-        If you continue, the results will carry these warnings.
-      </p>
+      <p class="small muted">Results will carry these warnings.</p>
     {/if}
   {:else if step === 'passage' || step === 'recording'}
     <h1>Read the passage</h1>
-    <p>
-      Stay quiet for a second, read the text below at your usual pace, then stay
-      quiet for a second before you stop.
-    </p>
+    <p>Stay quiet a second, read the text, stay quiet a second.</p>
     <blockquote class="passage card" data-testid="passage">
       {passageText}
     </blockquote>
@@ -353,9 +328,7 @@
     {/if}
   {:else if step === 'analyzing'}
     <h1>Analysing</h1>
-    <p role="status" data-testid="analyzing">
-      Finding the vowels and measuring them. This takes a few seconds.
-    </p>
+    <p role="status" data-testid="analyzing">Measuring… a few seconds.</p>
     <progress aria-label="Analysing"></progress>
   {:else if step === 'results' && result}
     <Results {result} {reference} />

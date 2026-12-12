@@ -1,7 +1,13 @@
 import { describe, expect, it, beforeEach } from 'vitest';
 import { parseWav } from './audio';
 import { describePitch, describeScale, noteName } from './describe';
-import { groupPoints, makeScales, markerPath } from './mapgeom';
+import {
+  groupPoints,
+  makeScales,
+  markerPath,
+  nearestMark,
+  summarize,
+} from './mapgeom';
 import { placeholder } from './prediction';
 import {
   assessPassage,
@@ -42,6 +48,7 @@ const ref: Reference = {
   lo: [],
   hi: [],
   label: ['M', 'M', 'F', 'F'],
+  corpus: ['VCTK', 'VCTK', 'LibriSpeech', 'LibriSpeech'],
 };
 const checks = (findings: CheckReport['findings']) =>
   ({ findings }) as CheckReport;
@@ -51,18 +58,19 @@ describe('describe', () => {
     expect(noteName(440)).toBe('A4');
     expect(noteName(196)).toBe('G3');
   });
-  it('states meaning and certainty for pitch and scale', () => {
-    expect(describePitch(cues).headline).toBe(
-      '200 Hz (about G3), 95% range 195 to 206 Hz',
-    );
-    expect(describePitch(cues).sure).toContain(
-      '95% sure your median pitch lies between 195 and 206 Hz',
-    );
+  it('gives value with its range on one line, one short sentence, details apart', () => {
+    const p = describePitch(cues);
+    expect(p.headline).toBe('200 Hz (95% range 195 to 206)');
+    expect(p.line.split('.').filter(Boolean)).toHaveLength(1);
+    expect(p.detail).toContain('half a second');
     const d = describeScale(cues, ref);
     expect(d.headline).toBe('1.05 (95% range 1.01 to 1.10)');
-    expect(d.meaning).toContain('5% higher than');
-    expect(d.meaning).toContain('higher than about 50 out of 100');
-    expect(d.sure).toContain('95% sure');
+    expect(d.line).toBe(
+      '1.00 is the reference norm; higher means higher vowel resonances.',
+    );
+    expect(d.detail).toContain('5% higher than');
+    expect(d.detail).toContain('higher than about 50 out of 100');
+    expect(d.detail).toContain('95% sure');
   });
   it('shares', () => {
     expect(shareBelow([1, 2, 3, 4], 3)).toBe(0.5);
@@ -112,13 +120,49 @@ describe('quality copy', () => {
 
 describe('map geometry', () => {
   it('scales cover the user and the reference, and the paths have one marker per speaker', () => {
-    const { x, y } = makeScales(ref, { f0: 90, scale: 1.3, ci: [1.2, 1.4] });
+    const { x, y } = makeScales(ref, {
+      f0: 90,
+      f0Ci: [80, 95],
+      scale: 1.3,
+      ci: [1.2, 1.4],
+    });
     expect(x.domain()[0]).toBeLessThan(90);
     expect(y.domain()[1]).toBeGreaterThanOrEqual(1.4);
     const pts = groupPoints(ref, 'F', x, y);
     expect(pts).toHaveLength(2);
     expect(markerPath(pts, 'triangle').match(/Z/g)).toHaveLength(2);
     expect(markerPath(pts, 'circle').match(/M/g)).toHaveLength(2);
+  });
+});
+
+describe('map hit testing and summary', () => {
+  const user = {
+    f0: 90,
+    f0Ci: [80, 95] as [number, number],
+    scale: 1.3,
+    ci: [1.2, 1.4] as [number, number],
+  };
+  const { x, y } = makeScales(ref, user);
+  it('finds the nearest dot within the radius, not only an exact hit', () => {
+    const px = x(200) + 5;
+    const py = y(1.1) - 4;
+    expect(nearestMark(ref, undefined, x, y, px, py)).toEqual({
+      kind: 'ref',
+      index: 2,
+    });
+    expect(nearestMark(ref, undefined, x, y, px + 300, py)).toBeNull();
+  });
+  it('prefers You within its radius, and the domain covers both ranges', () => {
+    expect(nearestMark(ref, user, x, y, x(90) + 10, y(1.3))).toEqual({
+      kind: 'you',
+      index: 0,
+    });
+    expect(x.domain()[0]).toBeLessThan(80);
+  });
+  it('summarises a label group for the table view', () => {
+    const g = summarize(ref, 'F');
+    expect(g.n).toBe(2);
+    expect(g.f0Median).toBe(220);
   });
 });
 

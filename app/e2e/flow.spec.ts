@@ -25,9 +25,22 @@ test('uploading a recording gives results, a map and a saved session', async ({ 
   await expectResults(page);
   await page.getByRole('tab', { name: 'Map' }).click();
   await expect(
-    page.getByRole('img', { name: 'Pitch and resonance map' }),
+    page.getByRole('application', { name: /Pitch and resonance map/ }),
   ).toBeVisible();
-  await expect(page.locator('svg .you')).toHaveCount(1);
+  await expect(page.getByTestId('you')).toHaveCount(1);
+  await expect(page.getByText(/Labelled female \(\d+\)/)).toBeVisible();
+  await page.getByRole('application').focus();
+  await page.keyboard.press('Home');
+  await expect(
+    page.getByRole('status').filter({ hasText: 'You:' }),
+  ).toContainText('95% range');
+  for (const scheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.screenshot({
+      path: `test-results/map-${scheme}.png`,
+      fullPage: true,
+    });
+  }
   await page.screenshot({ path: 'test-results/upload-map.png' });
   await page.getByRole('tab', { name: /Recording checks/ }).click();
   await expect(page.getByText(/provisional/).first()).toBeVisible();

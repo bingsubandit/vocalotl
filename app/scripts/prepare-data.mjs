@@ -40,7 +40,9 @@ const f0 = [],
   scale = [],
   lo = [],
   hi = [],
-  label = [];
+  label = [],
+  corpus = [];
+const corpusName = { librispeech: 'LibriSpeech', vctk: 'VCTK' };
 let nTest = 0;
 for (const file of ['librispeech', 'vctk']) {
   const text = fs.readFileSync(
@@ -63,6 +65,7 @@ for (const file of ['librispeech', 'vctk']) {
     lo.push(+c.scale_ci95[0].toFixed(4));
     hi.push(+c.scale_ci95[1].toFixed(4));
     label.push(dev.get(key));
+    corpus.push(corpusName[r.corpus]);
   }
 }
 fs.writeFileSync(

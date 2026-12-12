@@ -6,16 +6,17 @@
 </script>
 
 {#if problems.length === 0}
-  <p class="notice info" role="status">
-    No problems found in this recording by the checks that ran.
-  </p>
+  <p class="notice info" role="status">No problems found.</p>
 {:else}
   <ul class="flags" data-testid="problems">
     {#each problems as f (f.id)}
       <li class="notice">
         <strong><span aria-hidden="true">⚠ </span>{f.title}</strong>
-        <p><b>What to do:</b> {f.fix}</p>
-        <p class="small"><b>What it does to the numbers:</b> {f.effect}</p>
+        <p>{f.fix}</p>
+        <details class="small">
+          <summary>Effect on the numbers</summary>
+          {f.effect}
+        </details>
       </li>
     {/each}
   </ul>
@@ -27,11 +28,7 @@
     {/each}
   </ul>
 {/if}
-<p class="small muted">
-  The limits behind these checks are provisional (set by hand, not yet derived
-  from how much each problem shifts the measurements), so read them as advice,
-  not as a verdict.
-</p>
+<p class="small muted">Check limits are provisional.</p>
 
 <style>
   .flags {

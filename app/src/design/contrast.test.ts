@@ -55,3 +55,21 @@ describe.each(Object.entries(themes))('%s theme meets WCAG AA', (_n, t) => {
     expect(ratio(t[fg], t[bg])).toBeGreaterThanOrEqual(min as number);
   });
 });
+
+describe('map categorical colours', () => {
+  // dataviz palette slots 2 and 3, validated all-pairs with validate_palette.js on our surfaces (design/README.md)
+  it('are the validated values in both themes', () => {
+    expect(themes.light['cat-1']).toBe('#f47230');
+    expect(themes.light['cat-2']).toBe('#00b894');
+    expect(themes.dark['cat-1']).toBe('#e76624');
+    expect(themes.dark['cat-2']).toBe('#00a888');
+  });
+  it('clear 3:1 on the dark surface (light mode relies on shape, legend and the table view)', () => {
+    expect(
+      ratio(themes.dark['cat-1'], themes.dark.surface),
+    ).toBeGreaterThanOrEqual(3);
+    expect(
+      ratio(themes.dark['cat-2'], themes.dark.surface),
+    ).toBeGreaterThanOrEqual(3);
+  });
+});

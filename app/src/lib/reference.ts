@@ -7,6 +7,8 @@ export interface Reference {
   lo: number[];
   hi: number[];
   label: string[];
+  /** Corpus of each speaker (LibriSpeech or VCTK). */
+  corpus: string[];
 }
 
 export async function loadReference(url: string): Promise<Reference> {

@@ -5,11 +5,7 @@
     describeQuality,
     describeScale,
   } from '../lib/describe';
-  import {
-    placeholder,
-    predictor,
-    type PredictionResult,
-  } from '../lib/prediction';
+  import { predictor, type PredictionResult } from '../lib/prediction';
   import type { Reference } from '../lib/reference';
   import Tabs from '../design/Tabs.svelte';
   import Dialog from '../design/Dialog.svelte';
@@ -20,10 +16,20 @@
     result,
     reference,
   }: { result: AnalysisResult; reference: Reference | null } = $props();
+  const EMPTY: Reference = {
+    n: 0,
+    f0: [],
+    scale: [],
+    lo: [],
+    hi: [],
+    label: [],
+    corpus: [],
+  };
   let tab = $state('numbers');
   const mapUser = $derived({
     f0: result.cues.f0MedianHz,
     scale: result.cues.scale,
+    f0Ci: result.cues.f0MedianCi,
     ci: result.cues.scaleCi,
   });
   const pitch = $derived(describePitch(result.cues));
@@ -49,9 +55,9 @@
   <h2 id="res-h">Your results</h2>
   {#if problems}
     <p class="notice" role="status">
-      The recording checks found {problems}
-      {problems === 1 ? 'problem' : 'problems'}. The numbers below carry that
-      warning; see "Recording checks".
+      {problems}
+      {problems === 1 ? 'problem' : 'problems'} in the recording: see "Recording
+      checks".
     </p>
   {/if}
   <Tabs {tabs} bind:value={tab}>
@@ -61,18 +67,16 @@
           <div class="card" data-testid="pitch">
             <h3>Pitch</h3>
             <p class="num big">{pitch.headline}</p>
-            <p>{pitch.meaning}</p>
-            <p class="small muted">{pitch.sure}</p>
+            <p class="muted">{pitch.line}</p>
           </div>
           <div class="card" data-testid="resonance">
             <h3>Resonance</h3>
             <p class="num big">{scale.headline}</p>
-            <p>{scale.meaning}</p>
-            <p class="small muted">{scale.sure}</p>
+            <p class="muted">{scale.line}</p>
           </div>
           <div class="card" data-testid="prediction">
-            <h3>{placeholder.label}</h3>
-            <p>
+            <h3>Prediction</h3>
+            <p class="muted">
               {
                 prediction?.status === 'unavailable'
                   ? prediction.message
@@ -82,44 +86,34 @@
               }
             </p>
           </div>
-          <p class="small muted">{describeQuality(result.passage)}</p>
-          <Dialog
-            title="How these numbers are measured"
-            trigger="How are these measured?"
-          >
-            <p>
-              The app finds every vowel in your reading by matching it to the
-              known text. For each vowel it measures the first three resonances
-              (formants) and compares them with the reference vowel norms; the
-              resonance scale is the typical ratio, pooled over all vowels, with
-              a 95% range from resampling the vowels.
-            </p>
-            <p>
-              Pitch is tracked over the recording; the median is the middle
-              value of the voiced moments. All of this runs in your browser; the
-              recording is not uploaded.
-            </p>
-          </Dialog>
         </div>
       {:else if id === 'map'}
-        <VoiceMap
-          reference={
-            reference ?? {
-              n: 0,
-              f0: [],
-              scale: [],
-              lo: [],
-              hi: [],
-              label: [],
-            }
-          }
-          user={mapUser}
-        />
+        <VoiceMap reference={reference ?? EMPTY} user={mapUser} />
       {:else}
         <Findings flags={result.flags} />
       {/if}
     {/snippet}
   </Tabs>
+  <Dialog
+    title="How these numbers are measured"
+    trigger="How are these measured?"
+  >
+    <p>
+      The app matches your reading to the known text to find every vowel,
+      measures its first three resonances (formants) and compares them with the
+      reference vowel norms. The resonance scale is the typical ratio over all
+      vowels. Pitch is tracked over the recording. All of this runs in your
+      browser; nothing is uploaded.
+    </p>
+    <p>{pitch.detail}</p>
+    <p>{scale.detail}</p>
+    <p>{describeQuality(result.passage)}</p>
+    <p>
+      The reference speakers are {reference?.n ?? 0} voices from open corpora
+      (LibriSpeech, VCTK), shown by the label in the corpus metadata, which may
+      not match how each person describes themselves.
+    </p>
+  </Dialog>
 </section>
 
 <style>

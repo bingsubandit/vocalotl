@@ -24,8 +24,7 @@ export const placeholder: Predictor = {
   async predict() {
     return {
       status: 'unavailable',
-      message:
-        'Prediction coming soon. This version only measures; it does not say how listeners will hear your voice.',
+      message: 'Coming soon.',
     };
   },
 };

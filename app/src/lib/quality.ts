@@ -37,75 +37,63 @@ interface Copy {
 /// One entry per check id that can come out 'suspect'.
 export const CHECK_COPY: Record<string, Copy> = {
   level: {
-    title: 'The recording is very quiet.',
-    fix: 'Hold the phone or microphone closer (about a hand span from your mouth) and speak at your normal volume.',
+    title: 'Too quiet.',
+    fix: 'Move the microphone closer (a hand span) and speak at your normal volume.',
     effect:
-      'Quiet audio hides weak sounds in noise and lowers the accuracy of the resonance measure.',
+      'Quiet audio sinks into noise and makes the resonance measure less accurate.',
   },
   clipping: {
-    title:
-      'The recording is distorted: the loudest parts hit the limit of the microphone.',
-    fix: 'Move the microphone a little farther away or lower the input volume, and do not speak straight into it.',
-    effect:
-      'Clipping changes the shape of the sound and biases the resonance measure.',
+    title: 'Distorted: the loudest parts hit the limit.',
+    fix: 'Move the microphone farther away or lower the input volume.',
+    effect: 'Clipping changes the sound and biases the resonance measure.',
   },
   noise: {
-    title: 'The room is noisy compared with your voice.',
-    fix: 'A quieter room would help: close windows, turn off fans, and hold the microphone closer.',
-    effect: 'Noise makes pitch and resonance readings less certain.',
+    title: 'Too noisy.',
+    fix: 'Find a quieter room and hold the microphone closer.',
+    effect: 'Noise makes pitch and resonance less certain.',
   },
   gate: {
     title:
-      'Silences are completely empty, so a noise gate or strong noise suppression is cutting the sound.',
-    fix: 'Switch off noise suppression or voice isolation for this app (on iPhone: Control Center, Mic Mode, Standard), or use another microphone.',
+      'Silences are empty: a noise gate or suppressor is cutting the sound.',
+    fix: 'Turn off noise suppression or voice isolation (iPhone: Control Center, Mic Mode, Standard), or use another microphone.',
     effect:
-      'A gate clips the quiet starts and ends of sounds and alters the spectrum; resonance readings may be off.',
+      'A gate clips quiet starts and ends of sounds; resonance may be off.',
   },
   'agc-release': {
-    title:
-      'The microphone raises its volume in pauses (automatic gain control).',
-    fix: 'Turn off automatic gain or "voice enhancement" for the microphone in your system settings, or use another microphone.',
+    title: 'The microphone raises its volume in pauses.',
+    fix: 'Turn off automatic gain in your system settings, or use another microphone.',
     effect:
-      'Changing gain flattens loudness; pitch and resonance are only mildly affected, but weight measures would not be.',
+      'Gain changes mostly matter for weight measures; pitch and resonance are only mildly affected.',
   },
   'nr-hangover': {
-    title:
-      'The background sound fades out after you speak, so noise suppression is active.',
-    fix: 'Switch off noise suppression or voice isolation (on iPhone: Control Center, Mic Mode, Standard), or use another microphone.',
-    effect:
-      'Noise suppression reshapes the spectrum, so resonance readings may be off.',
+    title: 'Background sound fades after you speak: noise suppression is on.',
+    fix: 'Turn off noise suppression or voice isolation (iPhone: Mic Mode, Standard), or use another microphone.',
+    effect: 'Suppression reshapes the spectrum; resonance may be off.',
   },
   bandlimit: {
-    title:
-      'This microphone cuts off high sounds (a low-pass filter or a limited headset).',
-    fix: 'Use the built-in or a wired microphone instead of a Bluetooth headset, and avoid voice-call modes.',
+    title: 'This microphone cuts off high sounds.',
+    fix: 'Use the built-in or a wired microphone, not a Bluetooth headset.',
     effect:
-      'Missing high frequencies mostly harm weight and /s/ measures; the resonance scale is probably less affected, but we cannot say how much yet.',
+      'Missing highs mostly harm weight and /s/ measures; the effect on resonance is not known yet.',
   },
   'voice-isolation': {
-    title:
-      'The phone is applying Voice Isolation, a noise remover that changes the sound even when the app asks for raw audio.',
-    fix: 'Open Control Center (swipe down), tap Mic Mode, choose Standard, then record again.',
+    title: 'Voice Isolation is on and changes the sound.',
+    fix: 'Control Center, Mic Mode, Standard; then record again.',
     effect:
-      'The filter removes parts of the sound; readings from this recording should not be trusted.',
+      'The filter removes parts of the sound; do not trust readings from this recording.',
   },
   'settings-ignored': {
-    title:
-      'The browser did not switch off its sound processing, although the app asked it to.',
-    fix: 'Try another browser (Chrome or Safari on a computer or phone), or another microphone.',
-    effect:
-      'Processed audio can change both pitch tracking and the resonance measure.',
+    title: 'The browser kept its sound processing on.',
+    fix: 'Try another browser or microphone.',
+    effect: 'Processed audio can change both pitch tracking and resonance.',
   },
 };
 
 export const INCONCLUSIVE_COPY: Record<string, string> = {
-  voice: 'Not enough voice was found for every check to run.',
-  pause:
-    'There was no quiet stretch of at least 0.6 seconds, so the noise checks could not run. Stay silent for a moment at the start and end.',
-  'agc-release':
-    'There was no pause of 1.2 seconds after your voice, so the gain check was skipped.',
-  bandlimit:
-    'The band-limit check could not run (the silence was too short, digitally empty, or the sample rate is low).',
+  voice: 'Not enough voice for every check.',
+  pause: 'No quiet stretch of 0.6 s, so the noise checks were skipped.',
+  'agc-release': 'No pause after your voice, so the gain check was skipped.',
+  bandlimit: 'The band-limit check could not run.',
 };
 
 export function findingsToFlags(
@@ -176,8 +164,8 @@ export function assessPassage(p: PassageLike, checks: CheckReport): Flag[] {
     flags.push({
       id: 'incomplete-read',
       level: 'problem',
-      title: `We found only ${p.wordsFound} of the ${p.wordsInScript} words of the passage.`,
-      fix: 'Read the whole passage once, at a steady pace, starting after a moment of silence.',
+      title: `Only ${p.wordsFound} of ${p.wordsInScript} passage words found.`,
+      fix: 'Read the whole passage at a steady pace.',
       effect: 'Fewer vowels mean a wider uncertainty on the resonance scale.',
     });
   }
@@ -185,8 +173,8 @@ export function assessPassage(p: PassageLike, checks: CheckReport): Flag[] {
     flags.push({
       id: 'unmatched-speech',
       level: 'problem',
-      title: 'Much of the recording did not match the passage text.',
-      fix: 'Read the text exactly as written; stumbles are fine, but extra talking is not.',
+      title: 'Much of the recording did not match the text.',
+      fix: 'Read the text as written, without extra talking.',
       effect:
         'Sounds that do not match the text are not used, which widens the uncertainty.',
     });
@@ -195,7 +183,7 @@ export function assessPassage(p: PassageLike, checks: CheckReport): Flag[] {
     flags.push({
       id: 'few-vowels',
       level: 'problem',
-      title: `Only ${p.vowelTokens} vowel sounds were long enough to measure.`,
+      title: `Only ${p.vowelTokens} vowel sounds long enough to measure.`,
       fix: 'Read the whole passage.',
       effect: 'The resonance scale rests on few sounds and is less certain.',
     });
@@ -204,8 +192,8 @@ export function assessPassage(p: PassageLike, checks: CheckReport): Flag[] {
     flags.push({
       id: 'unsure-alignment',
       level: 'problem',
-      title: 'We were unsure where the vowels are in the recording.',
-      fix: 'Record in a quieter place, closer to the microphone.',
+      title: 'Vowels were hard to locate.',
+      fix: 'Record somewhere quieter, closer to the microphone.',
       effect:
         'Vowels measured in the wrong place give a less certain resonance scale.',
     });

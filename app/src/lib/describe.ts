@@ -1,4 +1,5 @@
-// Plain-language descriptions of the numbers: what each means and how sure we are.
+// Short descriptions of the numbers: value with its range on one line, at most one sentence. The explanations
+// (what the scale means, how ranges are computed, percentiles) are `details`, shown behind one disclosure.
 import type { Cues, PassageStats } from './analysis';
 import { describeShare, shareBelow, type Reference } from './reference';
 
@@ -9,19 +10,20 @@ export function noteName(hz: number): string {
 }
 
 export interface Described {
+  /** Value and its 95% range, one line. */
   headline: string;
-  meaning: string;
-  sure: string;
+  /** At most one short sentence. */
+  line: string;
+  /** Longer explanation, for the disclosure. */
+  detail: string;
 }
 
 export function describePitch(c: Cues): Described {
-  const spread = c.f0SdSt;
+  const ci = c.f0MedianCi;
   return {
-    headline: `${c.f0MedianHz.toFixed(0)} Hz (about ${noteName(c.f0MedianHz)})${c.f0MedianCi ? `, 95% range ${c.f0MedianCi[0].toFixed(0)} to ${c.f0MedianCi[1].toFixed(0)} Hz` : ''}`,
-    meaning: `This is the middle of your speaking pitch while reading: half of the voiced moments were higher, half lower. Your upper range reached ${c.f0P90Hz.toFixed(0)} Hz (9 in 10 voiced moments were lower), and your pitch varied by about ${spread.toFixed(1)} semitones.`,
-    sure: c.f0MedianCi
-      ? `We are 95% sure your median pitch lies between ${c.f0MedianCi[0].toFixed(0)} and ${c.f0MedianCi[1].toFixed(0)} Hz. It is measured over ${c.f0VoicedSeconds.toFixed(0)} seconds of voiced speech; reading on another day will move it by the natural variation of your voice as well.`
-      : `Measured over ${c.f0VoicedSeconds.toFixed(0)} seconds of voiced speech; the recording was too short to give a margin.`,
+    headline: `${c.f0MedianHz.toFixed(0)} Hz${ci ? ` (95% range ${ci[0].toFixed(0)} to ${ci[1].toFixed(0)})` : ''}`,
+    line: `About ${noteName(c.f0MedianHz)}; your upper range reaches ${c.f0P90Hz.toFixed(0)} Hz.`,
+    detail: `Pitch is the median of the voiced moments while you read (about ${noteName(c.f0MedianHz)}); 9 in 10 were below ${c.f0P90Hz.toFixed(0)} Hz and your pitch moved by about ${c.f0SdSt.toFixed(1)} semitones. ${ci ? `The 95% range comes from resampling stretches of half a second of your pitch track; ` : ''}measured over ${c.f0VoicedSeconds.toFixed(0)} seconds of voiced speech. Another day will differ by the natural variation of your voice as well.`,
   };
 }
 
@@ -37,8 +39,8 @@ export function describeScale(c: Cues, ref: Reference | null): Described {
     : '';
   return {
     headline: `${c.scale.toFixed(2)} (95% range ${lo.toFixed(2)} to ${hi.toFixed(2)})`,
-    meaning: `The resonances of your vowels are ${rel} the reference vowel norms (1.00). A higher scale means higher vowel resonances, as from a shorter vocal tract.${place}`,
-    sure: `We are 95% sure the true value lies between ${lo.toFixed(2)} and ${hi.toFixed(2)}. It rests on ${c.vowelTokens} vowel sounds from your reading; more vowels narrow the range.`,
+    line: `1.00 is the reference norm; higher means higher vowel resonances.`,
+    detail: `Your vowel resonances are ${rel} the reference vowel norms (1.00); a higher scale is what a shorter vocal tract gives.${place} We are 95% sure the true value lies between ${lo.toFixed(2)} and ${hi.toFixed(2)}; it rests on ${c.vowelTokens} vowel sounds from your reading, and more vowels narrow the range.`,
   };
 }
 

@@ -1,9 +1,11 @@
-import { render, screen } from '@testing-library/svelte';
+import { render, screen, waitFor } from '@testing-library/svelte';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import Findings from './Findings.svelte';
 import Results from './Results.svelte';
+import VoiceMap from './VoiceMap.svelte';
+import { fireEvent } from '@testing-library/svelte';
 import type { AnalysisResult } from '../lib/analysis';
 import { findingsToFlags } from '../lib/quality';
 
@@ -43,25 +45,27 @@ describe('Results', () => {
     expect(screen.getByTestId('resonance')).toHaveTextContent(
       '95% range 1.01 to 1.10',
     );
-    expect(await screen.findByTestId('prediction')).toHaveTextContent(
-      /coming soon/i,
+    await waitFor(() =>
+      expect(screen.getByTestId('prediction')).toHaveTextContent(
+        /coming soon/i,
+      ),
     );
-    expect(screen.getByText(/found 1 problem/)).toBeInTheDocument();
+    expect(screen.getByText(/1 problem in the recording/)).toBeInTheDocument();
   });
 });
 
 describe('Findings', () => {
   it('lists what to do and what it does to the numbers', () => {
     render(Findings, { flags: result.flags });
-    expect(screen.getByText(/What to do:/)).toBeInTheDocument();
     expect(
-      screen.getByText(/What it does to the numbers:/),
+      screen.getByText(/Use the built-in or a wired microphone/),
     ).toBeInTheDocument();
+    expect(screen.getByText('Effect on the numbers')).toBeInTheDocument();
     expect(screen.getByText(/provisional/)).toBeInTheDocument();
   });
   it('says so when nothing is wrong', () => {
     render(Findings, { flags: [] });
-    expect(screen.getByRole('status')).toHaveTextContent('No problems found');
+    expect(screen.getByRole('status')).toHaveTextContent('No problems found.');
   });
 });
 
@@ -104,5 +108,56 @@ describe('reference table', () => {
       }
     }
     expect(ref.n).toBeLessThanOrEqual(n);
+  });
+});
+
+describe('VoiceMap', () => {
+  const ref = {
+    n: 3,
+    f0: [110, 200, 220],
+    scale: [0.9, 1.1, 1.15],
+    lo: [],
+    hi: [],
+    label: ['M', 'F', 'F'],
+    corpus: ['VCTK', 'LibriSpeech', 'LibriSpeech'],
+  };
+  const user = {
+    f0: 150,
+    f0Ci: [140, 160] as [number, number],
+    scale: 1.0,
+    ci: [0.95, 1.05] as [number, number],
+  };
+  it('has a legend with shape, group name and count, and You', () => {
+    render(VoiceMap, { reference: ref, user });
+    expect(screen.getByText(/Labelled female \(2\)/)).toBeInTheDocument();
+    expect(screen.getByText(/Labelled male \(1\)/)).toBeInTheDocument();
+    expect(screen.getByText(/You, with 95% ranges/)).toBeInTheDocument();
+  });
+  it('shows your values with both ranges, and a reference dot with its label and corpus, from the keyboard', async () => {
+    render(VoiceMap, { reference: ref, user });
+    const plot = screen.getByRole('application');
+    await fireEvent.keyDown(plot, { key: 'Home' });
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'You: 150 Hz, scale 1.00',
+    );
+    expect(screen.getByRole('status')).toHaveTextContent(
+      '95% range 140 to 160',
+    );
+    expect(screen.getByRole('status')).toHaveTextContent(
+      '95% range 0.95 to 1.05',
+    );
+    await fireEvent.keyDown(plot, { key: 'ArrowRight' });
+    expect(screen.getByRole('status')).toHaveTextContent(/Hz, scale/);
+    expect(screen.getByRole('status')).toHaveTextContent(
+      /Labelled (fe)?male, (LibriSpeech|VCTK)/,
+    );
+  });
+  it('has a table view with the same facts', async () => {
+    render(VoiceMap, { reference: ref, user });
+    await fireEvent.click(
+      screen.getByRole('button', { name: 'Show as table' }),
+    );
+    expect(screen.getByRole('table')).toHaveTextContent('Labelled female');
+    expect(screen.getByRole('table')).toHaveTextContent('You (95% range)');
   });
 });

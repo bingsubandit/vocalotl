@@ -48,6 +48,9 @@
   --warn-soft: #fbe8d4;
   --ok: #1d5c2a;
   --focus: #0b5d56;
+  /* categorical slots 2 and 3 of the dataviz palette, validated all-pairs (see design/README.md) */
+  --cat-1: #f47230;
+  --cat-2: #00b894;
   --ref-dot: #6e6a5f;
 }
 @media (prefers-color-scheme: dark) {
@@ -66,6 +69,8 @@
     --warn-soft: #3d2610;
     --ok: #86d395;
     --focus: #6fd0c5;
+    --cat-1: #e76624;
+    --cat-2: #00a888;
     --ref-dot: #a9a598;
   }
 }
@@ -84,5 +89,7 @@
   --warn-soft: #3d2610;
   --ok: #86d395;
   --focus: #6fd0c5;
+  --cat-1: #e76624;
+  --cat-2: #00a888;
   --ref-dot: #a9a598;
 }
