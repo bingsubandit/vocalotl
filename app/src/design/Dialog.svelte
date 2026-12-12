@@ -36,7 +36,7 @@
   :global(.overlay) {
     position: fixed;
     inset: 0;
-    background: rgb(0 0 0 / 0.55);
+    background: var(--scrim);
     animation: fade var(--dur-2) var(--ease);
   }
   :global(.dialog[data-state="open"]) {

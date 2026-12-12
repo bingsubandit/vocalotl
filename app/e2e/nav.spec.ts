@@ -172,3 +172,27 @@ test('without reduced motion the motion tokens apply (200 ms card lift)', async 
     .evaluate((el) => getComputedStyle(el).transitionDuration);
   expect(dur).toContain('0.2s');
 });
+
+// Automated WCAG 2.1 A/AA scan (axe finds about a third of issues; keyboard and contrast tests above cover more).
+import AxeBuilder from '@axe-core/playwright';
+for (const width of [390, 1280]) {
+  for (const scheme of ['light', 'dark'] as const) {
+    test(`axe: no WCAG A/AA violations on Home, Progress, Map at ${width} px, ${scheme}`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await page.emulateMedia({ colorScheme: scheme });
+      for (const hash of ['#/', '#/progress', '#/map']) {
+        await page.goto(`./${hash}`);
+        await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+        const r = await new AxeBuilder({ page })
+          .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+          .analyze();
+        expect(
+          r.violations.map(
+            (v) =>
+              `${hash} ${v.id}: ${v.nodes.map((n) => n.target).join(' | ')}`,
+          ),
+        ).toEqual([]);
+      }
+    });
+  }
+}

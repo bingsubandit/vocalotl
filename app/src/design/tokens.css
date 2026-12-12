@@ -46,6 +46,8 @@
   --dur-2: 200ms;
   --dur-3: 320ms;
 
+  --scrim: rgb(0 0 0 / 0.55);
+
   /* layout */
   --nav-h: 3.5rem;
 }
@@ -62,7 +64,7 @@
   --text-muted: #55524a; /* 7.6:1 */
   --accent: #6d4aff; /* violet; 4.9:1 on bg */
   --accent-text: #ffffff;
-  --accent-soft: #ece7ff;
+  --accent-soft: #f3f0ff;
   --warn: #8a3b00; /* 7.0:1 on bg */
   --warn-soft: #fbe8d4;
   --ok: #1d5c2a;

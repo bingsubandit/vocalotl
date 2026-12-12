@@ -34,6 +34,11 @@
 <h1>Map</h1>
 <p class="muted">
   Reference voices by pitch and resonance{
-  user ? ', and you from your latest session' : ''}.
+
+    user
+      ? ', and you from your latest session'
+      : '. Record a session to see where you land'
+
+  }.
 </p>
 <VoiceMap reference={reference ?? EMPTY} {user} />

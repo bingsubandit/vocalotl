@@ -28,7 +28,9 @@
     settings menu (the gear) to keep a copy or move to another device.
   </p>
   {#if sessions.length === 0}
-    <p data-testid="no-sessions">No sessions yet.</p>
+    <p data-testid="no-sessions">
+      No sessions yet. Record on Home and each session is listed here.
+    </p>
   {/if}
   <ul class="list" data-testid="sessions">
     {#each sessions as s (s.id)}
