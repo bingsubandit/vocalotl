@@ -158,3 +158,76 @@ fn weight_measures_sanity() {
     assert!((w.h1h2_db - 12.0).abs() < 1.0);
     assert!(w.cpps_db > wn.cpps_db + 5.0);
 }
+
+#[test]
+fn default_method_and_shipped_norms_report_the_new_fields() {
+    let meta = parse(&std::fs::read_to_string(format!("{DIR}/synth.json")).unwrap()).unwrap();
+    let audio = f32s(&format!("{DIR}/synth.f32"));
+    let arpa = [
+        ("i", "IY"),
+        ("I", "IH"),
+        ("E", "EH"),
+        ("ae", "ae"),
+        ("a", "AA"),
+        ("o", "AO"),
+        ("U", "UH"),
+        ("u", "UW"),
+        ("V", "ah1"),
+        ("er", "ER"),
+    ];
+    let mut pcm: Vec<f32> = Vec::new();
+    let mut ivs = Vec::new();
+    for t in meta.get("tokens").unwrap().as_arr().unwrap() {
+        if t.get("group").unwrap().as_f64().unwrap() != 1.0 {
+            continue;
+        }
+        let o = t.get("offset").unwrap().as_f64().unwrap() as usize;
+        let n = t.get("n").unwrap().as_f64().unwrap() as usize;
+        pcm.extend(std::iter::repeat_n(0.0, 1600));
+        let st = pcm.len() as f64 / 16000.0;
+        pcm.extend_from_slice(&audio[o..o + n]);
+        let v = t.get("vowel").unwrap().as_str().unwrap();
+        let lab = arpa.iter().find(|(a, _)| *a == v).unwrap().1;
+        ivs.push(format!(
+            "{{\"label\":\"{lab}\",\"start\":{st},\"end\":{}}}",
+            st + n as f64 / 16000.0
+        ));
+    }
+    let req = format!(
+        "{{\"intervals\":[{}],\"method\":\"dap\",\"bootstrap\":100}}",
+        ivs.join(",")
+    );
+    let out = analyze_json(&pcm, 16000, &req);
+    let v = parse(&out).unwrap();
+    let f = v.get("formants").unwrap();
+    assert_eq!(f.get("criterion").unwrap().as_str().unwrap(), "m0avg");
+    assert!(f.get("norms").unwrap().as_str().unwrap().starts_with("arpa_norms_m1v2"));
+    assert!(
+        f.get("tokens_used").unwrap().as_f64().unwrap() >= 8.0,
+        "labels must match the shipped norms"
+    );
+    let s = f.get("scale").unwrap().as_f64().unwrap();
+    let get2 = |k: &str| {
+        let a = f.get(k).unwrap().as_arr().unwrap();
+        (a[0].as_f64().unwrap(), a[1].as_f64().unwrap())
+    };
+    let (rlo, rhi) = get2("scale_ci95_raw");
+    let (lo, hi) = get2("scale_ci95");
+    let k = f.get("ci_inflation").unwrap().as_f64().unwrap();
+    assert_eq!(k, 1.95);
+    assert!(lo < rlo && rhi < hi && lo < s && s < hi);
+    // inflation is applied in log space about s
+    assert!(((s / lo).ln() - k * (s / rlo).ln()).abs() < 1e-9);
+    assert!(((hi / s).ln() - k * (rhi / s).ln()).abs() < 1e-9);
+    let w: f64 = f
+        .get("ceiling_weights")
+        .unwrap()
+        .as_arr()
+        .unwrap()
+        .iter()
+        .map(|x| x.as_f64().unwrap())
+        .sum();
+    assert!((w - 1.0).abs() < 1e-9);
+    let ne = f.get("n_eff_ceilings").unwrap().as_f64().unwrap();
+    assert!((1.0..=5.0).contains(&ne));
+}

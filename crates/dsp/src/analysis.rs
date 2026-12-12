@@ -1,10 +1,11 @@
 //! End-to-end analysis: PCM + vowel intervals + vowel norms -> F0 summary, speaker scale, weight measures.
 
-use crate::ceiling::{select_ceiling, CeilingCandidate, CeilingCriterion, FitCriterion, TokenFit};
+use crate::ceiling::{AveragedFitCriterion, CeilingCandidate, CeilingCriterion, TokenFit};
+use crate::estimate::{bootstrap_draws, scale_with_ci, Residuals, ScaleResult};
 use crate::f0::{track_f0, F0Track};
 use crate::formants::{frame_times, Method, Tracker, CEILINGS};
 use crate::json::{self, num, string, Value};
-use crate::scale::{fit_scale, median};
+use crate::scale::median;
 use crate::weight::token_weight;
 
 #[derive(Clone, Debug)]
@@ -25,6 +26,8 @@ pub struct Request {
     pub n_boot: usize,
     pub seed: u64,
     pub min_dur: f64,
+    /// The norms are the shipped ARPA norms (the request had none).
+    pub default_norms: bool,
 }
 
 impl Default for Request {
@@ -38,6 +41,7 @@ impl Default for Request {
             n_boot: 500,
             seed: 1,
             min_dur: 0.08,
+            default_norms: false,
         }
     }
 }
@@ -66,6 +70,10 @@ impl Request {
                 let f = |i: usize| a[i].as_f64().ok_or("norm values must be numbers");
                 r.norms.push((k.clone(), [f(0)?, f(1)?, f(2)?]));
             }
+        }
+        if r.norms.is_empty() {
+            r.norms = crate::norms::arpa_norms();
+            r.default_norms = true;
         }
         if let Some(m) = v.get("method").and_then(Value::as_str) {
             r.method = Method::parse(m).ok_or("unknown method (lp, burg, dap)")?;
@@ -107,7 +115,9 @@ pub struct Analysis {
     pub ceilings: Vec<f64>,
     pub scores: Vec<f64>,
     pub chosen_ceiling: f64,
-    pub scale: crate::scale::ScaleFit,
+    pub scale: ScaleResult,
+    /// True when the request had no norms and the shipped ARPA norms were used.
+    pub default_norms: bool,
     pub tokens_used: usize,
     pub tokens_skipped: usize,
     /// Formant frames solved (tokens x frames x ceilings).
@@ -125,7 +135,7 @@ pub fn analyze(pcm: &[f32], fs: u32, req: &Request, crit: &dyn CeilingCriterion)
     let mut segs: Vec<(usize, f64, &[f64])> = Vec::new(); // (norm index, start time, samples)
     let mut skipped = 0;
     for iv in &req.intervals {
-        let ni = req.norms.iter().position(|(l, _)| *l == iv.label);
+        let ni = crate::norms::find(&req.norms, &iv.label);
         let (a, b) = (
             (iv.start * fs as f64) as usize,
             ((iv.end * fs as f64) as usize).min(x.len()),
@@ -166,9 +176,13 @@ pub fn analyze(pcm: &[f32], fs: u32, req: &Request, crit: &dyn CeilingCriterion)
                 .collect(),
         })
         .collect();
-    let (best, scores) = select_ceiling(crit, &cands);
-    let d: Vec<Vec<f64>> = cands[best].tokens.iter().map(|t| t.d.clone()).collect();
-    let scale = fit_scale(&d, req.n_boot, req.seed);
+    let resid: Residuals = cands
+        .iter()
+        .map(|c| c.tokens.iter().map(|t| t.d.as_slice()).collect())
+        .collect();
+    let draws = bootstrap_draws(segs.len(), req.n_boot, req.seed);
+    let scale = scale_with_ci(crit, &resid, &draws);
+    let best = scale.estimate.best;
     let (mut h, mut c) = (Vec::new(), Vec::new());
     for (_, t0, s) in &segs {
         if let Some(w) = token_weight(s, fs, *t0, &f0) {
@@ -182,9 +196,10 @@ pub fn analyze(pcm: &[f32], fs: u32, req: &Request, crit: &dyn CeilingCriterion)
         method: req.method,
         criterion: crit.name(),
         ceilings: req.ceilings.clone(),
-        scores,
+        scores: scale.estimate.scores.clone(),
         chosen_ceiling: req.ceilings.get(best).copied().unwrap_or(f64::NAN),
         scale,
+        default_norms: req.default_norms,
         tokens_used: segs.len(),
         tokens_skipped: skipped,
         frames_tracked: cands
@@ -207,7 +222,7 @@ impl Analysis {
                 "{{\"duration_s\":{},\"sample_rate\":{},",
                 "\"f0\":{{\"median_hz\":{},\"median_st_re100\":{},\"p90_st_re100\":{},\"sd_st\":{},\"voiced_frac\":{},\"n_voiced\":{}}},",
                 "\"formants\":{{\"method\":{},\"criterion\":{},\"ceilings\":[{}],\"scores\":[{}],\"ceiling\":{},",
-                "\"scale\":{},\"scale_ci95\":[{},{}],\"tokens_used\":{},\"tokens_skipped\":{},\"frames_tracked\":{},\"n_values\":{}}},",
+                "\"scale\":{},\"scale_ci95\":[{},{}],\"scale_ci95_raw\":[{},{}],\"ci_inflation\":{},\"ceiling_weights\":[{}],\"n_eff_ceilings\":{},\"norms\":{},\"tokens_used\":{},\"tokens_skipped\":{},\"frames_tracked\":{},\"n_values\":{}}},",
                 "\"weight\":{{\"h1h2_db_uncorrected\":{},\"cpps_db\":{},\"n_tokens\":{}}}}}"
             ),
             num(self.n_samples as f64 / self.sample_rate as f64),
@@ -224,8 +239,24 @@ impl Analysis {
             self.scores.iter().map(|v| num(*v)).collect::<Vec<_>>().join(","),
             num(self.chosen_ceiling),
             num(self.scale.s),
-            num(self.scale.ci_lo),
-            num(self.scale.ci_hi),
+            num(self.scale.ci.0),
+            num(self.scale.ci.1),
+            num(self.scale.ci_raw.0),
+            num(self.scale.ci_raw.1),
+            num(self.scale.inflation),
+            self.scale
+                .estimate
+                .weights
+                .iter()
+                .map(|v| num(*v))
+                .collect::<Vec<_>>()
+                .join(","),
+            num(self.scale.estimate.n_eff),
+            string(if self.default_norms {
+                crate::norms::PROVENANCE
+            } else {
+                "request"
+            }),
             self.tokens_used,
             self.tokens_skipped,
             self.frames_tracked,
@@ -237,10 +268,10 @@ impl Analysis {
     }
 }
 
-/// JSON in, JSON out, default criterion. Errors come back as `{"error": "..."}`.
+/// JSON in, JSON out, default criterion (`m0avg`). Errors come back as `{"error": "..."}`.
 pub fn analyze_json(pcm: &[f32], fs: u32, request: &str) -> String {
     match Request::from_json(request) {
-        Ok(r) => analyze(pcm, fs, &r, &FitCriterion).to_json(),
+        Ok(r) => analyze(pcm, fs, &r, &AveragedFitCriterion).to_json(),
         Err(e) => format!("{{\"error\":{}}}", string(&e)),
     }
 }

@@ -1,0 +1,59 @@
+{
+ "provenance": "ARPA vowel norms (Hz) of the M1 v2 estimator for real voices: bench/m1v2_frozen_params.json mu_real['all|m0avg'] (bench commit e713b62, sha256 of the params file in params_sha256); fitted on the real DEV speakers only (bench-real run 48898000873, 72 speakers, mean dev log s = 0); no test speaker",
+ "params_sha256": "447f2ee22858f4c58b80a62337605de75a11da6556ea9dcf175f51b8e00eea5b",
+ "bench_commit": "e713b62",
+ "source_key": "mu_real[all|m0avg]",
+ "unit": "Hz of the dev-average speaker (s = 1); exp of the log-Hz values in the params file",
+ "hz": {
+  "AA": [
+   705.4943083565922,
+   1185.2120854637856,
+   2707.1251508548303
+  ],
+  "AE": [
+   710.3907348236585,
+   1716.7518899233119,
+   2661.686464893944
+  ],
+  "AH": [
+   582.9517382424442,
+   1512.5378395404148,
+   2736.6574419344356
+  ],
+  "AO": [
+   532.3461170555448,
+   942.9037147044057,
+   2815.0563217469917
+  ],
+  "EH": [
+   610.72419783671,
+   1794.1714920879892,
+   2668.2923546529764
+  ],
+  "ER": [
+   497.8471625251068,
+   1510.6585375738227,
+   2085.7093135348814
+  ],
+  "IH": [
+   444.0655629158701,
+   2005.3335733583597,
+   2778.254521311484
+  ],
+  "IY": [
+   340.2234521102862,
+   2414.0274218377685,
+   2890.20356002475
+  ],
+  "UH": [
+   464.9178344315106,
+   1311.5903688676772,
+   2636.779024286481
+  ],
+  "UW": [
+   359.2092954907306,
+   1510.4642790142263,
+   2586.966113963168
+  ]
+ }
+}

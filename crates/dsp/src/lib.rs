@@ -9,12 +9,14 @@
 
 pub mod analysis;
 pub mod ceiling;
+pub mod estimate;
 pub mod f0;
 pub mod ffi;
 pub mod fft;
 pub mod formants;
 pub mod json;
 pub mod lpc;
+pub mod norms;
 pub mod resample;
 pub mod scale;
 pub mod weight;
