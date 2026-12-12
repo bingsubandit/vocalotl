@@ -363,6 +363,17 @@ Source: `docs/research/voice-quality.md`.
     - pre-registration before scoring;
     - fresh test seeds, scored once.
   - The "drop close vowels" result (RMSE 0.019 on the v2 test) counts as a lead only. It needs fresh data to be adopted.
+- **Aligner against human labels (locked, scored once 2026-12-12, `eval_human/RESULTS.md`):**
+  - **Primary result:** vowel midpoint inside the right vowel slot on clean TIMIT, 94.3% [93.4, 95.3]. That's below the pre-registered 95% bar, so decision rule 1 applies: vowel-interval work on non-locked data, folded into M3b.
+  - **Breakdowns:**
+    - MFA scores 95.7% against the same human labels.
+    - The MFA-based figures were optimistic by 2.5 points on vowel midpoints and 8 points on boundaries within 20 ms.
+    - By F0 band: 94.4% (0-150 Hz), 95.2% (150-200 Hz), 92.7% (200 Hz and up).
+    - Pitch-shifted TIMIT shows no drop at +8 semitones (93.9%).
+    - Simulated phone chain: 91.2%.
+    - Hillenbrand /hVd/ words: 100% for men, women and children.
+  - **Weakest vowels:** reduced ih, ah and er.
+  - **Lead to test in M3b, on dev data only:** leave unstressed and reduced vowels (CMUdict stress 0) out of the resonance pooling, or down-weight them.
 - **M4:** web app with map, recording flow and live exercises.
 - **M5:** shifted demos and next-step suggestions.
 - **M6:** progress history and sync.
