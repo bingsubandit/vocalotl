@@ -62,6 +62,19 @@ def hf_open(path):
     )
 
 
+def hf_download(path, work):
+    import pyarrow.parquet as pq
+
+    os.makedirs(work, exist_ok=True)
+    dest = os.path.join(
+        work, os.path.basename(os.path.dirname(path)) + "_" + os.path.basename(path)
+    )
+    with common.open_url(f"{HF}/resolve/main/{path}") as r, open(dest, "wb") as f:
+        while b := r.read(1 << 22):
+            f.write(b)
+    return pq.ParquetFile(dest), dest
+
+
 def iter_hf(args):
     """Yields (speaker, chapter, utt id, flac bytes, text) of this shard's files. A speaker split over two files belongs to the shard
     holding its first rows: the shard skips the head speaker of its first file when it equals the last speaker of the previous file,
@@ -84,7 +97,9 @@ def iter_hf(args):
             skip = head
     last = None
     for p in mine:
-        pf = hf_open(p)
+        pf, dest = hf_download(
+            p, args.work
+        )  # whole file: one streaming GET (about 20 MB/s) beats block-wise range reads
         for g in range(pf.metadata.num_row_groups):
             t = pf.read_row_group(g)
             for r in t.to_pylist():
@@ -92,6 +107,8 @@ def iter_hf(args):
                     continue
                 last = r["speaker_id"]
                 yield r
+        pf.close()
+        os.remove(dest)
     i1 = files.index(mine[-1]) + 1
     if i1 < len(files):
         pf = hf_open(files[i1])

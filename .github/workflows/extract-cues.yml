@@ -20,6 +20,9 @@ on:
       shards:
         description: "Number of shards (LibriSpeech: k-th group of parquet files; VCTK, Common Voice: sorted-id index mod shards)"
         default: "1"
+      source:
+        description: "LibriSpeech source: hf (Hugging Face parquet shards, each job downloads only its files; shard k of n = k-th group of files) or tar (OpenSLR tarball streamed whole by every shard)"
+        default: hf
       limit_speakers:
         description: Keep only the first N speakers of the shard (0 = all; for tests)
         default: "0"
@@ -52,9 +55,10 @@ jobs:
       - name: Adapter (download this shard, convert to WAV, write the manifest)
         env:
           MDC_API_KEY: ${{ secrets.MDC_API_KEY }}
+          EXTRA: ${{ inputs.corpus == 'librispeech' && format('--source {0}', inputs.source) || '' }}
         run: |
           python3 -I crates/pipeline/adapters/${{ inputs.corpus }}.py --subset "${{ inputs.subset }}" \
-            --shard ${{ inputs.shard }} --shards ${{ inputs.shards }} --limit-speakers ${{ inputs.limit_speakers }} --work work
+            --shard ${{ inputs.shard }} --shards ${{ inputs.shards }} --limit-speakers ${{ inputs.limit_speakers }} --work work $EXTRA
       - name: Extract cues
         run: |
           mkdir -p out
@@ -63,6 +67,6 @@ jobs:
           python3 -I crates/pipeline/tools/summarize.py out/*.jsonl | tee -a out/summary.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: cues-${{ inputs.corpus }}-${{ inputs.subset }}-${{ inputs.shard }}of${{ inputs.shards }}
+          name: cues-${{ inputs.corpus }}-${{ inputs.subset }}-${{ inputs.shard }}of${{ inputs.shards }}${{ inputs.source == 'tar' && '-tar' || '' }}
           path: out/
           retention-days: 90
