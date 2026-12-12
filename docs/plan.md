@@ -272,7 +272,12 @@ Source: `docs/research/voice-quality.md`.
     - On LibriSpeech the scale estimate rises slightly with F0 (log-log slope 0.05–0.07).
     - Fixed ceilings were as consistent as the selected ones, or more. Consistency cannot detect a consistent bias, but the current ceiling-selection criterion is noisy.
     - VTR-Formants is unusable: it needs the licensed TIMIT audio. See `spikes/formants-real/`.
-  - **Unprocessed audio:** desktop Chromium honours the constraints. A test page is live at https://bingsubandit.github.io/scratch-pages/vocalotl/mic-test/. Results from real devices are pending. See `spikes/raw-audio/`.
+  - **Unprocessed audio:** desktop Chromium honours the constraints. A test page is live at https://bingsubandit.github.io/scratch-pages/vocalotl/mic-test/. Device results so far (2026-12-12, `spikes/raw-audio/device-results/`):
+    - **Raw capture is honoured** on Mac Chrome 158, Mac Safari 26.6 and iPhone Safari (iOS 18.7, Mic Mode Standard): full band, no gating, no flattening. The browser defaults process the audio in every case: Chrome low-passes at about 12 kHz and suppresses noise; Safari's echo-cancel path changes the gain.
+    - **iPhone Mic Mode Voice Isolation processes even the raw capture,** invisibly to the page. Its signature: digital zero above about 15 kHz and a floor about 20 dB lower. The app must detect it and ask for Standard. Wide Spectrum is greyed out for Safari.
+    - **macOS Mic Mode does not reach a raw Chrome capture** (assumption accepted by the owner).
+    - **Raw iPhone levels are low** (voice peak about -41 dBFS), so the app needs a level check.
+    - **Still to test:** Bluetooth earbuds, Android.
 - **M1:** measurement core plus the measurement validation report (section 5).
   - Provisional estimator: DAP with a per-speaker ceiling.
   - **M1 estimator result (2026-12-12).** See `bench/RESULTS_v2.md`; it was pre-registered in `bench/PREREGISTRATION_v2.md` before scoring.

@@ -1,0 +1,163 @@
+{
+ "tool": "vocalotl raw-audio spike",
+ "when": "2026-12-12T05:50:55.830Z",
+ "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6 Safari/605.1.15",
+ "platform": "MacIntel",
+ "isSecureContext": true,
+ "supportedConstraints": {
+  "aspectRatio": true,
+  "backgroundBlur": true,
+  "displaySurface": true,
+  "echoCancellation": true,
+  "facingMode": true,
+  "frameRate": true,
+  "height": true,
+  "powerEfficient": true,
+  "sampleRate": true,
+  "sampleSize": true,
+  "torch": true,
+  "volume": true,
+  "whiteBalanceMode": true,
+  "width": true,
+  "zoom": true
+ },
+ "requested": {
+  "echoCancellation": false,
+  "noiseSuppression": false,
+  "autoGainControl": false,
+  "channelCount": 1
+ },
+ "settings": {
+  "echoCancellation": false,
+  "sampleRate": 48000,
+  "volume": 1
+ },
+ "appliedConstraints": {
+  "echoCancellation": false
+ },
+ "capabilities": {
+  "echoCancellation": [
+   true,
+   false
+  ],
+  "sampleRate": {
+   "max": 96000,
+   "min": 8000
+  },
+  "volume": {
+   "max": 1,
+   "min": 0
+  }
+ },
+ "label": "MacBook Air Microphone",
+ "contextSampleRate": 48000,
+ "analysis": {
+  "sampleRateAnalysed": 48000,
+  "seconds": 9.568,
+  "findings": [
+   {
+    "id": "gate",
+    "status": "pass",
+    "text": "Pauses keep a noise floor (median -76 dBFS), no gating."
+   },
+   {
+    "id": "agc-release",
+    "status": "inconclusive",
+    "text": "No pause of 1.2 s or more after voice; gain-recovery check skipped."
+   },
+   {
+    "id": "bandlimit",
+    "status": "pass",
+    "text": "Pause noise reaches 24 kHz (above 7 kHz is -14 dB re 1-3 kHz); no sharp low-pass."
+   },
+   {
+    "id": "agc-range",
+    "status": "pass",
+    "text": "Loudness varied 13.6 dB in voiced frames (not flattened). Weak evidence only: AGC can still act slowly."
+   }
+  ],
+  "peakDb": -28.8,
+  "pauseThresholdDb": -63.6,
+  "pauseRuns": [
+   [
+    0,
+    2.4
+   ]
+  ],
+  "voicedSeconds": 3.4,
+  "noiseFloorDb": -76,
+  "digitalSilenceFraction": 0.05,
+  "pauseBandDb": [
+   -26.8,
+   -36.5,
+   -46.4,
+   -51.9,
+   -56.5,
+   -54,
+   -52.1,
+   -57.8,
+   -60.8,
+   -62.6,
+   -63.9,
+   -63.9,
+   -62.2,
+   -60,
+   -60.3,
+   -59,
+   -60.3,
+   -49.5,
+   -53.2,
+   -54.1,
+   -52.7,
+   -52.6,
+   -50.8,
+   -52.6,
+   -61.8,
+   -65.2,
+   -64.5,
+   -64.7,
+   -65.8,
+   -66.3,
+   -66.5,
+   -67.2,
+   -68.9,
+   -68.6,
+   -68.4,
+   -68.7,
+   -68.7,
+   -68.2,
+   -68.3,
+   -68.2,
+   -67.9,
+   -67.9,
+   -67.9,
+   -67.3,
+   -67,
+   -68.3,
+   -93.7,
+   -134.8
+  ],
+  "above7kHzRelDb": -14,
+  "voicedSpreadDb": 13.6
+ },
+ "ab": {
+  "raw": {
+   "floorDb": -80.1,
+   "settings": {
+    "echoCancellation": false,
+    "sampleRate": 48000,
+    "volume": 1
+   }
+  },
+  "defaults": {
+   "floorDb": -68,
+   "settings": {
+    "echoCancellation": true,
+    "sampleRate": 48000,
+    "volume": 1
+   }
+  },
+  "rawMinusDefaultsDb": -12.1,
+  "text": "Raw floor is 12.1 dB BELOW the default floor: unexpected; repeat in a quieter room."
+ }
+}

@@ -58,3 +58,11 @@ Reports from the owner's devices, with `deviceId` and `groupId` removed.
 ## 2026-12-12: iPhone, iOS 18.7, Safari, Wide Spectrum
 
 - Not tested: Control Center shows Wide Spectrum greyed out for Safari, so users can't select it there. Users can only choose Standard or Voice Isolation, and the app detects Voice Isolation from the audio.
+
+## 2026-12-12: MacBook Air built-in mic, Safari 26.6, raw request (`*-mac-safari26.6-raw.json`)
+
+- **Raw is honoured:**
+  - full band to about 23 kHz, with the mic hiss intact (about -68 dBFS);
+  - no gating;
+  - 13.6 dB loudness spread.
+- **A/B:** the defaults floor is 12 dB HIGHER than raw. Safari's echo-cancel path (Apple voice processing) applies gain, so a processed floor can sit above raw, not only below it. The page's floor-only A/B verdict ("unexpected") is therefore wrong for Safari. The A/B check should test for a difference in either direction, plus the band change.
