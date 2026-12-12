@@ -72,8 +72,10 @@ class T(unittest.TestCase):
                     os.path.dirname(os.path.abspath(__file__)), "commonvoice.py"
                 ),
                 "--subset",
-                "en",
+                "cv",
                 "--root",
+                d,
+                "--extra-root",
                 d,
                 "--work",
                 out,
@@ -81,7 +83,9 @@ class T(unittest.TestCase):
             check=True,
         )
         lines = open(f"{out}/manifest.tsv").read().splitlines()
-        self.assertEqual(len(lines), 15)
+        self.assertEqual(
+            len(lines), 15
+        )  # the second --root (same speakers) is deduplicated
         self.assertEqual(
             {l.split("\t")[5].split(";")[0] for l in lines}, {"sex=F", "sex=M", "sex=O"}
         )

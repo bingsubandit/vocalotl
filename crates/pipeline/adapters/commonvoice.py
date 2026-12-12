@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Common Voice Scripted Speech 27.0, English (CC0; Mozilla Data Collective, https://datacollective.mozillafoundation.org) adapter.
+"""Common Voice Scripted Speech 26.0 (version 26.0, not 27.0: no full English release exists on the Data Collective; the nine "MDC Curators" accent subsets, CC0, listed in data/cues/README.md) (CC0; Mozilla Data Collective, https://datacollective.mozillafoundation.org) adapter.
 Speakers (client_id) are kept when they declared a gender label (female_feminine, male_masculine or another self-described category;
 undeclared and do_not_wish_to_say are dropped), the label is the same on every clip, and their validated clips total at least 60 s.
 Meta: sex (F for female_feminine, M for male_masculine, O for every other category), gender_cv (the raw category), sex_src
@@ -12,17 +12,16 @@ Two sources (needs ffmpeg):
                the archive is streamed (r|gz) and only this shard's speakers are kept. The metadata tables must come before the clips in
                the archive; if they do not, the adapter stops with a message (the layout of the real archive was not seen: no key existed
                when this was written, so the API route is UNTESTED against the real service).
-Usage: commonvoice.py --subset en --shard 0 --shards 40 --work DIR [--root DIR] [--min-seconds 60]"""
+Dataset ids/slugs are passed with --datasets a,b,c (or MDC_DATASETS); a speaker present in two subsets is taken from the first. Sharding is hash(speaker id) mod shards,
+so the same client_id always lands in the same shard whatever the subset. The two American subsets already hold only F/M speakers; the others hold all labels.
+Usage: commonvoice.py --subset cv26 --shard 0 --shards 40 --work DIR (--datasets slug1,slug2 | --root DIR [--extra-root DIR2]) [--min-seconds 60]"""
 
 import argparse, csv, hashlib, io, json, os, sys, tarfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import common
 
-API = "https://datacollective.mozillafoundation.org/api"
-DATASET_ID = os.environ.get(
-    "MDC_DATASET_ID", ""
-)  # id of "Common Voice Scripted Speech 27.0 - English" (set once known)
+API = "https://mozilladatacollective.com/api"
 UNDECLARED = {
     "",
     "do_not_wish_to_say",
@@ -90,32 +89,6 @@ def read_durations(data):
     return out
 
 
-def emit(man, spk_info, shard, shards, limit, get_clip):
-    ids = {sid(c): c for c in spk_info}
-    chosen = common.pick_speakers(ids.keys(), shard, shards, limit)
-    for s in chosen:
-        info = spk_info[ids[s]]
-        meta = {
-            "sex": sex_code(info["label"]),
-            "gender_cv": info["label"],
-            "sex_src": "commonvoice_self_report",
-            "age": info["age"],
-            "accents": info["accents"],
-        }
-        for r in sorted(info["clips"], key=lambda r: r["path"]):
-            ext = r["path"].rsplit(".", 1)[-1].lower()
-            man.add(
-                "commonvoice",
-                s,
-                os.path.splitext(os.path.basename(r["path"]))[0],
-                get_clip(r["path"]),
-                FMT.get(ext, ext),
-                r["sentence"],
-                meta,
-            )
-    return chosen
-
-
 def api_stream(key, dataset_id):
     """Download URL through the MDC API (Bearer key), then the archive as a stream. The key is only ever put in the header."""
     import urllib.request
@@ -134,79 +107,135 @@ def api_stream(key, dataset_id):
     return common.open_url(url)
 
 
+def meta_of(info, ds):
+    return {
+        "sex": sex_code(info["label"]),
+        "gender_cv": info["label"],
+        "sex_src": "commonvoice_self_report",
+        "age": info["age"],
+        "accents": info["accents"],
+        "dataset": ds,
+    }
+
+
+def emit(man, info, ds, seen, shard, shards, limit, get_clip):
+    """Adds this dataset's qualifying speakers that are in this shard (by sorted hashed id over the union so far is not possible
+    across datasets, so the shard is hash(id) mod shards) and not already taken from an earlier dataset in the list."""
+    n = 0
+    ids = {sid(c): c for c in info}
+    for s in sorted(ids):
+        if s in seen or int(s, 16) % shards != shard:
+            continue
+        if limit and n >= limit:
+            break
+        seen.add(s)
+        n += 1
+        i = info[ids[s]]
+        for r in sorted(i["clips"], key=lambda r: r["path"]):
+            ext = r["path"].rsplit(".", 1)[-1].lower()
+            man.add(
+                "commonvoice",
+                s,
+                os.path.splitext(os.path.basename(r["path"]))[0],
+                get_clip(r["path"]),
+                FMT.get(ext, ext),
+                r["sentence"],
+                meta_of(i, ds),
+            )
+
+
+def stream_dataset(key, ds, args, man, seen):
+    tables, info, want = {}, None, {}
+    with tarfile.open(fileobj=api_stream(key, ds), mode="r|gz") as tf:
+        for m in tf:
+            base = os.path.basename(m.name)
+            if base in ("validated.tsv", "clip_durations.tsv") and m.isfile():
+                tables[base] = tf.extractfile(m).read()
+            elif m.isfile() and "/clips/" in m.name:
+                if info is None:
+                    if len(tables) < 2:
+                        raise SystemExit(
+                            "clips come before the tables in the archive: build a speaker list first"
+                        )
+                    info, drop = select_speakers(
+                        read_tsv(tables["validated.tsv"]),
+                        read_durations(tables["clip_durations.tsv"]),
+                        args.min_seconds,
+                    )
+                    print(ds, "dropped speakers by reason:", json.dumps(drop))
+                    ids = {sid(c): c for c in info}
+                    for s in sorted(ids):
+                        if s in seen or int(s, 16) % args.shards != args.shard:
+                            continue
+                        if (
+                            args.limit_speakers
+                            and len(want_s := {w[0] for w in want.values()})
+                            >= args.limit_speakers
+                        ):
+                            break
+                        seen.add(s)
+                        for r in info[ids[s]]["clips"]:
+                            want[r["path"]] = (s, info[ids[s]], r)
+                p = os.path.basename(m.name)
+                if p in want:
+                    s, i, r = want[p]
+                    ext = p.rsplit(".", 1)[-1].lower()
+                    man.add(
+                        "commonvoice",
+                        s,
+                        os.path.splitext(p)[0],
+                        tf.extractfile(m).read(),
+                        FMT.get(ext, ext),
+                        r["sentence"],
+                        meta_of(i, ds),
+                    )
+
+
 def main():
     ap = common.add_common_args(argparse.ArgumentParser())
     ap.add_argument("--min-seconds", type=float, default=60.0)
+    ap.add_argument(
+        "--datasets",
+        default=os.environ.get("MDC_DATASETS", ""),
+        help="comma-separated dataset ids or slugs, in priority order (a speaker in two of them is taken from the first)",
+    )
+    ap.add_argument(
+        "--extra-root",
+        action="append",
+        default=[],
+        help="more extracted release folders, in priority order (after --root)",
+    )
     args = ap.parse_args()
     man = common.Manifest(args.work)
-    if args.root:
-        rd = lambda n: open(os.path.join(args.root, n), "rb").read()
-        rows = read_tsv(rd("validated.tsv"))
-        dur = read_durations(rd("clip_durations.tsv"))
-        info, drop = select_speakers(rows, dur, args.min_seconds)
-        emit(
-            man,
-            info,
-            args.shard,
-            args.shards,
-            args.limit_speakers,
-            lambda p: rd(os.path.join("clips", p)),
-        )
+    seen = set()
+    roots = ([args.root] if args.root else []) + args.extra_root
+    if roots:
+        for d in roots:
+            rd = lambda n, d=d: open(os.path.join(d, n), "rb").read()
+            info, drop = select_speakers(
+                read_tsv(rd("validated.tsv")),
+                read_durations(rd("clip_durations.tsv")),
+                args.min_seconds,
+            )
+            print(d, "dropped speakers by reason:", json.dumps(drop))
+            emit(
+                man,
+                info,
+                os.path.basename(d.rstrip("/")),
+                seen,
+                args.shard,
+                args.shards,
+                args.limit_speakers,
+                lambda p, rd=rd: rd(os.path.join("clips", p)),
+            )
     else:
         key = os.environ.get("MDC_API_KEY", "")
-        if not key or not DATASET_ID:
-            raise SystemExit("MDC_API_KEY and MDC_DATASET_ID must be set")
-        tables = {}
-        info = drop = None
-        with tarfile.open(fileobj=api_stream(key, DATASET_ID), mode="r|gz") as tf:
-            for m in tf:
-                base = os.path.basename(m.name)
-                if base in ("validated.tsv", "clip_durations.tsv") and m.isfile():
-                    tables[base] = tf.extractfile(m).read()
-                elif m.isfile() and "/clips/" in m.name:
-                    if info is None:
-                        if len(tables) < 2:
-                            raise SystemExit(
-                                "clips come before validated.tsv / clip_durations.tsv in the archive: build a speaker list first"
-                            )
-                        info, drop = select_speakers(
-                            read_tsv(tables["validated.tsv"]),
-                            read_durations(tables["clip_durations.tsv"]),
-                            args.min_seconds,
-                        )
-                        ids = {sid(c): c for c in info}
-                        chosen = set(
-                            common.pick_speakers(
-                                ids.keys(), args.shard, args.shards, args.limit_speakers
-                            )
-                        )
-                        want = {
-                            r["path"]: (s, info[ids[s]])
-                            for s in chosen
-                            for r in info[ids[s]]["clips"]
-                        }
-                    p = os.path.basename(m.name)
-                    if p in want:
-                        s, i = want[p]
-                        r = next(r for r in i["clips"] if r["path"] == p)
-                        ext = p.rsplit(".", 1)[-1].lower()
-                        man.add(
-                            "commonvoice",
-                            s,
-                            os.path.splitext(p)[0],
-                            tf.extractfile(m).read(),
-                            FMT.get(ext, ext),
-                            r["sentence"],
-                            {
-                                "sex": sex_code(i["label"]),
-                                "gender_cv": i["label"],
-                                "sex_src": "commonvoice_self_report",
-                                "age": i["age"],
-                                "accents": i["accents"],
-                            },
-                        )
+        dss = [x for x in args.datasets.split(",") if x]
+        if not key or not dss:
+            raise SystemExit("MDC_API_KEY and --datasets (or MDC_DATASETS) must be set")
+        for ds in dss:
+            stream_dataset(key, ds, args, man, seen)
     man.close()
-    print("dropped speakers by reason:", json.dumps(drop))
 
 
 if __name__ == "__main__":

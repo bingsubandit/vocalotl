@@ -23,6 +23,9 @@ on:
       source:
         description: "LibriSpeech source: hf (Hugging Face parquet shards, each job downloads only its files; shard k of n = k-th group of files) or tar (OpenSLR tarball streamed whole by every shard)"
         default: hf
+      datasets:
+        description: "Common Voice: comma-separated Mozilla Data Collective dataset ids or slugs (priority order). Needs the MDC_API_KEY secret; not dispatched yet"
+        default: ""
       limit_speakers:
         description: Keep only the first N speakers of the shard (0 = all; for tests)
         default: "0"
@@ -61,7 +64,7 @@ jobs:
       - name: Adapter (download this shard, convert to WAV, write the manifest)
         env:
           MDC_API_KEY: ${{ secrets.MDC_API_KEY }}
-          EXTRA: ${{ inputs.corpus == 'librispeech' && format('--source {0}', inputs.source) || '' }}
+          EXTRA: ${{ inputs.corpus == 'librispeech' && format('--source {0}', inputs.source) || (inputs.corpus == 'commonvoice' && format('--datasets {0}', inputs.datasets) || '') }}
         run: |
           python3 -I crates/pipeline/adapters/${{ inputs.corpus }}.py --subset "${{ inputs.subset }}" \
             --shard ${{ inputs.shard }} --shards ${{ inputs.shards }} --limit-speakers ${{ inputs.limit_speakers }} --work work $EXTRA
