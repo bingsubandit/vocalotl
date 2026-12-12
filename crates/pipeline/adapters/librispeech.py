@@ -13,11 +13,23 @@ URL = (
 )  # OpenSLR mirror, as crates/align/train/fetch_data.sh
 
 
+def shard_of(spk, shards):
+    """Speakers are split by number (speaker ids are integers), so no speaker list is needed while streaming."""
+    return int(spk) % shards
+
+
 def iter_members(args):
-    """Yields (speaker, chapter, name, bytes) for every flac and (speaker, chapter, 'TRANS', text lines) per chapter, from the tarball or a local root."""
+    """Yields (speaker, chapter, file name, bytes) for this shard's speakers, plus ('', '', 'SPEAKERS.TXT', bytes).
+    From a local root (LibriSpeech/ folder) or by streaming the tarball (nothing else is written to disk)."""
     if args.root:
+        yield "",
+        "",
+        "SPEAKERS.TXT",
+        open(os.path.join(args.root, "SPEAKERS.TXT"), "rb").read(),
         base = os.path.join(args.root, args.subset)
         for spk in sorted(os.listdir(base)):
+            if shard_of(spk, args.shards) != args.shard:
+                continue
             for ch in sorted(os.listdir(os.path.join(base, spk))):
                 d = os.path.join(base, spk, ch)
                 for fn in sorted(os.listdir(d)):
@@ -29,64 +41,52 @@ def iter_members(args):
             if not m.isfile():
                 continue
             parts = m.name.split("/")  # LibriSpeech/<subset>/<spk>/<chapter>/<file>
-            if len(parts) == 5:
+            if len(parts) == 2 and parts[1] == "SPEAKERS.TXT":
+                yield "", "", "SPEAKERS.TXT", tf.extractfile(m).read()
+            elif len(parts) == 5 and shard_of(parts[2], args.shards) == args.shard:
                 yield parts[2], parts[3], parts[4], tf.extractfile(m).read()
 
 
-def speakers_table(args):
+def parse_speakers(txt):
     """SPEAKERS.TXT: 'ID | SEX | SUBSET | MINUTES | NAME'."""
-    txt = None
-    if args.root and os.path.exists(os.path.join(args.root, "SPEAKERS.TXT")):
-        txt = open(os.path.join(args.root, "SPEAKERS.TXT"), encoding="utf-8").read()
-    else:
-        txt = (
-            common.open_url("https://openslr.elda.org/resources/12/SPEAKERS.TXT")
-            .read()
-            .decode("utf-8", "replace")
-        )
     out = {}
     for l in txt.splitlines():
         if l.startswith(";") or "|" not in l:
             continue
         f = [x.strip() for x in l.split("|")]
-        out[f[0]] = {"sex": f[1], "subset": f[2]}
+        out[f[0]] = f[1]
     return out
 
 
 def main():
     args = common.add_common_args(argparse.ArgumentParser()).parse_args()
-    table = speakers_table(args)
-    all_spk = [s for s, v in table.items() if v["subset"] == args.subset]
-    keep = set(
-        common.pick_speakers(all_spk, args.shard, args.shards, args.limit_speakers)
-    )
-    man = common.Manifest(args.work)
-    trans = {}
-    pending = {}
+    sex, trans, pending = {}, {}, {}
+    # The shard's audio is held in memory until the stream ends (SPEAKERS.TXT may come late): use enough shards that a shard fits.
     for spk, ch, name, data in iter_members(args):
-        if spk not in keep:
-            continue
-        if name.endswith(".trans.txt"):
+        if name == "SPEAKERS.TXT":
+            sex = parse_speakers(data.decode("utf-8", "replace"))
+        elif name.endswith(".trans.txt"):
             trans[(spk, ch)] = dict(
                 l.split(" ", 1) for l in data.decode("utf-8").splitlines() if " " in l
             )
         elif name.endswith(".flac"):
-            pending.setdefault((spk, ch), []).append((name[:-5], data))
-        if (spk, ch) in trans and (spk, ch) in pending:  # a chapter's transcript file may come before or after its audio
-            pass
-    for (spk, ch), items in sorted(pending.items()):
-        t = trans.get((spk, ch), {})
-        for utt, data in sorted(items):
-            if utt in t:
-                man.add(
-                    "librispeech",
-                    spk,
-                    utt,
-                    data,
-                    "flac",
-                    t[utt],
-                    {"sex": table[spk]["sex"], "subset": args.subset},
-                )
+            pending.setdefault(spk, {}).setdefault(ch, []).append((name[:-5], data))
+    keep = common.pick_speakers(pending.keys(), 0, 1, args.limit_speakers)
+    man = common.Manifest(args.work)
+    for spk in keep:
+        for ch, items in sorted(pending[spk].items()):
+            t = trans.get((spk, ch), {})
+            for utt, data in sorted(items):
+                if utt in t:
+                    man.add(
+                        "librispeech",
+                        spk,
+                        utt,
+                        data,
+                        "flac",
+                        t[utt],
+                        {"sex": sex.get(spk, "?"), "subset": args.subset},
+                    )
     man.close()
 
 

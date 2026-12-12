@@ -58,7 +58,7 @@ A speaker line's `dsp` block covers the pooled recording (utterances joined by 0
 ## Corpora (adapters in `adapters/`)
 
 `adapters/<corpus>.py --subset S --shard I --shards N [--limit-speakers K] --work DIR [--root LOCAL_COPY]` writes `DIR/manifest.tsv` and `DIR/wav/`; needs ffmpeg.
-Speakers are split over shards by sorted id. LibriSpeech streams the subset tarball (OpenSLR) and keeps only the shard's speakers; VCTK 0.92 reads single members of the
+Speakers are split over shards (LibriSpeech: speaker id mod shards; VCTK: sorted id index mod shards). LibriSpeech streams the subset tarball (OpenSLR) and keeps only the shard's speakers; VCTK 0.92 reads single members of the
 11.7 GB zip with HTTP range requests. New corpus: copy an adapter (a page), use `common.pick_speakers` and `Manifest.add`, add the name to the workflow choices.
 Workflow: `.github/workflows/extract-cues.yml` (inputs: corpus, subset, shard, shards, limit_speakers); artifact `cues-<corpus>-<subset>-<k>of<n>` holds the JSONL and `summary.txt`.
 Licences and splits are the researcher's call (M2); this crate chooses none.
