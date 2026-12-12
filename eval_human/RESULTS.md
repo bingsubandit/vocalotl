@@ -1,7 +1,7 @@
 # Results: human-label evaluation (one scoring run, 2026-12-12)
 
 GitHub Actions run 48948644880 (commit ca2a8d7, `eval-human.yml`), the only scoring run. Frozen files verified by the workflow (`FROZEN.json` check passed); `align.bin` sha256 2ce855b2...c660a. Pre-registration: `PREREGISTRATION.md` (committed before the run). Per-utterance counts: `results/results.json` (no audio, no labels).
-Read with the caveats of the pre-registration: 16 TIMIT speakers (8 F; intervals are speaker-cluster bootstraps, 10,000 resamples), MFA version possibly differs from the one behind the training labels, LibriSpeech dev/test were in MFA's training data, WORLD conditions are synthetic. MFA TextGrid times sit on a 2.5 ms-offset grid (medians of 7.5 and 10 ms are grid values). "strict" = deployed CMUdict word graph, strict; "oracle_h" / "oracle_m" = strict decode of the human / MFA phone string.
+Read with the caveats of the pre-registration: 16 TIMIT speakers (8 F; intervals are speaker-cluster bootstraps, 10,000 resamples), MFA version possibly differs from the one behind the training labels, LibriSpeech dev/test were in MFA's training data, WORLD conditions are synthetic. MFA medians of 7.5 and 10 ms look like time-grid values (not investigated). "strict" = deployed CMUdict word graph, strict; "oracle_h" / "oracle_m" = strict decode of the human / MFA phone string.
 
 ## Pre-registered predictions against results (point, range -> result as printed)
 | item | prediction | result |
