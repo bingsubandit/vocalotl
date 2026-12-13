@@ -559,6 +559,7 @@
     display: inline-flex;
     align-items: center;
     gap: 4px;
+    min-height: var(--touch);
     font-size: var(--fs-sm);
     font-weight: var(--fw-medium);
     text-decoration: none;
