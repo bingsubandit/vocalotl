@@ -266,7 +266,9 @@ for (const width of [390, 800, 1440]) {
       await expect(page.getByTestId('confirm-wipe')).toBeVisible();
       // axe reads colours: let the dialog's fade-in finish first
       await page.evaluate(() =>
-        Promise.all(document.getAnimations().map((a) => a.finished)),
+        Promise.all(
+          document.getAnimations().map((a) => a.finished.catch(() => null)),
+        ),
       );
       expect((await run()).violations.map((v) => v.id)).toEqual([]);
     });

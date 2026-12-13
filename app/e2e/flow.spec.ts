@@ -78,11 +78,14 @@ test('uploading a recording gives results, a map and a saved session', async ({ 
   await page.getByTestId('delete-session').click();
   await page.getByTestId('confirm-row-yes').click();
   await expect(page.getByTestId('no-sessions')).toBeVisible();
+  // import lives on the Settings page
+  await page.getByRole('link', { name: 'Settings' }).click();
   await page.getByTestId('import-input').setInputFiles(exported);
-  await expect(page.getByTestId('sessions').locator('li')).toHaveCount(1);
   await expect(
     page.getByRole('status').filter({ hasText: 'Imported 1 new session' }),
   ).toBeVisible();
+  await page.getByRole('link', { name: 'Progress' }).first().click();
+  await expect(page.getByTestId('sessions').locator('li')).toHaveCount(1);
 });
 
 test('reference voices play: a dot, then the nearest-voices list, one at a time', async ({ page }) => {
