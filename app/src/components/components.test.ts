@@ -1,9 +1,8 @@
-import { render, screen, waitFor } from '@testing-library/svelte';
+import { render, screen } from '@testing-library/svelte';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import Findings from './Findings.svelte';
-import Results from './Results.svelte';
 import VoiceMap from './VoiceMap.svelte';
 import { fireEvent } from '@testing-library/svelte';
 import type { AnalysisResult } from '../lib/analysis';
@@ -38,41 +37,6 @@ const result: AnalysisResult = {
     { id: 'bandlimit', status: 'suspect', value: 4000, detail: '' },
   ]),
 };
-
-describe('Results', () => {
-  it('shows pitch, resonance with its range, a labelled placeholder prediction and the warning count', async () => {
-    render(Results, { result, reference: null });
-    // the number counts up into place; the final value is always in the text for assistive technology
-    expect(screen.getByTestId('pitch')).toHaveTextContent('200 Hz');
-    expect(screen.getByTestId('resonance')).toHaveTextContent(
-      '95% range 1.01 to 1.10',
-    );
-    await waitFor(() =>
-      expect(screen.getByTestId('prediction')).toHaveTextContent(
-        /coming soon/i,
-      ),
-    );
-    expect(screen.getByTestId('checks-chip')).toHaveTextContent(
-      'Recording checks: 1 problem',
-    );
-    // the range strip carries a text summary and both group bands need a reference table
-    expect(
-      screen.getAllByRole('img', { name: /Pitch: you 200 Hz/ }),
-    ).toHaveLength(1);
-  });
-  it('the checks chip expands to the findings and keeps its state in aria-expanded', async () => {
-    render(Results, { result, reference: null });
-    const chip = screen.getByTestId('checks-chip');
-    expect(chip).toHaveAttribute('aria-expanded', 'false');
-    await fireEvent.click(chip);
-    expect(chip).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByText(/provisional/)).toBeInTheDocument();
-  });
-  it('has one scroll with no tabs', () => {
-    render(Results, { result, reference: null });
-    expect(screen.queryByRole('tab')).toBeNull();
-  });
-});
 
 describe('Findings', () => {
   it('lists what to do and what it does to the numbers', () => {

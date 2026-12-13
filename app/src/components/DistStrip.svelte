@@ -16,6 +16,7 @@
     female,
     male,
     label,
+    p90,
   }: {
     metric: 'f0' | 'scale';
     reference: Reference | null;
@@ -24,6 +25,8 @@
     female: Bands | null;
     male: Bands | null;
     label: string;
+    /** Upper range of the pitch (9 in 10 voiced moments are below it): a short tick on the axis. */
+    p90?: number | null;
   } = $props();
 
   // drawn at the width it is shown at, so the text is a real 11 px
@@ -36,7 +39,7 @@
   const dom = $derived.by(() => {
     const d = log ? [80, 320] : [0.78, 1.32];
     const lo = Math.min(d[0], ci?.[0] ?? value, value);
-    const hi = Math.max(d[1], ci?.[1] ?? value, value);
+    const hi = Math.max(d[1], ci?.[1] ?? value, value, p90 ?? value);
     return [lo, hi] as [number, number];
   });
   const x = $derived(
@@ -78,7 +81,8 @@
       ]
         .filter(Boolean)
         .join(', ') +
-      '.',
+      '.' +
+      (p90 && Number.isFinite(p90) ? ` Upper range (p90) ${fmt(p90)}.` : ''),
   );
 </script>
 
@@ -153,6 +157,17 @@
       stroke="var(--you)"
       stroke-width="1.5"
     />
+    {#if p90 && Number.isFinite(p90)}
+      <line
+        class="p90"
+        x1={x(p90)}
+        x2={x(p90)}
+        y1={MID - 9}
+        y2={MID + 9}
+        data-testid="p90-tick"
+      />
+      <text class="tick" x={x(p90) + 6} y={MID + 27}>p90</text>
+    {/if}
     <path
       d="M{x(value)} {MID - 8}L{x(value) + 8} {MID}L{x(value)} {MID + 8}L{x(value) - 8} {MID}Z"
       fill="var(--you)"
@@ -176,6 +191,10 @@
   .ax {
     stroke: var(--axis);
     stroke-width: 1;
+  }
+  .p90 {
+    stroke: var(--text);
+    stroke-width: 2;
   }
   .tick {
     fill: var(--text-muted);

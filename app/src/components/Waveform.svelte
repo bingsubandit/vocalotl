@@ -131,10 +131,10 @@
         </svg>
         <span class="head" style:left="{pos * 100}%" aria-hidden="true"></span>
       </div>
-      <p class="num small muted times">
-        <span>{fmt(pos * dur)}</span><span>{fmt(dur)}</span>
-      </p>
     </div>
+    <span class="num small muted times" data-testid="wave-time"
+      >{fmt(pos * dur)} / {fmt(dur)}</span
+    >
   </div>
 {:else if missing}
   <p class="small muted" data-testid="no-recording">
@@ -188,9 +188,22 @@
     border-radius: 1px;
     pointer-events: none;
   }
+  .wave :global(.ring) {
+    width: 56px;
+    height: 56px;
+  }
   .times {
-    display: flex;
-    justify-content: space-between;
-    margin: var(--space-1) 0 0;
+    flex: none;
+    white-space: nowrap;
+  }
+  .wave {
+    padding: var(--sp-4) var(--sp-5);
+    gap: var(--sp-4);
+  }
+  @media (max-width: 639px) {
+    .wave {
+      padding: var(--sp-3);
+      gap: var(--sp-3);
+    }
   }
 </style>

@@ -30,6 +30,8 @@
     user: given,
     past = [],
     variant = 'full',
+    href = '#/map',
+    youLabel,
   }: {
     reference: Reference;
     user?: MapUser;
@@ -37,6 +39,10 @@
     past?: MapPast[];
     /** `preview`: static, no zoom or controls, a click opens the Map page. */
     variant?: 'full' | 'preview';
+    /** Where a click on the preview goes (the Map focused on a session: `#/map?session=<id>`). */
+    href?: string;
+    /** A short label drawn next to your point in the preview (the session's date). */
+    youLabel?: string;
   } = $props();
   // The table arrives as deep reactive state from the app; the map reads it thousands of times per frame, so it works on a
   // plain copy.
@@ -127,7 +133,7 @@
 {/snippet}
 
 {#if variant === 'preview'}
-  <a class="preview" href="#/map" aria-label="Open the map">
+  <div class="preview">
     <MapPlot
       {reference}
       {user}
@@ -137,9 +143,12 @@
       onselect={() => {}}
       interactive={false}
       preview
+      {youLabel}
       describe={describeVoice}
     />
-  </a>
+    <!-- an empty link laid over the plot: its name is its label, not the plot's tick numbers -->
+    <a class="cover" {href} aria-label="Open the map"></a>
+  </div>
 {:else}
   <div class="map">
     {#if given && !user}
@@ -372,9 +381,15 @@
     }
   }
   .preview {
+    position: relative;
     display: block;
     border-radius: var(--radius-md);
     transition: box-shadow var(--dur-2) var(--ease);
+  }
+  .cover {
+    position: absolute;
+    inset: 0;
+    border-radius: var(--radius-md);
   }
   .preview:hover {
     box-shadow: var(--elev-2);

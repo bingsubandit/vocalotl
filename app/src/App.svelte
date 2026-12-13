@@ -1,6 +1,5 @@
 <script lang="ts">
   import { onMount, tick, untrack } from 'svelte';
-  import type { AnalysisResult } from './lib/analysis';
   import { decodeFile } from './lib/audio';
   import { openMic, REQUESTED, type Mic, type Recorder } from './lib/capture';
   import { analyze, checkAudio, resample16k } from './lib/client';
@@ -17,9 +16,8 @@
   } from './lib/quality';
   import { loadReference, type Reference } from './lib/reference';
   import { newId, saveSessionWithAudio, type Session } from './lib/storage';
-  import { bumpSessions } from './lib/sessionsStore.svelte';
+  import { bumpSessions, justSaved } from './lib/sessionsStore.svelte';
   import { applyTheme, loadTheme, type Theme } from './design/theme';
-  import Button from './design/Button.svelte';
   import IconBadge from './design/IconBadge.svelte';
   import AudioLines from '@lucide/svelte/icons/audio-lines';
   import SoundCheck from './components/SoundCheck.svelte';
@@ -44,10 +42,9 @@
   import Findings from './components/Findings.svelte';
   import MapPage from './components/MapPage.svelte';
   import Progress from './components/Progress.svelte';
-  import Results from './components/Results.svelte';
+  import SessionPage from './components/SessionPage.svelte';
   import { router, startRouter } from './lib/router.svelte';
   import CircleCheck from '@lucide/svelte/icons/circle-check';
-  import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
 
   const VERSION = '0.1.0';
   type Step =
@@ -71,9 +68,9 @@
   let elapsed = $state(0);
   let sessionCheck = $state<CheckReport | null>(null);
   let checkFlags = $state<Flag[]>([]);
-  let result = $state<AnalysisResult | null>(null);
-  let resultId = $state<string | undefined>();
-  let savedNote = $state('');
+  // A session the browser would not store (private mode): its result page is shown from memory.
+  let unsaved = $state<Session | null>(null);
+  let unsavedNote = $state('');
   let message = $state('');
   let aboutOpen = $state(false);
   let mainEl: HTMLElement | undefined = $state();
@@ -105,6 +102,16 @@
     if (r === lastRoute) return;
     lastRoute = r;
     untrack(() => mainEl?.focus());
+  });
+  // The result page ("Your voice today") lasts until the user leaves that session's page.
+  $effect(() => {
+    const [route, sid] = [router.route, router.id];
+    untrack(() => {
+      if (route !== 'session' || sid !== justSaved.id) {
+        justSaved.id = null;
+        justSaved.note = '';
+      }
+    });
   });
 
   // After a step change inside focus mode, move focus to the screen's own target: the heading, or the record and stop
@@ -148,7 +155,8 @@
     mic = null;
     clearInterval(timer);
     error = '';
-    savedNote = '';
+    unsaved = null;
+    justSaved.id = null;
     step = 'start';
     location.hash = '#/';
   }
@@ -250,7 +258,7 @@
     step = 'analyzing';
     error = '';
     try {
-      result = await analyze(audio, rate);
+      const result = await analyze(audio, rate);
       const s: Session = {
         id: newId(),
         createdAt: new Date().toISOString(),
@@ -266,7 +274,7 @@
           sampleRate: rate,
         },
         sessionCheck: sessionCheck ?? undefined,
-        result: result as AnalysisResult,
+        result,
         appVersion: VERSION,
         methodVersion: METHOD_VERSION,
       };
@@ -282,19 +290,24 @@
           $state.snapshot(s) as Session,
           pcm,
         );
-        resultId = s.id;
         bumpSessions();
-        savedNote = saved.audioSaved
-          ? 'Saved in this browser with its recording (see Progress).'
+        justSaved.id = s.id;
+        justSaved.note = saved.audioSaved
+          ? ''
           : 'Saved in this browser without the recording (there was no room). Delete old recordings in the settings menu to make space.';
+        unsaved = null;
       } catch {
-        resultId = undefined;
-        savedNote =
+        unsaved = s;
+        unsavedNote =
           'This browser would not store the session (private mode?). Your results are shown but not saved.';
       }
       mic?.close();
       mic = null;
-      step = 'results';
+      if (unsaved) step = 'results';
+      else {
+        step = 'start';
+        location.hash = `#/session/${encodeURIComponent(s.id)}`;
+      }
     } catch (e) {
       error = explainError(e);
       step = source === 'microphone' ? 'passage' : 'start';
@@ -314,13 +327,10 @@
       step = 'start';
     }
   }
+  // Every saved session has its own page; the lists (Home, Progress) link to it.
   function openSession(s: Session) {
-    result = s.result;
-    resultId = s.id;
-    savedNote = '';
-    step = 'results';
-    location.hash = '#/';
-    window.scrollTo({ top: 0 }); // the list was scrolled; the result starts at its top
+    location.hash = `#/session/${encodeURIComponent(s.id)}`;
+    window.scrollTo({ top: 0 }); // the list was scrolled; the page starts at its top
   }
 </script>
 
@@ -382,6 +392,7 @@
     class:focusmain={focus}
     class:wide={
       router.route === 'map' ||
+      router.route === 'session' ||
       (router.route === 'home' && (step === 'start' || step === 'results'))
     }
     id="main"
@@ -400,6 +411,14 @@
       <Practice />
     {:else if router.route === 'gallery'}
       <Gallery />
+    {:else if router.route === 'session' && router.id}
+      <SessionPage
+        id={router.id}
+        {reference}
+        fresh={justSaved.id === router.id}
+        note={justSaved.id === router.id ? justSaved.note : ''}
+        onnew={record}
+      />
     {:else if step === 'start'}
       <Home
         {reference}
@@ -442,20 +461,15 @@
         <h1>Analysing</h1>
         <p role="status" data-testid="analyzing">Measuring… a few seconds.</p>
       </div>
-    {:else if step === 'results' && result}
-      <Results {result} {reference} sessionId={resultId} />
-      {#if savedNote}
-        <p class="small muted" role="status">{savedNote}</p>
-      {/if}
-      <div class="row">
-        <Button
-          variant="primary"
-          icon={RotateCcw}
-          onclick={reset}
-          title="Start a new session; this one stays saved"
-          >New recording</Button
-        >
-      </div>
+    {:else if step === 'results' && unsaved}
+      <SessionPage
+        id={unsaved.id}
+        {reference}
+        fresh
+        note={unsavedNote}
+        transient={unsaved}
+        onnew={record}
+      />
     {/if}
   </main>
 

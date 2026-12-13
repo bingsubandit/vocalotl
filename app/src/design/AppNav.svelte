@@ -10,6 +10,7 @@
   import Mic from '@lucide/svelte/icons/mic';
   import Square from '@lucide/svelte/icons/square';
   import { NAV_ROUTES, router, type Route } from '../lib/router.svelte';
+  import { justSaved } from '../lib/sessionsStore.svelte';
   import type { Component, Snippet } from 'svelte';
 
   let {
@@ -37,7 +38,15 @@
     practice: Dumbbell,
   };
   const recLabel = $derived(live ? `Stop recording, ${time}` : 'Record');
-  const current = (id: Route) => (router.route === id ? 'page' : undefined);
+  // A session's page belongs to Progress; the result right after a recording belongs to Home.
+  const section = $derived<Route>(
+    router.route !== 'session'
+      ? router.route
+      : justSaved.id === router.id
+        ? 'home'
+        : 'progress',
+  );
+  const current = (id: Route) => (section === id ? 'page' : undefined);
 </script>
 
 {#if where === 'side'}

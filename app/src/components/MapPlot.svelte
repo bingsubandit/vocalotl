@@ -60,6 +60,8 @@
     onexplore?: () => void;
     /** Group and dataset of a voice, for the hover tip and the chooser. */
     describe: (i: number) => string;
+    /** Preview only: a short pill below and right of your point (a session's date). */
+    youLabel?: string;
   };
   let {
     reference,
@@ -73,6 +75,7 @@
     fill = false,
     inset = 0,
     onexplore,
+    youLabel,
     describe,
   }: Props = $props();
 
@@ -660,6 +663,18 @@
               data-testid="you"
             />
           </g>
+          {#if preview && youLabel}
+            <g class="youlabel" transform="translate(14 22)" aria-hidden="true">
+              <rect
+                x="0"
+                y="-12"
+                width={youLabel.length * 7.4 + 20}
+                height="24"
+                rx="12"
+              />
+              <text x="10" y="4">{youLabel}</text>
+            </g>
+          {/if}
         </g>
       {/if}
       {#if hov && !preview}
@@ -836,6 +851,14 @@
     cursor: grab;
   }
   svg.static,
+  .youlabel rect {
+    fill: var(--you);
+  }
+  .youlabel text {
+    fill: var(--you-ring);
+    font-size: 12px;
+    font-weight: 600;
+  }
   .preview svg {
     touch-action: pan-y pinch-zoom;
     cursor: pointer;

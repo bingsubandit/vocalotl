@@ -1,0 +1,148 @@
+// What a session's details page says about one session and about two sessions. Pure.
+import type { AnalysisResult } from './analysis';
+import type { Bands } from './bands';
+import { reliableChange, SDC_SCALE_REL, type Change } from './change';
+import { semitones } from './progress';
+import type { Session } from './storage';
+
+/** A real minus sign, so negative numbers read as numbers. */
+export const signed = (v: number, digits = 0) => {
+  const r = Number(v.toFixed(digits));
+  return `${r > 0 ? '+' : r < 0 ? '−' : ''}${Math.abs(r).toFixed(digits)}`;
+};
+
+export interface Tile {
+  id: string;
+  label: string;
+  /** ok: passed; warn: a problem or a note; skip: the check could not run on this recording. */
+  status: 'ok' | 'warn' | 'skip';
+  value: string;
+}
+
+/// The eight recording checks as tiles. They come from the stored check report and the passage statistics; a finding the
+/// report lacks (older sessions, a recording too short) is "not checked", never "fine".
+export function checkTiles(r: AnalysisResult): Tile[] {
+  const c = r.checks;
+  const fs = c?.findings ?? [];
+  const st = (id: string) => fs.find((f) => f.id === id)?.status;
+  const tile = (
+    id: string,
+    label: string,
+    status: 'pass' | 'suspect' | 'inconclusive' | undefined,
+    ok: string,
+    bad: string,
+  ): Tile =>
+    status === 'pass'
+      ? { id, label, status: 'ok', value: ok }
+      : status === 'suspect'
+        ? { id, label, status: 'warn', value: bad }
+        : { id, label, status: 'skip', value: 'not checked' };
+  // the suppressor finding is reported only when it fires, so the gate check decides "fine"
+  const gateStatus =
+    st('gate') === 'suspect' || st('nr-hangover') === 'suspect'
+      ? 'suspect'
+      : st('gate');
+  const level = fs.find((f) => f.id === 'level');
+  const creak = r.passage?.creakFrac ?? 0;
+  const creaky = r.flags.some((f) => f.id === 'creaky');
+  return [
+    tile(
+      'level',
+      'Level',
+      st('level'),
+      `${signed(level?.value ?? c?.peak_db ?? 0)} dB`,
+      `${signed(level?.value ?? c?.peak_db ?? 0)} dB, quiet`,
+    ),
+    tile(
+      'clipping',
+      'Clipping',
+      st('clipping'),
+      c?.clip_frac ? `${(c.clip_frac * 100).toFixed(2)}%` : 'none',
+      `${((c?.clip_frac ?? 0) * 100).toFixed(1)}%`,
+    ),
+    tile(
+      'noise',
+      'Noise',
+      st('noise'),
+      `SNR ${Math.round(c?.snr_db ?? 0)} dB`,
+      `SNR ${Math.round(c?.snr_db ?? 0)} dB`,
+    ),
+    tile('gate', 'Gating', gateStatus, 'off', 'on'),
+    tile('agc', 'Auto-gain', st('agc-release'), 'off', 'on'),
+    tile('band', 'Band', st('bandlimit'), 'full', 'cut off'),
+    tile(
+      'isolation',
+      'Voice Isolation',
+      // the detector only reports when it finds the signature; it ran whenever the band check could
+      st('voice-isolation') ??
+        (st('bandlimit') === 'pass' || st('bandlimit') === 'suspect'
+          ? 'pass'
+          : undefined),
+      'off',
+      'on',
+    ),
+    {
+      id: 'creaky',
+      label: 'Creaky voice',
+      status: creaky ? 'warn' : 'ok',
+      value: creak > 0 ? `${Math.round(creak * 100)}%` : 'none',
+    },
+  ];
+}
+
+export type Verdict =
+  'female' | 'male' | 'both' | 'above' | 'below' | 'between';
+
+/// A descriptive position rule (not a judgement): the central 80% (10th to 90th percentile) of each reference group is
+/// its "typical range". Inside both ranges (they overlap): 'both'; inside one: that group; outside both: above or
+/// below both, or in the gap between the two ranges.
+export function verdict(
+  value: number,
+  female: Bands | null,
+  male: Bands | null,
+): Verdict | null {
+  if (!Number.isFinite(value) || !female || !male) return null;
+  const inF = value >= female.p10 && value <= female.p90;
+  const inM = value >= male.p10 && value <= male.p90;
+  if (inF && inM) return 'both';
+  if (inF) return 'female';
+  if (inM) return 'male';
+  if (value > Math.max(female.p90, male.p90)) return 'above';
+  if (value < Math.min(female.p10, male.p10)) return 'below';
+  return 'between';
+}
+
+export interface Comparison {
+  /** Pitch from `a` to `b`: the difference in semitones, null when either has no pitch. */
+  pitch: { a: number; b: number; st: number } | null;
+  scale: { a: number; b: number; rel: number; change: Change | null };
+}
+
+/// The change from session `a` to a later session `b`. Resonance goes through the reliable-change rule (`change.ts`);
+/// pitch is a plain difference because it has no day-to-day limit yet (`SDC_F0_REL`).
+export function compare(a: Session, b: Session): Comparison {
+  const ca = a.result.cues;
+  const cb = b.result.cues;
+  const pitchOk =
+    Number.isFinite(ca.f0MedianHz) && Number.isFinite(cb.f0MedianHz);
+  const change = reliableChange(
+    { value: ca.scale, ci: ca.scaleCi },
+    { value: cb.scale, ci: cb.scaleCi },
+    SDC_SCALE_REL,
+  );
+  return {
+    pitch: pitchOk
+      ? {
+          a: ca.f0MedianHz,
+          b: cb.f0MedianHz,
+          st: semitones(cb.f0MedianHz, ca.f0MedianHz),
+        }
+      : null,
+    scale: {
+      a: ca.scale,
+      b: cb.scale,
+      rel: (cb.scale / ca.scale - 1) * 100,
+      change,
+    },
+  };
+}

@@ -6,23 +6,38 @@ const fixture = resolve(import.meta.dirname, '../tests/fixtures/fixture.wav');
 const fixtureSeconds = (readFileSync(fixture).length - 44) / 32000; // 16 kHz, 16 bit, mono
 
 async function expectResults(page: import('@playwright/test').Page) {
-  const pitch = page.getByTestId('pitch');
-  await expect(pitch).toBeVisible({ timeout: 90_000 });
-  // the number counts up into place; its final value is in data-value
-  const hz = () =>
-    pitch.locator('.num').getAttribute('data-value').then(Number);
-  expect(await hz()).toBeGreaterThan(100);
-  expect(await hz()).toBeLessThan(300);
-  await expect(page.getByTestId('resonance')).toContainText(
-    /95% range \d\.\d\d to \d\.\d\d/,
+  // the recording is saved and its page is the result: "Your voice today" with the "Saved to Progress" badge
+  await expect(page.getByTestId('pitch')).toBeVisible({ timeout: 90_000 });
+  await expect(page).toHaveURL(/#\/session\//);
+  await expect(page.getByTestId('session-title')).toHaveText(
+    'Your voice today',
   );
-  await expect(page.getByTestId('prediction')).toContainText(/coming soon/i);
+  await expect(page.getByTestId('saved-badge')).toContainText(
+    'Saved to Progress',
+  );
+  const hz = Number(
+    await page.getByTestId('pitch').locator('.val').textContent(),
+  );
+  expect(hz).toBeGreaterThan(100);
+  expect(hz).toBeLessThan(300);
+  await expect(page.getByTestId('resonance')).toContainText(
+    /95% range \d\.\d\d–\d\.\d\d/,
+  );
+  await expect(page.getByTestId('prediction')).toContainText(/coming later/i);
 }
 
 test('uploading a recording gives results, a map and a saved session', async ({ page }) => {
   await page.goto('./');
   await page.getByTestId('file-input').setInputFiles(fixture);
   await expectResults(page);
+  await page.getByTestId('checks-chip').click();
+  await expect(page.getByText(/provisional/).first()).toBeVisible();
+  // the page has a map preview; the interactive map is one click away, focused on this session
+  await expect(
+    page.getByRole('img', { name: /Pitch and resonance map/ }),
+  ).toBeVisible();
+  await page.getByTestId('explore-map').click();
+  await expect(page).toHaveURL(/#\/map\?session=/);
   await expect(
     page.getByRole('application', { name: /Pitch and resonance map/ }),
   ).toBeVisible();
@@ -41,8 +56,6 @@ test('uploading a recording gives results, a map and a saved session', async ({ 
     });
   }
   await page.screenshot({ path: 'test-results/upload-map.png' });
-  await page.getByTestId('checks-chip').click();
-  await expect(page.getByText(/provisional/).first()).toBeVisible();
 
   // the session is stored, exported, deleted and imported back
   await page.getByRole('link', { name: 'Progress' }).click();
@@ -85,7 +98,21 @@ test('reference voices play: a dot, then the nearest-voices list, one at a time'
   );
   expect(clipRequests).toEqual([]);
 
-  // keyboard: step to a voice with Shift+arrow (until one has a clip), play it with Enter; the panel shows its button
+  // the list on the page: play the first, then the second: the first stops
+  const first = near.getByRole('button').nth(0);
+  const second = near.getByRole('button').nth(1);
+  await first.click();
+  await expect(first).toHaveAttribute('data-state', 'playing', {
+    timeout: 20_000,
+  });
+  await second.click();
+  await expect(second).toHaveAttribute('data-state', 'playing', {
+    timeout: 20_000,
+  });
+  await expect(first).toHaveAttribute('data-state', 'idle');
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  // the map, opened from the page: keyboard: step to a voice with Shift+arrow (until one has a clip), play it with Enter; the panel shows its button
+  await page.getByTestId('explore-map').click();
   await page.getByRole('application').focus();
   const tip = page.getByRole('complementary', { name: 'Selected voice' });
   for (
@@ -107,20 +134,6 @@ test('reference voices play: a dot, then the nearest-voices list, one at a time'
   await expect(page.getByRole('alert')).toHaveCount(0);
   await expect(tip.getByRole('button', { name: /^Stop voice/ })).toBeVisible();
 
-  // list: play the first, then the second: the first stops
-  await page.getByRole('application').blur();
-  const first = near.getByRole('button').nth(0);
-  const second = near.getByRole('button').nth(1);
-  await first.click();
-  await expect(first).toHaveAttribute('data-state', 'playing', {
-    timeout: 20_000,
-  });
-  await second.click();
-  await expect(second).toHaveAttribute('data-state', 'playing', {
-    timeout: 20_000,
-  });
-  await expect(first).toHaveAttribute('data-state', 'idle');
-  await expect(page.getByRole('alert')).toHaveCount(0);
   expect(problems).toEqual([]);
 });
 

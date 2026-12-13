@@ -52,7 +52,7 @@ for (const width of [390, 1280]) {
       );
       await scan('results');
 
-      await page.reload();
+      await page.goto('./#/'); // the result page is a route now; Home is one hash away
       await expect(page.getByTestId('home-pitch')).toBeVisible();
       await expect(page.getByTestId('change')).toContainText(
         'Make a new recording on another day',
