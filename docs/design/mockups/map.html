@@ -34,18 +34,18 @@
  <div class="chart" id="map" style="position:relative"></div>
 <div class="ctip" id="tip" style="display:none"></div>
 </section>
-<div class="legend"><span><span class="mk f"></span>Female</span><span><span class="mk m"></span>Male</span><span><span class="mk you"></span>&nbsp;You · dashed: 95% range</span><span><svg width="14" height="10"><path d="M7 1L12 5L7 9L2 5Z" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>Earlier sessions</span></div>
+<div class="legend"><span><span class="mk f"></span>Female</span><span><span class="mk m"></span>Male</span><span><span class="mk you"></span>&nbsp;You · dashed: 95% range</span><span><svg width="14" height="10"><path d="M7 1L12 5L7 9L2 5Z" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>Earlier sessions, click to open</span></div>
 </div></main>
 <aside class="inspector" aria-label="Selected voice" id="insp"></aside></div>
 <section class="sheet phone-only" id="sheet" aria-label="Selected voice"></section>
 <script>shell();
 const xd=[150,262],yd=innerWidth<640?[0.93,1.14]:[0.90,1.16],you={f0:193,sc:0.99,f0ci:[183,204],scci:[0.95,1.28]};
 const near=(f,s,g)=>REF.filter(p=>p[2]==g&&p[3]=='L').sort((a,b)=>(Math.log(a[0]/f)**2*9+(a[1]-s)**2)-(Math.log(b[0]/f)**2*9+(b[1]-s)**2))[0];
-const sel=near(206,1.05,'F'),hov=near(226,0.95,'M');
-const m=scatter(document.getElementById('map'),{xd,yd,ar:innerWidth<640?1.1:0.66,r:innerWidth<640?4:4.6,op:.55,trail:SESSIONS,you,sel,cmp:true,hover:innerWidth<640?null:hov,xticks:[150,160,170,180,200,220,250],filter:{F:1,M:1,L:1,V:0}});
+const TR=new URLSearchParams(location.search).get('trail')==='1'&&innerWidth>=640;const sel=near(206,1.05,'F'),hov=near(226,0.95,'M');
+const m=scatter(document.getElementById('map'),{xd,yd,ar:innerWidth<640?1.1:0.66,r:innerWidth<640?4:4.6,op:.55,trail:SESSIONS,you,sel,cmp:true,hover:(innerWidth<640||TR)?null:hov,trailHover:TR?4:null,xticks:[150,160,170,180,200,220,250],filter:{F:1,M:1,L:1,V:0}});
 document.getElementById('cnt').textContent=m.count+' of 2,023 voices in view';
 if(innerWidth>=640){const t=document.getElementById('tip');document.getElementById('map').appendChild(t);t.style.display='block';t.style.left=(m.x(hov[0])+30)+'px';t.style.top=(m.y(hov[1])-30)+'px';
- t.innerHTML=`<div class="row" style="gap:6px"><span class="mk m"></span><b>Male</b><span class="muted xs">LibriSpeech</span></div><div><b>${hov[0].toFixed(0)} Hz</b> · <b>${hov[1].toFixed(2)}</b></div><div class="xs muted">Click to select · has a 4.2 s clip</div>`;}
+ if(TR){const q=SESSIONS[4];t.style.left=(m.x(q.f0)+24)+'px';t.style.top=(m.y(q.sc)-20)+'px';t.innerHTML=`<div class="row" style="gap:6px"><svg width="14" height="14" aria-hidden="true"><path d="M7 1.5L12.5 7L7 12.5L1.5 7Z" fill="none" stroke="currentColor" stroke-width="1.5"/></svg><b>Your session</b><span class="muted xs">Sun 22 Nov</span></div><div><b>${q.f0} Hz</b> · <b>${q.sc.toFixed(2)}</b></div><div class="open">${icon('chevron-right',14)}Open session<kbd>click or Enter</kbd></div>`;}else t.innerHTML=`<div class="row" style="gap:6px"><span class="mk m"></span><b>Male</b><span class="muted xs">LibriSpeech</span></div><div><b>${hov[0].toFixed(0)} Hz</b> · <b>${hov[1].toFixed(2)}</b></div><div class="xs muted">Click to select · has a 4.2 s clip</div>`;}
 const ov=scatter(document.getElementById('ov'),{w:90,h:56,r:1,op:.35,bare:true,regions:true,you:{f0:193,sc:0.99,f0ci:[192,194],scci:[0.985,0.995]},youLabel:false});
 document.getElementById('ov').insertAdjacentHTML('beforeend',`<div class="vp" style="left:${ov.x(xd[0])}px;top:${ov.y(yd[1])}px;width:${ov.x(xd[1])-ov.x(xd[0])}px;height:${ov.y(yd[0])-ov.y(yd[1])}px"></div>`);
 const dst=12*Math.log2(sel[0]/193),dsc=(sel[1]/0.99-1)*100;

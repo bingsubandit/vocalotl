@@ -33,8 +33,8 @@ Inputs: the owner's three rounds of critique (quoted in the brief), the live app
 ## 2. Principles
 
 1. **Visual first, words second.** A number, a mark and a colour answer the question; a sentence explains it on demand (`?` popover, tooltip or disclosure). Every chart has a one-line legend made of glyphs.
-2. **One clear action per screen.** Record is always one tap away (navigation) and is the only filled primary button on a screen.
-3. **Honest numbers.** Every measured value shows its 95% range, for pitch and resonance alike (the owner asked why only resonance had one). Trend sentences appear only when the change passes the reliable-change rule (`app/src/lib/change.ts`).
+2. **One clear action per screen.** Record is always one tap away (navigation) and is the only filled primary button on a screen. In-page starts of a session (the Home check-in card, the first-visit hero, Result, empty states) are secondary buttons, so the navigation Record is never doubled by an equal button (round 3).
+3. **Honest numbers.** Every measured value shows its 95% range, for pitch and resonance alike (the owner asked why only resonance had one). A verdict on a change ("a real change", "no clear change yet", "within measurement noise") appears only for a measure that has a cross-session smallest detectable change (SDC) in `app/src/lib/change.ts`, and only when the change passes the reliable-change rule. Today only resonance has one (`SDC_SCALE_REL`); `SDC_F0_REL` is null, so pitch changes are shown as a plain difference ("Pitch +25 Hz, 168 → 193 Hz") with no verdict and no verdict styling (neutral icon, not the accent "up" tile) until a pitch SDC is measured.
 4. **Colour plus shape, never colour alone.** Female = rose circle, Male = cobalt triangle, You = ink diamond. Status = colour plus icon plus word.
 5. **No UI colour reads as a gender.** The accent is lagoon cyan; rose and cobalt appear only on data about the reference groups.
 6. **No drawn illustrations (owner's standing rule, Dec 13).** No AI-drawn or generated illustrations, mascots or decorative art anywhere: in the app, the mockups or the docs. Visuals come from data, typography, Lucide icons and the colour system only, unless the owner supplies art. The logo is the wordmark "vocalotl" in Outfit 600, text colour, no mark. Empty, onboarding and loading states use an icon badge (a Lucide icon in an `--accent-soft` circle; `IconBadge.svelte`, `iconBadge()` in the mockups) or a ghosted chart or skeleton, plus one line of text.
@@ -160,7 +160,9 @@ Layout parts:
 | Quality-check tile | ok, note, problem | icon, name, measured value, status icon; a note expands a fix with the plain-language advice from `lib/quality.ts` | list semantics |
 | Badge | ok, warn, danger, accent, neutral | | text plus icon |
 | Collapsible | card disclosure | closed, open (chevron 180 degrees) | `details/summary` |
-| List row | session, voice | hover wash; row opens; actions in a `...` menu with confirmations | |
+| List row | session, voice | hover wash, chevron, tooltip "Open session"; the whole session row is one link (stretched link; the `...` button sits above it); actions in a `...` menu with confirmations | link name "Open session, Wed 2 Dec"; `...` named "Actions for Wed 2 Dec" |
+| Session entry points | Progress row, Progress chart point (both charts), filled calendar day, map trail diamond, Home Latest card | hover: ring or wash plus pointer cursor and an "Open session" tooltip (chart and map tooltips end with an "Open session" line); focus: the same ring with the focus colour; click or Enter opens the session details page | every entry is keyboard reachable (charts: arrow keys move between points, Enter opens) |
+| Session details | latest (the Result layout) or any earlier session | header: date, "Session 6 of 7 · time · source", previous/next arrows, checks chip, "Compare with latest" chip, Back to Progress, `...` menu (Download recording, Delete recording only, Delete session); compare panel; player or, without stored audio, a one-line "No recording kept" note; tiles, map, voices near, checks | arrows named "Previous session, Sun 22 Nov"; compare chip `aria-expanded`; disabled menu items `aria-disabled` |
 | Menu, dialog, toast | | | menu `role=menu`; dialog names the action ("Delete session" / "Keep session"); toast `role=status` with Undo where possible |
 | Bottom sheet, inspector | | peek, open | landmark with a label; Escape closes |
 | Icon badge (empty, onboarding, loading) | no trend yet (`chart-spline`), analysing (`audio-lines`, slow breathing pulse), no matches (`list-filter`), first-visit hero (`mic`), sound check (`ear`, pulse) | | 88 to 120 px circle in `--accent-soft`, icon at 44% of the circle in `--accent`, `aria-hidden` (the heading next to it carries the meaning); one heading line plus at most one line of text and one action |
@@ -179,9 +181,10 @@ Logo: the wordmark only. No mascot or illustration (principle 6).
 ## 9. Copy rules (ux-copy)
 
 - Labels: "Female", "Male" (never "labelled"); the note that these are dataset labels, not self-identification, lives in the map's info popover.
-- Buttons start with a verb: Record, Use a file, Record again, Export, Import, Update, Delete session / Keep session.
+- Buttons start with a verb: Record, New recording, Use a file, Export, Import, Update, Delete session / Keep session, Back to Progress.
+- Action labels never imply replacing or overwriting saved data unless they do. Starting another session is "New recording" (mic icon, tooltip "Start a new session; this one stays saved"), never "Record again", "Measure again" or "Redo". Body copy follows the same rule ("Make a new recording on another day..."). Destructive actions name exactly what goes ("Delete recording only", "Delete session").
 - Verdicts are positions, not grades: "Female range", "Between groups", "Male range".
-- Trend sentences only when reliable: "Pitch up 25 Hz since you started"; otherwise "Resonance: no clear change yet" with "still within measurement noise".
+- Change sentences follow principle 3: a measure with an SDC gets a verdict ("Resonance: no clear change yet", "still within measurement noise"); a measure without one gets the difference only ("Pitch: +25 Hz since you started", "difference only").
 - Quality notes: what happened plus the fix, one sentence each ("Some reading was creaky; it was left out of your pitch." / "Take a breath before each sentence...").
 - Numbers: Hz with no decimals, scale with two decimals, semitones with one, ranges with an en dash ("183–204 Hz").
 
@@ -201,7 +204,8 @@ Logo: the wordmark only. No mascot or illustration (principle 6).
 | How are these measured? | Disclosure on Result; `?` popovers on each tile; Settings > Measurement |
 | Own waveform with playback | Player card on Result |
 | Map: 2,023 voices, female/male colour, filters (group, dataset, has clip), zoom/pan/pinch, select, play, compare with me, voices near you, your ellipse and trail, table view | `map` (inspector / sheet); "Voices near you" also on Result |
-| Progress: pitch and resonance over sessions with 95% ranges, baseline, target, reliable-change sentence, high-pitch flag, calendar, session list (open, delete session, delete recording) | `progress` (Targets button opens the range-slider editor) |
+| Session details for any session (not only the latest): same template as Result with that session's date, previous/next, Compare with latest, Back to Progress, delete menu | `session` (`png/session-past-*`, `session-past-noaudio-*`, `session-past-menu-1440`); opened from Progress rows, Progress chart points, calendar days, map trail diamonds and the Home Latest card (`progress-hover-1440`, `map-trail-hover-1440`, entry-point states in `components`) |
+| Progress: pitch and resonance over sessions with 95% ranges, baseline, target, change sentences (verdict only where an SDC exists), high-pitch flag, calendar, session list (open, delete session, delete recording) | `progress` (Targets button opens the range-slider editor) |
 | Settings: theme, export/import (with recordings), delete all recordings, about/attribution, early-version notice | `settings` |
 | Recompute notice | Banner on Home when sessions have an older method version; status in Settings |
 | Onboarding / empty states | `home-first`; empty states in `components` |
@@ -216,4 +220,6 @@ Logo: the wordmark only. No mascot or illustration (principle 6).
 - Result: confirm saving with a "Saved to Progress" badge in the page header, not a toast (a toast covered "Voices near you").
 - Done in round 2 (commit 06825bb): `Axolotl.svelte` deleted, every use replaced by `IconBadge.svelte`.
 - Decisions that overturn `docs/design-spec.md` v2: violet accent replaced by lagoon cyan (validator evidence above); desktop top bar replaced by a sidebar; the mascot is removed (no illustrations, principle 6); Sound check and Reading hide navigation; Practice tab reserved now.
-- Not specified here: the Table view, the target editor sheet, and the session result page reached from Progress (it is the Result layout with the session date in the header and a back arrow).
+- Session details (round 3): a route per session (for example `#/session/<id>`) rendering the Result layout; the latest session's page is the same page. Header, compare panel and menu as in section 7. The compare panel uses `change.ts`: the resonance verdict when reliable or "within measurement noise", pitch as a difference only while `SDC_F0_REL` is null.
+- Rename in the app (round 3 copy rule): "Record again" / "Measure again" become "New recording" (occurrences listed in the round 3 report and `self-critique.md`).
+- Not specified here: the Table view and the target editor sheet.

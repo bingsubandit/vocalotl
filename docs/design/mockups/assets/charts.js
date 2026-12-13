@@ -44,10 +44,10 @@ if(o.you){const u=o.you,cx=x(u.f0),cy=y(u.sc),rl=cx-x(u.f0ci[0]),rr=x(u.f0ci[1])
    s+=`<path d="M${cx-rl} ${cy} A${rl} ${rt} 0 0 1 ${cx} ${cy-rt} A${rr} ${rt} 0 0 1 ${cx+rr} ${cy} A${rr} ${rb} 0 0 1 ${cx} ${cy+rb} A${rl} ${rb} 0 0 1 ${cx-rl} ${cy}Z" fill="var(--you-halo)" fill-opacity=".3" stroke="var(--you)" stroke-width="1.25" stroke-dasharray="4 3"/>`;}
  for(const p of pts){const px=x(p[0]),py=y(p[1]);s+=p[2]==='F'?`<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="${r}" fill="var(--female)" fill-opacity="${op}"/>`:`<path d="${tri(px,py,r*1.05)}" fill="var(--male)" fill-opacity="${op}"/>`;}
  if(o.trail){const T=o.trail;s+=`<path d="${T.map((t,i)=>(i?'L':'M')+x(t.f0)+' '+y(t.sc)).join('')}" fill="none" stroke="var(--you)" stroke-opacity=".35" stroke-width="1.5" stroke-dasharray="3 4"/>`;
-   T.slice(0,-1).forEach((t,i)=>s+=`<path d="${dia(x(t.f0),y(t.sc),5)}" fill="var(--surface)" stroke="var(--you)" stroke-opacity="${0.3+0.5*i/T.length}" stroke-width="1.5"/>`);}
- if(o.you){const u=o.you,cx=x(u.f0),cy=y(u.sc);
+   T.slice(0,-1).forEach((t,i)=>s+=i===o.trailHover?`<circle cx="${x(t.f0)}" cy="${y(t.sc)}" r="13" fill="none" stroke="var(--text)" stroke-width="2"/><path d="${dia(x(t.f0),y(t.sc),8)}" fill="var(--surface)" stroke="var(--you)" stroke-width="2.5"/>`:`<path d="${dia(x(t.f0),y(t.sc),5)}" fill="var(--surface)" stroke="var(--you)" stroke-opacity="${0.3+0.5*i/T.length}" stroke-width="1.5"/>`);}
+ if(o.you){const u=o.you,cx=x(u.f0),cy=y(u.sc),YT=o.youText||'You',YW=16+YT.length*8;
    s+=`<circle cx="${cx}" cy="${cy}" r="14" fill="var(--you-halo)"/><path d="${dia(cx,cy,9)}" fill="var(--you)" stroke="var(--you-ring)" stroke-width="2.5"/>
-   ${o.youLabel!==false?`<g transform="translate(${o.youLabelBelow?cx+12:cx+14} ${o.youLabelBelow?cy+30:cy-14})"><rect x="0" y="-15" width="40" height="22" rx="11" fill="var(--you)"/><text x="20" y="0" text-anchor="middle" style="fill:var(--you-ring);font-weight:700">You</text></g>`:''}`;}
+   ${o.youLabel!==false?`<g transform="translate(${o.youLabelBelow?cx+12:cx+14} ${o.youLabelBelow?cy+30:cy-14})"><rect x="0" y="-15" width="${YW}" height="22" rx="11" fill="var(--you)"/><text x="${YW/2}" y="0" text-anchor="middle" style="fill:var(--you-ring);font-weight:700">${YT}</text></g>`:''}`;}
  if(o.sel){const p=o.sel,px=x(p[0]),py=y(p[1]);s+=`<circle cx="${px}" cy="${py}" r="15" fill="none" stroke="var(--text)" stroke-width="2"/><circle cx="${px}" cy="${py}" r="${r*1.8}" fill="var(--female)" stroke="var(--surface)" stroke-width="2"/>`;
    if(o.cmp&&o.you){s+=`<line x1="${x(o.you.f0)}" y1="${y(o.you.sc)}" x2="${px}" y2="${py}" stroke="var(--text)" stroke-width="1.5" stroke-dasharray="2 3"/>`;}}
  if(o.hover){const p=o.hover,px=x(p[0]),py=y(p[1]);s+=`<path d="${tri(px,py,r*1.7)}" fill="var(--male)" stroke="var(--surface)" stroke-width="2"/><circle cx="${px}" cy="${py}" r="11" fill="none" stroke="var(--male)" stroke-width="1.5"/>`;}
@@ -81,11 +81,11 @@ window.series=function(el,o){const W=el.clientWidth||o.w||900,H=o.h||230,P={l:W<
 /* Contribution calendar: weeks as columns, Mon..Sun rows. */
 window.calendar=function(el,o){const days=new Set(window.SESSIONS.map(s=>s.d));const end=new Date('2026-12-13');const weeks=o.weeks||14,c=14,g=4;
  const start=new Date(end);start.setDate(end.getDate()-weeks*7+1);while(start.getDay()!==1)start.setDate(start.getDate()-1);
- let s='',lastM=-1;for(let w=0;w<weeks+1;w++)for(let d=0;d<7;d++){const dt=new Date(start);dt.setDate(start.getDate()+w*7+d);if(dt>end)continue;const iso=dt.toISOString().slice(0,10);const on=days.has(iso);
+ let s='',lastM=-1;const P={};for(let w=0;w<weeks+1;w++)for(let d=0;d<7;d++){const dt=new Date(start);dt.setDate(start.getDate()+w*7+d);if(dt>end)continue;const iso=dt.toISOString().slice(0,10);const on=days.has(iso);
    if(d===0&&dt.getMonth()!==lastM&&dt.getDate()<=7){lastM=dt.getMonth();s+=`<text x="${26+w*(c+g)}" y="12" style="fill:var(--text-muted);font-size:12px">${dt.toLocaleString('en',{month:'short'})}</text>`;}
-   s+=`<rect x="${26+w*(c+g)}" y="${20+d*(c+g)}" width="${c}" height="${c}" rx="3" fill="${on?'var(--accent-data)':'var(--surface-2)'}" ${iso==='2026-12-12'?'stroke="var(--text)" stroke-width="2"':''}/>`;}
+   s+=`<rect x="${26+w*(c+g)}" y="${20+d*(c+g)}" width="${c}" height="${c}" rx="3" fill="${on?'var(--accent-data)':'var(--surface-2)'}" ${iso==='2026-12-12'?'stroke="var(--text)" stroke-width="2"':''}/>`;if(iso===o.hoverIso){P[iso]=[26+w*(c+g)+c/2,20+d*(c+g)];s+=`<rect x="${26+w*(c+g)-3}" y="${20+d*(c+g)-3}" width="${c+6}" height="${c+6}" rx="5" fill="none" stroke="var(--accent-data)" stroke-width="2"/>`;}}
  s+=['M','','W','','F','',''].map((l,i)=>`<text x="0" y="${32+i*(c+g)}" style="fill:var(--text-muted);font-size:12px">${l}</text>`).join('');
- const vw=26+(weeks+1)*(c+g),vh=20+7*(c+g);el.innerHTML=`<svg width="${vw}" height="${vh}" style="max-width:100%;height:auto;display:block" viewBox="0 0 ${vw} ${vh}" role="img" aria-label="Calendar: 7 sessions in the last ${weeks} weeks">${s}</svg>`;};
+ const vw=26+(weeks+1)*(c+g),vh=20+7*(c+g);el.innerHTML=`<svg width="${vw}" height="${vh}" style="max-width:100%;height:auto;display:block" viewBox="0 0 ${vw} ${vh}" role="img" aria-label="Calendar: 7 sessions in the last ${weeks} weeks">${s}</svg>`;return P;};
 
 /* Waveform scrubber. */
 window.waveform=function(el,o){const W=el.clientWidth||o.w||800,H=o.h||56,n=o.n||120,prog=o.progress||0;let s='';

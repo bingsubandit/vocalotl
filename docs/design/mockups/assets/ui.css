@@ -212,3 +212,13 @@ body.focus .sidebar,body.focus .tabbar,body.focus .topbar{display:none}
 .iconbadge.pulse{box-shadow:0 0 0 10px color-mix(in srgb,var(--accent-soft) 60%,transparent)}
 /* horizontally scrolling chip rows fade at the edge so the cut reads as "more" */
 @media (max-width:639px){.scrollrow{overflow-x:auto;flex-wrap:nowrap!important;-webkit-mask-image:linear-gradient(to right,#000 85%,transparent);mask-image:linear-gradient(to right,#000 85%,transparent);padding-right:var(--sp-8)}}
+
+/* Session entry points (round 3): rows, chart points, calendar days and trail diamonds open a session. */
+a.li{color:inherit;text-decoration:none;cursor:pointer}
+a.li:focus-visible{outline:2px solid var(--focus-ring);outline-offset:-2px}
+.li .go{color:var(--text-muted);flex:none} .li:hover .go,.li.is-hover .go{color:var(--text)}
+.ctip .open{display:flex;align-items:center;gap:4px;margin-top:var(--sp-2);padding-top:var(--sp-2);border-top:1px solid var(--border);color:var(--accent-link,var(--accent));font-weight:var(--fw-semibold);font-size:var(--fs-xs)}
+.ctip .open kbd{margin-left:auto;font:inherit;font-weight:var(--fw-medium);color:var(--text-muted)}
+.ctip .open svg{width:14px!important;height:14px!important;flex:none}
+.ctip .open,.ctip .open kbd{white-space:nowrap}
+.ctip .open kbd{padding-left:var(--sp-4)}

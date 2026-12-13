@@ -122,3 +122,33 @@ Every page was re-rendered at 1440 and 390, light and dark (38 PNGs) and checked
 ### Not checked in round 2
 
 - Real devices (only Chromium emulation); 1024 to 1439 px and 640 to 1023 px widths were not re-rendered.
+
+## Round 3 (Dec 13): session history, honest pitch change, "New recording"
+
+Owner: "this looks good, but just to confirm: The details on a single recording, is that now only visible for the latest one? Is there still a clear way to see your recording history and the same details page for each one?" and ""Record again" is also confusing, it sounds as if it's overriding the recording but I assume this is to just take a new recording?"
+
+What changed:
+
+1. Session details for any session: new `mockups/session.html`, the Result template for an older session. Header with that session's date and "Session 6 of 7 · 19:12 · Microphone", previous/next arrows, the checks chip, an expanded "Compare with latest" chip and panel, "Back to Progress" (no "New recording" on a past session), and a `...` menu (Download recording, Delete recording only, Delete session; the first two disabled when no audio is kept). Without stored audio, the player card becomes one line: "No recording kept. The audio was deleted; the results below stay." PNGs: `session-past-1440`, `session-past-390-full`, `session-past-noaudio-390`, `session-past-menu-1440`, `session-dark-*`.
+2. Entry points, each with a hover or focus state, pointer cursor and an "Open session" tooltip: Progress rows (whole row is a stretched link with a chevron), points on both Progress charts (`progress-hover-1440`), filled calendar days (`progress-1440`), map trail diamonds (`map-trail-hover-1440`, legend "Earlier sessions, click to open"), and the Home Latest card ("Open session" link). All four are also drawn side by side in `components-1440-full`.
+3. Honest pitch change: Home and Progress no longer say "a real change" for pitch. `app/src/lib/change.ts` has `SDC_F0_REL = null`, so pitch is shown as a plain difference ("Pitch +25 Hz, 168 → 193 Hz · +2.4 st") with a neutral icon. Resonance keeps its verdict because `SDC_SCALE_REL` exists. The rule is in principle 3 of `design-system.md`.
+4. Home desktop: the Latest card now has stacked rows (value and 95% range on the left, strip on the right) and a footer with the legend and "Open session", so the empty block is gone. The check-in card's button is a secondary "New recording" and the "Update" banner button is secondary, so the sidebar Record is the only filled primary. The first-visit hero follows the same rule ("Record your voice", secondary).
+5. "Record again" is renamed to "New recording" (tooltip "Start a new session; this one stays saved") in Result and the components page, and the empty-state copy reads "Make a new recording on another day...". New ux-copy rule in section 9.
+
+Positioning checks for the new screens (fixed before the render): session header arrows wrapped under the title on desktop; the phone header put the arrows, `...` and back link in one top row so the title and source fit; the compare panel icons took a full row on phone; "Download recording (WAV)" wrapped in the menu; the Progress chart tooltip covered its own hovered point (now placed below-left); the map trail tooltip's chevron was drawn at map size; the components icon grid overlapped names at 5 columns (now 4) and listed "Open" twice; the entry-point demo tooltips covered the hovered items.
+
+Re-run checks:
+
+- axe-core 4.14.1: 0 violations on 14 pages and states (9 pages plus session past, session no-audio, session menu, progress hover, map trail hover) in light and dark at 1440 and 390 (56 scans).
+- DOM lint: no page overflow or clipped text. The remaining overlaps are the intended visually hidden h1 on Reading and the open `...` menu over the header in the `menu=1` state at 390 (that state is only rendered at 1440; on phone the menu should open as a bottom sheet, not drawn).
+- Design critique: the session page answers "which session, compared with what" before the numbers; the compare panel keeps the honest-change wording.
+
+Live app strings for the build step (not changed in this round):
+
+- `app/src/App.svelte:393` "Measure again" (button)
+- `app/src/components/Home.svelte:221` "Record again" (button); `Home.svelte:187` "Record again on another day to see how your resonance changes."
+- `app/src/components/Progress.svelte:146` "Record again on another day to see a trend"
+- tests that assert them: `app/src/components/home.test.ts:71,80,86`, `app/src/components/progress.test.ts:34`, `app/e2e/step3.spec.ts:55`
+- `app/src/lib/quality.ts:86` "...then record again." is advice to redo a bad take; it may stay or become "then make a new recording".
+
+Not checked in round 3: real devices; the phone `...` menu as a bottom sheet; keyboard flow across chart points (specified, not prototyped).
