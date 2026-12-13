@@ -42,7 +42,7 @@ test('uploading a recording gives results, a map and a saved session', async ({ 
     page.getByRole('application', { name: /Pitch and resonance map/ }),
   ).toBeVisible();
   await expect(page.getByTestId('you')).toHaveCount(1);
-  await expect(page.getByText(/Female \(\d+\)/)).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Female \d/ })).toBeVisible();
   await page.getByRole('application').focus();
   await page.keyboard.press('Home');
   await expect(
@@ -121,18 +121,21 @@ test('reference voices play: a dot, then the nearest-voices list, one at a time'
     i++
   )
     await page.keyboard.press('Shift+ArrowRight');
-  await expect(tip.getByRole('button', { name: /^Play voice/ })).toBeVisible();
+  await expect(
+    tip.getByRole('button', { name: /^Play voice/ }).first(),
+  ).toBeVisible();
   const reply = page.waitForResponse((r) =>
     /\/clips\/(webm|m4a)\/.+\.(webm|m4a)$/.test(r.url()),
   );
   await page.keyboard.press('Enter');
   expect([200, 206]).toContain((await reply).status());
-  await expect(tip.getByRole('button', { name: /voice:/ })).toHaveAttribute(
-    'data-state',
-    'playing',
-  );
+  await expect(
+    tip.getByRole('button', { name: /voice:/ }).first(),
+  ).toHaveAttribute('data-state', 'playing');
   await expect(page.getByRole('alert')).toHaveCount(0);
-  await expect(tip.getByRole('button', { name: /^Stop voice/ })).toBeVisible();
+  await expect(
+    tip.getByRole('button', { name: /^Stop voice/ }).first(),
+  ).toBeVisible();
 
   expect(problems).toEqual([]);
 });

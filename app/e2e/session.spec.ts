@@ -176,7 +176,12 @@ test('every session has a page: open one from Progress, step with the arrows, op
   // the map preview opens the Map focused on this session
   await page.getByTestId('explore-map').click();
   await expect(page).toHaveURL(/#\/map\?session=s5$/);
-  await expect(page.getByText('the session you opened')).toBeVisible();
+  // the map is focused on that session: "You" is its point (186 Hz, 0.97)
+  await page.getByRole('application').focus();
+  await page.keyboard.press('Home');
+  await expect(
+    page.getByRole('complementary', { name: 'Selected voice' }),
+  ).toContainText('186 Hz');
   // Home's Latest card opens the latest session; there is no Next
   await page.goto('./#/');
   await page.getByTestId('open-latest').click();
