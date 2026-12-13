@@ -1359,6 +1359,11 @@
     .pagehead > .spacer {
       display: none;
     }
+    .right {
+      margin-left: 0;
+      width: 100%;
+      justify-content: flex-start;
+    }
     .phead1 {
       width: 100%;
     }
