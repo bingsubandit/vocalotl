@@ -339,3 +339,26 @@ for (const width of [390, 800, 1440]) {
     });
   }
 }
+
+test('the result header belongs to the just-recorded session and ends at the first navigation away, even a quick there-and-back', async ({ page }) => {
+  await page.goto('./');
+  await page.getByTestId('file-input').setInputFiles(fixture);
+  await expect(page.getByTestId('saved-badge')).toBeVisible({
+    timeout: 90_000,
+  });
+  const hash = await page.evaluate(() => location.hash);
+  await expect(page.getByTestId('session-title')).toHaveText(
+    'Your voice today',
+  );
+  // away and straight back in one task: both hashchange events run, the first one ends the result state
+  await page.evaluate((h) => {
+    location.hash = '#/progress';
+    location.hash = h;
+  }, hash);
+  await expect(page).toHaveURL(new RegExp(`${hash.replace(/[/#]/g, '\\$&')}$`));
+  await expect(page.getByTestId('session-title')).not.toHaveText(
+    'Your voice today',
+  );
+  await expect(page.getByTestId('saved-badge')).toHaveCount(0);
+  await expect(page.getByText(/Session 1 of 1/)).toBeVisible();
+});

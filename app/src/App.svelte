@@ -116,16 +116,6 @@
     lastRoute = r;
     untrack(() => mainEl?.focus());
   });
-  // The result page ("Your voice today") lasts until the user leaves that session's page.
-  $effect(() => {
-    const [route, sid] = [router.route, router.id];
-    untrack(() => {
-      if (route !== 'session' || sid !== justSaved.id) {
-        justSaved.id = null;
-        justSaved.note = '';
-      }
-    });
-  });
 
   // After a step change inside focus mode, move focus to the screen's own target: the heading, or the record and stop
   // button while reading (so Enter or Space starts and stops the take).
@@ -459,6 +449,7 @@
   <main
     class="stack page"
     class:focusmain={focus}
+    class:session={router.route === 'session'}
     class:wide={
       router.route === 'map' ||
       router.route === 'session' ||
@@ -678,6 +669,10 @@
   }
   .page.wide {
     max-width: var(--content-max);
+  }
+  /* the session page uses the mockup's 1080 px content column, padding outside it (header fits one row) */
+  .page.session {
+    max-width: calc(var(--content-max) + 2 * var(--sp-10));
   }
   .page.focusmain {
     max-width: 760px;

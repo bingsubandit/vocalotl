@@ -17,6 +17,7 @@
     male,
     label,
     p90,
+    labels = false,
   }: {
     metric: 'f0' | 'scale';
     reference: Reference | null;
@@ -27,13 +28,15 @@
     label: string;
     /** Upper range of the pitch (9 in 10 voiced moments are below it): a short tick on the axis. */
     p90?: number | null;
+    /** Draw "Female" and "Male" at their ridges (the result and session pages). */
+    labels?: boolean;
   } = $props();
 
   // drawn at the width it is shown at, so the text is a real 11 px
   let W = $state(320);
   const A = 36; // half height of a ridge
-  const MID = 44;
-  const H = 2 * A + 22 + 24;
+  const MID = $derived(labels ? 62 : 44);
+  const H = $derived(MID + A + (labels ? 48 : 38));
   const PAD = 8;
   const log = $derived(metric === 'f0');
   const dom = $derived.by(() => {
@@ -70,7 +73,23 @@
       )
       .join('') +
     `L${x(grid[80])} ${MID + sgn * 3}Z`;
-  const ticks = $derived(log ? [100, 150, 200, 300] : [0.8, 1.0, 1.2]);
+  // the tick sets of the mockup: five or six labels when the strip is wide enough, three or four when narrow
+  const ticks = $derived(
+    log
+      ? W < 420
+        ? [100, 150, 200, 300]
+        : [100, 150, 200, 250, 300]
+      : W < 420
+        ? [0.8, 1.0, 1.2]
+        : [0.8, 0.9, 1.0, 1.1, 1.2, 1.3],
+  );
+  // the group name sits at the median of its ridge, moved aside when your marker is there
+  const labelX = (g: Bands | null) => {
+    if (!g) return null;
+    let v = x(g.p50);
+    if (Math.abs(v - x(value)) < 40) v = x(value) + (v < x(value) ? -44 : 44);
+    return v;
+  };
   const fmt = (v: number) => (log ? v.toFixed(0) : v.toFixed(2));
   const summary = $derived(
     `${label}: you ${fmt(value)}${ci ? `, 95% range ${fmt(ci[0])} to ${fmt(ci[1])}` : ''}. Middle half of ` +
@@ -157,6 +176,30 @@
       stroke="var(--you)"
       stroke-width="1.5"
     />
+    {#if labels}
+      {@const fx = labelX(female)}
+      {@const mx = labelX(male)}
+      {#if fx !== null}
+        <text
+          class="glabel"
+          x={fx}
+          y={MID - A - 10}
+          text-anchor="middle"
+          fill="var(--female-text)"
+          >Female</text
+        >
+      {/if}
+      {#if mx !== null}
+        <text
+          class="glabel"
+          x={mx}
+          y={MID + A + 20}
+          text-anchor="middle"
+          fill="var(--male-text)"
+          >Male</text
+        >
+      {/if}
+    {/if}
     {#if p90 && Number.isFinite(p90)}
       <line
         class="p90"
@@ -195,6 +238,10 @@
   .p90 {
     stroke: var(--text);
     stroke-width: 2;
+  }
+  .glabel {
+    font-size: 12px;
+    font-weight: 600;
   }
   .tick {
     fill: var(--text-muted);

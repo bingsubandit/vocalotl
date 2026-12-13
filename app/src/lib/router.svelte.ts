@@ -1,3 +1,4 @@
+import { justSaved } from './sessionsStore.svelte';
 // Hash router: `#/` Home, `#/progress` Progress, `#/map` Map, `#/practice` (placeholder, "Soon"), `#/gallery` (component gallery, not in the navigation), `#/session/<id>` (the details page of one saved session, also the result right after a recording; not in the navigation). An unknown hash is Home. Static hosting needs no server rules.
 export type Route =
   'home' | 'progress' | 'map' | 'practice' | 'gallery' | 'session';
@@ -40,9 +41,17 @@ export const router = $state<{ route: Route; id: string | null }>({
 
 /// Start listening to hash changes; returns the stop function.
 export function startRouter(): () => void {
-  const on = () => {
-    router.route = parseHash(location.hash);
-    router.id = sessionIdOf(location.hash);
+  // Each event is judged by its own target address (not the address at the time the handler runs), so a quick
+  // there-and-back never skips the departure. The result state belongs to the session just recorded and ends at the
+  // first navigation to anything else.
+  const on = (e?: HashChangeEvent) => {
+    const h = e ? new URL(e.newURL).hash : location.hash;
+    router.route = parseHash(h);
+    router.id = sessionIdOf(h);
+    if (justSaved.id !== null && router.id !== justSaved.id) {
+      justSaved.id = null;
+      justSaved.note = '';
+    }
   };
   on();
   window.addEventListener('hashchange', on);

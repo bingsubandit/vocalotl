@@ -449,7 +449,6 @@
         </div>
         {#if !media.compact && !fresh && !transient}
           {@render sessnav()}
-          {@render more()}
         {/if}
       </div>
       <span class="spacer"></span>
@@ -488,6 +487,7 @@
             data-testid="back-progress"
             >Back to Progress</Button
           >
+          {@render more()}
         {/if}
       </div>
     </div>
@@ -606,6 +606,7 @@
               value={cues.f0MedianHz}
               ci={cues.f0MedianCi}
               p90={cues.f0P90Hz}
+              labels
               label="Pitch"
               female={groupBands(reference, 'F', 'f0')}
               male={groupBands(reference, 'M', 'f0')}
@@ -653,6 +654,7 @@
             {reference}
             value={cues.scale}
             ci={cues.scaleCi}
+            labels
             label="Resonance"
             female={groupBands(reference, 'F', 'scale')}
             male={groupBands(reference, 'M', 'scale')}
@@ -1087,6 +1089,23 @@
     background: none;
     color: var(--text-muted);
     cursor: pointer;
+  }
+  /* 32 px drawn, 44 px to hit (touch target) */
+  .qbtn {
+    position: relative;
+  }
+  .qbtn::after {
+    content: "";
+    position: absolute;
+    inset: -6px;
+  }
+  .qbtn:focus-visible,
+  .chip:focus-visible,
+  :global(.navbtn:focus-visible),
+  .explore:focus-visible,
+  .back:focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
   }
   .qbtn:hover {
     background: var(--surface-2);

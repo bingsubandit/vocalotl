@@ -11,6 +11,7 @@ import {
 import { checkTiles, compare, verdict } from '../lib/sessionview';
 import { findingsToFlags } from '../lib/quality';
 import { mkSession } from '../lib/testkit';
+import NearVoices from './NearVoices.svelte';
 import SessionPage from './SessionPage.svelte';
 
 async function clean() {
@@ -245,5 +246,32 @@ describe('session view helpers', () => {
     expect(compare(a, far).scale.change!.reliable).toBe(true);
     const nopitch = mkSession('d', days(0), { f0MedianHz: NaN });
     expect(compare(a, nopitch).pitch).toBeNull();
+  });
+});
+
+describe('NearVoices rounding', () => {
+  it('rounds as drawn and adds a digit only to rows that would read the same', () => {
+    const ref = {
+      n: 4,
+      f0: [188.2, 191.2, 191.4, 100],
+      scale: [0.981, 0.987, 0.989, 1.2],
+      label: ['F', 'F', 'F', 'M'],
+      corpus: ['LibriSpeech', 'VCTK', 'VCTK', 'LibriSpeech'],
+      clip: ['a', 'b', 'c', 'd'],
+      dur: [5.9, 3.1, 3.3, 4],
+      lo: [],
+      hi: [],
+    } as never;
+    render(NearVoices, {
+      reference: ref,
+      f0: 190,
+      scale: 0.98,
+      title: 'Voices near you',
+    });
+    const rows = screen
+      .getAllByRole('listitem')
+      .map((r) => r.textContent ?? '');
+    expect(rows.some((t) => t.includes('188 Hz · 0.98'))).toBe(true);
+    expect(rows.filter((t) => /191\.\d Hz · 0\.98\d/.test(t))).toHaveLength(2);
   });
 });

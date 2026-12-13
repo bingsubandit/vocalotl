@@ -21,17 +21,18 @@
   };
   const near = $derived(nearestVoices(reference, f0, scale));
   const rows = $derived.by(() => {
-    const at = (d: number, e: number) =>
-      near.map(
-        (n) =>
-          `${reference.f0[n.index].toFixed(d)}|${reference.scale[n.index].toFixed(e)}`,
-      );
-    const coarse = at(0, 2);
-    const tie = coarse.some((c, i) => coarse.indexOf(c) !== i);
-    const [d, e] = tie ? [1, 3] : [0, 2];
-    return near.map((n) => {
+    // rounded as drawn ("188 Hz · 0.98"); a row that would read the same as another gets one more digit
+    const coarse = near.map(
+      (n) =>
+        `${reference.f0[n.index].toFixed(0)}|${reference.scale[n.index].toFixed(2)}`,
+    );
+    return near.map((n, k) => {
       const i = n.index;
       const dur = reference.dur?.[i] ?? 0;
+      const [d, e] =
+        coarse.indexOf(coarse[k]) !== coarse.lastIndexOf(coarse[k])
+          ? [1, 3]
+          : [0, 2];
       return {
         i,
         clip: reference.clip?.[i] ?? '',

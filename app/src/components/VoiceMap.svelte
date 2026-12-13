@@ -386,6 +386,10 @@
     border-radius: var(--radius-md);
     transition: box-shadow var(--dur-2) var(--ease);
   }
+  .cover:focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+  }
   .cover {
     position: absolute;
     inset: 0;
