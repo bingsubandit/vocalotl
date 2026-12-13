@@ -50,7 +50,11 @@ jobs:
         run: |
           set -e
           if [ "${{ matrix.name }}" = vctk ]; then
-            python3 -I data/validation/listening/build.py vctk --out out
+            for try in 1 2 3 4; do
+              python3 -I data/validation/listening/build.py vctk --out out && break
+              [ "$try" = 4 ] && exit 1
+              sleep 60
+            done
           else
             for s in ${{ matrix.subsets }}; do
               python3 -I data/validation/listening/build.py librispeech --subset "$s" --shard ${{ matrix.shard }} --shards ${{ matrix.shards }} --out out
