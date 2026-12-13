@@ -57,7 +57,13 @@ const TRAIL = [
 async function openMap(page: Page) {
   await page.goto('./#/map');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Map');
+  // the real ready signal: the loading state is replaced by the plot once the reference voices and your sessions are read
+  await expect(page.getByTestId('map-loading')).toHaveCount(0);
   await expect(page.getByTestId('plot')).toBeVisible();
+  await expect(page.getByTestId('plot')).not.toHaveAttribute(
+    'data-domain',
+    /NaN/,
+  );
 }
 const domain = (page: Page) =>
   page.getByTestId('plot').getAttribute('data-domain');
@@ -92,8 +98,14 @@ test.describe('desktop', () => {
     await page.keyboard.press('0');
     await expect.poll(() => kOf(page)).toBe(1);
     // the ceiling is 12x
-    for (let i = 0; i < 12; i++)
+    // 1.6x per press: the 6th press reaches the 12x ceiling. Each press waits for the animated zoom to arrive, so the
+    // button is still enabled for the next one (a fixed count of fast clicks raced with the animation under load).
+    for (let i = 1; i <= 6; i++) {
       await page.getByRole('button', { name: 'Zoom in' }).click();
+      await expect
+        .poll(() => kOf(page))
+        .toBeGreaterThan(Math.min(12, 1.6 ** i) - 0.05);
+    }
     await expect.poll(() => kOf(page)).toBeCloseTo(12, 1);
     await expect(page.getByRole('button', { name: 'Zoom in' })).toBeDisabled();
   });

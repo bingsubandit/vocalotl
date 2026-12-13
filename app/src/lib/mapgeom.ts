@@ -59,8 +59,9 @@ export function makeScales(
     ...past.map((p) => p.scale),
     ...(user ? [user.ci[0], user.ci[1]] : []),
   ];
-  const [x0, x1] = extent(xs) as [number, number];
-  const [y0, y1] = extent(ys) as [number, number];
+  // no data at all (nothing loaded yet): a finite placeholder domain, never NaN
+  const [x0, x1] = (xs.length ? extent(xs) : [100, 300]) as [number, number];
+  const [y0, y1] = (ys.length ? extent(ys) : [0.8, 1.3]) as [number, number];
   const x = scaleLog()
     .domain([x0 * 0.92, x1 * 1.08])
     .range([box.l, box.w - box.r]);

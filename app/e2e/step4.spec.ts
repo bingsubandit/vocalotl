@@ -265,14 +265,16 @@ test('a fresh measurement keeps its recording; delete one, export with audio, de
   await page.keyboard.press('Escape');
 
   // export with recordings carries them
+  await page.getByRole('link', { name: 'Settings' }).click();
+  await expect(page.getByTestId('storage-summary')).toContainText(
+    '1 session · 1 recording',
+  );
+  await expect(
+    page.getByRole('switch', { name: 'With recordings' }),
+  ).toBeChecked();
   const [download] = await Promise.all([
     page.waitForEvent('download'),
-    (async () => {
-      await page.getByRole('button', { name: 'Settings' }).click();
-      await page
-        .getByRole('menuitem', { name: 'Export with recordings' })
-        .click();
-    })(),
+    page.getByTestId('export').click(),
   ]);
   const text = readFileSync(await download.path(), 'utf8');
   const parsed = JSON.parse(text) as {
@@ -281,16 +283,25 @@ test('a fresh measurement keeps its recording; delete one, export with audio, de
   const rec = Object.values(parsed.recordings)[0];
   expect(rec.rate).toBe(16000);
   expect(rec.pcm16.length).toBeGreaterThan(1_800_000); // 1.3 MB of PCM as base64
+  await expect(
+    page.getByRole('status').filter({ hasText: 'with recordings' }),
+  ).toBeVisible();
 
-  // delete all: asks first, keeps the numbers
-  await page.getByRole('button', { name: 'Settings' }).click();
-  await page.getByRole('menuitem', { name: 'Delete all recordings' }).click();
+  // delete all recordings: asks first, keeps the numbers, says so
+  await page.getByTestId('delete-recordings').click();
   await expect(page.getByTestId('confirm-delete')).toContainText('1 recording');
   await page.getByTestId('confirm-delete-yes').click();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Deleted 1 recording' }),
+  ).toBeVisible();
+  await expect(page.getByTestId('storage-summary')).toContainText(
+    '1 session · 0 recordings',
+  );
+  await page.getByRole('link', { name: 'Progress' }).first().click();
   await expect(page.getByTestId('has-recording')).toHaveCount(0);
   await expect(page.getByTestId('session-row')).toHaveCount(1);
-  await page.getByRole('button', { name: 'Settings' }).click();
-  await page.getByRole('menuitem', { name: 'Delete all recordings' }).click();
+  await page.getByRole('link', { name: 'Settings' }).click();
+  await page.getByTestId('delete-recordings').click();
   await expect(
     page.getByRole('status').filter({ hasText: 'No recordings are stored' }),
   ).toBeVisible();

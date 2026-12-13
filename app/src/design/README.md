@@ -21,7 +21,7 @@ Own, small. Tokens in `tokens.css` (CSS custom properties), base styles in `base
   tokens. Under `prefers-reduced-motion` `--dur-2` and `--dur-3` become 120 ms, animations are off and hover/press transforms are off, so
   nothing moves and every transition is a fade of at most 120 ms (e2e: `nav.spec.ts`).
 - **Navigation:** hash routes (`#/`, `#/progress`, `#/map`, `lib/router.svelte.ts`); the same `Nav` is the top-bar nav on desktop and a
-  bottom bar below 720 px; the gear (`SettingsMenu`) holds theme, export, import and About. A route change moves focus to the page.
+  bottom bar below 720 px; the gear (top bar) and the Settings link (sidebar, rail) open the Settings page (`#/settings`). A route change moves focus to the page.
 - **Mobile first:** single column, `max-width` 46rem, touch targets at least 44 px, visible focus ring, reduced motion honoured.
 - **Colour is never the only carrier of meaning:** problems have an icon and a heading, map groups have shapes, states have text.
 - **Buttons:** `primary` (filled accent), `secondary` (tonal: soft accent fill, no outline or shadow, so it weighs less than the content), `ghost`

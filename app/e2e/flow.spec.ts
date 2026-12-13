@@ -63,10 +63,15 @@ test('uploading a recording gives results, a map and a saved session', async ({ 
   const [download] = await Promise.all([
     page.waitForEvent('download'),
     (async () => {
-      await page.getByRole('button', { name: 'Settings' }).click();
-      await page.getByRole('menuitem', { name: 'Export sessions' }).click();
+      await page.getByRole('link', { name: 'Settings' }).click();
+      await page.getByRole('switch', { name: 'With recordings' }).click(); // off: sessions only
+      await page.getByTestId('export').click();
     })(),
   ]);
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Exported 1 session' }),
+  ).toBeVisible();
+  await page.getByRole('link', { name: 'Progress' }).first().click();
   const exported = resolve(import.meta.dirname, '../test-results/export.json');
   await download.saveAs(exported);
   await page.getByTestId('row-menu').click();

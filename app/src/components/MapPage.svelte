@@ -7,22 +7,21 @@
   import VoiceMap from './VoiceMap.svelte';
 
   let { reference }: { reference: Reference | null } = $props();
-  const EMPTY: Reference = {
-    n: 0,
-    f0: [],
-    scale: [],
-    lo: [],
-    hi: [],
-    label: [],
-    corpus: [],
-  };
   // The map shows you from your latest saved session, and the earlier ones as a faded trail.
   let user = $state<MapUser | undefined>();
   let past = $state<MapPast[]>([]);
   let hasAudio = $state(false);
+  // The plot's scales come from the reference voices, you and your trail, so the map is drawn only once all three are
+  // read. Before that its domain would be computed from nothing (NaN); a plain loading state stands in.
+  let sessionsRead = $state(false);
   const focusVoice = mapVoiceOf(location.hash);
   onMount(async () => {
-    const all = await listSessions(); // newest first
+    let all: Awaited<ReturnType<typeof listSessions>> = [];
+    try {
+      all = await listSessions(); // newest first
+    } catch {
+      all = []; // storage unavailable: the map still shows the reference voices
+    }
     // `#/map?session=<id>` focuses the map on that session; otherwise on the latest one
     const wanted = mapSessionOf(location.hash);
     const at = Math.max(
@@ -51,13 +50,22 @@
           date: s.createdAt,
         }));
     }
+    sessionsRead = true;
   });
 </script>
 
-<VoiceMap
-  reference={reference ?? EMPTY}
-  {user}
-  {past}
-  {hasAudio}
-  {focusVoice}
-/>
+{#if reference && sessionsRead}
+  <VoiceMap {reference} {user} {past} {hasAudio} {focusVoice} />
+{:else}
+  <div class="loading" data-testid="map-loading">
+    <h1>Map</h1>
+    <p class="muted" role="status">Loading the reference voices…</p>
+  </div>
+{/if}
+
+<style>
+  .loading h1 {
+    margin: 0 0 var(--sp-3);
+    font-size: var(--fs-2xl);
+  }
+</style>

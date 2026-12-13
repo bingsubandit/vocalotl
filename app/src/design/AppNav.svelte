@@ -8,10 +8,11 @@
   import MapIcon from '@lucide/svelte/icons/map';
   import Dumbbell from '@lucide/svelte/icons/dumbbell';
   import Mic from '@lucide/svelte/icons/mic';
+  import Settings from '@lucide/svelte/icons/settings';
   import Square from '@lucide/svelte/icons/square';
   import { NAV_ROUTES, router, type Route } from '../lib/router.svelte';
   import { justSaved } from '../lib/sessionsStore.svelte';
-  import type { Component, Snippet } from 'svelte';
+  import type { Component } from 'svelte';
 
   let {
     where,
@@ -19,7 +20,6 @@
     time = '',
     onrecord,
     onhome,
-    settings,
   }: {
     where: 'side' | 'tabs';
     /** Recording in progress: Record becomes a red Stop with the elapsed time. */
@@ -27,8 +27,6 @@
     time?: string;
     onrecord: () => void;
     onhome?: () => void;
-    /** The settings control (a menu trigger), rendered at the foot of the sidebar. */
-    settings?: Snippet;
   } = $props();
   type Icon = Component<{ size?: number; 'aria-hidden'?: 'true' }>;
   const ICONS: Record<string, Icon> = {
@@ -93,7 +91,17 @@
         </li>
       {/each}
     </ul>
-    <div class="foot">{@render settings?.()}</div>
+    <div class="foot">
+      <a
+        class="navlink"
+        href="#/settings"
+        aria-current={current('settings')}
+        data-testid="nav-settings"
+      >
+        <Settings size={22} aria-hidden="true" />
+        <span class="lbl-wide">Settings</span>
+      </a>
+    </div>
   </nav>
 {:else}
   <nav class="tabbar" aria-label="Main (mobile)">

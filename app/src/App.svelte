@@ -42,8 +42,8 @@
   import { media, startMedia } from './lib/media.svelte';
   import Practice from './components/Practice.svelte';
   import Gallery from './components/Gallery.svelte';
-  import About from './design/About.svelte';
-  import SettingsMenu from './design/SettingsMenu.svelte';
+  import SettingsPage from './components/Settings.svelte';
+  import SettingsIcon from '@lucide/svelte/icons/settings';
   import Findings from './components/Findings.svelte';
   import MapPage from './components/MapPage.svelte';
   import Progress from './components/Progress.svelte';
@@ -85,7 +85,6 @@
   let unsaved = $state<Session | null>(null);
   let unsavedNote = $state('');
   let message = $state('');
-  let aboutOpen = $state(false);
   let mainEl: HTMLElement | undefined = $state();
   let timer: ReturnType<typeof setInterval> | undefined;
   const base = import.meta.env.BASE_URL;
@@ -348,7 +347,7 @@
         justSaved.id = s.id;
         justSaved.note = saved.audioSaved
           ? ''
-          : 'Saved in this browser without the recording (there was no room). Delete old recordings in the settings menu to make space.';
+          : 'Saved in this browser without the recording (there was no room). Delete old recordings in Settings to make space.';
         unsaved = null;
       } catch {
         unsaved = s;
@@ -388,8 +387,6 @@
   }
 </script>
 
-<About bind:open={aboutOpen} version={VERSION} />
-
 <div
   class="app"
   class:focus
@@ -423,12 +420,15 @@
           ><span class="rec-dot"></span>REC {clock}</span
         >
       {/if}
-      <SettingsMenu
-        {theme}
-        onTheme={setTheme}
-        onAbout={() => (aboutOpen = true)}
-        onMessage={(m) => (message = m)}
-      />
+      <a
+        class="gear"
+        href="#/settings"
+        aria-label="Settings"
+        aria-current={router.route === 'settings' ? 'page' : undefined}
+        data-testid="nav-settings"
+      >
+        <SettingsIcon size={22} aria-hidden="true" />
+      </a>
     </header>
   {:else}
     <AppNav
@@ -437,18 +437,7 @@
       time={clock}
       onrecord={record}
       onhome={reset}
-    >
-      {#snippet settings()}
-        <SettingsMenu
-          variant="nav"
-          side="right"
-          {theme}
-          onTheme={setTheme}
-          onAbout={() => (aboutOpen = true)}
-          onMessage={(m) => (message = m)}
-        />
-      {/snippet}
-    </AppNav>
+    />
   {/if}
 
   <main
@@ -459,6 +448,7 @@
       router.route === 'map' ||
       router.route === 'progress' ||
       router.route === 'session' ||
+      router.route === 'settings' ||
       (router.route === 'home' && (step === 'start' || step === 'results'))
     }
     id="main"
@@ -475,6 +465,13 @@
       <MapPage {reference} />
     {:else if router.route === 'practice'}
       <Practice />
+    {:else if router.route === 'settings'}
+      <SettingsPage
+        {theme}
+        onTheme={setTheme}
+        onMessage={(m) => (message = m)}
+        version={VERSION}
+      />
     {:else if router.route === 'gallery'}
       <Gallery />
     {:else if router.route === 'session' && router.id}
@@ -639,6 +636,23 @@
     letter-spacing: var(--tracking-display);
     min-height: var(--touch);
     cursor: pointer;
+  }
+  .gear {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: var(--touch);
+    min-height: var(--touch);
+    border-radius: var(--r-full);
+    color: var(--text-muted);
+  }
+  .gear:hover {
+    background: var(--surface-2);
+    color: var(--text);
+  }
+  .gear[aria-current="page"] {
+    background: var(--accent-soft);
+    color: var(--accent-link, var(--accent));
   }
   .rec-badge {
     display: inline-flex;

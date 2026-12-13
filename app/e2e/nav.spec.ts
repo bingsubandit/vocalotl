@@ -7,6 +7,7 @@ const TITLES = {
   '#/progress': /^Progress$/,
   '#/map': /^Map$/,
   '#/practice': /^Practice$/,
+  '#/settings': /^Settings$/,
 };
 
 for (const [name, size] of [
@@ -52,20 +53,25 @@ for (const [name, size] of [
         );
         expect(overflow).toBeLessThanOrEqual(0);
       }
-      // the gear holds theme, export, import, about
-      await page.getByRole('button', { name: 'Settings' }).click();
-      for (const n of ['Automatic', 'Light', 'Dark']) {
+      // Settings is a page of its own: theme, your data, measurement, about
+      await page.getByRole('link', { name: 'Settings' }).click();
+      await expect(page).toHaveURL(/#\/settings$/);
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+        'Settings',
+      );
+      for (const n of ['System', 'Light', 'Dark']) {
         await expect(
-          page.getByRole('menuitemradio', { name: n }),
+          page.getByRole('group', { name: 'Theme' }).getByRole('button', {
+            name: n,
+          }),
         ).toBeVisible();
       }
-      for (const n of ['Export sessions', 'Import sessions', 'About']) {
-        await expect(page.getByRole('menuitem', { name: n })).toBeVisible();
+      for (const n of ['Export', 'Import']) {
+        await expect(
+          page.getByRole('button', { name: n, exact: true }),
+        ).toBeVisible();
       }
-      await page.getByRole('menuitem', { name: 'About' }).click();
-      await expect(
-        page.getByRole('dialog', { name: /About vocalotl/ }),
-      ).toBeVisible();
+      await expect(page.getByText('Lucide (ISC)')).toBeVisible();
     });
 
     test('a deep link opens its page, and there is no "Labelled" anywhere', async ({ page }) => {
@@ -80,7 +86,7 @@ for (const [name, size] of [
   });
 }
 
-test('keyboard only: reach each page and the settings menu', async ({ page }) => {
+test('keyboard only: reach each page and the Settings page', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('./');
   async function tabTo(selector: string) {
@@ -102,22 +108,17 @@ test('keyboard only: reach each page and the settings menu', async ({ page }) =>
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/#\/map$/);
   await expect(page.locator('main')).toBeFocused(); // a route change moves focus to the page
-  await tabTo('button[aria-label="Settings"]');
+  await tabTo('a[data-testid="nav-settings"]');
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('menu')).toBeVisible();
-  const focusedText = () =>
-    page.evaluate(() => document.activeElement?.textContent?.trim() ?? '');
-  // arrow keys walk the items (the first stop may be the menu itself or its first item)
-  for (let i = 0; i < 6 && (await focusedText()) !== 'Light'; i++) {
-    await page.keyboard.press('ArrowDown');
-  }
-  expect(await focusedText()).toBe('Light');
+  await expect(page).toHaveURL(/#\/settings$/);
+  await expect(page.locator('main')).toBeFocused();
+  // the theme buttons are reached with Tab and pressed with Enter
+  await tabTo('.seg button:nth-child(2)');
+  expect(
+    await page.evaluate(() => document.activeElement?.textContent?.trim()),
+  ).toBe('Light');
   await page.keyboard.press('Enter');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-  await page.getByRole('button', { name: 'Settings' }).press('Enter');
-  await page.keyboard.press('Escape');
-  await expect(page.getByRole('menu')).toBeHidden();
-  await expect(page.getByRole('button', { name: 'Settings' })).toBeFocused();
 });
 
 async function longTransitions(page: Page) {
@@ -158,11 +159,14 @@ test('reduced motion: no transition or animation over 120 ms, nothing moves', as
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     expect(await longTransitions(page)).toEqual([]);
   }
-  await page.getByRole('button', { name: 'Settings' }).click();
-  await expect(page.getByRole('menu')).toBeVisible();
+  await page.goto('./#/settings');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Settings');
   expect(await longTransitions(page)).toEqual([]);
-  await page.getByRole('menuitem', { name: 'About' }).click();
-  await expect(page.getByRole('dialog')).toBeVisible();
+  // a toast (nothing is stored yet, so Delete everything only says so) is calm too
+  await page.getByTestId('delete-everything').click();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Nothing is stored' }),
+  ).toBeVisible();
   expect(await longTransitions(page)).toEqual([]);
 });
 
@@ -180,7 +184,7 @@ test('without reduced motion the motion tokens apply (150 ms card lift)', async 
 import AxeBuilder from '@axe-core/playwright';
 for (const width of [390, 800, 1440]) {
   for (const scheme of ['light', 'dark'] as const) {
-    test(`axe: no WCAG A/AA violations on Home, Progress, Map, Practice, Gallery at ${width} px, ${scheme}`, async ({ page }) => {
+    test(`axe: no WCAG A/AA violations on Home, Progress, Map, Practice, Settings, Gallery at ${width} px, ${scheme}`, async ({ page }) => {
       await page.setViewportSize({ width, height: 800 });
       await page.emulateMedia({ colorScheme: scheme });
       for (const hash of [
@@ -188,6 +192,7 @@ for (const width of [390, 800, 1440]) {
         '#/progress',
         '#/map',
         '#/practice',
+        '#/settings',
         '#/gallery',
       ]) {
         await page.goto(`./${hash}`);
@@ -223,12 +228,10 @@ for (const [width, kind] of [
     await expect(nav.getByTestId('nav-record')).toBeVisible();
     await expect(nav.getByRole('link', { name: 'Practice' })).toBeVisible();
     if (kind === 'tabs') {
-      await expect(
-        page.getByRole('button', { name: 'Settings' }),
-      ).toBeVisible();
+      await expect(page.getByRole('link', { name: 'Settings' })).toBeVisible();
       expect((await nav.boundingBox())?.height).toBeGreaterThanOrEqual(64);
     } else {
-      await expect(nav.getByRole('button', { name: 'Settings' })).toBeVisible();
+      await expect(nav.getByRole('link', { name: 'Settings' })).toBeVisible();
       expect(Math.round((await nav.boundingBox())?.width ?? 0)).toBe(
         kind === 'rail' ? 88 : 240,
       );

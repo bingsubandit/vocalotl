@@ -130,6 +130,55 @@ export async function deleteAllAudio(): Promise<number> {
   return n;
 }
 
+/// Delete every session and every recording (settings, "Delete everything"). Returns how many sessions were removed.
+export async function deleteEverything(): Promise<number> {
+  const d = await db();
+  const tx = d.transaction(['sessions', 'audio'], 'readwrite');
+  const n = await tx.objectStore('sessions').count();
+  await Promise.all([
+    tx.objectStore('sessions').clear(),
+    tx.objectStore('audio').clear(),
+    tx.done,
+  ]);
+  return n;
+}
+
+/// What this browser holds: counts and sizes from IndexedDB, and the browser's own estimate for the whole site
+/// (`navigator.storage.estimate`, absent in some browsers).
+export interface StorageStats {
+  sessions: number;
+  recordings: number;
+  sessionBytes: number;
+  recordingBytes: number;
+  usage?: number;
+  quota?: number;
+  persisted?: boolean;
+}
+export async function storageStats(): Promise<StorageStats> {
+  const all = await listSessions();
+  const kept = all.filter((s) => s.audio);
+  const sessionBytes = new Blob([
+    JSON.stringify(all.map((s) => ({ ...s, audio: undefined }))),
+  ]).size;
+  const out: StorageStats = {
+    sessions: all.length,
+    recordings: kept.length,
+    sessionBytes,
+    recordingBytes: kept.reduce((a, s) => a + (s.audio?.bytes ?? 0), 0),
+  };
+  try {
+    const e = await navigator.storage?.estimate?.();
+    if (e) {
+      out.usage = e.usage;
+      out.quota = e.quota;
+    }
+    out.persisted = await navigator.storage?.persisted?.();
+  } catch {
+    /* not supported: only the IndexedDB numbers are shown */
+  }
+  return out;
+}
+
 /// Ask the browser not to evict our storage; best effort, nothing happens where unsupported.
 export async function requestPersistence() {
   try {

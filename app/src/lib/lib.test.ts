@@ -155,6 +155,24 @@ describe('map geometry', () => {
   });
 });
 
+describe('map scales without data', () => {
+  it('an empty reference gives finite scales, never NaN', () => {
+    const empty: Reference = {
+      n: 0,
+      f0: [],
+      scale: [],
+      lo: [],
+      hi: [],
+      label: [],
+      corpus: [],
+    };
+    const { x, y } = makeScales(empty);
+    expect(
+      [...x.domain(), ...y.domain(), x(150), y(1)].every(Number.isFinite),
+    ).toBe(true);
+  });
+});
+
 describe('map hit testing and summary', () => {
   const user = {
     f0: 90,

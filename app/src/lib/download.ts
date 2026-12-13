@@ -1,6 +1,12 @@
 // "Download recording (WAV)": the stored recording of a session as a WAV file, in the browser.
 import { encodeWav } from './pcm';
-import { loadAudio, type Session } from './storage';
+import {
+  exportJson,
+  listAudio,
+  listSessions,
+  loadAudio,
+  type Session,
+} from './storage';
 
 export async function downloadRecording(session: Session): Promise<void> {
   const r = await loadAudio(session.id);
@@ -13,4 +19,20 @@ export async function downloadRecording(session: Session): Promise<void> {
   a.download = `vocalotl-${session.createdAt.slice(0, 16).replace(/[:T]/g, '-')}.wav`;
   a.click();
   URL.revokeObjectURL(url);
+}
+
+/// The export file of every session (with their recordings if asked). Returns how many sessions it holds.
+export async function downloadExport(withAudio: boolean): Promise<number> {
+  const sessions = await listSessions();
+  if (!sessions.length) return 0;
+  const blob = new Blob(
+    [exportJson(sessions, withAudio ? await listAudio() : undefined)],
+    { type: 'application/json' },
+  );
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `vocalotl-sessions-${new Date().toISOString().slice(0, 10)}.json`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+  return sessions.length;
 }

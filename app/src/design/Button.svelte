@@ -8,8 +8,9 @@
     children,
     ...rest
   }: {
-    /** primary: one per screen. secondary: outlined. tonal: soft accent fill. ghost: text only. danger: destructive. */
-    variant?: 'primary' | 'secondary' | 'tonal' | 'ghost' | 'danger';
+    /** primary: one per screen. secondary: outlined. tonal: soft accent fill. ghost: text only. danger: destructive. danger-outline: the first, not yet confirmed step of a destructive action. */
+    variant?:
+      'primary' | 'secondary' | 'tonal' | 'ghost' | 'danger' | 'danger-outline';
     /** md 44 px, lg 56 px pill. */
     size?: 'md' | 'lg';
     /** A Lucide icon component, shown before the label. */
@@ -102,6 +103,14 @@
   :global(.btn.danger:hover:not([disabled])) {
     box-shadow: var(--elev-2);
     filter: brightness(0.92);
+  }
+  :global(.btn.danger-outline) {
+    background: transparent;
+    color: var(--danger);
+    border-color: var(--danger);
+  }
+  :global(.btn.danger-outline:hover:not([disabled])) {
+    background: var(--danger-soft);
   }
   :global(.btn[aria-pressed="true"]:not(.primary)) {
     box-shadow: inset 0 0 0 2px var(--accent);

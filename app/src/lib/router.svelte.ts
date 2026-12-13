@@ -1,16 +1,19 @@
 import { justSaved } from './sessionsStore.svelte';
-// Hash router: `#/` Home, `#/progress` Progress, `#/map` Map, `#/practice` (placeholder, "Soon"), `#/gallery` (component gallery, not in the navigation), `#/session/<id>` (the details page of one saved session, also the result right after a recording; not in the navigation). An unknown hash is Home. Static hosting needs no server rules.
+// Hash router: `#/` Home, `#/progress` Progress, `#/map` Map, `#/practice` (placeholder, "Soon"), `#/gallery` (component gallery, not in the navigation), `#/settings`, `#/session/<id>` (the details page of one saved session, also the result right after a recording; not in the navigation). An unknown hash is Home. Static hosting needs no server rules.
 export type Route =
-  'home' | 'progress' | 'map' | 'practice' | 'gallery' | 'session';
+  'home' | 'progress' | 'map' | 'practice' | 'gallery' | 'settings' | 'session';
 export const ROUTES: { id: Route; hash: string; label: string }[] = [
   { id: 'home', hash: '#/', label: 'Home' },
   { id: 'progress', hash: '#/progress', label: 'Progress' },
   { id: 'map', hash: '#/map', label: 'Map' },
   { id: 'practice', hash: '#/practice', label: 'Practice' },
   { id: 'gallery', hash: '#/gallery', label: 'Component gallery' },
+  { id: 'settings', hash: '#/settings', label: 'Settings' },
 ];
-/// The destinations shown in the navigation (the gallery is reached by its address only).
-export const NAV_ROUTES = ROUTES.filter((r) => r.id !== 'gallery');
+/// The destinations shown in the navigation (the gallery is reached by its address only; Settings has its own link at the foot of the sidebar and in the top bar).
+export const NAV_ROUTES = ROUTES.filter(
+  (r) => r.id !== 'gallery' && r.id !== 'settings',
+);
 
 function pathOf(hash: string): string {
   return hash.replace(/^#\/?/, '').split(/[?#]/)[0].replace(/\/+$/, '');

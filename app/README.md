@@ -26,9 +26,10 @@ Live: https://bingsubandit.github.io/vocalotl/ (GitHub Pages, deployed from `mai
    Each session records `methodVersion` (`src/lib/method.ts`, absent = 1). When the app's version is newer, Progress offers
    "Recompute all sessions" (`src/lib/recompute.ts`): the stored audio is analysed again, the new numbers replace the old, the
    recording checks of the live recording are kept; sessions without a recording keep their numbers and the charts mark the break.
-   Settings: export sessions, export with recordings (base64 in the optional `recordings` field of the same `vocalotl-sessions/1`
-   file; older files still import), import (takes recordings if present), "Delete all recordings"; each session can delete just its
-   recording or itself. The result screen shows your own recording as a scrubbable waveform. No sync yet.
+   Settings page (`#/settings`, `src/components/Settings.svelte`): theme, what is stored (sessions, recordings, `navigator.storage.estimate`),
+   export (with recordings: base64 in the optional `recordings` field of the same `vocalotl-sessions/1` file; older files still import),
+   import (takes recordings if present), "Delete all recordings" and "Delete everything" (each asks first and says what it did in a toast),
+   the measurement method with recompute, about and credits; each session can delete just its recording or itself. The result screen shows your own recording as a scrubbable waveform. No sync yet.
 6. Gender prediction: not ready (M3). `src/lib/prediction.ts` holds the `Predictor` interface; the app shows "prediction
    coming soon". The M3 model plugs in with `setPredictor`.
 
