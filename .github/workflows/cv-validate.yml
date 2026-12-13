@@ -1,0 +1,51 @@
+# Common Voice split-integrity and channel checks in ONE job: speaker-embedding duplicates (ECAPA), band limits, conflicting-gender client_ids.
+# Reads the audio from the private data repo releases (DATA_REPO_TOKEN). Embeddings and audio never leave the job; the artifact holds hashed speaker ids,
+# cosine scores of candidate duplicate pairs and per-speaker band-limit counts only (scripts/cv_validate.py).
+name: cv-validate
+on:
+  workflow_dispatch:
+    inputs:
+      split:
+        description: CV split file in data/splits
+        default: m3_speakers_commonvoice_base.json
+      datasets:
+        description: Comma-separated slugs (release tags)
+        required: true
+      limit_speakers:
+        description: "Test run: first N speakers only (0 = all)"
+        default: "0"
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - name: Token present
+        env:
+          DATA_REPO_TOKEN: ${{ secrets.DATA_REPO_TOKEN }}
+        run: |
+          if [ -z "$DATA_REPO_TOKEN" ]; then echo "DATA_REPO_TOKEN not set"; exit 1; fi
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Tools
+        run: |
+          command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+          python3 -m pip install --quiet torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+          python3 -m pip install --quiet numpy scipy soundfile speechbrain
+      - name: Embeddings, duplicates, band limits
+        env:
+          GH_TOKEN: ${{ secrets.DATA_REPO_TOKEN }}
+        run: |
+          python3 data/validation/scripts/cv_validate.py cv_validation.json --speakers "data/splits/${{ inputs.split }}" \
+            --datasets "${{ inputs.datasets }}" --limit-speakers ${{ inputs.limit_speakers }} | tee cv_validation.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cv-validation
+          path: |
+            cv_validation.json
+            cv_validation.log
+          retention-days: 90
