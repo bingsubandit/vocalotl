@@ -46,7 +46,9 @@ def icc(pairs):
     msr = k * sum((m - grand) ** 2 for m in rows) / (n - 1)
     msc = n * sum((m - grand) ** 2 for m in cols) / (k - 1)
     sse = sum(
-        (pairs[i][j] - rows[i] - cols[j] + grand) ** 2 for i in range(n) for j in range(k)
+        (pairs[i][j] - rows[i] - cols[j] + grand) ** 2
+        for i in range(n)
+        for j in range(k)
     )
     mse = sse / ((n - 1) * (k - 1))
     d2 = msr + (k - 1) * mse + k * (msc - mse) / n
@@ -97,13 +99,22 @@ def score(items, ratings):
     i21, i31 = icc(pairs)
     n_rep = sum(1 for its in by_spk.values() if len(its) == 2)
 
-    ctrl = {s: [r for r in rs if isinstance(r, (int, float))] for s, rs in spk_ratings.items() if "control" in group[s]}
+    ctrl = {
+        s: [r for r in rs if isinstance(r, (int, float))]
+        for s, rs in spk_ratings.items()
+        if "control" in group[s]
+    }
     mean = {s: sum(v) / len(v) for s, v in ctrl.items() if v}
     n_ctrl = len(mean)
     agree = sum(1 for s, m in mean.items() if side(m) == (1 if label[s] == "F" else -1))
-    opposite = sum(1 for s, m in mean.items() if side(m) == (-1 if label[s] == "F" else 1))
+    opposite = sum(
+        1 for s, m in mean.items() if side(m) == (-1 if label[s] == "F" else 1)
+    )
     neutral = sum(1 for s, m in mean.items() if side(m) == 0)
-    a = auc([m for s, m in mean.items() if label[s] == "F"], [m for s, m in mean.items() if label[s] == "M"])
+    a = auc(
+        [m for s, m in mean.items() if label[s] == "F"],
+        [m for s, m in mean.items() if label[s] == "M"],
+    )
 
     proposed = {}
     for spk, rs in spk_ratings.items():
@@ -113,8 +124,14 @@ def score(items, ratings):
             proposed[spk] = {"why": "more than one voice", "ratings": rs}
             continue
         need = len(its)  # both ratings of a repeated item, the single one otherwise
-        if len(rs) == need and all(isinstance(r, (int, float)) and side(r) == -want for r in rs):
-            proposed[spk] = {"why": "opposite side of the midpoint on " + ("both ratings" if need == 2 else "the single rating"), "ratings": rs}
+        if len(rs) == need and all(
+            isinstance(r, (int, float)) and side(r) == -want for r in rs
+        ):
+            proposed[spk] = {
+                "why": "opposite side of the midpoint on "
+                + ("both ratings" if need == 2 else "the single rating"),
+                "ratings": rs,
+            }
     return {
         "schema": "vocalotl-listening-score/1",
         "items_rated": len(ratings),
@@ -137,7 +154,8 @@ def score(items, ratings):
             "auc": None if a is None else round(a, 3),
         },
         "proposed_exclusions": {
-            s: {"speaker": s, "label": label[s], "groups": group[s], **v} for s, v in sorted(proposed.items())
+            s: {"speaker": s, "label": label[s], "groups": group[s], **v}
+            for s, v in sorted(proposed.items())
         },
     }
 

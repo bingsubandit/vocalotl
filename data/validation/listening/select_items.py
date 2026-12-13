@@ -104,8 +104,7 @@ def own_label_posterior(speakers, ridge=1e-3):
     y = [1.0 if speakers[k]["label"] == "F" else 0.0 for k in keys]
     mu = [sum(r[j] for r in x) / len(x) for j in range(2)]
     sd = [
-        math.sqrt(sum((r[j] - mu[j]) ** 2 for r in x) / len(x)) or 1.0
-        for j in range(2)
+        math.sqrt(sum((r[j] - mu[j]) ** 2 for r in x) / len(x)) or 1.0 for j in range(2)
     ]
     z = [[1.0] + [(r[j] - mu[j]) / sd[j] for j in range(2)] for r in x]
     w = [0.0, 0.0, 0.0]
@@ -168,7 +167,10 @@ def choose(utts, avoid):
     for a in range(len(ok)):
         for b in range(a, len(ok)):
             w = ok[a : b + 1]
-            if w[-1]["group"] != w[0]["group"] or w[-1]["idx"] - w[0]["idx"] != len(w) - 1:
+            if (
+                w[-1]["group"] != w[0]["group"]
+                or w[-1]["idx"] - w[0]["idx"] != len(w) - 1
+            ):
                 break
             t = run_s(w)
             if t > MAX_S:
@@ -187,7 +189,11 @@ def select_speakers(speakers, seed_hash=h):
     """-> {key: [groups]} for the unique items (groups from cue, nolabel, control), plus the posterior table."""
     post = own_label_posterior(speakers)
     cue = {k for k, p in post.items() if p < POSTERIOR}
-    nolabel = {k for k, v in speakers.items() if v["corpus"] == "librispeech" and v["libritts_p"] == "none"}
+    nolabel = {
+        k
+        for k, v in speakers.items()
+        if v["corpus"] == "librispeech" and v["libritts_p"] == "none"
+    }
     chosen = cue | nolabel
     rest = sorted(set(speakers) - chosen, key=lambda k: seed_hash(k, "control"))
     control = set(rest[: len(chosen)])
@@ -228,15 +234,25 @@ def build(speakers, utt_by_speaker, map_parts):
     for i in list(items):
         if i["speaker"] in rep:
             items.append(
-                {**i, "id": hid(i["speaker"], "repeat"), "repeat_of": i["id"], "groups": i["groups"] + ["repeat"]}
+                {
+                    **i,
+                    "id": hid(i["speaker"], "repeat"),
+                    "repeat_of": i["id"],
+                    "groups": i["groups"] + ["repeat"],
+                }
             )
     items.sort(key=lambda i: i["id"])
-    counts = {g: sum(1 for i in items if g in i["groups"] and "repeat_of" not in i) for g in ("cue", "nolabel", "control")}
+    counts = {
+        g: sum(1 for i in items if g in i["groups"] and "repeat_of" not in i)
+        for g in ("cue", "nolabel", "control")
+    }
     counts["unique"] = sum(1 for i in items if "repeat_of" not in i)
     counts["repeats"] = len(items) - counts["unique"]
     counts["items"] = len(items)
     counts["both_cue_and_nolabel"] = sum(
-        1 for i in items if "repeat_of" not in i and "cue" in i["groups"] and "nolabel" in i["groups"]
+        1
+        for i in items
+        if "repeat_of" not in i and "cue" in i["groups"] and "nolabel" in i["groups"]
     )
     counts["skipped_no_utterance"] = skipped
     return {
@@ -260,7 +276,9 @@ def main(ls_path, vctk_path, out_path):
         utt.update(utterances(path, corpus, want))
     map_parts = {
         k: v["parts"]
-        for k, v in json.load(open(f"{ROOT}/data/clips/selection.v2.json"))["clips"].items()
+        for k, v in json.load(open(f"{ROOT}/data/clips/selection.v2.json"))[
+            "clips"
+        ].items()
     }
     res = build(sp, utt, map_parts)
     json.dump(res, open(out_path, "w"), indent=1)

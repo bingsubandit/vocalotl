@@ -47,6 +47,7 @@
   import Findings from './components/Findings.svelte';
   import MapPage from './components/MapPage.svelte';
   import Progress from './components/Progress.svelte';
+  import ListenPage from './components/ListenPage.svelte';
   import SessionPage from './components/SessionPage.svelte';
   import { router, startRouter } from './lib/router.svelte';
   import CircleCheck from '@lucide/svelte/icons/circle-check';
@@ -474,6 +475,8 @@
       />
     {:else if router.route === 'gallery'}
       <Gallery />
+    {:else if router.route === 'listen'}
+      <ListenPage />
     {:else if router.route === 'session' && router.id}
       <SessionPage
         id={router.id}

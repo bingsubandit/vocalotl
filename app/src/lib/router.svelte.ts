@@ -1,7 +1,14 @@
 import { justSaved } from './sessionsStore.svelte';
-// Hash router: `#/` Home, `#/progress` Progress, `#/map` Map, `#/practice` (placeholder, "Soon"), `#/gallery` (component gallery, not in the navigation), `#/settings`, `#/session/<id>` (the details page of one saved session, also the result right after a recording; not in the navigation). An unknown hash is Home. Static hosting needs no server rules.
+// Hash router: `#/` Home, `#/progress` Progress, `#/map` Map, `#/practice` (placeholder, "Soon"), `#/gallery` (component gallery, not in the navigation), `#/listen` (blinded listening audit, internal, not in the navigation), `#/settings`, `#/session/<id>` (the details page of one saved session, also the result right after a recording; not in the navigation). An unknown hash is Home. Static hosting needs no server rules.
 export type Route =
-  'home' | 'progress' | 'map' | 'practice' | 'gallery' | 'settings' | 'session';
+  | 'home'
+  | 'progress'
+  | 'map'
+  | 'practice'
+  | 'gallery'
+  | 'settings'
+  | 'listen'
+  | 'session';
 export const ROUTES: { id: Route; hash: string; label: string }[] = [
   { id: 'home', hash: '#/', label: 'Home' },
   { id: 'progress', hash: '#/progress', label: 'Progress' },
@@ -9,10 +16,11 @@ export const ROUTES: { id: Route; hash: string; label: string }[] = [
   { id: 'practice', hash: '#/practice', label: 'Practice' },
   { id: 'gallery', hash: '#/gallery', label: 'Component gallery' },
   { id: 'settings', hash: '#/settings', label: 'Settings' },
+  { id: 'listen', hash: '#/listen', label: 'Listening audit' },
 ];
-/// The destinations shown in the navigation (the gallery is reached by its address only; Settings has its own link at the foot of the sidebar and in the top bar).
+/// The destinations shown in the navigation (the gallery and `#/listen`, an internal research tool, are reached by their address only; Settings has its own link at the foot of the sidebar and in the top bar).
 export const NAV_ROUTES = ROUTES.filter(
-  (r) => r.id !== 'gallery' && r.id !== 'settings',
+  (r) => r.id !== 'gallery' && r.id !== 'settings' && r.id !== 'listen',
 );
 
 function pathOf(hash: string): string {

@@ -11,7 +11,9 @@ listening.json is the only index the page reads: {"items": [{"id", "audio"}]}. I
 import argparse, importlib.util, json, os, sys, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-spec = importlib.util.spec_from_file_location("clips_build", os.path.join(HERE, "../../clips/build.py"))
+spec = importlib.util.spec_from_file_location(
+    "clips_build", os.path.join(HERE, "../../clips/build.py")
+)
 B = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(B)
 
@@ -26,7 +28,9 @@ def originals():
 
 def use_items():
     """Make the clips builder extract the items' utterances: one synthetic clip per speaker, keyed corpus/speaker."""
-    B.selection = lambda: {"clips": {i["speaker"]: {"parts": i["parts"]} for i in originals()}}
+    B.selection = lambda: {
+        "clips": {i["speaker"]: {"parts": i["parts"]} for i in originals()}
+    }
 
 
 def encode_all(a):
@@ -35,14 +39,20 @@ def encode_all(a):
     for it in originals():
         paths = []
         for u in it["parts"]:
-            hit = [f"{d}/raw/{u}.flac" for d in a.raw if os.path.exists(f"{d}/raw/{u}.flac")]
+            hit = [
+                f"{d}/raw/{u}.flac"
+                for d in a.raw
+                if os.path.exists(f"{d}/raw/{u}.flac")
+            ]
             if not hit:
                 raise SystemExit(f"raw audio missing: {u} ({it['id']})")
             paths.append(hit[0])
         with tempfile.TemporaryDirectory() as t:
             wav = os.path.join(t, "clip.wav")
             B.join_parts(paths, wav)
-            done[it["audio"]] = B.encode(open(wav, "rb").read(), "wav", it["audio"], a.out)
+            done[it["audio"]] = B.encode(
+                open(wav, "rb").read(), "wav", it["audio"], a.out
+            )
     json.dump(
         {
             "schema": "vocalotl-listening/1",
@@ -50,8 +60,17 @@ def encode_all(a):
         },
         open(f"{a.out}/listening.json", "w"),
     )
-    sizes = {f: sum(os.path.getsize(f"{a.out}/{f}/{x}") for x in os.listdir(f"{a.out}/{f}")) for f in ("webm", "m4a")}
-    print(len(done), "audio files, bytes", sizes, "; durations", sorted(v["dur_s"] for v in done.values())[::10])
+    sizes = {
+        f: sum(os.path.getsize(f"{a.out}/{f}/{x}") for x in os.listdir(f"{a.out}/{f}"))
+        for f in ("webm", "m4a")
+    }
+    print(
+        len(done),
+        "audio files, bytes",
+        sizes,
+        "; durations",
+        sorted(v["dur_s"] for v in done.values())[::10],
+    )
 
 
 def main():

@@ -20,8 +20,20 @@ def speakers(n=60):
             "corpus": "librispeech",
         }
     # a female label on a clearly male voice, and the reverse
-    out["librispeech/900"] = {"label": "F", "f0": 100.0, "scale": 0.9, "libritts_p": "F", "corpus": "librispeech"}
-    out["librispeech/901"] = {"label": "M", "f0": 230.0, "scale": 1.12, "libritts_p": "M", "corpus": "librispeech"}
+    out["librispeech/900"] = {
+        "label": "F",
+        "f0": 100.0,
+        "scale": 0.9,
+        "libritts_p": "F",
+        "corpus": "librispeech",
+    }
+    out["librispeech/901"] = {
+        "label": "M",
+        "f0": 230.0,
+        "scale": 1.12,
+        "libritts_p": "M",
+        "corpus": "librispeech",
+    }
     return out
 
 
@@ -51,28 +63,45 @@ def test_repeat_share_and_determinism():
 
 
 def utts(rows):
-    return [{"utt": u, "group": "c", "idx": i, "snr": s, "dur": d} for u, i, s, d in rows]
+    return [
+        {"utt": u, "group": "c", "idx": i, "snr": s, "dur": d} for u, i, s, d in rows
+    ]
 
 
 def test_utterance_avoids_the_map_clip_and_targets_10_s():
-    u = utts([("a-1", 1, 30, 14), ("a-2", 2, 30, 9.5), ("a-3", 3, 30, 4), ("a-4", 4, 5, 10)])
+    u = utts(
+        [("a-1", 1, 30, 14), ("a-2", 2, 30, 9.5), ("a-3", 3, 30, 4), ("a-4", 4, 5, 10)]
+    )
     w = L.choose(u, set())
-    assert [i["utt"] for i in w] == ["a-2"]  # 9.5 s: closest to 10 s; a-4 is too noisy (SNR 5 < median 30 - 3 dB)
+    assert [i["utt"] for i in w] == [
+        "a-2"
+    ]  # 9.5 s: closest to 10 s; a-4 is too noisy (SNR 5 < median 30 - 3 dB)
     assert "a-2" not in [i["utt"] for i in L.choose(u, {"a-2"})]
 
 
 def test_short_utterances_are_joined_when_closer_to_10_s():
     u = utts([("p-1", 1, 30, 4), ("p-2", 2, 30, 4), ("p-3", 3, 30, 4)])
     w = L.choose(u, set())
-    assert [i["utt"] for i in w] == ["p-1", "p-2"]  # 8.3 s; three would be 12.6 s, over the limit
+    assert [i["utt"] for i in w] == [
+        "p-1",
+        "p-2",
+    ]  # 8.3 s; three would be 12.6 s, over the limit
 
 
 def test_committed_items_are_dev_only_and_blinded_ids():
     d = json.load(open(ITEMS))
-    split = {f"{s['corpus']}/{s['speaker']}": s["fold"] for s in json.load(open(os.path.join(HERE, "../../splits/m3_speakers.json")))["speakers"]}
+    split = {
+        f"{s['corpus']}/{s['speaker']}": s["fold"]
+        for s in json.load(open(os.path.join(HERE, "../../splits/m3_speakers.json")))[
+            "speakers"
+        ]
+    }
     excl = set(json.load(open(os.path.join(HERE, "../exclusions.json")))["speakers"])
     for it in d["items"]:
-        assert split[it["speaker"]] not in ("test", "excluded") and it["speaker"] not in excl
+        assert (
+            split[it["speaker"]] not in ("test", "excluded")
+            and it["speaker"] not in excl
+        )
         assert it["speaker"].split("/")[0] in ("librispeech", "vctk")
     ids = [i["id"] for i in d["items"]]
     assert len(set(ids)) == len(ids)
@@ -106,15 +135,52 @@ def mk_items():
         ("librispeech/7", "M", ["control"]),
     ]:
         n = spk.split("/")[1]
-        its.append({"id": f"i{n}", "audio": f"i{n}", "speaker": spk, "label": lab, "groups": groups})
-    its.append({"id": "r3", "audio": "i3", "speaker": "librispeech/3", "label": "F", "groups": ["cue", "repeat"], "repeat_of": "i3"})
-    its.append({"id": "r4", "audio": "i4", "speaker": "librispeech/4", "label": "M", "groups": ["cue", "repeat"], "repeat_of": "i4"})
-    its.append({"id": "r5", "audio": "i5", "speaker": "librispeech/5", "label": "F", "groups": ["cue", "repeat"], "repeat_of": "i5"})
+        its.append(
+            {
+                "id": f"i{n}",
+                "audio": f"i{n}",
+                "speaker": spk,
+                "label": lab,
+                "groups": groups,
+            }
+        )
+    its.append(
+        {
+            "id": "r3",
+            "audio": "i3",
+            "speaker": "librispeech/3",
+            "label": "F",
+            "groups": ["cue", "repeat"],
+            "repeat_of": "i3",
+        }
+    )
+    its.append(
+        {
+            "id": "r4",
+            "audio": "i4",
+            "speaker": "librispeech/4",
+            "label": "M",
+            "groups": ["cue", "repeat"],
+            "repeat_of": "i4",
+        }
+    )
+    its.append(
+        {
+            "id": "r5",
+            "audio": "i5",
+            "speaker": "librispeech/5",
+            "label": "F",
+            "groups": ["cue", "repeat"],
+            "repeat_of": "i5",
+        }
+    )
     return {"items": its}
 
 
 def rate(d):
-    return {k: {"item": k, "rating": v, "at": "2026-12-13T10:00:00Z"} for k, v in d.items()}
+    return {
+        k: {"item": k, "rating": v, "at": "2026-12-13T10:00:00Z"} for k, v in d.items()
+    }
 
 
 def test_exclusion_rule():
@@ -123,9 +189,12 @@ def test_exclusion_rule():
             "i1": 2,  # F control, feminine: agrees
             "i2": 0,  # M control, neutral: on the midpoint
             "i7": 1,  # M control, feminine: opposite, single rating -> proposed
-            "i3": -2, "r3": -3,  # F, masculine twice -> proposed
-            "i4": 2, "r4": -1,  # M: one opposite, one agreeing -> not proposed
-            "i5": -2, "r5": "unsure",  # F: second rating is can't tell -> never excludes
+            "i3": -2,
+            "r3": -3,  # F, masculine twice -> proposed
+            "i4": 2,
+            "r4": -1,  # M: one opposite, one agreeing -> not proposed
+            "i5": -2,
+            "r5": "unsure",  # F: second rating is can't tell -> never excludes
             "i6": "multi",  # more than one voice -> proposed
         }
     )
@@ -136,7 +205,11 @@ def test_exclusion_rule():
     assert p["librispeech/3"]["why"].endswith("both ratings")
     c = out["controls"]
     assert (c["n"], c["agree"], c["opposite"], c["neutral"]) == (3, 1, 1, 1)
-    assert out["test_retest"]["repeated_items"] == 3 and out["unsure"] == 1 and out["multi"] == 1
+    assert (
+        out["test_retest"]["repeated_items"] == 3
+        and out["unsure"] == 1
+        and out["multi"] == 1
+    )
 
 
 def test_single_unsure_never_excludes_and_unrated_is_ignored():
@@ -146,8 +219,23 @@ def test_single_unsure_never_excludes_and_unrated_is_ignored():
 
 def test_cli_roundtrip(tmp_path):
     f = tmp_path / "r.json"
-    f.write_text(json.dumps({"ratings": [{"item": "i1", "rating": -3, "at": "2026-12-13T10:00:00Z"}]}))
+    f.write_text(
+        json.dumps(
+            {"ratings": [{"item": "i1", "rating": -3, "at": "2026-12-13T10:00:00Z"}]}
+        )
+    )
     g = tmp_path / "items.json"
     g.write_text(json.dumps(mk_items()))
-    o = subprocess.run([sys.executable, "-I", os.path.join(HERE, "../listening/score.py"), str(g), str(f)], capture_output=True, text=True, check=True)
+    o = subprocess.run(
+        [
+            sys.executable,
+            "-I",
+            os.path.join(HERE, "../listening/score.py"),
+            str(g),
+            str(f),
+        ],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
     assert json.loads(o.stdout)["proposed_exclusions"].keys() == {"librispeech/1"}
