@@ -161,7 +161,6 @@ export function yScale(
   const pad = med + Math.max((hi - lo) * 0.08, 0.02);
   const s = scaleLinear()
     .domain([lo - pad, hi + pad])
-    .nice(4)
     .range([h, 0]);
   return { scale: s as YSpec['scale'], ticks: s.ticks(4) };
 }
