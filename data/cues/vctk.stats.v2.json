@@ -1,0 +1,24 @@
+{
+ "corpus": "vctk",
+ "failures": {
+  "utterance: no vowel token long enough for the formant tracker": 3812
+ },
+ "hours_ok_speakers": 38.5,
+ "hours_ok_utterances": 38.5,
+ "pipeline_versions": {
+  "{\"align\": \"0.2.0\", \"dsp\": \"0.1.0\", \"git\": \"06825bbc0b9951b90dfbdbd73e2cd71b23fe1d85\", \"pipeline\": \"0.1.0\", \"schema\": \"vocalotl-cues/1\"}": 33057,
+  "{\"align\": \"0.2.0\", \"dsp\": \"0.1.0\", \"git\": \"bdfe977d8142d75be985d35ec87ca1b68d8ecff5\", \"pipeline\": \"0.1.0\", \"schema\": \"vocalotl-cues/1\"}": 5487,
+  "{\"align\": \"0.2.0\", \"dsp\": \"0.1.0\", \"git\": \"f9b7bea2a1603575e9a13821a66b3b5403f1f753\", \"pipeline\": \"0.1.0\", \"schema\": \"vocalotl-cues/1\"}": 5848
+ },
+ "sha256": {
+  "vctk.speakers.v2.jsonl": "24d7bfee2409749f8adfaad8830440dc652319ef490f7ab74c08a6d80d5437e5",
+  "vctk.utterances.v2.jsonl.gz": "5cb1f0045c19d2a3991c586f3f26098854dedfb81fc28924dada9058573c8acd"
+ },
+ "speaker_failure_rate": 0.0,
+ "speakers": 109,
+ "speakers_failed": 0,
+ "speakers_ok": 109,
+ "utterances": 44283,
+ "utterances_ok": 40471,
+ "version": "v2"
+}

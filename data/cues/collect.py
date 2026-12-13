@@ -12,6 +12,7 @@ def gh(*a):
 def main():
     out = sys.argv[1]
     since = sys.argv[sys.argv.index("--since") + 1] if "--since" in sys.argv else ""
+    until = sys.argv[sys.argv.index("--until") + 1] if "--until" in sys.argv else "9999"
     page, seen = 1, {}
     while True:
         d = json.loads(
@@ -27,6 +28,7 @@ def main():
                 or n.endswith("-tar")
                 or "smoke" in n
                 or a["created_at"] < since
+                or a["created_at"] >= until
             ):
                 continue
             # newest artifact wins for a repeated name (re-runs)

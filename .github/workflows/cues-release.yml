@@ -10,6 +10,9 @@ on:
       since:
         description: Only artifacts created after this time
         default: "2026-12-12T05:00:00Z"
+      until:
+        description: Only artifacts created before this time (so a later re-extraction with the same artifact names is not picked up)
+        default: "9999"
       corpora:
         description: Corpora to merge
         default: "librispeech vctk"
@@ -29,7 +32,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          python3 -I data/cues/collect.py art --since "${{ inputs.since }}"
+          python3 -I data/cues/collect.py art --since "${{ inputs.since }}" --until "${{ inputs.until }}"
           for c in ${{ inputs.corpora }}; do
             python3 -I data/cues/merge.py "$c" "art/$c" out "${{ inputs.version }}" --rosters data/splits/rosters.tsv > /dev/null
             cmp "out/$c.speakers.${{ inputs.version }}.jsonl" "data/cues/$c.speakers.${{ inputs.version }}.jsonl"

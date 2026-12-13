@@ -43,3 +43,11 @@ Not in these tables yet. Status and the fetch/quota rules: `crates/pipeline/READ
 
 The F0 censoring of floor-locked frames (`crates/dsp/src/f0.rs`, `data/validation/README.md`, "F0 censoring at the tracker floor") changes the `f0_*` cues of almost every LibriSpeech speaker and a few VCTK ones, and adds `f0_creak_frac` and `f0_uncensored_frames`.
 The v1 tables above are NOT recomputed. The full re-extraction becomes the **v2 tables**, batched with the Common Voice processing; **M3 fits on v2 only** (v1 F0 cues carry the floor-lock artefact).
+
+## v2 tables (LibriSpeech, VCTK), produced 2026-12-13
+
+`librispeech.speakers.v2.jsonl`, `vctk.speakers.v2.jsonl`, `*.stats.v2.json` (same layout and merge as v1; per-utterance tables: release `cues-v2`, built by `cues-release.yml`).
+Same speakers and counts as v1 (LibriSpeech 2233, VCTK 109, 0 speaker failures); the changes are the F0 cues (censoring at the tracker floor, `f0_creak_frac`, `f0_uncensored_frames`).
+LibriSpeech: one pipeline commit (06825bb). VCTK: shards 0-3, 5, 7 of 8 ran at 06825bb; the six shards re-run after timeouts (4of16, 6of16, 12/14/28/30of32, same speakers as 4of8 and 6of8) ran at f9b7bea and bdfe977, after
+the F0 gating and hum columns (`f0g_*`, `hum_*`) were added to the pipeline; those shards carry the extra columns and the same values in every older column (`f0_*` unchanged by design). The v2.1 tables supersede this
+(all corpora, one commit, new columns, R3 for Common Voice).
