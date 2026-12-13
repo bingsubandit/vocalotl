@@ -1,0 +1,31 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="../tokens.css"><link rel="stylesheet" href="assets/ui.css">
+<script src="assets/icons.js"></script><script src="assets/shell.js"></script><script src="assets/reference-sample.js"></script><script src="assets/charts.js"></script>
+<title>Reading, live (vocalotl mockup)</title>
+<style>
+.passage{font-size:1.375rem;line-height:1.7;max-width:var(--measure);margin:0 auto}
+.passage .read{color:var(--text-muted)}
+.passage .now{background:var(--accent-soft);border-radius:6px;box-shadow:0 0 0 4px var(--accent-soft)}
+.passage .w{border-bottom:3px solid var(--accent)}
+.passage .next{color:var(--text)}
+.dock .meter{flex:1;min-width:0}
+.dock .bar{height:10px}
+.timer{font-family:var(--font-display);font-size:var(--fs-xl);font-weight:var(--fw-semibold);font-variant-numeric:tabular-nums}
+@media (max-width:639px){.passage{font-size:1.2rem}}
+</style></head>
+<body class="focus" data-page="home" data-live="1"><div class="app">
+<header class="fhead"><button class="iconbtn" aria-label="Cancel and go back" data-i="x" data-s="22"></button>
+ <nav class="stepper" aria-label="Steps"><span class="st done" ><span class="n">✓</span><span class="lbl">Sound check</span></span><span class="ln"></span><span class="st cur" aria-current="step"><span class="n">2</span><span class="lbl">Read</span></span><span class="ln"></span><span class="st " ><span class="n">3</span><span class="lbl">Result</span></span></nav><span class="badge" data-i="mic" data-s="14">MacBook mic<span data-i="chevron-down" data-s="12"></span></span></header>
+<main class="focusmain"><h1 class="vh">Read the passage aloud</h1>
+ <div class="row" style="justify-content:center;gap:var(--sp-2);flex-wrap:wrap"><span class="badge danger"><span style="width:8px;height:8px;border-radius:50%;background:var(--record)"></span>Recording</span><span class="badge" data-i="book-open" data-s="12">Rainbow Passage</span><span class="badge desk-only" data-i="info" data-s="12">Normal speed, normal voice</span></div>
+ <article class="passage" id="p"></article>
+</main></div>
+<section class="dock" aria-label="Recording controls"><div class="in">
+ <button class="stopring" aria-label="Stop recording, 41 seconds"><svg class="prog" viewBox="0 0 84 84" width="84" height="84"><circle cx="42" cy="42" r="39" fill="none" stroke="var(--surface-3)" stroke-width="4"/><circle cx="42" cy="42" r="39" fill="none" stroke="var(--text)" stroke-width="4" stroke-linecap="round" stroke-dasharray="245" stroke-dashoffset="78"/></svg><span data-i="square" data-s="26" style="display:grid"></span></button>
+ <div class="col" style="gap:0"><span class="timer">0:41</span><span class="xs muted">about 0:20 left</span></div>
+ <div class="meter"><div class="bar"><div class="zone" style="left:52%;right:14%"></div><div class="lvl" style="width:61%"></div><div class="peak" style="left:72%"></div></div><div class="scale"><span>Level</span><span style="color:var(--ok);font-weight:600">Good</span><span></span></div></div>
+ <button class="iconbtn" aria-label="Start again" data-i="rotate-ccw" data-s="22"></button>
+</div></section>
+<script>
+const T=`When the sunlight strikes raindrops in the air, they act as a prism and form a rainbow. The rainbow is a division of white light into many beautiful colors. These take the shape of a long round arch, with its path high above, and its two ends apparently beyond the horizon. There is, according to legend, a boiling pot of gold at one end. People look, but no one ever finds it. When a man looks for something beyond his reach, his friends say he is looking for the pot of gold at the end of the rainbow. `;const s=T.split(/(?<=\.)\s+/);let h='';s.forEach((x,i)=>{if(i<3)h+=`<span class="read">${x}</span> `;else if(i==3){const w=x.split(' ');h+=`<span class="now">${w.map((y,j)=>j==6?`<span class="w">${y}</span>`:y).join(' ')}</span> `;}else if(i<8)h+=`<span class="next">${x}</span> `;});document.getElementById('p').innerHTML=h;
+</script></body></html>

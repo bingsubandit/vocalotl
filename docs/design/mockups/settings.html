@@ -1,0 +1,43 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="../tokens.css"><link rel="stylesheet" href="assets/ui.css">
+<script src="assets/icons.js"></script><script src="assets/shell.js"></script><script src="assets/reference-sample.js"></script><script src="assets/charts.js"></script>
+<title>Settings (vocalotl mockup)</title>
+<style>
+.set{max-width:760px;width:100%;margin:0 auto;display:flex;flex-direction:column;gap:var(--sp-5)}
+.group{padding:0;overflow:hidden}
+.group h2{font-size:var(--fs-sm);font-family:var(--font-sans);text-transform:uppercase;letter-spacing:.06em;color:var(--text-muted);padding:var(--sp-4) var(--sp-5) var(--sp-2)}
+.srow{display:flex;align-items:center;gap:var(--sp-4);padding:var(--sp-3) var(--sp-5);min-height:64px}
+.srow+.srow{border-top:1px solid var(--border)}
+.srow .ic{display:grid;place-items:center;width:36px;height:36px;border-radius:var(--r-sm);background:var(--surface-2);color:var(--text-muted);flex:none}
+.srow .t{flex:1;min-width:0}.srow .t b{display:block}.srow .t span{font-size:var(--fs-sm);color:var(--text-muted)}
+.stor{height:10px;border-radius:var(--r-full);background:var(--surface-2);display:flex;overflow:hidden;margin-top:var(--sp-2)}
+.stor i{display:block;height:100%}
+.danger-row .ic{background:var(--danger-soft);color:var(--danger)}
+.btn-dout{background:transparent;color:var(--danger);border-color:var(--danger)}
+.credits{display:grid;grid-template-columns:auto 1fr;gap:var(--sp-1) var(--sp-4);font-size:var(--fs-sm)}
+@media (max-width:639px){.srow{flex-wrap:wrap;padding:var(--sp-3) var(--sp-4)}.srow .t{min-width:60%}.srow>.btn,.srow>.seg{margin-left:52px}}
+</style></head>
+<body data-page="settings"><div class="app"><main class="main"><div class="set">
+<div class="pagehead"><h1>Settings</h1></div>
+<section class="card group" aria-labelledby="g1"><h2 id="g1">Appearance</h2>
+ <div class="srow"><span class="ic" data-i="sun-moon"></span><div class="t"><b>Theme</b><span>System follows your device</span></div>
+  <div class="seg" role="group" aria-label="Theme"><button aria-pressed="true" data-i="monitor" data-s="16">System</button><button aria-pressed="false" data-i="sun" data-s="16">Light</button><button aria-pressed="false" data-i="moon" data-s="16">Dark</button></div></div>
+</section>
+<section class="card group" aria-labelledby="g2"><h2 id="g2">Your data</h2>
+ <div class="srow"><span class="ic" data-i="lock"></span><div class="t"><b>Stored only in this browser</b><span>7 sessions · 3 recordings · 4.1 MB</span>
+  <div class="stor" aria-hidden="true"><i style="width:8%;background:var(--accent-data)"></i><i style="width:30%;background:var(--accent-data);opacity:.45"></i></div>
+  <div class="legend xs" style="margin-top:var(--sp-1)"><span><i style="width:8px;height:8px;border-radius:2px;background:var(--accent-data)"></i>Sessions 0.2 MB</span><span><i style="width:8px;height:8px;border-radius:2px;background:var(--accent-data);opacity:.45"></i>Recordings 3.9 MB</span></div></div></div>
+ <div class="srow"><span class="ic" data-i="download"></span><div class="t"><b>Export</b><span>A file to keep or to move to another device</span></div>
+  <label class="row sm" style="gap:var(--sp-2)"><span class="switch on" role="switch" aria-checked="true" aria-labelledby="wr" tabindex="0"></span><span id="wr">With recordings</span></label><button class="btn btn-secondary" data-i="download" data-s="16">Export</button></div>
+ <div class="srow"><span class="ic" data-i="file-up"></span><div class="t"><b>Import</b><span>Adds sessions from an export file</span></div><button class="btn btn-secondary" data-i="upload" data-s="16">Import</button></div>
+ <div class="srow danger-row"><span class="ic" data-i="mic-off"></span><div class="t"><b>Delete all recordings</b><span>Keeps your results and charts</span></div><button class="btn btn-dout" data-i="trash-2" data-s="16">Delete…</button></div>
+</section>
+<section class="card group" aria-labelledby="g3"><h2 id="g3">Measurement</h2>
+ <div class="srow"><span class="ic" data-i="gauge"></span><div class="t"><b>Measurement method 2</b><span>Pitch: median of your voiced reading. Resonance: your first three vowel resonances (formants) compared with reference vowel norms.</span></div><span class="badge ok" data-i="circle-check" data-s="12">All up to date</span></div>
+</section>
+<section class="card group" aria-labelledby="g4"><h2 id="g4">About</h2>
+ <div class="srow"><span class="ic" data-i="info"></span><div class="t"><b>Early version 0.1</b><span>Measures pitch and resonance. Practice, shifted-voice demos and perception prediction come later.</span></div></div>
+ <div class="srow"><span class="ic" data-i="users"></span><div class="t"><b>Credits</b><div class="credits" style="margin-top:var(--sp-1)"><span class="muted">Reference voices</span><span>LibriSpeech (CC BY 4.0), VCTK (CC BY 4.0)</span><span class="muted">Icons</span><span>Lucide (ISC)</span><span class="muted">Display font</span><span>Outfit (SIL OFL 1.1)</span></div></div><a href="#" class="row sm desk-only">Source<span data-i="arrow-up-right" data-s="14"></span></a></div>
+</section>
+</div></main></div>
+<script>shell();</script></body></html>

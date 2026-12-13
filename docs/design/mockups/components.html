@@ -1,0 +1,108 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="../tokens.css"><link rel="stylesheet" href="assets/ui.css">
+<script src="assets/icons.js"></script><script src="assets/shell.js"></script><script src="assets/reference-sample.js"></script><script src="assets/charts.js"></script>
+<title>Components and states (vocalotl design system)</title>
+<style>
+body{background:var(--bg)}
+.sheet-wrap{max-width:1360px;margin:0 auto;padding:var(--sp-10) var(--sp-8);display:flex;flex-direction:column;gap:var(--sp-8)}
+.sec h2{margin-bottom:var(--sp-4)}
+.rowx{display:flex;flex-wrap:wrap;gap:var(--sp-4);align-items:center}
+.cap{font-size:var(--fs-xs);color:var(--text-muted);text-align:center;margin-top:var(--sp-1)}
+.cell{display:flex;flex-direction:column;align-items:center}
+.sw{display:grid;grid-template-columns:repeat(8,1fr);gap:var(--sp-2)}
+.swatch{border-radius:var(--r-md);overflow:hidden;border:1px solid var(--border);background:var(--surface);font-size:var(--fs-xs)}
+.swatch i{display:block;height:44px}
+.swatch div{padding:6px 8px;line-height:1.3}
+.themes{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-5)}
+.themes>div{border-radius:var(--r-lg);padding:var(--sp-5);background:var(--bg);border:1px solid var(--border)}
+.types>div{display:flex;align-items:baseline;gap:var(--sp-5);border-bottom:1px solid var(--border);padding:var(--sp-2) 0}
+.types code{width:150px;flex:none;color:var(--text-muted);font-size:var(--fs-xs)}
+.empties{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--sp-5)}
+.empty{text-align:center;display:flex;flex-direction:column;align-items:center;gap:var(--sp-3);padding:var(--sp-8) var(--sp-5)}
+.icons{display:grid;grid-template-columns:repeat(6,1fr);gap:var(--sp-2)}
+.icons div{display:flex;align-items:center;gap:var(--sp-2);padding:var(--sp-2) var(--sp-3);background:var(--surface);border:1px solid var(--border);border-radius:var(--r-sm);font-size:var(--fs-sm)}
+.icons code{font-size:10px;color:var(--text-muted);margin-left:auto}
+</style></head>
+<body><main class="sheet-wrap">
+<div><h1>vocalotl design system · components and states</h1><p class="muted">Tokens: <code>docs/design/tokens.css</code>. Rules: <code>docs/design/design-system.md</code>. States shown statically with <code>.is-hover</code>, <code>.is-active</code>, <code>.is-focus</code> classes.</p></div>
+
+<section class="sec"><h2>Colour</h2><div class="themes">
+ <div data-theme-local="light"><b>Light</b><div class="sw" id="swl" style="margin-top:var(--sp-3)"></div></div>
+ <div data-theme-local="dark" id="darkbox"><b>Dark</b><div class="sw" id="swd" style="margin-top:var(--sp-3)"></div></div></div></section>
+
+<section class="sec"><h2>Type</h2><div class="types">
+ <div><code>--fs-4xl 48 Outfit 600</code><span class="num" style="font-size:var(--fs-4xl);font-weight:600">193 Hz</span></div>
+ <div><code>--fs-2xl 28 Outfit 600</code><h1>Your voice today</h1></div>
+ <div><code>--fs-xl 22 Outfit 600</code><h2>Voices near you</h2></div>
+ <div><code>--fs-md 16 system 400</code><span>Read a short passage for about a minute.</span></div>
+ <div><code>--fs-sm 14 system 400</code><span class="sm muted">95% range 183–204 Hz · upper range (p90) 263 Hz</span></div>
+ <div><code>--fs-xs 12 system 500</code><span class="xs muted">Axis ticks, captions, badges</span></div></div></section>
+
+<section class="sec"><h2>Buttons</h2>
+ <div class="rowx" id="btns"></div>
+ <div class="rowx" style="margin-top:var(--sp-4)">
+  <div class="cell"><button class="iconbtn" aria-label="Settings" data-i="settings"></button><span class="cap">icon</span></div>
+  <div class="cell"><button class="iconbtn is-hover" aria-label="Settings" data-i="settings" style="position:relative"><span class="tip below">Settings</span></button><span class="cap" style="margin-top:30px">hover + tooltip</span></div>
+  <div class="cell"><button class="iconbtn boxed" aria-label="Zoom in" data-i="plus"></button><span class="cap">map control</span></div>
+  <div class="cell"><button class="iconbtn boxed is-focus" aria-label="Zoom in" data-i="plus"></button><span class="cap">focus-visible</span></div>
+  <div class="cell"><button class="btn-record" aria-label="Record" style="width:200px;margin:0">${'mic'}<span class="lbl">Record</span></button><span class="cap">Record (nav)</span></div>
+  <div class="cell"><button class="btn-record live" aria-label="Stop recording, 0:41" style="width:200px;margin:0"><span class="lbl">Stop · 0:41</span></button><span class="cap">Record, live</span></div>
+ </div></section>
+
+<section class="sec"><h2>Chips, segmented, switch, slider</h2><div class="rowx">
+ <div class="cell"><button class="chip f" aria-pressed="true"><span class="mk f"></span>Female <span class="count">986</span></button><span class="cap">group on</span></div>
+ <div class="cell"><button class="chip f" aria-pressed="false"><span class="mk f"></span>Female <span class="count">986</span></button><span class="cap">group off</span></div>
+ <div class="cell"><button class="chip m is-hover" aria-pressed="false"><span class="mk m"></span>Male <span class="count">1,037</span></button><span class="cap">hover</span></div>
+ <div class="cell"><button class="chip" aria-pressed="true" data-i="check" data-s="14">LibriSpeech <span class="count">1,918</span></button><span class="cap">filter on</span></div>
+ <div class="cell"><button class="chip is-focus" aria-pressed="false">VCTK <span class="count">105</span></button><span class="cap">focus-visible</span></div>
+ <div class="cell"><div class="seg"><button aria-pressed="false">1M</button><button aria-pressed="true">3M</button><button aria-pressed="false">All</button></div><span class="cap">segmented</span></div>
+ <div class="cell"><span class="switch on"></span><span class="cap">switch on</span></div><div class="cell"><span class="switch"></span><span class="cap">switch off</span></div>
+ <div class="cell" style="width:200px"><div class="slider" style="width:100%"><span class="t"></span><span class="f" style="left:30%;width:35%"></span><span class="k" style="left:30%"></span><span class="k" style="left:65%"></span></div><span class="cap">range slider (target 185–215 Hz)</span></div>
+</div></section>
+
+<section class="sec"><h2>Audio: play ring, stop ring, waveform, level meter</h2><div class="rowx" style="gap:var(--sp-8)">
+ <div class="cell" id="r0"></div><div class="cell" id="r1"></div><div class="cell" id="r2"></div><div class="cell" id="r3"></div>
+ <div class="cell"><button class="stopring" aria-label="Stop"><svg class="prog" viewBox="0 0 84 84" width="84" height="84"><circle cx="42" cy="42" r="39" fill="none" stroke="var(--surface-3)" stroke-width="4"/><circle cx="42" cy="42" r="39" fill="none" stroke="var(--text)" stroke-width="4" stroke-linecap="round" stroke-dasharray="245" stroke-dashoffset="78"/></svg><span data-i="square" data-s="26" style="display:grid"></span></button><span class="cap" style="margin-top:12px">stop, 41 of ~60 s</span></div>
+ <div style="flex:1;min-width:320px" class="col"><div id="wf"></div><span class="cap">waveform scrubber: played part in accent, handle = position, arrow keys ±5 s</span></div>
+</div>
+<div class="grid3" style="margin-top:var(--sp-5)">
+ <div class="meter"><div class="bar"><div class="lvl low" style="width:28%"></div><div class="peak" style="left:34%"></div></div><div class="scale"><span><b>Too quiet</b></span><span></span><span></span></div></div>
+ <div class="meter"><div class="bar"><div class="lvl" style="width:66%"></div><div class="peak" style="left:74%"></div></div><div class="scale"><span></span><span style="color:var(--ok)"><b>Good</b></span><span></span></div></div>
+ <div class="meter"><div class="bar"><div class="lvl high" style="width:93%"></div><div class="peak" style="left:98%"></div></div><div class="scale"><span></span><span></span><span style="color:var(--warn);text-align:right"><b>Too loud</b></span></div></div>
+</div></section>
+
+<section class="sec"><h2>Status and feedback</h2><div class="rowx">
+ <span class="badge ok" data-i="circle-check" data-s="12">Checks fine</span><span class="badge warn" data-i="triangle-alert" data-s="12">1 note</span><span class="badge danger" data-i="circle-alert" data-s="12">Too noisy</span><span class="badge accent" data-i="shield-check" data-s="12">Stays in this browser</span><span class="badge">Latest</span>
+ <div class="toast" role="status"><span data-i="circle-check" data-s="18"></span>Saved to Progress<a href="#" style="margin-left:var(--sp-4)">View</a></div>
+ <div class="toast" role="status"><span data-i="trash-2" data-s="18"></span>Session deleted<a href="#" style="margin-left:var(--sp-4)">Undo</a></div>
+</div>
+<div class="grid2" style="margin-top:var(--sp-4)">
+ <details class="disc"><summary><span data-i="circle-help" class="muted"></span>How are these measured?<span class="chev" data-i="chevron-down"></span></summary></details>
+ <div class="card" style="padding:var(--sp-2)"><div class="li"><span class="mk f"></span><span class="main-t" style="flex:1">191 Hz · 0.99</span><button class="iconbtn" data-i="ellipsis" aria-label="Actions"></button></div><div class="li is-hover"><span class="mk m"></span><span class="main-t" style="flex:1">131 Hz · 0.93 <span class="xs muted">(hover)</span></span><button class="iconbtn" data-i="ellipsis" aria-label="Actions"></button></div></div>
+</div>
+<div class="card" style="margin-top:var(--sp-4);max-width:460px;box-shadow:var(--elev-3)"><h3 style="margin-bottom:var(--sp-2)">Delete this session?</h3><p class="muted sm">Sat 12 Dec · 193 Hz · 0.99. The result and its recording are removed from this browser. This can’t be undone.</p><div class="row" style="justify-content:flex-end;margin-top:var(--sp-4)"><button class="btn btn-ghost">Keep session</button><button class="btn btn-danger" data-i="trash-2" data-s="16">Delete session</button></div></div>
+</section>
+
+<section class="sec"><h2>Empty and loading states (the only places the mascot appears)</h2><div class="empties">
+ <div class="card empty"><div id="e1"></div><b>Your trend starts with two sessions</b><p class="sm muted">Record again on another day to see a line here.</p><button class="btn btn-primary" data-i="mic">Record</button></div>
+ <div class="card empty"><div id="e2"></div><b>Analysing your reading</b><p class="sm muted">About 10 seconds. Nothing leaves this browser.</p><div style="width:70%;height:6px;border-radius:99px;background:var(--surface-2);overflow:hidden"><div style="width:55%;height:100%;background:var(--accent)"></div></div></div>
+ <div class="card empty"><div id="e3"></div><b>No voices match these filters</b><p class="sm muted">Turn a filter back on to see voices.</p><button class="btn btn-secondary" data-i="rotate-ccw" data-s="16">Reset filters</button></div>
+</div></section>
+
+<section class="sec"><h2>Icons (Lucide, ISC) mapped to actions</h2><div class="icons" id="ic"></div></section>
+</main>
+<script>
+const btn=(cls,st,lbl,ic)=>`<div class="cell"><button class="btn ${cls} ${st}" ${st=='is-disabled'?'disabled':''}>${icon(ic,18)}${lbl}</button><span class="cap">${cls.replace('btn-','')} · ${st.replace('is-','')||'default'}</span></div>`;
+document.getElementById('btns').innerHTML=['','is-hover','is-active','is-focus','is-disabled'].map(s=>btn('btn-primary',s,'Record','mic')).join('')+['','is-hover'].map(s=>btn('btn-secondary',s,'Export','download')).join('')+btn('btn-ghost','','Use a file','upload')+btn('btn-ghost','is-hover','Use a file','upload')+btn('btn-danger','','Delete session','trash-2');
+document.querySelector('.btn-record').innerHTML=icon('mic',20)+'<span class="lbl">Record</span>';document.querySelector('.btn-record.live').insertAdjacentHTML('afterbegin',icon('square',18));
+const L=[['--bg','#f6f7f8'],['--surface','#ffffff'],['--surface-2','#eef0f2'],['--border-strong','#7d848c'],['--text-muted','#545b64'],['--text','#15181c'],['--accent','#0e7490'],['--accent-data','#0891b2'],['--accent-soft','#e3f3f5'],['--female','#d6336c'],['--male','#2563eb'],['--you','#15181c'],['--ok','#136f35'],['--warn','#a84d07'],['--danger','#b91c1c'],['--record','#dc2626']];
+const D=[['--bg','#0f1113'],['--surface','#16181b'],['--surface-2','#1f2226'],['--border-strong','#79818b'],['--text-muted','#a7aeb7'],['--text','#eceef0'],['--accent','#27afbc'],['--accent-data','#27afbc'],['--accent-soft','#123236'],['--female','#e8508a'],['--male','#4c8df6'],['--you','#ffffff'],['--ok','#4ade80'],['--warn','#fbbf24'],['--danger','#f87171'],['--record','#dc2626']];
+const sw=a=>a.map(([n,h])=>`<div class="swatch"><i style="background:${h}"></i><div><b>${n.slice(2)}</b><br><code>${h}</code></div></div>`).join('');
+document.getElementById('swl').innerHTML=sw(L);document.getElementById('swd').innerHTML=sw(D);
+const db=document.getElementById('darkbox');db.style.background='#0f1113';db.style.color='#eceef0';db.querySelectorAll('.swatch').forEach(e=>{e.style.background='#16181b';e.style.borderColor='#2c3036'});
+document.getElementById('r0').innerHTML=ring(0)+'<span class="cap">idle</span>';document.getElementById('r1').innerHTML=ring(0.25)+'<span class="cap">playing 25%</span>';document.getElementById('r2').innerHTML=ring(0.8)+'<span class="cap">playing 80%</span>';document.getElementById('r3').innerHTML=ring(0.4,{lg:true,rem:'3.7 s'})+'<span class="cap" style="margin-top:14px">large + remaining</span>';
+waveform(document.getElementById('wf'),{h:56,n:110,progress:0.43});
+document.getElementById('e1').innerHTML=mascot('sleep',150);document.getElementById('e2').innerHTML=mascot('listen',150);document.getElementById('e3').innerHTML=mascot('wave',150);
+const M=[['Record','mic'],['Stop','square'],['Play','play'],['Pause','pause'],['Use a file','upload'],['Home','house'],['Progress','chart-spline'],['Map','map'],['Practice (later)','dumbbell'],['Settings','settings'],['Pitch','audio-lines'],['Resonance','waves'],['Sound check','ear'],['Passage','book-open'],['Zoom in','plus'],['Zoom out','minus'],['Reset view','rotate-ccw'],['Find me','locate-fixed'],['Table view','table-2'],['Map view','map'],['Show on map','locate-fixed'],['Compare','arrow-left-right'],['Voices near','users'],['Target','target'],['Trend up','trending-up'],['No change','equal'],['Calendar','calendar'],['Session list','list'],['Row actions','ellipsis'],['Delete','trash-2'],['Delete recording','mic-off'],['Export','download'],['Import','file-up'],['Recompute','refresh-cw'],['Check fine','circle-check'],['Check note','triangle-alert'],['Problem','circle-alert'],['Info / help','circle-help'],['Private','shield-check'],['Theme','sun-moon'],['Light','sun'],['Dark','moon'],['Shifted voice (later)','wand-sparkles'],['Close','x'],['Expand','chevron-down'],['Open','chevron-right'],['Recording kept','file-audio'],['Level','volume-2']];
+document.getElementById('ic').innerHTML=M.map(([a,n])=>`<div>${icon(n,18)}<span>${a}</span><code>${n}</code></div>`).join('');
+</script></body></html>

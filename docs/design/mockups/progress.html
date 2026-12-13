@@ -1,0 +1,45 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="../tokens.css"><link rel="stylesheet" href="assets/ui.css">
+<script src="assets/icons.js"></script><script src="assets/shell.js"></script><script src="assets/reference-sample.js"></script><script src="assets/charts.js"></script>
+<title>Progress (vocalotl mockup)</title>
+<style>
+.trends{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-4)}
+.tcard{display:flex;gap:var(--sp-3);align-items:flex-start}
+.tcard .ic{display:grid;place-items:center;width:44px;height:44px;border-radius:var(--r-md);flex:none}
+.ic.up{background:var(--accent-soft);color:var(--accent-link,var(--accent))} .ic.flat{background:var(--surface-2);color:var(--text-muted)}
+.chartcard{position:relative;padding:var(--sp-4) var(--sp-5)}
+.chartcard .card-head{margin-bottom:var(--sp-1)}
+.sess .li{min-height:60px}
+.menu{position:absolute;right:var(--sp-4);top:150px;z-index:var(--z-tooltip);background:var(--surface);border:1px solid var(--border);border-radius:var(--r-md);box-shadow:var(--elev-3);padding:var(--sp-1);min-width:220px}
+.menu button{display:flex;align-items:center;gap:var(--sp-3);width:100%;height:40px;padding:0 var(--sp-3);border:0;background:none;border-radius:var(--r-sm);font:inherit;font-size:var(--fs-sm);color:var(--text);text-align:left}
+.menu button:first-child{background:var(--surface-2)} .menu .d{color:var(--danger)} .menu hr{border:0;border-top:1px solid var(--border);margin:var(--sp-1) 0}
+@media (max-width:899px){.trends{grid-template-columns:1fr}}
+@media (max-width:639px){.chartcard{padding:var(--sp-3)}.hide-sm{display:none}.tcard{padding:var(--sp-3)}.tcard .ic{width:36px;height:36px}.trends{gap:var(--sp-2)}}
+</style></head>
+<body data-page="progress"><div class="app"><main class="main"><div class="wrap" style="gap:var(--sp-5)">
+<div class="pagehead"><h1>Progress</h1><span class="sub">7 sessions since 18 Oct</span><span class="spacer"></span>
+ <div class="seg" role="group" aria-label="Time range"><button aria-pressed="false">1M</button><button aria-pressed="true">3M</button><button aria-pressed="false">All</button></div>
+ <button class="btn btn-secondary" data-i="target" data-s="18">Targets</button></div>
+<div class="trends">
+ <div class="card tcard"><span class="ic up" data-i="trending-up"></span><div><b>Pitch up 25 Hz since you started</b><div class="sm muted">168 → 193 Hz (+2.4 semitones)<span class="hide-sm">. Larger than the measurement noise, so this is a real change</span>.</div></div></div>
+ <div class="card tcard"><span class="ic flat" data-i="equal"></span><div><b>Resonance: no clear change yet</b><div class="sm muted">0.94 → 0.99<span class="hide-sm">. Still within measurement noise; keep recording</span>.</div></div></div>
+</div>
+<section class="card chartcard" aria-labelledby="c1"><div class="card-head"><span class="ico" data-i="audio-lines" data-s="16"></span><h2 id="c1">Pitch</h2><span class="xs muted">Hz, median per session</span></div><div class="chart" id="p1"></div>
+ <div class="ctip" id="tip" style="display:none"></div></section>
+<section class="card chartcard" aria-labelledby="c2"><div class="card-head"><span class="ico" data-i="waves" data-s="16"></span><h2 id="c2">Resonance</h2><span class="xs muted">scale</span></div><div class="chart" id="p2"></div></section>
+<div class="legend"><span><svg width="18" height="14"><rect x="5" y="0" width="8" height="14" rx="4" fill="var(--accent-data)" fill-opacity=".28"/><circle cx="9" cy="7" r="4" fill="var(--accent-data)"/></svg>Session, 95% range</span><span><svg width="22" height="6"><line x1="0" x2="22" y1="3" y2="3" stroke="var(--text-muted)" stroke-dasharray="6 4"/></svg>Start</span><span><svg width="18" height="12"><rect width="18" height="12" rx="2" fill="var(--accent-soft)" stroke="var(--accent-data)" stroke-dasharray="2 2"/></svg>Target</span><span><svg width="14" height="14"><circle cx="7" cy="7" r="5" fill="none" stroke="var(--accent-data)" stroke-width="2"/></svg>Pitch 2+ semitones above start: resonance reads slightly high</span><span><span class="mk f"></span><span class="mk m"></span>&nbsp;Typical female / male range</span></div>
+<div class="grid2" style="grid-template-columns:auto 1fr;align-items:start">
+ <section class="card" aria-labelledby="cal"><div class="card-head"><span class="ico" data-i="calendar" data-s="18"></span><h2 id="cal">When you recorded</h2></div><div id="calg"></div></section>
+ <section class="card sess" aria-labelledby="sl" style="position:relative;padding:var(--sp-3) var(--sp-3)"><div class="card-head" style="padding:var(--sp-2) var(--sp-3) 0"><span class="ico" data-i="list" data-s="18"></span><h2 id="sl">Sessions</h2></div><div class="list" id="rows"></div>
+  <div class="menu" role="menu"><button role="menuitem" data-i="chevron-right" data-s="16">Open result</button><button role="menuitem" data-i="download" data-s="16">Download recording (WAV)</button><hr><button role="menuitem" class="d" data-i="mic-off" data-s="16">Delete recording only…</button><button role="menuitem" class="d" data-i="trash-2" data-s="16">Delete session…</button></div></section>
+</div>
+</div></main></div>
+<script>shell();
+const a=series(document.getElementById('p1'),{metric:'f0',target:[185,215],hoverIdx:5,h:innerWidth<640?200:230,aria:'Pitch over 7 sessions'});
+series(document.getElementById('p2'),{metric:'sc',target:[1.05,1.15],hoverIdx:5,h:innerWidth<640?200:230,aria:'Resonance over 7 sessions'});
+if(innerWidth>=640){const p=a.pts[5],t=document.getElementById('tip');t.style.display='block';t.style.left=(p.cx-190)+'px';t.style.top='56px';
+ t.innerHTML='<div class="xs muted">Wed 2 Dec · microphone</div><div class="row" style="gap:var(--sp-4)"><div><div class="xs muted">Pitch</div><b>190 Hz</b> <span class="xs muted">183–198</span></div><div><div class="xs muted">Resonance</div><b>0.98</b> <span class="xs muted">0.94–1.03</span></div></div>';}
+calendar(document.getElementById('calg'),{weeks:12});
+const R=[...SESSIONS].reverse();const fmt=d=>new Date(d+'T12:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
+document.getElementById('rows').innerHTML=R.map((s,i)=>`<div class="li ${i==1?'is-hover':''}"><div style="width:96px;flex:none"><div class="main-t sm">${fmt(s.d)}</div><div class="xs muted">${i%3==1?'from a file':'microphone'}</div></div><span class="pillval">${s.f0} Hz</span><span class="pillval">${s.sc.toFixed(2)}</span><span class="spacer"></span>${i<2?'<span class="muted" title="Recording kept" data-i="file-audio" data-s="16"></span>':''}${i==0?'<span class="badge accent">Latest</span>':''}<button class="iconbtn" aria-label="Session actions" data-i="ellipsis"></button></div>`).join('');
+</script></body></html>

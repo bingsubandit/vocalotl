@@ -1,0 +1,44 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="../tokens.css"><link rel="stylesheet" href="assets/ui.css">
+<script src="assets/icons.js"></script><script src="assets/shell.js"></script><script src="assets/reference-sample.js"></script><script src="assets/charts.js"></script>
+<title>Home, first visit (vocalotl mockup)</title>
+<style>
+.hero{display:grid;grid-template-columns:1.1fr .9fr;gap:var(--sp-8);align-items:center;background:linear-gradient(160deg,var(--accent-soft),var(--surface) 60%);border:1px solid var(--border);border-radius:var(--r-xl);padding:var(--sp-12) var(--sp-10);box-shadow:var(--elev-1)}
+.hero h1{font-size:var(--fs-4xl);line-height:1.05;margin-bottom:var(--sp-4)}
+.hero p{font-size:var(--fs-lg);color:var(--text-muted);max-width:30rem;margin-bottom:var(--sp-6)}
+.hero .art{display:grid;place-items:center;position:relative}.hero .art #m{position:absolute;left:-36px;bottom:-40px;z-index:1}
+.preview{width:100%;max-width:360px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);box-shadow:var(--elev-2);padding:var(--sp-3)}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--sp-4)}
+.step{display:flex;gap:var(--sp-3);align-items:flex-start}
+.step .n{display:grid;place-items:center;width:44px;height:44px;border-radius:var(--r-md);background:var(--accent-soft);color:var(--accent-link,var(--accent));flex:none}
+.step b{display:block}
+.later-row{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--sp-4)}
+.later-row .card{display:flex;gap:var(--sp-3);align-items:center;padding:var(--sp-4)}
+.trust{display:flex;gap:var(--sp-2);flex-wrap:wrap}
+@media (max-width:899px){.hero .art #m{position:static}.hero{grid-template-columns:1fr;padding:var(--sp-6);text-align:center}.hero p{margin-inline:auto}.hero .ctas{justify-content:center}.hero .art{order:-1}.preview{display:none}.steps,.later-row{grid-template-columns:1fr}.trust{justify-content:center}}
+@media (max-width:639px){.hero h1{font-size:var(--fs-2xl)}.hero p{font-size:var(--fs-md)}.hero{padding:var(--sp-6) var(--sp-4)}}
+</style></head>
+<body data-page="home"><div class="app"><main class="main"><div class="wrap">
+<section class="hero" aria-labelledby="t">
+ <div>
+  <div class="trust" style="margin-bottom:var(--sp-5)"><span class="badge accent" data-i="shield-check" data-s="14">Stays in this browser</span><span class="badge" data-i="info" data-s="14">Early version</span></div>
+  <h1 id="t">See where your voice sits.</h1>
+  <p>Read a short passage for about a minute. Get your pitch and resonance next to 2,023 voices.</p>
+  <div class="row ctas" style="gap:var(--sp-3);flex-wrap:wrap"><button class="btn btn-primary btn-lg" data-i="mic">Record</button><button class="btn btn-ghost" data-i="upload">Use a file</button></div>
+ </div>
+ <div class="art"><div class="preview desk-only" aria-hidden="true"><div class="xs muted" style="font-weight:600;margin-bottom:4px">You get a map like this</div><div id="mini" class="chart"></div></div><div id="m"></div></div>
+</section>
+<section class="steps" aria-label="How it works">
+ <div class="step"><span class="n" data-i="ear" data-s="22"></span><div><b>Sound check</b><span class="sm muted">9 seconds: quiet, “aaah”, quiet.</span></div></div>
+ <div class="step"><span class="n" data-i="book-open" data-s="22"></span><div><b>Read aloud</b><span class="sm muted">The Rainbow Passage, on screen.</span></div></div>
+ <div class="step"><span class="n" data-i="chart-spline" data-s="22"></span><div><b>See your result</b><span class="sm muted">Pitch, resonance, the map. Saved to Progress.</span></div></div>
+</section>
+<section aria-labelledby="later"><h2 id="later" class="sm muted" style="font-family:var(--font-sans);font-size:var(--fs-sm);text-transform:uppercase;letter-spacing:.06em;margin-bottom:var(--sp-3)">Coming later</h2>
+ <div class="later-row">
+  <div class="card later"><span data-i="dumbbell" style="color:var(--text-muted)"></span><div><b>Practice</b><div class="sm muted">Live pitch and resonance meters with target zones.</div></div></div>
+  <div class="card later"><span data-i="wand-sparkles" style="color:var(--text-muted)"></span><div><b>Hear it shifted</b><div class="sm muted">Your own voice with pitch or resonance changed.</div></div></div>
+  <div class="card later"><span data-i="users" style="color:var(--text-muted)"></span><div><b>Perception</b><div class="sm muted">How listeners are likely to hear your voice.</div></div></div>
+ </div></section>
+</div></main></div>
+<script>shell();document.getElementById('m').innerHTML=mascot('wave',innerWidth<640?190:150);scatter(document.getElementById('mini'),{w:360,h:250,regions:true,op:.18,r:2,you:{f0:193,sc:0.99,f0ci:[183,204],scci:[0.95,1.28]},youLabel:false});</script>
+</body></html>
