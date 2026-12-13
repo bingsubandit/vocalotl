@@ -1,0 +1,4158 @@
+{
+ "speakers": [
+  {
+   "corpus": "librispeech",
+   "speaker": "1050",
+   "label": "F",
+   "table_v1_hz": 193.0699844649166,
+   "all_raw_hz": 196.21360803835887,
+   "gated_raw_hz": 196.98284887049937,
+   "gated_clean_hz": 196.97858803749273,
+   "praat_hz": 193.70454111389623,
+   "all_raw_creak_frac": 0.06189547426660829,
+   "gated_raw": {
+    "creak_frac": 0.003870882362671901,
+    "hum_frac": 0.18562798494480817,
+    "n_uncensored": 90326,
+    "voiced_frac": 0.7270562388749018
+   },
+   "gated_clean": {
+    "creak_frac": 0.002890619828328074,
+    "hum_frac": 0.11768985039693836,
+    "n_uncensored": 90376,
+    "voiced_frac": 0.7267435334113761
+   },
+   "hum_found_frac": 0.8518518518518519,
+   "hum_mains_hz": 60,
+   "hum_level_db": -67.50085466399514,
+   "hum_line_db": [
+    -67.50085466399514,
+    -86.0578268879551,
+    -84.1342460413141,
+    -93.45716098601795
+   ],
+   "hum_freq_hz": 59.99933333333334,
+   "hum_n_blocks": 95
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "1089",
+   "label": "M",
+   "table_v1_hz": 95.32335993779353,
+   "all_raw_hz": 98.44609460413301,
+   "gated_raw_hz": 98.96389605836441,
+   "gated_clean_hz": 98.96760329112149,
+   "praat_hz": 98.68888575325862,
+   "all_raw_creak_frac": 0.131197720935871,
+   "gated_raw": {
+    "creak_frac": 0.01885701900151723,
+    "hum_frac": 0.3217817597836193,
+    "n_uncensored": 27160,
+    "voiced_frac": 0.7025175109125977
+   },
+   "gated_clean": {
+    "creak_frac": 0.017834533154867417,
+    "hum_frac": 0.30039726143183165,
+    "n_uncensored": 27150,
+    "voiced_frac": 0.7015277636788143
+   },
+   "hum_found_frac": 0.7142857142857143,
+   "hum_mains_hz": 60,
+   "hum_level_db": -56.382397595778066,
+   "hum_line_db": [
+    -56.382397595778066,
+    null,
+    null,
+    null
+   ],
+   "hum_freq_hz": 59.96,
+   "hum_n_blocks": 9
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "1124",
+   "label": "F",
+   "table_v1_hz": 166.09669301567664,
+   "all_raw_hz": 204.30757943066882,
+   "gated_raw_hz": 205.76059992215204,
+   "gated_clean_hz": 205.4662642957313,
+   "praat_hz": 199.42449879524372,
+   "all_raw_creak_frac": 0.40469757340492846,
+   "gated_raw": {
+    "creak_frac": 0.18153163815764883,
+    "hum_frac": 0.619433887344716,
+    "n_uncensored": 65696,
+    "voiced_frac": 0.5953553574342466
+   },
+   "gated_clean": {
+    "creak_frac": 0.1355028450866313,
+    "hum_frac": 0.4259647928602492,
+    "n_uncensored": 67608,
+    "voiced_frac": 0.5800611176217532
+   },
+   "hum_found_frac": 0.9814814814814815,
+   "hum_mains_hz": 60,
+   "hum_level_db": -51.58832460391568,
+   "hum_line_db": [
+    -51.595843877551964,
+    -91.1445413594223,
+    -77.86574414599843,
+    -106.56753832552747
+   ],
+   "hum_freq_hz": 60.008,
+   "hum_n_blocks": 429
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "1224",
+   "label": "F",
+   "table_v1_hz": 201.94893449489746,
+   "all_raw_hz": 227.7679365942483,
+   "gated_raw_hz": 228.33398803850528,
+   "gated_clean_hz": 228.38821222071547,
+   "praat_hz": 224.09172455203722,
+   "all_raw_creak_frac": 0.2518898993301149,
+   "gated_raw": {
+    "creak_frac": 0.09937607273739389,
+    "hum_frac": 0.6287123625526667,
+    "n_uncensored": 77659,
+    "voiced_frac": 0.7889690004757897
+   },
+   "gated_clean": {
+    "creak_frac": 0.09351355749003382,
+    "hum_frac": 0.5475627718973727,
+    "n_uncensored": 77995,
+    "voiced_frac": 0.7872579877758665
+   },
+   "hum_found_frac": 0.9838709677419355,
+   "hum_mains_hz": 60,
+   "hum_level_db": -48.390368123529896,
+   "hum_line_db": [
+    -48.39775995250017,
+    -71.04754135577605,
+    -80.790028277545,
+    -83.92367752297794
+   ],
+   "hum_freq_hz": 60.1168,
+   "hum_n_blocks": 140
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "1274",
+   "label": "M",
+   "table_v1_hz": 122.26636865548626,
+   "all_raw_hz": 135.24005985323976,
+   "gated_raw_hz": 136.3002507683683,
+   "gated_clean_hz": 136.17285357120744,
+   "praat_hz": 131.00494102203777,
+   "all_raw_creak_frac": 0.33123744383271736,
+   "gated_raw": {
+    "creak_frac": 0.07615870868419211,
+    "hum_frac": 0.5256005962960839,
+    "n_uncensored": 39606,
+    "voiced_frac": 0.6572383449079398
+   },
+   "gated_clean": {
+    "creak_frac": 0.03691485654547567,
+    "hum_frac": 0.21374921162777363,
+    "n_uncensored": 41456,
+    "voiced_frac": 0.6599058700884576
+   },
+   "hum_found_frac": 1,
+   "hum_mains_hz": 60,
+   "hum_level_db": -63.13179568724189,
+   "hum_line_db": [
+    -63.51581348105462,
+    -78.92390337215113,
+    -74.20303459755843,
+    -84.89651430647501
+   ],
+   "hum_freq_hz": 60.064,
+   "hum_n_blocks": 371
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "1336",
+   "label": "M",
+   "table_v1_hz": 103.79593576255598,
+   "all_raw_hz": 111.96553950106072,
+   "gated_raw_hz": 112.06420957387618,
+   "gated_clean_hz": 112.0395137936904,
+   "praat_hz": 110.50079471895869,
+   "all_raw_creak_frac": 0.23457357859531772,
+   "gated_raw": {
+    "creak_frac": 0.054606687515034884,
+    "hum_frac": 0.4864206035876103,
+    "n_uncensored": 70740,
+    "voiced_frac": 0.628578629032258
+   },
+   "gated_clean": {
+    "creak_frac": 0.03831159195456569,
+    "hum_frac": 0.29450729975358364,
+    "n_uncensored": 71289,
+    "voiced_frac": 0.6227234543010752
+   },
+   "hum_found_frac": 0.9770114942528736,
+   "hum_mains_hz": 60,
+   "hum_level_db": -48.75086641597086,
+   "hum_line_db": [
+    -50.32428156782524,
+    -54.30298642149112,
+    -79.96024270752352,
+    -66.36835113784055
+   ],
+   "hum_freq_hz": 60.00533333333333,
+   "hum_n_blocks": 268
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "1353",
+   "label": "M",
+   "table_v1_hz": 107.03293886336533,
+   "all_raw_hz": 109.69547365869387,
+   "gated_raw_hz": 107.98171899625034,
+   "gated_clean_hz": 107.9901501498935,
+   "praat_hz": 107.49915951722383,
+   "all_raw_creak_frac": 0.08922936017282403,
+   "gated_raw": {
+    "creak_frac": 0.016619041356305073,
+    "hum_frac": 0.15422997026597696,
+    "n_uncensored": 82249,
+    "voiced_frac": 0.6017324114908955
+   },
+   "gated_clean": {
+    "creak_frac": 0.011140589923048295,
+    "hum_frac": 0.06983422263858906,
+    "n_uncensored": 82371,
+    "voiced_frac": 0.5992863155319899
+   },
+   "hum_found_frac": 0.7570093457943925,
+   "hum_mains_hz": 60,
+   "hum_level_db": -63.68582905522644,
+   "hum_line_db": [
+    -63.7120590991489,
+    -85.86349381526084,
+    -85.48380733048828,
+    -88.5376214431938
+   ],
+   "hum_freq_hz": 60.004,
+   "hum_n_blocks": 356
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "1367",
+   "label": "M",
+   "table_v1_hz": 68.47591280547866,
+   "all_raw_hz": 146.04774993106258,
+   "gated_raw_hz": 147.1003882790352,
+   "gated_clean_hz": 147.85633468207615,
+   "praat_hz": 147.43443630119464,
+   "all_raw_creak_frac": 0.40657721548828163,
+   "gated_raw": {
+    "creak_frac": 0.26203925817018753,
+    "hum_frac": 0.4947412902619964,
+    "n_uncensored": 57220,
+    "voiced_frac": 0.5345420702492159
+   },
+   "gated_clean": {
+    "creak_frac": 0.23996722914491853,
+    "hum_frac": 0.4103906470091088,
+    "n_uncensored": 57517,
+    "voiced_frac": 0.5217124538967978
+   },
+   "hum_found_frac": 0.9797979797979798,
+   "hum_mains_hz": 60,
+   "hum_level_db": -58.991077275863724,
+   "hum_line_db": [
+    -58.994809433541384,
+    -88.80106102864666,
+    -87.28033578802844,
+    -97.29793035727333
+   ],
+   "hum_freq_hz": 60,
+   "hum_n_blocks": 194
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "1373",
+   "label": "F",
+   "table_v1_hz": 202.9196264993558,
+   "all_raw_hz": 222.0586345276887,
+   "gated_raw_hz": 223.9299898287398,
+   "gated_clean_hz": 224.3487570215484,
+   "praat_hz": 216.20105999093812,
+   "all_raw_creak_frac": 0.25490518289676933,
+   "gated_raw": {
+    "creak_frac": 0.052728816842230734,
+    "hum_frac": 0.4362313713350727,
+    "n_uncensored": 63578,
+    "voiced_frac": 0.5454360758053506
+   },
+   "gated_clean": {
+    "creak_frac": 0.03724189902034665,
+    "hum_frac": 0.23157033564763632,
+    "n_uncensored": 63879,
+    "voiced_frac": 0.5392029385950655
+   },
+   "hum_found_frac": 0.9719626168224299,
+   "hum_mains_hz": 60,
+   "hum_level_db": -59.728734291276425,
+   "hum_line_db": [
+    -59.79319110479919,
+    -87.68817875791433,
+    -81.93944531290903,
+    -78.81757405503427
+   ],
+   "hum_freq_hz": 59.993,
+   "hum_n_blocks": 334
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "1379",
+   "label": "M",
+   "table_v1_hz": 158.53510351700356,
+   "all_raw_hz": 158.54904381830718,
+   "gated_raw_hz": 159.78465899608722,
+   "gated_clean_hz": 159.75984077134729,
+   "praat_hz": 159.22288401832805,
+   "all_raw_creak_frac": 0.0002527054346533476,
+   "gated_raw": {
+    "creak_frac": 0,
+    "hum_frac": 0.00024678454257759196,
+    "n_uncensored": 64497,
+    "voiced_frac": 0.7381292988017716
+   },
+   "gated_clean": {
+    "creak_frac": 0,
+    "hum_frac": 0.0003048514937723195,
+    "n_uncensored": 64510,
+    "voiced_frac": 0.73827807596791
+   },
+   "hum_found_frac": 0.7767857142857143,
+   "hum_mains_hz": 60,
+   "hum_level_db": -75.09783943409049,
+   "hum_line_db": [
+    -87.43437043755938,
+    -75.4417354113245,
+    -85.6267260749886,
+    -80.93113399477461
+   ],
+   "hum_freq_hz": 59.96145454545455,
+   "hum_n_blocks": 1423
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "1417",
+   "label": "F",
+   "table_v1_hz": 163.95927377718255,
+   "all_raw_hz": 171.9689463394478,
+   "gated_raw_hz": 174.06335825526602,
+   "gated_clean_hz": 174.1292994226206,
+   "praat_hz": 172.48876745625202,
+   "all_raw_creak_frac": 0.09885519615750382,
+   "gated_raw": {
+    "creak_frac": 0.007060116682167921,
+    "hum_frac": 0.21232480656441888,
+    "n_uncensored": 70461,
+    "voiced_frac": 0.5861188889164209
+   },
+   "gated_clean": {
+    "creak_frac": 0.0058535622099665716,
+    "hum_frac": 0.13288542555827848,
+    "n_uncensored": 70482,
+    "voiced_frac": 0.585582013859636
+   },
+   "hum_found_frac": 0.8985507246376812,
+   "hum_mains_hz": 60,
+   "hum_level_db": -48.80881087941566,
+   "hum_line_db": [
+    -48.80881087941566,
+    -52.48497837018579,
+    -70.61145522034532,
+    -63.22550673524762
+   ],
+   "hum_freq_hz": 60.0168,
+   "hum_n_blocks": 155
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "1473",
+   "label": "M",
+   "table_v1_hz": 125.35938800744239,
+   "all_raw_hz": 125.38423666599664,
+   "gated_raw_hz": 124.96480051580956,
+   "gated_clean_hz": 124.96849580309903,
+   "praat_hz": 123.38244715862997,
+   "all_raw_creak_frac": 0.0008951972130245802,
+   "gated_raw": {
+    "creak_frac": 7.78694907335306e-05,
+    "hum_frac": 0.0025796816129798716,
+    "n_uncensored": 89887,
+    "voiced_frac": 0.7078434923659614
+   },
+   "gated_clean": {
+    "creak_frac": 7.786169538280146e-05,
+    "hum_frac": 0.0013916703438444046,
+    "n_uncensored": 89896,
+    "voiced_frac": 0.7079143601817366
+   },
+   "hum_found_frac": 0.5652173913043478,
+   "hum_mains_hz": 60,
+   "hum_level_db": -64.50812044261936,
+   "hum_line_db": [
+    -64.50812044261936,
+    null,
+    null,
+    -86.51513733835458
+   ],
+   "hum_freq_hz": 60.004666666666665,
+   "hum_n_blocks": 114
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "1563",
+   "label": "F",
+   "table_v1_hz": 163.22687919959284,
+   "all_raw_hz": 228.87260205010483,
+   "gated_raw_hz": 229.21302070895692,
+   "gated_clean_hz": 227.47083449288078,
+   "praat_hz": 174.85790999613408,
+   "all_raw_creak_frac": 0.3785922024039537,
+   "gated_raw": {
+    "creak_frac": 0.28656458384786365,
+    "hum_frac": 0.3105403011514615,
+    "n_uncensored": 28887,
+    "voiced_frac": 0.6676780502283858
+   },
+   "gated_clean": {
+    "creak_frac": 0.22482248224822482,
+    "hum_frac": 0.23370239149689992,
+    "n_uncensored": 31004,
+    "voiced_frac": 0.6595320152367132
+   },
+   "hum_found_frac": 1,
+   "hum_mains_hz": 60,
+   "hum_level_db": -38.61404022270888,
+   "hum_line_db": [
+    -38.61420010085982,
+    -74.53381143347573,
+    -83.24501427786954,
+    null
+   ],
+   "hum_freq_hz": 60,
+   "hum_n_blocks": 142
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "1569",
+   "label": "F",
+   "table_v1_hz": 184.7170243698646,
+   "all_raw_hz": 245.59888506811401,
+   "gated_raw_hz": 246.01026513241442,
+   "gated_clean_hz": 244.5008512892351,
+   "praat_hz": 215.6070997312362,
+   "all_raw_creak_frac": 0.38593318426936735,
+   "gated_raw": {
+    "creak_frac": 0.26433065478985285,
+    "hum_frac": 0.40177738625764325,
+    "n_uncensored": 54839,
+    "voiced_frac": 0.6358262679336052
+   },
+   "gated_clean": {
+    "creak_frac": 0.1767589191846097,
+    "hum_frac": 0.2115504197326148,
+    "n_uncensored": 60295,
+    "voiced_frac": 0.6247206537129599
+   },
+   "hum_found_frac": 1,
+   "hum_mains_hz": 60,
+   "hum_level_db": -40.78478957747039,
+   "hum_line_db": [
+    -41.11570447706786,
+    -53.278051309445786,
+    -68.72488628085793,
+    -59.4452747204261
+   ],
+   "hum_freq_hz": 59.99733333333333,
+   "hum_n_blocks": 272
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "1621",
+   "label": "M",
+   "table_v1_hz": 130.69039234252648,
+   "all_raw_hz": 130.79353477192348,
+   "gated_raw_hz": 130.72698383640588,
+   "gated_clean_hz": 130.72698383640588,
+   "praat_hz": 132.66440324373107,
+   "all_raw_creak_frac": 0.0030406872918577153,
+   "gated_raw": {
+    "creak_frac": 0.000408943596454459,
+    "hum_frac": 0.006761574586314573,
+    "n_uncensored": 97773,
+    "voiced_frac": 0.7098546370280058
+   },
+   "gated_clean": {
+    "creak_frac": 0.00040892687365181923,
+    "hum_frac": 0.0056797226525042415,
+    "n_uncensored": 97777,
+    "voiced_frac": 0.7098836660788284
+   },
+   "hum_found_frac": 0.2676056338028169,
+   "hum_mains_hz": 60,
+   "hum_level_db": -68.22348524971729,
+   "hum_line_db": [
+    -75.95664325471546,
+    -69.15181832660657,
+    -72.50941202320853,
+    -83.78558417661961
+   ],
+   "hum_freq_hz": 59.815999999999995,
+   "hum_n_blocks": 226
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "1679",
+   "label": "F",
+   "table_v1_hz": 169.95615331397474,
+   "all_raw_hz": 170.6762000074195,
+   "gated_raw_hz": 173.2957589128894,
+   "gated_clean_hz": 172.8808448944187,
+   "praat_hz": 171.71547455003872,
+   "all_raw_creak_frac": 0.034195142816406066,
+   "gated_raw": {
+    "creak_frac": 0.006413281879008301,
+    "hum_frac": 0.05887800360676512,
+    "n_uncensored": 71576,
+    "voiced_frac": 0.7178460036072664
+   },
+   "gated_clean": {
+    "creak_frac": 0.005271711667417817,
+    "hum_frac": 0.05034849149485792,
+    "n_uncensored": 72835,
+    "voiced_frac": 0.7296343906011779
+   },
+   "hum_found_frac": 0.9883720930232558,
+   "hum_mains_hz": 50,
+   "hum_level_db": -52.05672790474711,
+   "hum_line_db": [
+    -52.074493183963185,
+    -87.49067077567865,
+    -88.13456633542239,
+    -87.9433842835457
+   ],
+   "hum_freq_hz": 49.99466666666667,
+   "hum_n_blocks": 471
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "1691",
+   "label": "F",
+   "table_v1_hz": 207.72732307260193,
+   "all_raw_hz": 208.62544972172967,
+   "gated_raw_hz": 208.46655480587188,
+   "gated_clean_hz": 208.3912839959487,
+   "praat_hz": 208.9007402428194,
+   "all_raw_creak_frac": 0.01224797231652603,
+   "gated_raw": {
+    "creak_frac": 0.0014899909008189262,
+    "hum_frac": 0.024444992599901332,
+    "n_uncensored": 87789,
+    "voiced_frac": 0.7478861498154102
+   },
+   "gated_clean": {
+    "creak_frac": 0.001033409798087624,
+    "hum_frac": 0.016872224962999508,
+    "n_uncensored": 87967,
+    "voiced_frac": 0.749060038449106
+   },
+   "hum_found_frac": 0.9767441860465116,
+   "hum_mains_hz": 50,
+   "hum_level_db": -58.23580361840831,
+   "hum_line_db": [
+    -58.22962483427247,
+    -85.79583983860499,
+    -68.774375120431,
+    -85.03318713582998
+   ],
+   "hum_freq_hz": 49.968,
+   "hum_n_blocks": 304
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "1715",
+   "label": "F",
+   "table_v1_hz": 65.47043563589477,
+   "all_raw_hz": 74.74379971848033,
+   "gated_raw_hz": 74.92100446413623,
+   "gated_clean_hz": 200.01689453760386,
+   "praat_hz": 409.15118239415773,
+   "all_raw_creak_frac": 0.37010816125860374,
+   "gated_raw": {
+    "creak_frac": 0.3691877868688884,
+    "hum_frac": 0.0007792524047242177,
+    "n_uncensored": 3161,
+    "voiced_frac": 0.04492115713888715
+   },
+   "gated_clean": {
+    "creak_frac": 0.10354645354645355,
+    "hum_frac": 0.018555947887495435,
+    "n_uncensored": 17947,
+    "voiced_frac": 0.17946948032738388
+   },
+   "hum_found_frac": 1,
+   "hum_mains_hz": 50,
+   "hum_level_db": -18.24957356660429,
+   "hum_line_db": [
+    -18.251424430588955,
+    -63.85605672396547,
+    -50.77059320861781,
+    -72.61313036687754
+   ],
+   "hum_freq_hz": 49.99022222222222,
+   "hum_n_blocks": 337
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "174",
+   "label": "M",
+   "table_v1_hz": 134.62550120479276,
+   "all_raw_hz": 135.16793161370995,
+   "gated_raw_hz": 137.7071231699853,
+   "gated_clean_hz": 137.69009712669313,
+   "praat_hz": 138.25087870299222,
+   "all_raw_creak_frac": 0.009756428063281277,
+   "gated_raw": {
+    "creak_frac": 0.0008361521796967048,
+    "hum_frac": 0.018838526912181304,
+    "n_uncensored": 26289,
+    "voiced_frac": 0.7150505489727145
+   },
+   "gated_clean": {
+    "creak_frac": 0.0005699737812060646,
+    "hum_frac": 0.020254957507082155,
+    "n_uncensored": 26302,
+    "voiced_frac": 0.715213610175019
+   },
+   "hum_found_frac": 0.9285714285714286,
+   "hum_mains_hz": 60,
+   "hum_level_db": -73.6557112979278,
+   "hum_line_db": [
+    -77.22919028654424,
+    -79.56460660614854,
+    -82.96213725820112,
+    -83.19536386347978
+   ],
+   "hum_freq_hz": 59.988,
+   "hum_n_blocks": 27
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "1754",
+   "label": "F",
+   "table_v1_hz": 189.2586895241992,
+   "all_raw_hz": 192.54625390887094,
+   "gated_raw_hz": 191.36707426649843,
+   "gated_clean_hz": 191.45010618199464,
+   "praat_hz": 195.33633410616272,
+   "all_raw_creak_frac": 0.07092923076923077,
+   "gated_raw": {
+    "creak_frac": 0.0059873344847438115,
+    "hum_frac": 0.130072005449061,
+    "n_uncensored": 69064,
+    "voiced_frac": 0.6073426573426574
+   },
+   "gated_clean": {
+    "creak_frac": 0.0036321183032818785,
+    "hum_frac": 0.04174369952320716,
+    "n_uncensored": 69129,
+    "voiced_frac": 0.6064772727272727
+   },
+   "hum_found_frac": 0.9875,
+   "hum_mains_hz": 60,
+   "hum_level_db": -58.358191817608926,
+   "hum_line_db": [
+    -58.38425962001281,
+    -81.02728587207315,
+    -98.36140266897117,
+    -98.01043279863984
+   ],
+   "hum_freq_hz": 59.99466666666666,
+   "hum_n_blocks": 275
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "1772",
+   "label": "M",
+   "table_v1_hz": 111.10631747378764,
+   "all_raw_hz": 126.15177783630845,
+   "gated_raw_hz": 134.81543691663492,
+   "gated_clean_hz": 135.61620382903507,
+   "praat_hz": 144.14164994834908,
+   "all_raw_creak_frac": 0.17638939131428136,
+   "gated_raw": {
+    "creak_frac": 0.02044213868132719,
+    "hum_frac": 0.34628274819144156,
+    "n_uncensored": 75903,
+    "voiced_frac": 0.5560961956638749
+   },
+   "gated_clean": {
+    "creak_frac": 0.013499291904322632,
+    "hum_frac": 0.14656476069808314,
+    "n_uncensored": 75928,
+    "voiced_frac": 0.5523643435887499
+   },
+   "hum_found_frac": 1,
+   "hum_mains_hz": 60,
+   "hum_level_db": -60.32773166211365,
+   "hum_line_db": [
+    -60.32773166211365,
+    -85.45268541692829,
+    -92.52285750251049,
+    -91.23437003086288
+   ],
+   "hum_freq_hz": 59.998000000000005,
+   "hum_n_blocks": 324
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "1800",
+   "label": "F",
+   "table_v1_hz": 62.57437099196508,
+   "all_raw_hz": 71.06081450448748,
+   "gated_raw_hz": 70.99682003436081,
+   "gated_clean_hz": 190.85398196582565,
+   "praat_hz": 61.389869506301665,
+   "all_raw_creak_frac": 0.5625282634911064,
+   "gated_raw": {
+    "creak_frac": 0.48672876093705897,
+    "hum_frac": 0.4469127824003016,
+    "n_uncensored": 45463,
+    "voiced_frac": 0.7410955580284306
+   },
+   "gated_clean": {
+    "creak_frac": 0.4108784625422623,
+    "hum_frac": 0.2894956512373105,
+    "n_uncensored": 49660,
+    "voiced_frac": 0.7052853521197466
+   },
+   "hum_found_frac": 1,
+   "hum_mains_hz": 60,
+   "hum_level_db": -32.424619784628106,
+   "hum_line_db": [
+    -32.45884662998404,
+    -68.29090444441155,
+    -53.522313558913424,
+    -90.45661512461987
+   ],
+   "hum_freq_hz": 59.992799999999995,
+   "hum_n_blocks": 223
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "1804",
+   "label": "F",
+   "table_v1_hz": 206.82848760247333,
+   "all_raw_hz": 215.06220075394077,
+   "gated_raw_hz": 211.3353251637963,
+   "gated_clean_hz": 211.45989460988824,
+   "praat_hz": 204.1986320989414,
+   "all_raw_creak_frac": 0.13120168049028738,
+   "gated_raw": {
+    "creak_frac": 0.06550390055178537,
+    "hum_frac": 0.15475183618962832,
+    "n_uncensored": 73671,
+    "voiced_frac": 0.5488259086763713
+   },
+   "gated_clean": {
+    "creak_frac": 0.05194505663471888,
+    "hum_frac": 0.09890941464500334,
+    "n_uncensored": 73990,
+    "voiced_frac": 0.5433192010748871
+   },
+   "hum_found_frac": 0.7450980392156863,
+   "hum_mains_hz": 60,
+   "hum_level_db": -69.2314215278285,
+   "hum_line_db": [
+    -86.39652025614336,
+    -91.12461078051219,
+    -75.18630530536939,
+    -71.05864315880862
+   ],
+   "hum_freq_hz": 60.071999999999996,
+   "hum_n_blocks": 276
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "1815",
+   "label": "M",
+   "table_v1_hz": 127.99527738842264,
+   "all_raw_hz": 144.99345671383733,
+   "gated_raw_hz": 147.88546577546487,
+   "gated_clean_hz": 148.00436595320429,
+   "praat_hz": 137.01060760119893,
+   "all_raw_creak_frac": 0.20528426780355088,
+   "gated_raw": {
+    "creak_frac": 0.040759808932587405,
+    "hum_frac": 0.2501557820257694,
+    "n_uncensored": 51610,
+    "voiced_frac": 0.4314422036004972
+   },
+   "gated_clean": {
+    "creak_frac": 0.031892235258949256,
+    "hum_frac": 0.1523246698426099,
+    "n_uncensored": 51817,
+    "voiced_frac": 0.4292049236197426
+   },
+   "hum_found_frac": 0.9158878504672897,
+   "hum_mains_hz": 60,
+   "hum_level_db": -60.97375455533549,
+   "hum_line_db": [
+    -61.0734641059328,
+    -87.89809195931812,
+    -77.9933269508845,
+    -93.79524175267758
+   ],
+   "hum_freq_hz": 60.012,
+   "hum_n_blocks": 305
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "1874",
+   "label": "M",
+   "table_v1_hz": 120.1583730227908,
+   "all_raw_hz": 121.97391339768112,
+   "gated_raw_hz": 121.60158896918313,
+   "gated_clean_hz": 121.61621123810846,
+   "praat_hz": 118.5078817169508,
+   "all_raw_creak_frac": 0.0825287793527023,
+   "gated_raw": {
+    "creak_frac": 0.009622407011159942,
+    "hum_frac": 0.17579793584675388,
+    "n_uncensored": 77296,
+    "voiced_frac": 0.6524632374455563
+   },
+   "gated_clean": {
+    "creak_frac": 0.007502981954366479,
+    "hum_frac": 0.08100076941444907,
+    "n_uncensored": 77384,
+    "voiced_frac": 0.6518111671222799
+   },
+   "hum_found_frac": 0.7469879518072289,
+   "hum_mains_hz": 50,
+   "hum_level_db": -72.66986031161582,
+   "hum_line_db": [
+    -72.63797260578352,
+    -92.78438294430556,
+    -103.80499710994394,
+    -108.59404739721532
+   ],
+   "hum_freq_hz": 50.008,
+   "hum_n_blocks": 248
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "1988",
+   "label": "F",
+   "table_v1_hz": 172.75818074956464,
+   "all_raw_hz": 175.70618058233882,
+   "gated_raw_hz": 176.49747514666043,
+   "gated_clean_hz": 176.52987430377667,
+   "praat_hz": 174.43546470807388,
+   "all_raw_creak_frac": 0.0533938463592071,
+   "gated_raw": {
+    "creak_frac": 0.0038461538461538464,
+    "hum_frac": 0.10976505139500735,
+    "n_uncensored": 27195,
+    "voiced_frac": 0.6987637257160408
+   },
+   "gated_clean": {
+    "creak_frac": 0.0036639431356025355,
+    "hum_frac": 0.09493392070484581,
+    "n_uncensored": 27193,
+    "voiced_frac": 0.6985845555299598
+   },
+   "hum_found_frac": 0.7142857142857143,
+   "hum_mains_hz": 60,
+   "hum_level_db": -66.93486280170235,
+   "hum_line_db": [
+    -67.86646430593144,
+    -74.94674601694201,
+    -94.45406112571341,
+    -81.50213303359129
+   ],
+   "hum_freq_hz": 59.944,
+   "hum_n_blocks": 12
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "2035",
+   "label": "F",
+   "table_v1_hz": 245.222772406496,
+   "all_raw_hz": 245.27676015766073,
+   "gated_raw_hz": 247.68833192656587,
+   "gated_clean_hz": 247.6899101265413,
+   "praat_hz": 245.6747616503596,
+   "all_raw_creak_frac": 0.00108830375767103,
+   "gated_raw": {
+    "creak_frac": 0.00016714023065351831,
+    "hum_frac": 0.002180794934927893,
+    "n_uncensored": 29910,
+    "voiced_frac": 0.7887104853805795
+   },
+   "gated_clean": {
+    "creak_frac": 0.000167117884956048,
+    "hum_frac": 0.002110446711220542,
+    "n_uncensored": 29914,
+    "voiced_frac": 0.7888159455825358
+   },
+   "hum_found_frac": 0.7142857142857143,
+   "hum_mains_hz": 60,
+   "hum_level_db": -72.44943798504012,
+   "hum_line_db": [
+    null,
+    -72.48773449001422,
+    null,
+    -77.4972942328082
+   ],
+   "hum_freq_hz": 60.11200000000001,
+   "hum_n_blocks": 15
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "204",
+   "label": "M",
+   "table_v1_hz": 95.05404963448676,
+   "all_raw_hz": 100.2963874380289,
+   "gated_raw_hz": 101.25049834187742,
+   "gated_clean_hz": 101.38245863387752,
+   "praat_hz": 98.98367452246718,
+   "all_raw_creak_frac": 0.13101328668022127,
+   "gated_raw": {
+    "creak_frac": 0.031047182734846954,
+    "hum_frac": 0.29285619965667503,
+    "n_uncensored": 86293,
+    "voiced_frac": 0.7478146963246592
+   },
+   "gated_clean": {
+    "creak_frac": 0.025890588833060463,
+    "hum_frac": 0.14998019279017563,
+    "n_uncensored": 86272,
+    "voiced_frac": 0.7436750048282406
+   },
+   "hum_found_frac": 0.7368421052631579,
+   "hum_mains_hz": 60,
+   "hum_level_db": -54.98740220737376,
+   "hum_line_db": [
+    -51.334796379119,
+    -78.76634151030643,
+    -82.10737034334255,
+    null
+   ],
+   "hum_freq_hz": 59.985,
+   "hum_n_blocks": 223
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "2089",
+   "label": "F",
+   "table_v1_hz": 210.7395310452926,
+   "all_raw_hz": 210.77129624187006,
+   "gated_raw_hz": 210.84193758421642,
+   "gated_clean_hz": 210.84124725445838,
+   "praat_hz": 207.61606600643364,
+   "all_raw_creak_frac": 0.0012361072296149796,
+   "gated_raw": {
+    "creak_frac": 1.1116669445834028e-05,
+    "hum_frac": 0.0024189954802979184,
+    "n_uncensored": 89954,
+    "voiced_frac": 0.6377977878615996
+   },
+   "gated_clean": {
+    "creak_frac": 1.1116793027547413e-05,
+    "hum_frac": 0.0024189954802979184,
+    "n_uncensored": 89953,
+    "voiced_frac": 0.6377906976744186
+   },
+   "hum_found_frac": 0.10416666666666667,
+   "hum_mains_hz": 50,
+   "hum_level_db": -68.55848111685381,
+   "hum_line_db": [
+    -68.45489132098383,
+    -81.20551597144629,
+    -81.98025020115858,
+    -82.56819595060877
+   ],
+   "hum_freq_hz": 50.072,
+   "hum_n_blocks": 336
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "2093",
+   "label": "M",
+   "table_v1_hz": 126.83099460091447,
+   "all_raw_hz": 126.95055463105663,
+   "gated_raw_hz": 124.62782783886236,
+   "gated_clean_hz": 124.6414014356797,
+   "praat_hz": 125.23956625001124,
+   "all_raw_creak_frac": 0.004467627810379386,
+   "gated_raw": {
+    "creak_frac": 0.001353451972555746,
+    "hum_frac": 0.0070540724812503276,
+    "n_uncensored": 74523,
+    "voiced_frac": 0.6303394798415367
+   },
+   "gated_clean": {
+    "creak_frac": 0.0013523465220593158,
+    "hum_frac": 0,
+    "n_uncensored": 74584,
+    "voiced_frac": 0.6308547391183154
+   },
+   "hum_found_frac": 0.9058823529411765,
+   "hum_mains_hz": 60,
+   "hum_level_db": -67.1818152392955,
+   "hum_line_db": [
+    -67.19871103712944,
+    -91.41571465435199,
+    -93.8848821010718,
+    -92.09782963602413
+   ],
+   "hum_freq_hz": 59.98666666666667,
+   "hum_n_blocks": 295
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "2113",
+   "label": "M",
+   "table_v1_hz": 102.08654913771082,
+   "all_raw_hz": 111.39913906101144,
+   "gated_raw_hz": 113.01979742278124,
+   "gated_clean_hz": 112.93441810455218,
+   "praat_hz": 119.1597159120794,
+   "all_raw_creak_frac": 0.2563777462017707,
+   "gated_raw": {
+    "creak_frac": 0.08811854186236781,
+    "hum_frac": 0.40435530085959887,
+    "n_uncensored": 60186,
+    "voiced_frac": 0.5980500534604303
+   },
+   "gated_clean": {
+    "creak_frac": 0.06778311805346951,
+    "hum_frac": 0.2515300859598854,
+    "n_uncensored": 62067,
+    "voiced_frac": 0.6032873634040702
+   },
+   "hum_found_frac": 0.9390243902439024,
+   "hum_mains_hz": 60,
+   "hum_level_db": -47.62367451786168,
+   "hum_line_db": [
+    -47.64131398998376,
+    -71.85974049602314,
+    -82.39492633156453,
+    -93.94005998574866
+   ],
+   "hum_freq_hz": 60.016000000000005,
+   "hum_n_blocks": 228
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "2122",
+   "label": "M",
+   "table_v1_hz": 100.88439740290352,
+   "all_raw_hz": 108.85474978257079,
+   "gated_raw_hz": 109.52801636893861,
+   "gated_clean_hz": 109.69968931627987,
+   "praat_hz": 108.14445157159403,
+   "all_raw_creak_frac": 0.29613615455381787,
+   "gated_raw": {
+    "creak_frac": 0.04711306256860593,
+    "hum_frac": 0.5436352121595946,
+    "n_uncensored": 21702,
+    "voiced_frac": 0.45373949077578996
+   },
+   "gated_clean": {
+    "creak_frac": 0.03401089411452106,
+    "hum_frac": 0.29645345155161495,
+    "n_uncensored": 21813,
+    "voiced_frac": 0.44987448699047694
+   },
+   "hum_found_frac": 0.9666666666666667,
+   "hum_mains_hz": 60,
+   "hum_level_db": -54.6213037586547,
+   "hum_line_db": [
+    -54.69384483455145,
+    -81.63995784429521,
+    -72.50405355011969,
+    -87.68578458580981
+   ],
+   "hum_freq_hz": 60.001599999999996,
+   "hum_n_blocks": 132
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "2143",
+   "label": "F",
+   "table_v1_hz": 177.2649320720244,
+   "all_raw_hz": 234.09827970400664,
+   "gated_raw_hz": 235.05364656391433,
+   "gated_clean_hz": 234.0860662248765,
+   "praat_hz": 230.59956702135,
+   "all_raw_creak_frac": 0.4103673357078435,
+   "gated_raw": {
+    "creak_frac": 0.1993524220684401,
+    "hum_frac": 0.6865371734762223,
+    "n_uncensored": 37833,
+    "voiced_frac": 0.6548001773737597
+   },
+   "gated_clean": {
+    "creak_frac": 0.15084480801764566,
+    "hum_frac": 0.39765966667979985,
+    "n_uncensored": 39653,
+    "voiced_frac": 0.6470955046837759
+   },
+   "hum_found_frac": 1,
+   "hum_mains_hz": 60,
+   "hum_level_db": -57.11043486499,
+   "hum_line_db": [
+    -57.114334215984535,
+    -104.17004985836914,
+    -87.77760513488242,
+    -119.05881457171722
+   ],
+   "hum_freq_hz": 60.14,
+   "hum_n_blocks": 175
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "2148",
+   "label": "F",
+   "table_v1_hz": 230.03395454354228,
+   "all_raw_hz": 230.0448094710693,
+   "gated_raw_hz": 229.72385443088905,
+   "gated_clean_hz": 229.7250124821423,
+   "praat_hz": 226.53553841174735,
+   "all_raw_creak_frac": 0.00034600405548939456,
+   "gated_raw": {
+    "creak_frac": 2.4920876218007824e-05,
+    "hum_frac": 0.0008888691362414168,
+    "n_uncensored": 120378,
+    "voiced_frac": 0.8334498778013943
+   },
+   "gated_clean": {
+    "creak_frac": 2.4920462191505444e-05,
+    "hum_frac": 0.0008888691362414168,
+    "n_uncensored": 120380,
+    "voiced_frac": 0.8334637246688867
+   },
+   "hum_found_frac": 0.0707070707070707,
+   "hum_mains_hz": 60,
+   "hum_level_db": -78.90316844464473,
+   "hum_line_db": [
+    null,
+    -78.90316844464473,
+    -86.41549253208291,
+    null
+   ],
+   "hum_freq_hz": 59.884,
+   "hum_n_blocks": 242
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "2195",
+   "label": "M",
+   "table_v1_hz": 128.74855042457833,
+   "all_raw_hz": 134.58704746527002,
+   "gated_raw_hz": 135.69201494491597,
+   "gated_clean_hz": 135.77043641902583,
+   "praat_hz": 131.19199378080205,
+   "all_raw_creak_frac": 0.12437461827349161,
+   "gated_raw": {
+    "creak_frac": 0.021059476764544043,
+    "hum_frac": 0.18103767623281253,
+    "n_uncensored": 58710,
+    "voiced_frac": 0.4407996766013744
+   },
+   "gated_clean": {
+    "creak_frac": 0.01969310741240566,
+    "hum_frac": 0.1239894532697043,
+    "n_uncensored": 58839,
+    "voiced_frac": 0.4411524751019808
+   },
+   "hum_found_frac": 0.8656716417910447,
+   "hum_mains_hz": 60,
+   "hum_level_db": -61.78696192867463,
+   "hum_line_db": [
+    -61.84031591503714,
+    -76.81047554774719,
+    -84.33505613120369,
+    -86.51303152188444
+   ],
+   "hum_freq_hz": 59.98833333333333,
+   "hum_n_blocks": 134
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "2230",
+   "label": "F",
+   "table_v1_hz": 170.90984268674052,
+   "all_raw_hz": 188.5822177146654,
+   "gated_raw_hz": 189.30735159410295,
+   "gated_clean_hz": 189.4068763786781,
+   "praat_hz": 189.54851863043532,
+   "all_raw_creak_frac": 0.2751300053362351,
+   "gated_raw": {
+    "creak_frac": 0.08030061617856488,
+    "hum_frac": 0.5566063226155094,
+    "n_uncensored": 65226,
+    "voiced_frac": 0.5971289046055401
+   },
+   "gated_clean": {
+    "creak_frac": 0.056845144507018094,
+    "hum_frac": 0.3060524182653337,
+    "n_uncensored": 65985,
+    "voiced_frac": 0.5890544750357835
+   },
+   "hum_found_frac": 0.978494623655914,
+   "hum_mains_hz": 60,
+   "hum_level_db": -64.43089005351014,
+   "hum_line_db": [
+    -64.43089005351014,
+    -89.55068862553476,
+    -90.25061302789508,
+    -96.8386763537269
+   ],
+   "hum_freq_hz": 59.992000000000004,
+   "hum_n_blocks": 244
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "2294",
+   "label": "M",
+   "table_v1_hz": 122.08810036497525,
+   "all_raw_hz": 122.09516348254694,
+   "gated_raw_hz": 120.94300298533079,
+   "gated_clean_hz": 120.94352090509976,
+   "praat_hz": 120.12576209537363,
+   "all_raw_creak_frac": 0.0003072311029596596,
+   "gated_raw": {
+    "creak_frac": 0.00014366046874358658,
+    "hum_frac": 0.0005914949255961646,
+    "n_uncensored": 97438,
+    "voiced_frac": 0.7829482276569077
+   },
+   "gated_clean": {
+    "creak_frac": 0.00014366194292516238,
+    "hum_frac": 0.0005914949255961646,
+    "n_uncensored": 97437,
+    "voiced_frac": 0.7829401934633802
+   },
+   "hum_found_frac": 0.13580246913580246,
+   "hum_mains_hz": 60,
+   "hum_level_db": -77.88607499476883,
+   "hum_line_db": [
+    -67.98809015637808,
+    -78.63987387676538,
+    null,
+    -84.00779297207464
+   ],
+   "hum_freq_hz": 60.026,
+   "hum_n_blocks": 145
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "2339",
+   "label": "F",
+   "table_v1_hz": 187.65126961762027,
+   "all_raw_hz": 191.97007048441804,
+   "gated_raw_hz": 191.86360216724768,
+   "gated_clean_hz": 191.69166060683602,
+   "praat_hz": 188.80917490034383,
+   "all_raw_creak_frac": 0.11455568099756913,
+   "gated_raw": {
+    "creak_frac": 0.02114361858940343,
+    "hum_frac": 0.1843847352024922,
+    "n_uncensored": 83008,
+    "voiced_frac": 0.61871443163578
+   },
+   "gated_clean": {
+    "creak_frac": 0.015432823209088349,
+    "hum_frac": 0.10531542056074766,
+    "n_uncensored": 83893,
+    "voiced_frac": 0.6216839340434847
+   },
+   "hum_found_frac": 0.9797979797979798,
+   "hum_mains_hz": 50,
+   "hum_level_db": -46.66679004536838,
+   "hum_line_db": [
+    -46.66679004536838,
+    -85.66453276303022,
+    -80.68706292904395,
+    -91.10466152625612
+   ],
+   "hum_freq_hz": 50,
+   "hum_n_blocks": 330
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "245",
+   "label": "M",
+   "table_v1_hz": 120.3719290373344,
+   "all_raw_hz": 120.68178359981547,
+   "gated_raw_hz": 118.3349878357594,
+   "gated_clean_hz": 118.3349878357594,
+   "praat_hz": 113.27115383956466,
+   "all_raw_creak_frac": 0.005879524692629989,
+   "gated_raw": {
+    "creak_frac": 0.006097290257654911,
+    "hum_frac": 0.0003466655111149629,
+    "n_uncensored": 67159,
+    "voiced_frac": 0.4734316102181803
+   },
+   "gated_clean": {
+    "creak_frac": 0.006097290257654911,
+    "hum_frac": 0.0003466655111149629,
+    "n_uncensored": 67159,
+    "voiced_frac": 0.4734316102181803
+   },
+   "hum_found_frac": 0,
+   "hum_mains_hz": null,
+   "hum_level_db": null,
+   "hum_line_db": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "hum_freq_hz": null,
+   "hum_n_blocks": 265
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "2553",
+   "label": "F",
+   "table_v1_hz": 70.03623850629424,
+   "all_raw_hz": 157.36419267388263,
+   "gated_raw_hz": 158.55741228632974,
+   "gated_clean_hz": 159.5663673803288,
+   "praat_hz": 72.65073408345734,
+   "all_raw_creak_frac": 0.4004591513616213,
+   "gated_raw": {
+    "creak_frac": 0.24733648010788942,
+    "hum_frac": 0.5256909226716987,
+    "n_uncensored": 72553,
+    "voiced_frac": 0.7025823426942952
+   },
+   "gated_clean": {
+    "creak_frac": 0.19750261233019853,
+    "hum_frac": 0.31945591068129103,
+    "n_uncensored": 76799,
+    "voiced_frac": 0.6975167819476534
+   },
+   "hum_found_frac": 1,
+   "hum_mains_hz": 60,
+   "hum_level_db": -50.23785810750641,
+   "hum_line_db": [
+    -50.250303861351995,
+    -94.57440523155917,
+    -75.3466714069003,
+    -101.41330270570906
+   ],
+   "hum_freq_hz": 60,
+   "hum_n_blocks": 303
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "2588",
+   "label": "M",
+   "table_v1_hz": 145.6239412125228,
+   "all_raw_hz": 145.6485611793007,
+   "gated_raw_hz": 145.4607637115728,
+   "gated_clean_hz": 145.45782539551539,
+   "praat_hz": 141.66474949008278,
+   "all_raw_creak_frac": 0.00034231502762971296,
+   "gated_raw": {
+    "creak_frac": 0,
+    "hum_frac": 0.0006790842064415988,
+    "n_uncensored": 80482,
+    "voiced_frac": 0.6489070928104365
+   },
+   "gated_clean": {
+    "creak_frac": 0,
+    "hum_frac": 0.0006790842064415988,
+    "n_uncensored": 80487,
+    "voiced_frac": 0.6489474066130761
+   },
+   "hum_found_frac": 0.1794871794871795,
+   "hum_mains_hz": 50,
+   "hum_level_db": -75.58999764694892,
+   "hum_line_db": [
+    -75.58999764694892,
+    null,
+    -128.8527906624752,
+    null
+   ],
+   "hum_freq_hz": 49.964,
+   "hum_n_blocks": 247
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "2671",
+   "label": "F",
+   "table_v1_hz": 202.94776613090107,
+   "all_raw_hz": 203.43817759058905,
+   "gated_raw_hz": 204.00214710632838,
+   "gated_clean_hz": 203.98270570462213,
+   "praat_hz": 201.7274946434193,
+   "all_raw_creak_frac": 0.010735176052299575,
+   "gated_raw": {
+    "creak_frac": 0.0018601008370453768,
+    "hum_frac": 0.0308345787776292,
+    "n_uncensored": 81564,
+    "voiced_frac": 0.7521861595390195
+   },
+   "gated_clean": {
+    "creak_frac": 0.0016937380433060792,
+    "hum_frac": 0.027609533548336347,
+    "n_uncensored": 81928,
+    "voiced_frac": 0.7554170732156336
+   },
+   "hum_found_frac": 0.9523809523809523,
+   "hum_mains_hz": 50,
+   "hum_level_db": -59.0297211692413,
+   "hum_line_db": [
+    -62.779990928798846,
+    -61.995711011650954,
+    -77.65784526040358,
+    -68.88176410617143
+   ],
+   "hum_freq_hz": 49.980000000000004,
+   "hum_n_blocks": 58
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "2741",
+   "label": "F",
+   "table_v1_hz": 220.2462040521854,
+   "all_raw_hz": 220.2462040521854,
+   "gated_raw_hz": 220.15988262293683,
+   "gated_clean_hz": 220.15705102525624,
+   "praat_hz": 218.0070282957536,
+   "all_raw_creak_frac": 0,
+   "gated_raw": {
+    "creak_frac": 0,
+    "hum_frac": 0,
+    "n_uncensored": 95027,
+    "voiced_frac": 0.7995204240461066
+   },
+   "gated_clean": {
+    "creak_frac": 0,
+    "hum_frac": 0,
+    "n_uncensored": 95020,
+    "voiced_frac": 0.7994615287535232
+   },
+   "hum_found_frac": 0.45,
+   "hum_mains_hz": 60,
+   "hum_level_db": -71.05727000266427,
+   "hum_line_db": [
+    -74.7620569265,
+    -71.08602543871906,
+    -86.86466873339066,
+    -91.16504895167347
+   ],
+   "hum_freq_hz": 59.9808,
+   "hum_n_blocks": 341
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "2785",
+   "label": "F",
+   "table_v1_hz": 175.5463016235771,
+   "all_raw_hz": 193.58604640041995,
+   "gated_raw_hz": 194.08563315603476,
+   "gated_clean_hz": 194.0781149150222,
+   "praat_hz": 180.54535306056403,
+   "all_raw_creak_frac": 0.313628154577861,
+   "gated_raw": {
+    "creak_frac": 0.15399037182185452,
+    "hum_frac": 0.5885673146148308,
+    "n_uncensored": 69943,
+    "voiced_frac": 0.6741468585640314
+   },
+   "gated_clean": {
+    "creak_frac": 0.13840310683405793,
+    "hum_frac": 0.4951187904967603,
+    "n_uncensored": 70551,
+    "voiced_frac": 0.6677049781873038
+   },
+   "hum_found_frac": 0.9772727272727273,
+   "hum_mains_hz": 60,
+   "hum_level_db": -53.10245146110877,
+   "hum_line_db": [
+    -54.26826376383683,
+    -59.48658076041373,
+    -78.93259402045409,
+    -72.98922001701561
+   ],
+   "hum_freq_hz": 59.992,
+   "hum_n_blocks": 74
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "2830",
+   "label": "M",
+   "table_v1_hz": 126.97495351573839,
+   "all_raw_hz": 132.73866984719413,
+   "gated_raw_hz": 133.1586575770785,
+   "gated_clean_hz": 133.1904251427626,
+   "praat_hz": 126.59193398114857,
+   "all_raw_creak_frac": 0.17577094103611582,
+   "gated_raw": {
+    "creak_frac": 0.11242983159582999,
+    "hum_frac": 0.1355999209329907,
+    "n_uncensored": 22136,
+    "voiced_frac": 0.6752951370085563
+   },
+   "gated_clean": {
+    "creak_frac": 0.11237262296397336,
+    "hum_frac": 0.12973578441062134,
+    "n_uncensored": 22125,
+    "voiced_frac": 0.674916061951695
+   },
+   "hum_found_frac": 0.75,
+   "hum_mains_hz": 60,
+   "hum_level_db": -49.600609339274925,
+   "hum_line_db": [
+    -49.600609339274925,
+    null,
+    null,
+    -94.01156083436422
+   ],
+   "hum_freq_hz": 59.56933333333333,
+   "hum_n_blocks": 13
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "2853",
+   "label": "F",
+   "table_v1_hz": 186.78935530594822,
+   "all_raw_hz": 203.39183752189174,
+   "gated_raw_hz": 204.3294799279531,
+   "gated_clean_hz": 204.33646780743405,
+   "praat_hz": 203.54375291800423,
+   "all_raw_creak_frac": 0.20684620376378976,
+   "gated_raw": {
+    "creak_frac": 0.053464716181215725,
+    "hum_frac": 0.4504805550251416,
+    "n_uncensored": 65416,
+    "voiced_frac": 0.5524107171403907
+   },
+   "gated_clean": {
+    "creak_frac": 0.0487592258964375,
+    "hum_frac": 0.3930049010247597,
+    "n_uncensored": 65472,
+    "voiced_frac": 0.5501486715477827
+   },
+   "hum_found_frac": 0.8571428571428571,
+   "hum_mains_hz": 60,
+   "hum_level_db": -67.31072137693488,
+   "hum_line_db": [
+    -68.33187617404789,
+    -97.55628870888556,
+    -75.94422743144972,
+    -99.97741234439798
+   ],
+   "hum_freq_hz": 60.001333333333335,
+   "hum_n_blocks": 118
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "2960",
+   "label": "M",
+   "table_v1_hz": 121.74384508723264,
+   "all_raw_hz": 125.35959179525305,
+   "gated_raw_hz": 123.68626668299196,
+   "gated_clean_hz": 123.68626668299196,
+   "praat_hz": 120.77346763741009,
+   "all_raw_creak_frac": 0.09482001755926252,
+   "gated_raw": {
+    "creak_frac": 0.03946043889671834,
+    "hum_frac": 0.10738255033557047,
+    "n_uncensored": 42939,
+    "voiced_frac": 0.35665105591945173
+   },
+   "gated_clean": {
+    "creak_frac": 0.03946043889671834,
+    "hum_frac": 0.10738255033557047,
+    "n_uncensored": 42939,
+    "voiced_frac": 0.35665105591945173
+   },
+   "hum_found_frac": 0,
+   "hum_mains_hz": null,
+   "hum_level_db": null,
+   "hum_line_db": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "hum_freq_hz": null,
+   "hum_n_blocks": 34
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "2990",
+   "label": "M",
+   "table_v1_hz": 88.59241390941534,
+   "all_raw_hz": 90.05601195405865,
+   "gated_raw_hz": 90.01766833105636,
+   "gated_clean_hz": 90.02891060035515,
+   "praat_hz": 89.16020820063514,
+   "all_raw_creak_frac": 0.10714216886045212,
+   "gated_raw": {
+    "creak_frac": 0.02500300516889049,
+    "hum_frac": 0.23848231163921146,
+    "n_uncensored": 89221,
+    "voiced_frac": 0.6041314566388507
+   },
+   "gated_clean": {
+    "creak_frac": 0.023793881260539166,
+    "hum_frac": 0.1822846340804753,
+    "n_uncensored": 89153,
+    "voiced_frac": 0.6029233125594169
+   },
+   "hum_found_frac": 0.9375,
+   "hum_mains_hz": 60,
+   "hum_level_db": -70.55592286793352,
+   "hum_line_db": [
+    -70.5656607369537,
+    -98.51597684397868,
+    -103.71341896120374,
+    -107.96262364032351
+   ],
+   "hum_freq_hz": 59.99733333333333,
+   "hum_n_blocks": 158
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "2998",
+   "label": "M",
+   "table_v1_hz": 152.55913944296333,
+   "all_raw_hz": 152.99229532386408,
+   "gated_raw_hz": 154.72105031624022,
+   "gated_clean_hz": 154.72161348820129,
+   "praat_hz": 151.4289717090245,
+   "all_raw_creak_frac": 0.010877786370473609,
+   "gated_raw": {
+    "creak_frac": 0.0007804950568646398,
+    "hum_frac": 0.02295717603700789,
+    "n_uncensored": 107540,
+    "voiced_frac": 0.800779767706605
+   },
+   "gated_clean": {
+    "creak_frac": 0.0007805240661587065,
+    "hum_frac": 0.023110735742941053,
+    "n_uncensored": 107536,
+    "voiced_frac": 0.8007500055803987
+   },
+   "hum_found_frac": 0.248,
+   "hum_mains_hz": 50,
+   "hum_level_db": -94.7345415649178,
+   "hum_line_db": [
+    -95.5226532264565,
+    -96.74607531507559,
+    -100.31746254948229,
+    -103.36295796023853
+   ],
+   "hum_freq_hz": 49.96,
+   "hum_n_blocks": 442
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "3081",
+   "label": "F",
+   "table_v1_hz": 204.02225631721694,
+   "all_raw_hz": 231.41211464674532,
+   "gated_raw_hz": 232.41206784619007,
+   "gated_clean_hz": 232.41206784619007,
+   "praat_hz": 214.72009959810282,
+   "all_raw_creak_frac": 0.3095092135155602,
+   "gated_raw": {
+    "creak_frac": 0.18011190906287175,
+    "hum_frac": 0.319655809984355,
+    "n_uncensored": 18609,
+    "voiced_frac": 0.5974152453148032
+   },
+   "gated_clean": {
+    "creak_frac": 0.18011190906287175,
+    "hum_frac": 0.319655809984355,
+    "n_uncensored": 18609,
+    "voiced_frac": 0.5974152453148032
+   },
+   "hum_found_frac": 0,
+   "hum_mains_hz": null,
+   "hum_level_db": null,
+   "hum_line_db": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "hum_freq_hz": null,
+   "hum_n_blocks": 16
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "3257",
+   "label": "M",
+   "table_v1_hz": 143.4735459591368,
+   "all_raw_hz": 143.5046258772595,
+   "gated_raw_hz": 147.60026275478202,
+   "gated_clean_hz": 147.59774221125684,
+   "praat_hz": 146.87831846857733,
+   "all_raw_creak_frac": 0.0007994069853635848,
+   "gated_raw": {
+    "creak_frac": 0.0007901193496070196,
+    "hum_frac": 0.0004401150167243706,
+    "n_uncensored": 120140,
+    "voiced_frac": 0.7824742938956137
+   },
+   "gated_clean": {
+    "creak_frac": 0.0007900667814342623,
+    "hum_frac": 0.0004401150167243706,
+    "n_uncensored": 120148,
+    "voiced_frac": 0.7825263568918391
+   },
+   "hum_found_frac": 0.3939393939393939,
+   "hum_mains_hz": 60,
+   "hum_level_db": -75.98780136111957,
+   "hum_line_db": [
+    null,
+    -75.98780136111957,
+    -97.89338353669793,
+    -106.77641073559425
+   ],
+   "hum_freq_hz": 60.05333333333334,
+   "hum_n_blocks": 258
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "3261",
+   "label": "M",
+   "table_v1_hz": 86.95192725605023,
+   "all_raw_hz": 90.80003404872318,
+   "gated_raw_hz": 90.58882092233723,
+   "gated_clean_hz": 90.62288522413384,
+   "praat_hz": 88.9280386660583,
+   "all_raw_creak_frac": 0.14730443674373686,
+   "gated_raw": {
+    "creak_frac": 0.011440007906700928,
+    "hum_frac": 0.27147575049166944,
+    "n_uncensored": 40009,
+    "voiced_frac": 0.552662123963895
+   },
+   "gated_clean": {
+    "creak_frac": 0.010222772277227723,
+    "hum_frac": 0.18408846339381796,
+    "n_uncensored": 39987,
+    "voiced_frac": 0.5516789337848725
+   },
+   "hum_found_frac": 0.9111111111111111,
+   "hum_mains_hz": 60,
+   "hum_level_db": -86.86836965033669,
+   "hum_line_db": [
+    -87.11940581472952,
+    -95.52121563799479,
+    -109.0186260902931,
+    -107.72242448635448
+   ],
+   "hum_freq_hz": 60.064,
+   "hum_n_blocks": 91
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "3346",
+   "label": "F",
+   "table_v1_hz": 208.0587652687092,
+   "all_raw_hz": 212.18166592428958,
+   "gated_raw_hz": 211.52281359739493,
+   "gated_clean_hz": 210.85240348090727,
+   "praat_hz": 210.77125914493254,
+   "all_raw_creak_frac": 0.07184020853288947,
+   "gated_raw": {
+    "creak_frac": 0.03733547296720556,
+    "hum_frac": 0.04051440399036341,
+    "n_uncensored": 56390,
+    "voiced_frac": 0.4539163722025913
+   },
+   "gated_clean": {
+    "creak_frac": 0.030979453087060637,
+    "hum_frac": 0.03707034033456618,
+    "n_uncensored": 57867,
+    "voiced_frac": 0.4627502944640754
+   },
+   "hum_found_frac": 0.992,
+   "hum_mains_hz": 50,
+   "hum_level_db": -58.21266152332518,
+   "hum_line_db": [
+    -58.25811028613076,
+    -77.79837953391386,
+    -99.64710449535968,
+    -89.04326892975568
+   ],
+   "hum_freq_hz": 49.97,
+   "hum_n_blocks": 431
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "3389",
+   "label": "M",
+   "table_v1_hz": 130.99620858814023,
+   "all_raw_hz": 136.8362314139982,
+   "gated_raw_hz": 136.87644746953956,
+   "gated_clean_hz": 137.10999423700233,
+   "praat_hz": 132.9912070092912,
+   "all_raw_creak_frac": 0.1423143923683119,
+   "gated_raw": {
+    "creak_frac": 0.022530778118650147,
+    "hum_frac": 0.18251556296259988,
+    "n_uncensored": 49067,
+    "voiced_frac": 0.4236833220796759
+   },
+   "gated_clean": {
+    "creak_frac": 0.0162515491944189,
+    "hum_frac": 0.1143816479584334,
+    "n_uncensored": 49213,
+    "voiced_frac": 0.42223160027008777
+   },
+   "hum_found_frac": 0.42857142857142855,
+   "hum_mains_hz": 60,
+   "hum_level_db": -54.44703906518119,
+   "hum_line_db": [
+    -54.460877586164,
+    null,
+    -80.09670005313413,
+    -88.58474963376851
+   ],
+   "hum_freq_hz": 59.988952380952384,
+   "hum_n_blocks": 223
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "339",
+   "label": "F",
+   "table_v1_hz": 146.9377798332886,
+   "all_raw_hz": 153.7622306358251,
+   "gated_raw_hz": 153.7479053510347,
+   "gated_clean_hz": 153.74387285656078,
+   "praat_hz": 143.85011460432798,
+   "all_raw_creak_frac": 0.1450091568786748,
+   "gated_raw": {
+    "creak_frac": 0.020335711013677114,
+    "hum_frac": 0.23093562743976728,
+    "n_uncensored": 59881,
+    "voiced_frac": 0.5255356467310933
+   },
+   "gated_clean": {
+    "creak_frac": 0.0190869059896217,
+    "hum_frac": 0.18513637832865062,
+    "n_uncensored": 59923,
+    "voiced_frac": 0.5252347216012656
+   },
+   "hum_found_frac": 0.5274725274725275,
+   "hum_mains_hz": 60,
+   "hum_level_db": -69.46366243462307,
+   "hum_line_db": [
+    -70.29957446407829,
+    -76.93155942572687,
+    -121.51564065409102,
+    -96.36522927152566
+   ],
+   "hum_freq_hz": 60.00933333333334,
+   "hum_n_blocks": 282
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "3641",
+   "label": "F",
+   "table_v1_hz": 70.51661587272407,
+   "all_raw_hz": 199.03856968792616,
+   "gated_raw_hz": 199.61573839229953,
+   "gated_clean_hz": 199.7651187881001,
+   "praat_hz": 169.28013626257646,
+   "all_raw_creak_frac": 0.4117030497268751,
+   "gated_raw": {
+    "creak_frac": 0.31340805816419265,
+    "hum_frac": 0.509398687922771,
+    "n_uncensored": 56661,
+    "voiced_frac": 0.6384023888355974
+   },
+   "gated_clean": {
+    "creak_frac": 0.28608865758683055,
+    "hum_frac": 0.3937591352527278,
+    "n_uncensored": 58026,
+    "voiced_frac": 0.6287634990871678
+   },
+   "hum_found_frac": 0.9642857142857143,
+   "hum_mains_hz": 60,
+   "hum_level_db": -44.61446839593497,
+   "hum_line_db": [
+    -44.628689531615905,
+    -88.13392434959874,
+    -69.77707670096373,
+    -96.07717736321166
+   ],
+   "hum_freq_hz": 60.012,
+   "hum_n_blocks": 115
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "3703",
+   "label": "F",
+   "table_v1_hz": 170.4506094043148,
+   "all_raw_hz": 186.3709883891791,
+   "gated_raw_hz": 186.9993757594989,
+   "gated_clean_hz": 187.07341018734212,
+   "praat_hz": 186.35133163060664,
+   "all_raw_creak_frac": 0.2379797760139176,
+   "gated_raw": {
+    "creak_frac": 0.10067812900469884,
+    "hum_frac": 0.4245213222455683,
+    "n_uncensored": 67370,
+    "voiced_frac": 0.6129977251526112
+   },
+   "gated_clean": {
+    "creak_frac": 0.0910952445103058,
+    "hum_frac": 0.34296114349974843,
+    "n_uncensored": 67468,
+    "voiced_frac": 0.607416984436116
+   },
+   "hum_found_frac": 0.8596491228070176,
+   "hum_mains_hz": 60,
+   "hum_level_db": -54.256983415045035,
+   "hum_line_db": [
+    -54.25767784526782,
+    -91.39739751958052,
+    -90.77747263176659,
+    -102.92273036567246
+   ],
+   "hum_freq_hz": 59.984,
+   "hum_n_blocks": 138
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "3757",
+   "label": "F",
+   "table_v1_hz": 197.4568396900919,
+   "all_raw_hz": 197.4568396900919,
+   "gated_raw_hz": 201.2313517121105,
+   "gated_clean_hz": 201.22965279564193,
+   "praat_hz": 202.7273564993552,
+   "all_raw_creak_frac": 0,
+   "gated_raw": {
+    "creak_frac": 0,
+    "hum_frac": 0,
+    "n_uncensored": 66362,
+    "voiced_frac": 0.7521989481320276
+   },
+   "gated_clean": {
+    "creak_frac": 0,
+    "hum_frac": 0,
+    "n_uncensored": 66364,
+    "voiced_frac": 0.752221617700399
+   },
+   "hum_found_frac": 0.35714285714285715,
+   "hum_mains_hz": 60,
+   "hum_level_db": -98.46164245008939,
+   "hum_line_db": [
+    -107.35328950004465,
+    -100.08011720181321,
+    -99.11245466841493,
+    -102.73231906428524
+   ],
+   "hum_freq_hz": 60.012,
+   "hum_n_blocks": 160
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "3783",
+   "label": "M",
+   "table_v1_hz": 131.67974556496472,
+   "all_raw_hz": 143.71310153130446,
+   "gated_raw_hz": 144.18034968680814,
+   "gated_clean_hz": 144.20037975516257,
+   "praat_hz": 141.33939616119054,
+   "all_raw_creak_frac": 0.21444878690554503,
+   "gated_raw": {
+    "creak_frac": 0.041231967254030846,
+    "hum_frac": 0.4211090275917493,
+    "n_uncensored": 38414,
+    "voiced_frac": 0.5047367094986143
+   },
+   "gated_clean": {
+    "creak_frac": 0.03850387790843132,
+    "hum_frac": 0.3627109563353871,
+    "n_uncensored": 38431,
+    "voiced_frac": 0.5035273368606702
+   },
+   "hum_found_frac": 0.7419354838709677,
+   "hum_mains_hz": 60,
+   "hum_level_db": -58.295268406489996,
+   "hum_line_db": [
+    -58.295268406489996,
+    -84.30944970753853,
+    -85.05206566826857,
+    null
+   ],
+   "hum_freq_hz": 59.992,
+   "hum_n_blocks": 55
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "3796",
+   "label": "M",
+   "table_v1_hz": 111.67989063293003,
+   "all_raw_hz": 112.11183511667694,
+   "gated_raw_hz": 111.87301658129134,
+   "gated_clean_hz": 111.87196211197721,
+   "praat_hz": 109.23519022757013,
+   "all_raw_creak_frac": 0.010278340460649711,
+   "gated_raw": {
+    "creak_frac": 0.0019049980837297382,
+    "hum_frac": 0.023349293609978127,
+    "n_uncensored": 88545,
+    "voiced_frac": 0.664360120719223
+   },
+   "gated_clean": {
+    "creak_frac": 0.0018710128265819075,
+    "hum_frac": 0.02169415380977715,
+    "n_uncensored": 88556,
+    "voiced_frac": 0.6644200310035722
+   },
+   "hum_found_frac": 0.6052631578947368,
+   "hum_mains_hz": 60,
+   "hum_level_db": -55.54988023547253,
+   "hum_line_db": [
+    -56.37236019648614,
+    -55.54988023547253,
+    -69.64508558935076,
+    -71.68082608280818
+   ],
+   "hum_freq_hz": 59.984,
+   "hum_n_blocks": 64
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "3871",
+   "label": "M",
+   "table_v1_hz": 115.61960302363477,
+   "all_raw_hz": 115.69367442421515,
+   "gated_raw_hz": 116.56384533060384,
+   "gated_clean_hz": 116.56384533060384,
+   "praat_hz": 114.75111235179898,
+   "all_raw_creak_frac": 0.0022998244870786177,
+   "gated_raw": {
+    "creak_frac": 0.00046351541928421386,
+    "hum_frac": 0.003888908619526228,
+    "n_uncensored": 101352,
+    "voiced_frac": 0.7768371537141456
+   },
+   "gated_clean": {
+    "creak_frac": 0.0004635337048177918,
+    "hum_frac": 0.003640302589054232,
+    "n_uncensored": 101348,
+    "voiced_frac": 0.7768065089482716
+   },
+   "hum_found_frac": 0.17857142857142858,
+   "hum_mains_hz": 60,
+   "hum_level_db": -80.09911888215913,
+   "hum_line_db": [
+    -74.7753219678969,
+    -81.27863567979955,
+    -85.94048013232758,
+    -88.52270737612633
+   ],
+   "hum_freq_hz": 59.958666666666666,
+   "hum_n_blocks": 410
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "3896",
+   "label": "M",
+   "table_v1_hz": 100.78053770681036,
+   "all_raw_hz": 110.61817235182716,
+   "gated_raw_hz": 110.70771086090188,
+   "gated_clean_hz": 110.75915777612165,
+   "praat_hz": 110.29165465399315,
+   "all_raw_creak_frac": 0.3507521461762621,
+   "gated_raw": {
+    "creak_frac": 0.10034177873541868,
+    "hum_frac": 0.5185086097869442,
+    "n_uncensored": 48434,
+    "voiced_frac": 0.3651854213443132
+   },
+   "gated_clean": {
+    "creak_frac": 0.0953844444855868,
+    "hum_frac": 0.4992460356065765,
+    "n_uncensored": 48861,
+    "voiced_frac": 0.36638606440059424
+   },
+   "hum_found_frac": 0.9861111111111112,
+   "hum_mains_hz": 60,
+   "hum_level_db": -58.577304515641146,
+   "hum_line_db": [
+    -63.24454162611193,
+    -83.43840012725386,
+    -60.30270797625825,
+    -78.79359428218592
+   ],
+   "hum_freq_hz": 60,
+   "hum_n_blocks": 143
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "3955",
+   "label": "M",
+   "table_v1_hz": 109.31570004342538,
+   "all_raw_hz": 112.05632574272846,
+   "gated_raw_hz": 112.14362439767622,
+   "gated_clean_hz": 111.87291293761919,
+   "praat_hz": 118.85132297908604,
+   "all_raw_creak_frac": 0.0861935542607429,
+   "gated_raw": {
+    "creak_frac": 0.06831649504565766,
+    "hum_frac": 0.0324299127655324,
+    "n_uncensored": 38363,
+    "voiced_frac": 0.3268688825205801
+   },
+   "gated_clean": {
+    "creak_frac": 0.06541561409840009,
+    "hum_frac": 0.029832856096424054,
+    "n_uncensored": 38846,
+    "voiced_frac": 0.3299568948408761
+   },
+   "hum_found_frac": 0.9555555555555556,
+   "hum_mains_hz": 50,
+   "hum_level_db": -52.985458139722724,
+   "hum_line_db": [
+    -46.252356298394005,
+    -57.70177877581137,
+    -74.42644216216893,
+    -68.29603682942023
+   ],
+   "hum_freq_hz": 50,
+   "hum_n_blocks": 96
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "4054",
+   "label": "M",
+   "table_v1_hz": 122.71907632308789,
+   "all_raw_hz": 124.93750944341758,
+   "gated_raw_hz": 125.36518558387189,
+   "gated_clean_hz": 125.38769029320542,
+   "praat_hz": 122.94686320483731,
+   "all_raw_creak_frac": 0.06973375497296747,
+   "gated_raw": {
+    "creak_frac": 0.0061554535956025985,
+    "hum_frac": 0.17290258776990275,
+    "n_uncensored": 43755,
+    "voiced_frac": 0.5761660472177145
+   },
+   "gated_clean": {
+    "creak_frac": 0.00511538024326475,
+    "hum_frac": 0.10647766606230427,
+    "n_uncensored": 43760,
+    "voiced_frac": 0.5756294822802701
+   },
+   "hum_found_frac": 0.7948717948717948,
+   "hum_mains_hz": 60,
+   "hum_level_db": -72.32388756340322,
+   "hum_line_db": [
+    -73.41666753226261,
+    -99.33271527663413,
+    -78.82128959703346,
+    -112.48675605557361
+   ],
+   "hum_freq_hz": 60.004000000000005,
+   "hum_n_blocks": 75
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "4057",
+   "label": "F",
+   "table_v1_hz": 189.375965470776,
+   "all_raw_hz": 211.20752513272234,
+   "gated_raw_hz": 212.1256183016005,
+   "gated_clean_hz": 212.24995045574207,
+   "praat_hz": 205.6740706685407,
+   "all_raw_creak_frac": 0.28345126898764034,
+   "gated_raw": {
+    "creak_frac": 0.16041520877070212,
+    "hum_frac": 0.42076305117144114,
+    "n_uncensored": 71986,
+    "voiced_frac": 0.7240147606461582
+   },
+   "gated_clean": {
+    "creak_frac": 0.1388702203671607,
+    "hum_frac": 0.31787771549608657,
+    "n_uncensored": 73035,
+    "voiced_frac": 0.7161868893711526
+   },
+   "hum_found_frac": 0.9240506329113924,
+   "hum_mains_hz": 60,
+   "hum_level_db": -53.07122632531073,
+   "hum_line_db": [
+    -53.07094273359255,
+    -87.09676932722908,
+    -68.67699709393423,
+    -93.93755138123257
+   ],
+   "hum_freq_hz": 59.992,
+   "hum_n_blocks": 224
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "4071",
+   "label": "F",
+   "table_v1_hz": 63.12923689507863,
+   "all_raw_hz": 186.459011468034,
+   "gated_raw_hz": 189.72478029828298,
+   "gated_clean_hz": 196.8053249086689,
+   "praat_hz": 65.67123858260445,
+   "all_raw_creak_frac": 0.5223810184542805,
+   "gated_raw": {
+    "creak_frac": 0.4318158392028861,
+    "hum_frac": 0.5154486281618192,
+    "n_uncensored": 49611,
+    "voiced_frac": 0.723602973472449
+   },
+   "gated_clean": {
+    "creak_frac": 0.38417960308838817,
+    "hum_frac": 0.41545137458460357,
+    "n_uncensored": 52721,
+    "voiced_frac": 0.7094814655208135
+   },
+   "hum_found_frac": 0.9672131147540983,
+   "hum_mains_hz": 60,
+   "hum_level_db": -45.00914975032691,
+   "hum_line_db": [
+    -45.00914975032691,
+    -68.84483998845025,
+    -52.33969725545241,
+    -72.92751345228231
+   ],
+   "hum_freq_hz": 59.972,
+   "hum_n_blocks": 120
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "428",
+   "label": "M",
+   "table_v1_hz": 128.28912550720148,
+   "all_raw_hz": 145.36879044834137,
+   "gated_raw_hz": 145.7991734608821,
+   "gated_clean_hz": 145.88001676067339,
+   "praat_hz": 142.4187812952592,
+   "all_raw_creak_frac": 0.28399825783972127,
+   "gated_raw": {
+    "creak_frac": 0.03351813908641678,
+    "hum_frac": 0.49373354745782355,
+    "n_uncensored": 80189,
+    "voiced_frac": 0.7513424915556602
+   },
+   "gated_clean": {
+    "creak_frac": 0.0187575978604425,
+    "hum_frac": 0.20160262247313787,
+    "n_uncensored": 80717,
+    "voiced_frac": 0.7449130210361409
+   },
+   "hum_found_frac": 1,
+   "hum_mains_hz": 60,
+   "hum_level_db": -56.31156631725054,
+   "hum_line_db": [
+    -58.898706626680365,
+    -60.407434415116654,
+    -77.08709990196859,
+    -69.48678331020551
+   ],
+   "hum_freq_hz": 59.99456410256411,
+   "hum_n_blocks": 638
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "4290",
+   "label": "M",
+   "table_v1_hz": 125.47781526551245,
+   "all_raw_hz": 125.50096085162389,
+   "gated_raw_hz": 125.38656150035695,
+   "gated_clean_hz": 125.38656150035695,
+   "praat_hz": 124.6168344192259,
+   "all_raw_creak_frac": 0.0008744333772225182,
+   "gated_raw": {
+    "creak_frac": 0.0003740726116502837,
+    "hum_frac": 0.001839163360980887,
+    "n_uncensored": 96202,
+    "voiced_frac": 0.7487299179211888
+   },
+   "gated_clean": {
+    "creak_frac": 0.0003740726116502837,
+    "hum_frac": 0.001839163360980887,
+    "n_uncensored": 96202,
+    "voiced_frac": 0.7487299179211888
+   },
+   "hum_found_frac": 0,
+   "hum_mains_hz": null,
+   "hum_level_db": null,
+   "hum_line_db": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "hum_freq_hz": null,
+   "hum_n_blocks": 51
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "4433",
+   "label": "M",
+   "table_v1_hz": 61.50969562067226,
+   "all_raw_hz": 127.38839922389886,
+   "gated_raw_hz": 124.14280514156292,
+   "gated_clean_hz": 124.55828654776116,
+   "praat_hz": 421.3857047813598,
+   "all_raw_creak_frac": 0.6663630843958713,
+   "gated_raw": {
+    "creak_frac": 0.6772503571995555,
+    "hum_frac": 0.006112288657761128,
+    "n_uncensored": 2033,
+    "voiced_frac": 0.10586732550126893
+   },
+   "gated_clean": {
+    "creak_frac": 0.6309271054493985,
+    "hum_frac": 0.008182579977325381,
+    "n_uncensored": 2086,
+    "voiced_frac": 0.0949931931629103
+   },
+   "hum_found_frac": 0.9574468085106383,
+   "hum_mains_hz": 50,
+   "hum_level_db": -47.84796570088331,
+   "hum_line_db": [
+    -47.847994699574826,
+    -93.22221582584658,
+    -99.93297704269725,
+    -97.43009689626723
+   ],
+   "hum_freq_hz": 49.99466666666667,
+   "hum_n_blocks": 166
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "4434",
+   "label": "F",
+   "table_v1_hz": 189.56106149766902,
+   "all_raw_hz": 189.56529220644043,
+   "gated_raw_hz": 189.57976069410938,
+   "gated_clean_hz": 189.57976069410938,
+   "praat_hz": 188.984394136336,
+   "all_raw_creak_frac": 0.00018365274506838364,
+   "gated_raw": {
+    "creak_frac": 0.0001364039375269966,
+    "hum_frac": 0.00013464386697185942,
+    "n_uncensored": 87962,
+    "voiced_frac": 0.7411707218440385
+   },
+   "gated_clean": {
+    "creak_frac": 0.0001364039375269966,
+    "hum_frac": 0.00013464386697185942,
+    "n_uncensored": 87962,
+    "voiced_frac": 0.7411707218440385
+   },
+   "hum_found_frac": 0.052083333333333336,
+   "hum_mains_hz": 60,
+   "hum_level_db": -100.66025916442861,
+   "hum_line_db": [
+    -93.21216815489078,
+    -103.55402448679808,
+    -100.62907791340794,
+    -106.7048947715284
+   ],
+   "hum_freq_hz": 59.888000000000005,
+   "hum_n_blocks": 251
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "451",
+   "label": "F",
+   "table_v1_hz": 195.51164944404437,
+   "all_raw_hz": 219.85031522873726,
+   "gated_raw_hz": 221.50442283840948,
+   "gated_clean_hz": 221.45002311661796,
+   "praat_hz": 211.99019925622108,
+   "all_raw_creak_frac": 0.2815605099304103,
+   "gated_raw": {
+    "creak_frac": 0.17568238917829412,
+    "hum_frac": 0.3941229096414562,
+    "n_uncensored": 58074,
+    "voiced_frac": 0.6160781433093726
+   },
+   "gated_clean": {
+    "creak_frac": 0.16758461275041378,
+    "hum_frac": 0.3698988369692382,
+    "n_uncensored": 58339,
+    "voiced_frac": 0.6128688108854959
+   },
+   "hum_found_frac": 0.8,
+   "hum_mains_hz": 60,
+   "hum_level_db": -58.03825148143384,
+   "hum_line_db": [
+    -58.0407495286895,
+    -94.46038177641715,
+    -84.81461756530595,
+    null
+   ],
+   "hum_freq_hz": 60.022999999999996,
+   "hum_n_blocks": 93
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "4572",
+   "label": "M",
+   "table_v1_hz": 102.23096917291582,
+   "all_raw_hz": 103.20481283303648,
+   "gated_raw_hz": 103.25768707309035,
+   "gated_clean_hz": 103.25768707309035,
+   "praat_hz": 102.47664502719137,
+   "all_raw_creak_frac": 0.04296586584881013,
+   "gated_raw": {
+    "creak_frac": 0.016297241269335034,
+    "hum_frac": 0.0521875,
+    "n_uncensored": 30844,
+    "voiced_frac": 0.6812601846822379
+   },
+   "gated_clean": {
+    "creak_frac": 0.016297241269335034,
+    "hum_frac": 0.0521875,
+    "n_uncensored": 30844,
+    "voiced_frac": 0.6812601846822379
+   },
+   "hum_found_frac": 0.05,
+   "hum_mains_hz": 60,
+   "hum_level_db": -84.24161681569906,
+   "hum_line_db": [
+    null,
+    -84.24161681569906,
+    null,
+    null
+   ],
+   "hum_freq_hz": 60.096,
+   "hum_n_blocks": 32
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "4681",
+   "label": "M",
+   "table_v1_hz": 60.9663302843975,
+   "all_raw_hz": 113.71705788412648,
+   "gated_raw_hz": 113.76847740757066,
+   "gated_clean_hz": 119.47885708492308,
+   "praat_hz": 111.5304413586904,
+   "all_raw_creak_frac": 0.6594749547374774,
+   "gated_raw": {
+    "creak_frac": 0.32819821338277433,
+    "hum_frac": 0.5941156401147972,
+    "n_uncensored": 19929,
+    "voiced_frac": 0.43029547003959906
+   },
+   "gated_clean": {
+    "creak_frac": 0.08576245377420057,
+    "hum_frac": 0.1359303189034058,
+    "n_uncensored": 33622,
+    "voiced_frac": 0.5334416385024876
+   },
+   "hum_found_frac": 1,
+   "hum_mains_hz": 60,
+   "hum_level_db": -41.22706791059824,
+   "hum_line_db": [
+    -41.23203430282152,
+    -82.57620274822143,
+    -70.82196509770307,
+    -90.45639354653798
+   ],
+   "hum_freq_hz": 60.0192,
+   "hum_n_blocks": 857
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "4712",
+   "label": "F",
+   "table_v1_hz": 180.6374709217075,
+   "all_raw_hz": 181.0139931820662,
+   "gated_raw_hz": 181.6394326198277,
+   "gated_clean_hz": 181.63765750446032,
+   "praat_hz": 181.48320984436958,
+   "all_raw_creak_frac": 0.01092578544476518,
+   "gated_raw": {
+    "creak_frac": 0.0006435765695223589,
+    "hum_frac": 0.02728005617247029,
+    "n_uncensored": 93169,
+    "voiced_frac": 0.7461423952364183
+   },
+   "gated_clean": {
+    "creak_frac": 0.00070781275135396,
+    "hum_frac": 0.02161079759706655,
+    "n_uncensored": 93179,
+    "voiced_frac": 0.7462704485065788
+   },
+   "hum_found_frac": 0.5063291139240507,
+   "hum_mains_hz": 60,
+   "hum_level_db": -83.99842514789489,
+   "hum_line_db": [
+    -84.7016322121135,
+    -88.7857213338621,
+    -102.74020040255175,
+    -96.36339365927556
+   ],
+   "hum_freq_hz": 59.998000000000005,
+   "hum_n_blocks": 208
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "4738",
+   "label": "M",
+   "table_v1_hz": 150.47658223034895,
+   "all_raw_hz": 150.5293041071333,
+   "gated_raw_hz": 154.06687304957177,
+   "gated_clean_hz": 154.18926484086583,
+   "praat_hz": 149.63042001933763,
+   "all_raw_creak_frac": 0.0009788516524561449,
+   "gated_raw": {
+    "creak_frac": 0.0006142382438827913,
+    "hum_frac": 0.0010551043159738812,
+    "n_uncensored": 99249,
+    "voiced_frac": 0.7495320613452482
+   },
+   "gated_clean": {
+    "creak_frac": 0.0006057607850659774,
+    "hum_frac": 0.00179168657429527,
+    "n_uncensored": 98989,
+    "voiced_frac": 0.747562190556696
+   },
+   "hum_found_frac": 0.3939393939393939,
+   "hum_mains_hz": 60,
+   "hum_level_db": -61.07193210546087,
+   "hum_line_db": [
+    -99.1566496117322,
+    -61.06404792548853,
+    -105.54411514503751,
+    -109.85213047328556
+   ],
+   "hum_freq_hz": 60.064,
+   "hum_n_blocks": 412
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "4863",
+   "label": "M",
+   "table_v1_hz": 112.49168633698369,
+   "all_raw_hz": 114.103157159219,
+   "gated_raw_hz": 114.35529317952137,
+   "gated_clean_hz": 114.35655476288723,
+   "praat_hz": 113.61311818811002,
+   "all_raw_creak_frac": 0.06635854530733419,
+   "gated_raw": {
+    "creak_frac": 0.008958860462936933,
+    "hum_frac": 0.1590318201688793,
+    "n_uncensored": 105754,
+    "voiced_frac": 0.7378035289562476
+   },
+   "gated_clean": {
+    "creak_frac": 0.00901424287856072,
+    "hum_frac": 0.12270206842601754,
+    "n_uncensored": 105758,
+    "voiced_frac": 0.7378726699485592
+   },
+   "hum_found_frac": 0.8152173913043478,
+   "hum_mains_hz": 60,
+   "hum_level_db": -93.93359596131745,
+   "hum_line_db": [
+    -101.91025824700438,
+    -94.73454831546887,
+    -106.42060398022913,
+    -109.08132847043328
+   ],
+   "hum_freq_hz": 59.992,
+   "hum_n_blocks": 165
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "489",
+   "label": "F",
+   "table_v1_hz": 210.47684719304246,
+   "all_raw_hz": 213.55800107674622,
+   "gated_raw_hz": 214.01606395984834,
+   "gated_clean_hz": 214.00996056485178,
+   "praat_hz": 212.56478120985201,
+   "all_raw_creak_frac": 0.04453676776069796,
+   "gated_raw": {
+    "creak_frac": 0.002314216573079905,
+    "hum_frac": 0.08303395644319958,
+    "n_uncensored": 84929,
+    "voiced_frac": 0.7307203680813075
+   },
+   "gated_clean": {
+    "creak_frac": 0.0012112944386297084,
+    "hum_frac": 0.03054659116280014,
+    "n_uncensored": 84930,
+    "voiced_frac": 0.7299220574096965
+   },
+   "hum_found_frac": 0.989247311827957,
+   "hum_mains_hz": 50,
+   "hum_level_db": -70.07626465708833,
+   "hum_line_db": [
+    -63.292168515975774,
+    -81.18394926521356,
+    -76.06780155876375,
+    -71.7832253081407
+   ],
+   "hum_freq_hz": 50.024,
+   "hum_n_blocks": 339
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "4965",
+   "label": "F",
+   "table_v1_hz": 192.39061990827253,
+   "all_raw_hz": 194.14259976743293,
+   "gated_raw_hz": 194.8032182015401,
+   "gated_clean_hz": 194.79131420743673,
+   "praat_hz": 193.4314107189942,
+   "all_raw_creak_frac": 0.06974502661810031,
+   "gated_raw": {
+    "creak_frac": 0.07509831760670445,
+    "hum_frac": 0.006436083930720527,
+    "n_uncensored": 73612,
+    "voiced_frac": 0.5986746099802922
+   },
+   "gated_clean": {
+    "creak_frac": 0.061151034024355067,
+    "hum_frac": 0.005651195646486317,
+    "n_uncensored": 74861,
+    "voiced_frac": 0.5997878774202283
+   },
+   "hum_found_frac": 0.4430379746835443,
+   "hum_mains_hz": 60,
+   "hum_level_db": -48.460021424927746,
+   "hum_line_db": [
+    -48.46181228836105,
+    -81.41978795613083,
+    null,
+    -96.44146826233535
+   ],
+   "hum_freq_hz": 59.6,
+   "hum_n_blocks": 174
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "4979",
+   "label": "M",
+   "table_v1_hz": 133.8402555948848,
+   "all_raw_hz": 133.85860507257806,
+   "gated_raw_hz": 134.19715758557857,
+   "gated_clean_hz": 134.19715758557857,
+   "praat_hz": 137.28751426839432,
+   "all_raw_creak_frac": 0.0004067727665632786,
+   "gated_raw": {
+    "creak_frac": 0.0003081664098613251,
+    "hum_frac": 0.00021922346178204316,
+    "n_uncensored": 74612,
+    "voiced_frac": 0.7463574635746357
+   },
+   "gated_clean": {
+    "creak_frac": 0.0003081664098613251,
+    "hum_frac": 0.00021922346178204316,
+    "n_uncensored": 74612,
+    "voiced_frac": 0.7463574635746357
+   },
+   "hum_found_frac": 0.05434782608695652,
+   "hum_mains_hz": 50,
+   "hum_level_db": -83.17563092099043,
+   "hum_line_db": [
+    -83.32623638422879,
+    -82.55481973861788,
+    null,
+    -96.48602876436642
+   ],
+   "hum_freq_hz": 50.06133333333333,
+   "hum_n_blocks": 440
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "5029",
+   "label": "F",
+   "table_v1_hz": 212.4220162326313,
+   "all_raw_hz": 220.60754250766064,
+   "gated_raw_hz": 220.23076602716455,
+   "gated_clean_hz": 219.9035833710378,
+   "praat_hz": 214.9445440559831,
+   "all_raw_creak_frac": 0.11100683100683101,
+   "gated_raw": {
+    "creak_frac": 0.06419554123019071,
+    "hum_frac": 0.12622946035081575,
+    "n_uncensored": 73164,
+    "voiced_frac": 0.6419703414185538
+   },
+   "gated_clean": {
+    "creak_frac": 0.05459149093978184,
+    "hum_frac": 0.09590520386422671,
+    "n_uncensored": 73930,
+    "voiced_frac": 0.6421017194094559
+   },
+   "hum_found_frac": 0.4868421052631579,
+   "hum_mains_hz": 60,
+   "hum_level_db": -84.6124974021926,
+   "hum_line_db": [
+    -82.61979953308837,
+    -66.5026105317698,
+    -73.68792956604419,
+    -79.90567390924605
+   ],
+   "hum_freq_hz": 59.992,
+   "hum_n_blocks": 175
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "5044",
+   "label": "F",
+   "table_v1_hz": 175.6050843309715,
+   "all_raw_hz": 175.61303988930507,
+   "gated_raw_hz": 178.92207693660768,
+   "gated_clean_hz": 178.91903350411775,
+   "praat_hz": 175.60110614069146,
+   "all_raw_creak_frac": 0.00012502187882879504,
+   "gated_raw": {
+    "creak_frac": 0,
+    "hum_frac": 0.0003401244855617156,
+    "n_uncensored": 70606,
+    "voiced_frac": 0.6386793306196291
+   },
+   "gated_clean": {
+    "creak_frac": 0,
+    "hum_frac": 0.0003401244855617156,
+    "n_uncensored": 70620,
+    "voiced_frac": 0.6388059701492538
+   },
+   "hum_found_frac": 0.20634920634920634,
+   "hum_mains_hz": 60,
+   "hum_level_db": -97.51831178373033,
+   "hum_line_db": [
+    null,
+    -97.51831178373033,
+    null,
+    null
+   ],
+   "hum_freq_hz": 60.048,
+   "hum_n_blocks": 150
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "5118",
+   "label": "M",
+   "table_v1_hz": 114.36430354905185,
+   "all_raw_hz": 125.6893737357719,
+   "gated_raw_hz": 125.99489892000791,
+   "gated_clean_hz": 126.20800613092962,
+   "praat_hz": 124.86210744267176,
+   "all_raw_creak_frac": 0.2568162018563731,
+   "gated_raw": {
+    "creak_frac": 0.06618056249197357,
+    "hum_frac": 0.39892183288409705,
+    "n_uncensored": 65443,
+    "voiced_frac": 0.5008504616791972
+   },
+   "gated_clean": {
+    "creak_frac": 0.05058147075353422,
+    "hum_frac": 0.2589052456976985,
+    "n_uncensored": 65883,
+    "voiced_frac": 0.495933506760813
+   },
+   "hum_found_frac": 0.9158878504672897,
+   "hum_mains_hz": 60,
+   "hum_level_db": -54.03606196332929,
+   "hum_line_db": [
+    -54.050932097136815,
+    -109.93842075237838,
+    -80.32766773130291,
+    -92.50921621682492
+   ],
+   "hum_freq_hz": 60,
+   "hum_n_blocks": 328
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "5132",
+   "label": "M",
+   "table_v1_hz": 129.3017764398173,
+   "all_raw_hz": 137.7935944851928,
+   "gated_raw_hz": 138.0351314430179,
+   "gated_clean_hz": 138.0861455169425,
+   "praat_hz": 138.1001876970838,
+   "all_raw_creak_frac": 0.23602196869332578,
+   "gated_raw": {
+    "creak_frac": 0.047099338656066886,
+    "hum_frac": 0.3237662391566015,
+    "n_uncensored": 55617,
+    "voiced_frac": 0.511327597988541
+   },
+   "gated_clean": {
+    "creak_frac": 0.036051131456210056,
+    "hum_frac": 0.2204374714647408,
+    "n_uncensored": 55803,
+    "voiced_frac": 0.5071575000438036
+   },
+   "hum_found_frac": 0.9215686274509803,
+   "hum_mains_hz": 60,
+   "hum_level_db": -70.5366053403551,
+   "hum_line_db": [
+    -70.5366053403551,
+    -121.20908238911144,
+    -111.69199048469865,
+    -117.26527716602683
+   ],
+   "hum_freq_hz": 60.00844444444445,
+   "hum_n_blocks": 360
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "5133",
+   "label": "F",
+   "table_v1_hz": 168.03816734861883,
+   "all_raw_hz": 175.88147432300713,
+   "gated_raw_hz": 176.2968579457024,
+   "gated_clean_hz": 176.31662933941314,
+   "praat_hz": 175.14694359179117,
+   "all_raw_creak_frac": 0.13230869317719768,
+   "gated_raw": {
+    "creak_frac": 0.011275626423690205,
+    "hum_frac": 0.23989767505037013,
+    "n_uncensored": 69448,
+    "voiced_frac": 0.6294583646987131
+   },
+   "gated_clean": {
+    "creak_frac": 0.006153581957125276,
+    "hum_frac": 0.16897199646843095,
+    "n_uncensored": 69448,
+    "voiced_frac": 0.6262142882747249
+   },
+   "hum_found_frac": 0.8041237113402062,
+   "hum_mains_hz": 60,
+   "hum_level_db": -75.68448500337706,
+   "hum_line_db": [
+    -77.04030839900727,
+    -88.74633484075464,
+    -83.15058143201904,
+    -95.99531104229862
+   ],
+   "hum_freq_hz": 60.016,
+   "hum_n_blocks": 419
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "525",
+   "label": "F",
+   "table_v1_hz": 170.55509996265403,
+   "all_raw_hz": 183.17240501317372,
+   "gated_raw_hz": 183.13222706207011,
+   "gated_clean_hz": 183.05121779550987,
+   "praat_hz": 172.10143086974978,
+   "all_raw_creak_frac": 0.3099423617304907,
+   "gated_raw": {
+    "creak_frac": 0.19438568337102147,
+    "hum_frac": 0.43375126175423684,
+    "n_uncensored": 66265,
+    "voiced_frac": 0.68409890466329
+   },
+   "gated_clean": {
+    "creak_frac": 0.1787436664428301,
+    "hum_frac": 0.35520374010519046,
+    "n_uncensored": 67265,
+    "voiced_frac": 0.6811963039663331
+   },
+   "hum_found_frac": 1,
+   "hum_mains_hz": 60,
+   "hum_level_db": -45.23042689407001,
+   "hum_line_db": [
+    -46.25071303285243,
+    -52.24407517096498,
+    -75.13577521038783,
+    -65.56976315544355
+   ],
+   "hum_freq_hz": 59.994,
+   "hum_n_blocks": 129
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "5278",
+   "label": "M",
+   "table_v1_hz": 89.04153342066664,
+   "all_raw_hz": 91.61965158955893,
+   "gated_raw_hz": 91.84886339237426,
+   "gated_clean_hz": 91.9009050920551,
+   "praat_hz": 93.79887789801823,
+   "all_raw_creak_frac": 0.11710869318825796,
+   "gated_raw": {
+    "creak_frac": 0.017606156445885618,
+    "hum_frac": 0.21480294396961064,
+    "n_uncensored": 86041,
+    "voiced_frac": 0.6514944136156032
+   },
+   "gated_clean": {
+    "creak_frac": 0.014589707292570437,
+    "hum_frac": 0.14858341247230136,
+    "n_uncensored": 86318,
+    "voiced_frac": 0.6515911153428449
+   },
+   "hum_found_frac": 0.6916666666666667,
+   "hum_mains_hz": 60,
+   "hum_level_db": -82.64574606201926,
+   "hum_line_db": [
+    -80.28286166675777,
+    -84.2232188766294,
+    -84.97515971900846,
+    -95.19458365361129
+   ],
+   "hum_freq_hz": 60.152,
+   "hum_n_blocks": 356
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "533",
+   "label": "F",
+   "table_v1_hz": 209.32808507413387,
+   "all_raw_hz": 217.2198124436369,
+   "gated_raw_hz": 217.38511572470958,
+   "gated_clean_hz": 217.38511572470958,
+   "praat_hz": 216.16649769458547,
+   "all_raw_creak_frac": 0.13277840633586552,
+   "gated_raw": {
+    "creak_frac": 0.009919385313011715,
+    "hum_frac": 0.23081540770385192,
+    "n_uncensored": 31441,
+    "voiced_frac": 0.712049867707072
+   },
+   "gated_clean": {
+    "creak_frac": 0.007190387587120376,
+    "hum_frac": 0.1808904452226113,
+    "n_uncensored": 31481,
+    "voiced_frac": 0.7109960087896319
+   },
+   "hum_found_frac": 0.9583333333333334,
+   "hum_mains_hz": 50,
+   "hum_level_db": -56.50620600660761,
+   "hum_line_db": [
+    -56.39637206598865,
+    -79.2433570304347,
+    -74.79172352447875,
+    -91.1571672394767
+   ],
+   "hum_freq_hz": 49.984,
+   "hum_n_blocks": 43
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "5333",
+   "label": "M",
+   "table_v1_hz": 128.56006186799945,
+   "all_raw_hz": 128.68327355182907,
+   "gated_raw_hz": 131.53743797688912,
+   "gated_clean_hz": 131.8110484654671,
+   "praat_hz": 130.0147700351933,
+   "all_raw_creak_frac": 0.0026264195612769577,
+   "gated_raw": {
+    "creak_frac": 0.0005252175394268032,
+    "hum_frac": 0.005504300234558249,
+    "n_uncensored": 70410,
+    "voiced_frac": 0.5649318364073777
+   },
+   "gated_clean": {
+    "creak_frac": 0.0006845310249425993,
+    "hum_frac": 0.009288506645817044,
+    "n_uncensored": 70073,
+    "voiced_frac": 0.562317562149158
+   },
+   "hum_found_frac": 0.8727272727272727,
+   "hum_mains_hz": 60,
+   "hum_level_db": -70.30823032795622,
+   "hum_line_db": [
+    null,
+    -70.30571401325963,
+    -86.91313398651018,
+    -62.484293383999905
+   ],
+   "hum_freq_hz": 60.008,
+   "hum_n_blocks": 99
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "544",
+   "label": "M",
+   "table_v1_hz": 93.92546742653772,
+   "all_raw_hz": 94.25885715408484,
+   "gated_raw_hz": 94.49621638500103,
+   "gated_clean_hz": 94.48670412806399,
+   "praat_hz": 94.17305228620152,
+   "all_raw_creak_frac": 0.01590309093435396,
+   "gated_raw": {
+    "creak_frac": 0.008211874397170721,
+    "hum_frac": 0.012427378708014313,
+    "n_uncensored": 74035,
+    "voiced_frac": 0.6843166733893147
+   },
+   "gated_clean": {
+    "creak_frac": 0.006149650405743239,
+    "hum_frac": 0.013139163556615752,
+    "n_uncensored": 74341,
+    "voiced_frac": 0.6857192622199406
+   },
+   "hum_found_frac": 0.9905660377358491,
+   "hum_mains_hz": 50,
+   "hum_level_db": -51.118006265665954,
+   "hum_line_db": [
+    -51.356124898035745,
+    -63.43061036353012,
+    -72.01263302949633,
+    -77.9132461188521
+   ],
+   "hum_freq_hz": 50.044000000000004,
+   "hum_n_blocks": 440
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "5569",
+   "label": "F",
+   "table_v1_hz": 206.3229764909942,
+   "all_raw_hz": 206.32517412098431,
+   "gated_raw_hz": 211.58177194701264,
+   "gated_clean_hz": 211.58177194701264,
+   "praat_hz": 205.98107560906962,
+   "all_raw_creak_frac": 3.913179588855264e-05,
+   "gated_raw": {
+    "creak_frac": 4.294610264118531e-05,
+    "hum_frac": 0,
+    "n_uncensored": 69852,
+    "voiced_frac": 0.7814807356692174
+   },
+   "gated_clean": {
+    "creak_frac": 4.294610264118531e-05,
+    "hum_frac": 0,
+    "n_uncensored": 69852,
+    "voiced_frac": 0.7814807356692174
+   },
+   "hum_found_frac": 0,
+   "hum_mains_hz": null,
+   "hum_level_db": null,
+   "hum_line_db": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "hum_freq_hz": null,
+   "hum_n_blocks": 51
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "559",
+   "label": "M",
+   "table_v1_hz": 93.82795265901032,
+   "all_raw_hz": 115.47321762788744,
+   "gated_raw_hz": 115.46423923116315,
+   "gated_clean_hz": 116.09175126126243,
+   "praat_hz": 109.77735016958542,
+   "all_raw_creak_frac": 0.3680512146228957,
+   "gated_raw": {
+    "creak_frac": 0.18926235055267313,
+    "hum_frac": 0.471270379044544,
+    "n_uncensored": 57504,
+    "voiced_frac": 0.6312566749733001
+   },
+   "gated_clean": {
+    "creak_frac": 0.1409629044988161,
+    "hum_frac": 0.39812183087382613,
+    "n_uncensored": 59862,
+    "voiced_frac": 0.6201940192239231
+   },
+   "hum_found_frac": 1,
+   "hum_mains_hz": 60,
+   "hum_level_db": -45.81787235055309,
+   "hum_line_db": [
+    -46.81127178530974,
+    -53.10768410429536,
+    -67.53994414966863,
+    -65.50957396248586
+   ],
+   "hum_freq_hz": 59.99459999999999,
+   "hum_n_blocks": 472
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "56",
+   "label": "F",
+   "table_v1_hz": 185.6668878647968,
+   "all_raw_hz": 196.32078809356173,
+   "gated_raw_hz": 197.00416133213017,
+   "gated_clean_hz": 196.99560482790883,
+   "praat_hz": 195.42315195568466,
+   "all_raw_creak_frac": 0.23416925619147588,
+   "gated_raw": {
+    "creak_frac": 0.06713799844674755,
+    "hum_frac": 0.47670621530423424,
+    "n_uncensored": 69668,
+    "voiced_frac": 0.6246455724788598
+   },
+   "gated_clean": {
+    "creak_frac": 0.05140382924024085,
+    "hum_frac": 0.30937738108196366,
+    "n_uncensored": 70106,
+    "voiced_frac": 0.6181466890823777
+   },
+   "hum_found_frac": 1,
+   "hum_mains_hz": 60,
+   "hum_level_db": -53.409528744709796,
+   "hum_line_db": [
+    -55.93510766681262,
+    -57.74784275868804,
+    -74.02231973391824,
+    -65.97061896361284
+   ],
+   "hum_freq_hz": 60,
+   "hum_n_blocks": 152
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "5655",
+   "label": "F",
+   "table_v1_hz": 188.98281439931284,
+   "all_raw_hz": 188.98281439931284,
+   "gated_raw_hz": 187.85216253858235,
+   "gated_clean_hz": 187.85128728521138,
+   "praat_hz": 187.34234505867278,
+   "all_raw_creak_frac": 0,
+   "gated_raw": {
+    "creak_frac": 0,
+    "hum_frac": 0,
+    "n_uncensored": 92995,
+    "voiced_frac": 0.7333990536277603
+   },
+   "gated_clean": {
+    "creak_frac": 0,
+    "hum_frac": 0,
+    "n_uncensored": 92994,
+    "voiced_frac": 0.733391167192429
+   },
+   "hum_found_frac": 0.2112676056338028,
+   "hum_mains_hz": 60,
+   "hum_level_db": -98.9951181088322,
+   "hum_line_db": [
+    -99.01084173175138,
+    -114.40950140979251,
+    null,
+    null
+   ],
+   "hum_freq_hz": 60.064,
+   "hum_n_blocks": 137
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "5684",
+   "label": "F",
+   "table_v1_hz": 204.26102973847946,
+   "all_raw_hz": 204.2753742012873,
+   "gated_raw_hz": 206.27274951378791,
+   "gated_clean_hz": 206.28610696733122,
+   "praat_hz": 201.64420838140916,
+   "all_raw_creak_frac": 0.00035400810053830056,
+   "gated_raw": {
+    "creak_frac": 0.00038222861768144617,
+    "hum_frac": 0,
+    "n_uncensored": 88918,
+    "voiced_frac": 0.7743373231773667
+   },
+   "gated_clean": {
+    "creak_frac": 0.0003823618717738217,
+    "hum_frac": 0,
+    "n_uncensored": 88887,
+    "voiced_frac": 0.7740674646354734
+   },
+   "hum_found_frac": 0.34285714285714286,
+   "hum_mains_hz": 60,
+   "hum_level_db": -62.3613150331362,
+   "hum_line_db": [
+    null,
+    -62.3613150331362,
+    null,
+    -80.51098549700072
+   ],
+   "hum_freq_hz": 60.00333333333333,
+   "hum_n_blocks": 70
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "5781",
+   "label": "M",
+   "table_v1_hz": 92.65750267025479,
+   "all_raw_hz": 99.81888240144741,
+   "gated_raw_hz": 101.23031458572456,
+   "gated_clean_hz": 101.29010388725177,
+   "praat_hz": 102.36996998898846,
+   "all_raw_creak_frac": 0.2356533741751281,
+   "gated_raw": {
+    "creak_frac": 0.10107391029690461,
+    "hum_frac": 0.20346999289337614,
+    "n_uncensored": 36998,
+    "voiced_frac": 0.28007213092443267
+   },
+   "gated_clean": {
+    "creak_frac": 0.0811156790822481,
+    "hum_frac": 0.15161614428897002,
+    "n_uncensored": 37326,
+    "voiced_frac": 0.27641795107345785
+   },
+   "hum_found_frac": 0.5222222222222223,
+   "hum_mains_hz": 60,
+   "hum_level_db": -60.53063628308627,
+   "hum_line_db": [
+    -60.69867428649587,
+    -74.51332851546886,
+    -92.39346410984822,
+    -89.86901517890159
+   ],
+   "hum_freq_hz": 59.976,
+   "hum_n_blocks": 189
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "5895",
+   "label": "F",
+   "table_v1_hz": 189.33618872676593,
+   "all_raw_hz": 200.77835009523767,
+   "gated_raw_hz": 200.9247495000884,
+   "gated_clean_hz": 200.87447678732408,
+   "praat_hz": 200.73030685165958,
+   "all_raw_creak_frac": 0.20020419232364484,
+   "gated_raw": {
+    "creak_frac": 0.06964742958440023,
+    "hum_frac": 0.3117089701915762,
+    "n_uncensored": 23617,
+    "voiced_frac": 0.679815752122332
+   },
+   "gated_clean": {
+    "creak_frac": 0.06787330316742081,
+    "hum_frac": 0.2978767549623072,
+    "n_uncensored": 23690,
+    "voiced_frac": 0.6806191585656517
+   },
+   "hum_found_frac": 0.8571428571428571,
+   "hum_mains_hz": 60,
+   "hum_level_db": -51.33782336582168,
+   "hum_line_db": [
+    -51.34929300493887,
+    -81.23647549195303,
+    -76.42478934468122,
+    null
+   ],
+   "hum_freq_hz": 60,
+   "hum_n_blocks": 7
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "5985",
+   "label": "M",
+   "table_v1_hz": 111.00139155992356,
+   "all_raw_hz": 111.82658664940182,
+   "gated_raw_hz": 112.52265778379557,
+   "gated_clean_hz": 112.52715141775492,
+   "praat_hz": 112.82750678661692,
+   "all_raw_creak_frac": 0.018864741176594646,
+   "gated_raw": {
+    "creak_frac": 0.005482961248497242,
+    "hum_frac": 0.03156158268843551,
+    "n_uncensored": 88515,
+    "voiced_frac": 0.7781070779129948
+   },
+   "gated_clean": {
+    "creak_frac": 0.005482838042806584,
+    "hum_frac": 0.021979088328764464,
+    "n_uncensored": 88517,
+    "voiced_frac": 0.7781245628759267
+   },
+   "hum_found_frac": 0.5833333333333334,
+   "hum_mains_hz": 60,
+   "hum_level_db": -85.14538071300699,
+   "hum_line_db": [
+    -84.32953361903208,
+    -97.41488578372386,
+    -103.40692499635894,
+    -98.91377863634375
+   ],
+   "hum_freq_hz": 60.056,
+   "hum_n_blocks": 393
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "61",
+   "label": "M",
+   "table_v1_hz": 91.48873575573195,
+   "all_raw_hz": 94.4290292656183,
+   "gated_raw_hz": 94.74923978822929,
+   "gated_clean_hz": 94.75712527296253,
+   "praat_hz": 94.73121218030057,
+   "all_raw_creak_frac": 0.15476439061738706,
+   "gated_raw": {
+    "creak_frac": 0.04708614864864865,
+    "hum_frac": 0.2271301976823449,
+    "n_uncensored": 22565,
+    "voiced_frac": 0.6073507912488137
+   },
+   "gated_clean": {
+    "creak_frac": 0.04656665962391718,
+    "hum_frac": 0.2241990456714383,
+    "n_uncensored": 22563,
+    "voiced_frac": 0.6069660673523302
+   },
+   "hum_found_frac": 0.5,
+   "hum_mains_hz": 60,
+   "hum_level_db": -46.55807066994917,
+   "hum_line_db": [
+    -46.55807066994917,
+    null,
+    null,
+    null
+   ],
+   "hum_freq_hz": 59.584,
+   "hum_n_blocks": 2
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "698",
+   "label": "F",
+   "table_v1_hz": 194.69539655249486,
+   "all_raw_hz": 209.97127857621336,
+   "gated_raw_hz": 210.11219901755288,
+   "gated_clean_hz": 209.7621579943207,
+   "praat_hz": 209.15183155305988,
+   "all_raw_creak_frac": 0.322400014833219,
+   "gated_raw": {
+    "creak_frac": 0.192993954460704,
+    "hum_frac": 0.5529103008716844,
+    "n_uncensored": 71416,
+    "voiced_frac": 0.713623314624863
+   },
+   "gated_clean": {
+    "creak_frac": 0.16656218298701742,
+    "hum_frac": 0.46949104883306775,
+    "n_uncensored": 73120,
+    "voiced_frac": 0.7074785497709826
+   },
+   "hum_found_frac": 1,
+   "hum_mains_hz": 60,
+   "hum_level_db": -46.150516181955936,
+   "hum_line_db": [
+    -47.99000478937744,
+    -50.93474038043415,
+    -88.6480908320028,
+    -64.51338585036234
+   ],
+   "hum_freq_hz": 60,
+   "hum_n_blocks": 138
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "716",
+   "label": "M",
+   "table_v1_hz": 101.25741380151808,
+   "all_raw_hz": 101.80899181620961,
+   "gated_raw_hz": 101.24129903805292,
+   "gated_clean_hz": 101.23025284392313,
+   "praat_hz": 98.08021827904957,
+   "all_raw_creak_frac": 0.013808643401895077,
+   "gated_raw": {
+    "creak_frac": 0.013171708293659512,
+    "hum_frac": 0.0038709246838188674,
+    "n_uncensored": 80839,
+    "voiced_frac": 0.7410912183250857
+   },
+   "gated_clean": {
+    "creak_frac": 0.0131493803797082,
+    "hum_frac": 0.0038375546434411185,
+    "n_uncensored": 80828,
+    "voiced_frac": 0.7409736106462089
+   },
+   "hum_found_frac": 0.5161290322580645,
+   "hum_mains_hz": 60,
+   "hum_level_db": -77.71138659089004,
+   "hum_line_db": [
+    -88.67508027905708,
+    -77.72197426996155,
+    -81.34475821511673,
+    -94.69429487736181
+   ],
+   "hum_freq_hz": 60.01933333333333,
+   "hum_n_blocks": 104
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "7220",
+   "label": "F",
+   "table_v1_hz": 174.9326426679319,
+   "all_raw_hz": 192.63566525536817,
+   "gated_raw_hz": 193.64322405135306,
+   "gated_clean_hz": 193.75627845924421,
+   "praat_hz": 188.37025019335906,
+   "all_raw_creak_frac": 0.3256303655310188,
+   "gated_raw": {
+    "creak_frac": 0.14171800333928264,
+    "hum_frac": 0.4847016706443914,
+    "n_uncensored": 59630,
+    "voiced_frac": 0.5098033460522454
+   },
+   "gated_clean": {
+    "creak_frac": 0.11239167729732108,
+    "hum_frac": 0.3466825775656325,
+    "n_uncensored": 60534,
+    "voiced_frac": 0.500432932198415
+   },
+   "hum_found_frac": 1,
+   "hum_mains_hz": 60,
+   "hum_level_db": -57.46913347604973,
+   "hum_line_db": [
+    -58.16793762368867,
+    -66.06930207513558,
+    -77.54526975445974,
+    -78.09482835630357
+   ],
+   "hum_freq_hz": 59.99466666666666,
+   "hum_n_blocks": 241
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "7331",
+   "label": "F",
+   "table_v1_hz": 219.0617871384632,
+   "all_raw_hz": 219.62744409553594,
+   "gated_raw_hz": 220.22748722063437,
+   "gated_clean_hz": 220.22748722063437,
+   "praat_hz": 213.5910822391951,
+   "all_raw_creak_frac": 0.005510774108588252,
+   "gated_raw": {
+    "creak_frac": 0.0008331652385922139,
+    "hum_frac": 0.016046139789858384,
+    "n_uncensored": 113928,
+    "voiced_frac": 0.7466587213756704
+   },
+   "gated_clean": {
+    "creak_frac": 0.0008331652385922139,
+    "hum_frac": 0.016046139789858384,
+    "n_uncensored": 113928,
+    "voiced_frac": 0.7466587213756704
+   },
+   "hum_found_frac": 0.034482758620689655,
+   "hum_mains_hz": 50,
+   "hum_level_db": -65.75772327816736,
+   "hum_line_db": [
+    -66.69086287699243,
+    -68.28971770540136,
+    null,
+    null
+   ],
+   "hum_freq_hz": 50.056,
+   "hum_n_blocks": 95
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "7704",
+   "label": "M",
+   "table_v1_hz": 94.98059570831344,
+   "all_raw_hz": 97.46950260261607,
+   "gated_raw_hz": 96.72625812902406,
+   "gated_clean_hz": 96.73031498821925,
+   "praat_hz": 95.90039747836707,
+   "all_raw_creak_frac": 0.08137482398207097,
+   "gated_raw": {
+    "creak_frac": 0.010020287990499283,
+    "hum_frac": 0.08701381208969623,
+    "n_uncensored": 40013,
+    "voiced_frac": 0.3528015153234465
+   },
+   "gated_clean": {
+    "creak_frac": 0.0097282043665528,
+    "hum_frac": 0.046354031859573167,
+    "n_uncensored": 40005,
+    "voiced_frac": 0.3526269388895193
+   },
+   "hum_found_frac": 0.7244897959183674,
+   "hum_mains_hz": 60,
+   "hum_level_db": -87.03472872096003,
+   "hum_line_db": [
+    -87.03472872096003,
+    -102.45994753571246,
+    -109.63450508725583,
+    -107.18715812341559
+   ],
+   "hum_freq_hz": 60.071999999999996,
+   "hum_n_blocks": 430
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "777",
+   "label": "M",
+   "table_v1_hz": 98.62291932175131,
+   "all_raw_hz": 104.54679129914823,
+   "gated_raw_hz": 104.71275252635738,
+   "gated_clean_hz": 104.71439823491016,
+   "praat_hz": 107.88134549007188,
+   "all_raw_creak_frac": 0.22729369891906143,
+   "gated_raw": {
+    "creak_frac": 0.0497275204359673,
+    "hum_frac": 0.4278246583526249,
+    "n_uncensored": 22320,
+    "voiced_frac": 0.6138888162881263
+   },
+   "gated_clean": {
+    "creak_frac": 0.04908184568190533,
+    "hum_frac": 0.41946083190202377,
+    "n_uncensored": 22319,
+    "voiced_frac": 0.613444499621024
+   },
+   "hum_found_frac": 1,
+   "hum_mains_hz": 60,
+   "hum_level_db": -63.1640589386485,
+   "hum_line_db": [
+    -63.69670204444077,
+    -70.75204413786449,
+    -81.494301009172,
+    -81.52367493235406
+   ],
+   "hum_freq_hz": 59.988,
+   "hum_n_blocks": 2
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "7835",
+   "label": "M",
+   "table_v1_hz": 97.40968841711344,
+   "all_raw_hz": 99.66935514032754,
+   "gated_raw_hz": 99.5536787171464,
+   "gated_clean_hz": 99.57121045270961,
+   "praat_hz": 96.71392219343969,
+   "all_raw_creak_frac": 0.09269366743161943,
+   "gated_raw": {
+    "creak_frac": 0.005239494459588629,
+    "hum_frac": 0.1670488622331981,
+    "n_uncensored": 28099,
+    "voiced_frac": 0.4085301476649842
+   },
+   "gated_clean": {
+    "creak_frac": 0.004003968535185316,
+    "hum_frac": 0.1206562003880755,
+    "n_uncensored": 28109,
+    "voiced_frac": 0.4081685781640947
+   },
+   "hum_found_frac": 0.8571428571428571,
+   "hum_mains_hz": 60,
+   "hum_level_db": -78.8751984561953,
+   "hum_line_db": [
+    -81.18471154449605,
+    -83.76992186685604,
+    -100.70934339868802,
+    -88.49638010096209
+   ],
+   "hum_freq_hz": 60,
+   "hum_n_blocks": 31
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "7932",
+   "label": "F",
+   "table_v1_hz": 198.65566445561018,
+   "all_raw_hz": 198.9090561378004,
+   "gated_raw_hz": 199.1614541781927,
+   "gated_clean_hz": 199.16368657231456,
+   "praat_hz": 193.952777629278,
+   "all_raw_creak_frac": 0.0047060211122250395,
+   "gated_raw": {
+    "creak_frac": 0.00015783594774416006,
+    "hum_frac": 0.013284234435764188,
+    "n_uncensored": 82351,
+    "voiced_frac": 0.6455111877424664
+   },
+   "gated_clean": {
+    "creak_frac": 0.0001578340314453955,
+    "hum_frac": 0.008500533434284337,
+    "n_uncensored": 82352,
+    "voiced_frac": 0.6455190250401661
+   },
+   "hum_found_frac": 0.3559322033898305,
+   "hum_mains_hz": 60,
+   "hum_level_db": -71.98090734373186,
+   "hum_line_db": [
+    -71.98090734373186,
+    -81.36389071892715,
+    null,
+    null
+   ],
+   "hum_freq_hz": 59.96,
+   "hum_n_blocks": 93
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "8023",
+   "label": "M",
+   "table_v1_hz": 151.66702721231172,
+   "all_raw_hz": 151.8076227731076,
+   "gated_raw_hz": 154.80710502192008,
+   "gated_clean_hz": 154.7420988268354,
+   "praat_hz": 153.68746550268327,
+   "all_raw_creak_frac": 0.0016778707491199403,
+   "gated_raw": {
+    "creak_frac": 0.0011625513157416715,
+    "hum_frac": 0.0012635499102214536,
+    "n_uncensored": 82481,
+    "voiced_frac": 0.7504202978889687
+   },
+   "gated_clean": {
+    "creak_frac": 0.0011371609687643657,
+    "hum_frac": 0.00042118330340715123,
+    "n_uncensored": 82568,
+    "voiced_frac": 0.7511927372524786
+   },
+   "hum_found_frac": 0.4020618556701031,
+   "hum_mains_hz": 60,
+   "hum_level_db": -62.09166595309385,
+   "hum_line_db": [
+    -62.17051690013784,
+    -79.51309825424663,
+    -87.41150610960308,
+    -85.07977350036808
+   ],
+   "hum_freq_hz": 60.007999999999996,
+   "hum_n_blocks": 401
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "815",
+   "label": "M",
+   "table_v1_hz": 74.63142599867513,
+   "all_raw_hz": 79.36890682997337,
+   "gated_raw_hz": 80.0922641671011,
+   "gated_clean_hz": 80.33951204823596,
+   "praat_hz": 80.84521943143761,
+   "all_raw_creak_frac": 0.2401903462612876,
+   "gated_raw": {
+    "creak_frac": 0.057755448315374276,
+    "hum_frac": 0.4153326279141209,
+    "n_uncensored": 42760,
+    "voiced_frac": 0.6294960535989236
+   },
+   "gated_clean": {
+    "creak_frac": 0.044798239507780745,
+    "hum_frac": 0.15656893197255692,
+    "n_uncensored": 42538,
+    "voiced_frac": 0.6177331428333633
+   },
+   "hum_found_frac": 1,
+   "hum_mains_hz": 60,
+   "hum_level_db": -50.43221370019262,
+   "hum_line_db": [
+    -50.43221370019262,
+    -80.9748437033425,
+    -85.70480641284306,
+    -83.7963562228376
+   ],
+   "hum_freq_hz": 60.008,
+   "hum_n_blocks": 284
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "8474",
+   "label": "M",
+   "table_v1_hz": 95.67028562038288,
+   "all_raw_hz": 105.94112328337484,
+   "gated_raw_hz": 106.59042172825237,
+   "gated_clean_hz": 106.66911903203834,
+   "praat_hz": 104.62338690896588,
+   "all_raw_creak_frac": 0.2747315277794593,
+   "gated_raw": {
+    "creak_frac": 0.05005556116779473,
+    "hum_frac": 0.561618865882487,
+    "n_uncensored": 56421,
+    "voiced_frac": 0.4897222153511267
+   },
+   "gated_clean": {
+    "creak_frac": 0.039598561911090666,
+    "hum_frac": 0.342285893309789,
+    "n_uncensored": 56365,
+    "voiced_frac": 0.4839092685581418
+   },
+   "hum_found_frac": 0.961038961038961,
+   "hum_mains_hz": 60,
+   "hum_level_db": -64.58553401962168,
+   "hum_line_db": [
+    -64.58600151913812,
+    -104.51083456597011,
+    -98.51481861328105,
+    -101.2010099198242
+   ],
+   "hum_freq_hz": 59.992000000000004,
+   "hum_n_blocks": 204
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "8677",
+   "label": "F",
+   "table_v1_hz": 186.95693976534704,
+   "all_raw_hz": 194.93975683459274,
+   "gated_raw_hz": 194.997421589603,
+   "gated_clean_hz": 194.97390882673136,
+   "praat_hz": 191.67911099440096,
+   "all_raw_creak_frac": 0.1447092591995356,
+   "gated_raw": {
+    "creak_frac": 0.02562747347659624,
+    "hum_frac": 0.38740503123417186,
+    "n_uncensored": 75585,
+    "voiced_frac": 0.6091323125245387
+   },
+   "gated_clean": {
+    "creak_frac": 0.02258493562841389,
+    "hum_frac": 0.27746074624345773,
+    "n_uncensored": 75692,
+    "voiced_frac": 0.6080957989791912
+   },
+   "hum_found_frac": 0.9814814814814815,
+   "hum_mains_hz": 60,
+   "hum_level_db": -68.1562457289375,
+   "hum_line_db": [
+    -68.18639420166159,
+    -83.93441753875217,
+    -87.94371413972547,
+    -92.40705106575277
+   ],
+   "hum_freq_hz": 60.008,
+   "hum_n_blocks": 102
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "8846",
+   "label": "F",
+   "table_v1_hz": 187.449221793396,
+   "all_raw_hz": 187.46212891476142,
+   "gated_raw_hz": 186.92167531231505,
+   "gated_clean_hz": 186.92167531231505,
+   "praat_hz": 186.8924055813062,
+   "all_raw_creak_frac": 0.00032268213389695144,
+   "gated_raw": {
+    "creak_frac": 0.0001043160777154779,
+    "hum_frac": 0.0006493205324428366,
+    "n_uncensored": 115023,
+    "voiced_frac": 0.7969503408524081
+   },
+   "gated_clean": {
+    "creak_frac": 0.0001043160777154779,
+    "hum_frac": 0.0006493205324428366,
+    "n_uncensored": 115023,
+    "voiced_frac": 0.7969503408524081
+   },
+   "hum_found_frac": 0,
+   "hum_mains_hz": null,
+   "hum_level_db": null,
+   "hum_line_db": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "hum_freq_hz": null,
+   "hum_n_blocks": 254
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "899",
+   "label": "M",
+   "table_v1_hz": 131.55521848275495,
+   "all_raw_hz": 133.1558238227764,
+   "gated_raw_hz": 132.61207332094526,
+   "gated_clean_hz": 132.62311461410278,
+   "praat_hz": 130.2164940797036,
+   "all_raw_creak_frac": 0.05160262995685227,
+   "gated_raw": {
+    "creak_frac": 0.00417507640851162,
+    "hum_frac": 0.12615026523763126,
+    "n_uncensored": 86343,
+    "voiced_frac": 0.7239291976287885
+   },
+   "gated_clean": {
+    "creak_frac": 0.0030942951819053007,
+    "hum_frac": 0.053399372090505576,
+    "n_uncensored": 86343,
+    "voiced_frac": 0.7231443600233781
+   },
+   "hum_found_frac": 1,
+   "hum_mains_hz": 60,
+   "hum_level_db": -72.2095447840374,
+   "hum_line_db": [
+    -72.2095447840374,
+    -118.08293649713627,
+    -96.07715824083674,
+    -98.52060969750242
+   ],
+   "hum_freq_hz": 59.994933333333336,
+   "hum_n_blocks": 264
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "920",
+   "label": "F",
+   "table_v1_hz": 184.5835928417927,
+   "all_raw_hz": 198.02177766492235,
+   "gated_raw_hz": 196.6466673270705,
+   "gated_clean_hz": 196.53821651907964,
+   "praat_hz": 194.36539219112623,
+   "all_raw_creak_frac": 0.2222484536569243,
+   "gated_raw": {
+    "creak_frac": 0.0427863459648823,
+    "hum_frac": 0.35048445408532175,
+    "n_uncensored": 44811,
+    "voiced_frac": 0.4783626089533327
+   },
+   "gated_clean": {
+    "creak_frac": 0.031138291916103192,
+    "hum_frac": 0.20161966738973247,
+    "n_uncensored": 44992,
+    "voiced_frac": 0.47452050315236605
+   },
+   "hum_found_frac": 0.8055555555555556,
+   "hum_mains_hz": 60,
+   "hum_level_db": -61.52158334296573,
+   "hum_line_db": [
+    -62.0444600754705,
+    -82.74272978498871,
+    -70.91316203005766,
+    -99.01761059892054
+   ],
+   "hum_freq_hz": 60.007999999999996,
+   "hum_n_blocks": 189
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "951",
+   "label": "F",
+   "table_v1_hz": 273.29252393251244,
+   "all_raw_hz": 273.301608294847,
+   "gated_raw_hz": 274.4212204496719,
+   "gated_clean_hz": 274.4212204496719,
+   "praat_hz": 269.3657582832176,
+   "all_raw_creak_frac": 0.0001786295957717324,
+   "gated_raw": {
+    "creak_frac": 5.4531573781219325e-05,
+    "hum_frac": 0.00022682166146867025,
+    "n_uncensored": 91685,
+    "voiced_frac": 0.6817556565123317
+   },
+   "gated_clean": {
+    "creak_frac": 5.4531573781219325e-05,
+    "hum_frac": 0.00022682166146867025,
+    "n_uncensored": 91685,
+    "voiced_frac": 0.6817556565123317
+   },
+   "hum_found_frac": 0.026785714285714284,
+   "hum_mains_hz": 60,
+   "hum_level_db": -83.04053905978977,
+   "hum_line_db": [
+    -83.04053905978977,
+    -83.64123947881255,
+    null,
+    -82.75206806598035
+   ],
+   "hum_freq_hz": 59.976,
+   "hum_n_blocks": 326
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "964",
+   "label": "M",
+   "table_v1_hz": 126.44606168751875,
+   "all_raw_hz": 128.51994019170579,
+   "gated_raw_hz": 128.28922012956832,
+   "gated_clean_hz": 128.14081500589748,
+   "praat_hz": 127.88028600141257,
+   "all_raw_creak_frac": 0.06185874492961107,
+   "gated_raw": {
+    "creak_frac": 0.005119453924914676,
+    "hum_frac": 0.06632312682601395,
+    "n_uncensored": 44308,
+    "voiced_frac": 0.691961095056089
+   },
+   "gated_clean": {
+    "creak_frac": 0.002219034383825705,
+    "hum_frac": 0.03630173226897329,
+    "n_uncensored": 44515,
+    "voiced_frac": 0.693172990273764
+   },
+   "hum_found_frac": 0.6341463414634146,
+   "hum_mains_hz": 50,
+   "hum_level_db": -81.01241183865457,
+   "hum_line_db": [
+    -82.79769218271622,
+    -87.3846108108203,
+    -90.08360411956025,
+    -86.97447234631858
+   ],
+   "hum_freq_hz": 50.006,
+   "hum_n_blocks": 569
+  },
+  {
+   "corpus": "librispeech",
+   "speaker": "986",
+   "label": "M",
+   "table_v1_hz": 104.49658715831922,
+   "all_raw_hz": 109.65235787716259,
+   "gated_raw_hz": 110.3731498751909,
+   "gated_clean_hz": 110.52775066287433,
+   "praat_hz": 112.39773763607997,
+   "all_raw_creak_frac": 0.16884016998923887,
+   "gated_raw": {
+    "creak_frac": 0.03065211989790156,
+    "hum_frac": 0.2945343374841548,
+    "n_uncensored": 42914,
+    "voiced_frac": 0.5987584192161
+   },
+   "gated_clean": {
+    "creak_frac": 0.023423341790503805,
+    "hum_frac": 0.20952949071657595,
+    "n_uncensored": 43110,
+    "voiced_frac": 0.5970407638832536
+   },
+   "hum_found_frac": 0.9777777777777777,
+   "hum_mains_hz": 60,
+   "hum_level_db": -59.342324157891085,
+   "hum_line_db": [
+    -59.344264689926746,
+    -90.3193262946223,
+    -93.00084183596834,
+    -94.15847639569472
+   ],
+   "hum_freq_hz": 60,
+   "hum_n_blocks": 134
+  },
+  {
+   "corpus": "vctk",
+   "speaker": "p282",
+   "label": "F",
+   "table_v1_hz": 189.72697141647336,
+   "all_raw_hz": 189.77857020826397,
+   "gated_raw_hz": 189.63603698772437,
+   "gated_clean_hz": 189.63603698772437,
+   "praat_hz": 188.37245041302197,
+   "all_raw_creak_frac": 0.001453206742879287,
+   "gated_raw": {
+    "creak_frac": 0.0014250371103414151,
+    "hum_frac": 4.794859910176291e-05,
+    "n_uncensored": 50453,
+    "voiced_frac": 0.7024092533122019
+   },
+   "gated_clean": {
+    "creak_frac": 0.0014250371103414151,
+    "hum_frac": 4.794859910176291e-05,
+    "n_uncensored": 50453,
+    "voiced_frac": 0.7024092533122019
+   },
+   "hum_found_frac": 0.05654761904761905,
+   "hum_mains_hz": 50,
+   "hum_level_db": -74.68207059397626,
+   "hum_line_db": [
+    -65.28765711684575,
+    -74.46668983060763,
+    -86.94390540006816,
+    -93.02468902680972
+   ],
+   "hum_freq_hz": 50.004000000000005,
+   "hum_n_blocks": 789
+  }
+ ],
+ "summary": {
+  "floor_speakers": {
+   "n": 76,
+   "table": {
+    "n_compared": 76,
+    "blank": 0,
+    "median_abs_diff_st_vs_praat": 0.89753560122217,
+    "within_1st": 39,
+    "beyond_6st": 5
+   },
+   "all_raw": {
+    "n_compared": 76,
+    "blank": 0,
+    "median_abs_diff_st_vs_praat": 0.35254063112832323,
+    "within_1st": 61,
+    "beyond_6st": 4
+   },
+   "gated_raw": {
+    "n_compared": 76,
+    "blank": 0,
+    "median_abs_diff_st_vs_praat": 0.34059104340945123,
+    "within_1st": 61,
+    "beyond_6st": 4
+   },
+   "gated_clean": {
+    "n_compared": 76,
+    "blank": 0,
+    "median_abs_diff_st_vs_praat": 0.343632643378571,
+    "within_1st": 60,
+    "beyond_6st": 5
+   }
+  },
+  "all_refreshed": {
+   "n": 117,
+   "table": {
+    "n_compared": 117,
+    "blank": 0,
+    "median_abs_diff_st_vs_praat": 0.4318451713164535,
+    "within_1st": 79,
+    "beyond_6st": 5
+   },
+   "all_raw": {
+    "n_compared": 117,
+    "blank": 0,
+    "median_abs_diff_st_vs_praat": 0.27862581150203747,
+    "within_1st": 101,
+    "beyond_6st": 4
+   },
+   "gated_raw": {
+    "n_compared": 117,
+    "blank": 0,
+    "median_abs_diff_st_vs_praat": 0.29714310711591807,
+    "within_1st": 102,
+    "beyond_6st": 4
+   },
+   "gated_clean": {
+    "n_compared": 117,
+    "blank": 0,
+    "median_abs_diff_st_vs_praat": 0.2901724587289767,
+    "within_1st": 101,
+    "beyond_6st": 5
+   }
+  },
+  "librispeech": {
+   "n": 116,
+   "table": {
+    "n_compared": 116,
+    "blank": 0,
+    "median_abs_diff_st_vs_praat": 0.43484117081394125,
+    "within_1st": 78,
+    "beyond_6st": 5
+   },
+   "all_raw": {
+    "n_compared": 116,
+    "blank": 0,
+    "median_abs_diff_st_vs_praat": 0.27979743006204083,
+    "within_1st": 100,
+    "beyond_6st": 4
+   },
+   "gated_raw": {
+    "n_compared": 116,
+    "blank": 0,
+    "median_abs_diff_st_vs_praat": 0.305914005749677,
+    "within_1st": 101,
+    "beyond_6st": 4
+   },
+   "gated_clean": {
+    "n_compared": 116,
+    "blank": 0,
+    "median_abs_diff_st_vs_praat": 0.290312380051891,
+    "within_1st": 100,
+    "beyond_6st": 5
+   }
+  },
+  "vctk_controls": {
+   "n": 1,
+   "table": {
+    "n_compared": 1,
+    "blank": 0,
+    "median_abs_diff_st_vs_praat": 0.12404160270342501,
+    "within_1st": 1,
+    "beyond_6st": 0
+   },
+   "all_raw": {
+    "n_compared": 1,
+    "blank": 0,
+    "median_abs_diff_st_vs_praat": 0.12874928551651976,
+    "within_1st": 1,
+    "beyond_6st": 0
+   },
+   "gated_raw": {
+    "n_compared": 1,
+    "blank": 0,
+    "median_abs_diff_st_vs_praat": 0.11574196468863462,
+    "within_1st": 1,
+    "beyond_6st": 0
+   },
+   "gated_clean": {
+    "n_compared": 1,
+    "blank": 0,
+    "median_abs_diff_st_vs_praat": 0.11574196468863462,
+    "within_1st": 1,
+    "beyond_6st": 0
+   }
+  },
+  "named_nine": {
+   "n": 9,
+   "table": {
+    "n_compared": 9,
+    "blank": 0,
+    "median_abs_diff_st_vs_praat": 10.456235062541591,
+    "within_1st": 3,
+    "beyond_6st": 5
+   },
+   "all_raw": {
+    "n_compared": 9,
+    "blank": 0,
+    "median_abs_diff_st_vs_praat": 2.803623952719862,
+    "within_1st": 3,
+    "beyond_6st": 4
+   },
+   "gated_raw": {
+    "n_compared": 9,
+    "blank": 0,
+    "median_abs_diff_st_vs_praat": 2.8537533400595656,
+    "within_1st": 3,
+    "beyond_6st": 4
+   },
+   "gated_clean": {
+    "n_compared": 9,
+    "blank": 0,
+    "median_abs_diff_st_vs_praat": 12.39014589545663,
+    "within_1st": 2,
+    "beyond_6st": 5
+   }
+  },
+  "hum": {
+   "speakers_with_hum_in_half_or_more_of_checked_utterances": 86,
+   "of_n_speakers": 117,
+   "median_level_db": -58.467748166625036,
+   "median_line_db_per_harmonic": [
+    -58.64148312334659,
+    -83.09056495612128,
+    -82.39492633156453,
+    -90.45639354653798
+   ],
+   "mains_hz_counts": {
+    "50.0": 13,
+    "60.0": 73
+   }
+  },
+  "moved_more_than_0.5st": {
+   "all_raw_to_gated_raw": 1,
+   "gated_raw_to_gated_clean": 4
+  }
+ }
+}

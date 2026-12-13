@@ -1,0 +1,776 @@
+{
+ "n_speakers_clean": 24,
+ "conditions": {
+  "50_-30": {
+   "all_raw": {
+    "median_shift_st": {
+     "n": 19,
+     "median_abs": 0.46189643980842376,
+     "p90_abs": 1.226284485281076,
+     "max_abs": 1.5460317349699282,
+     "median_signed": 0.3223581277526222
+    },
+    "p90_shift_st": {
+     "n": 19,
+     "median_abs": 0.3569391838847604,
+     "p90_abs": 1.0235583983978829,
+     "max_abs": 1.296680631113258,
+     "median_signed": 0.20474939427340733
+    },
+    "blank": 1
+   },
+   "gated_raw": {
+    "median_shift_st": {
+     "n": 19,
+     "median_abs": 0.46179249486321616,
+     "p90_abs": 1.2108874304112511,
+     "max_abs": 1.5803253089597564,
+     "median_signed": 0.421716183014329
+    },
+    "p90_shift_st": {
+     "n": 19,
+     "median_abs": 0.3641537613793897,
+     "p90_abs": 1.2837854764424361,
+     "max_abs": 1.3980369977344047,
+     "median_signed": 0.3354479582893477
+    },
+    "blank": 1
+   },
+   "gated_clean": {
+    "median_shift_st": {
+     "n": 20,
+     "median_abs": 0.049637893530611876,
+     "p90_abs": 0.11370530581642554,
+     "max_abs": 0.13300973787670367,
+     "median_signed": 0.029232249454570036
+    },
+    "p90_shift_st": {
+     "n": 20,
+     "median_abs": 0.05465498343996553,
+     "p90_abs": 0.1213545555077394,
+     "max_abs": 0.14958569142905276,
+     "median_signed": 0.025859267035441058
+    },
+    "blank": 0
+   },
+   "detector": {
+    "mean_utterance_found_frac": 1.0,
+    "speakers_flagged_in_half_or_more": 20,
+    "n_speakers": 20,
+    "wrong_mains": 0
+   }
+  },
+  "50_-40": {
+   "all_raw": {
+    "median_shift_st": {
+     "n": 20,
+     "median_abs": 0.05465800097491136,
+     "p90_abs": 0.2167122001726846,
+     "max_abs": 0.2990478020595724,
+     "median_signed": 0.04984312383751632
+    },
+    "p90_shift_st": {
+     "n": 20,
+     "median_abs": 0.18668796764836237,
+     "p90_abs": 0.40986015570521817,
+     "max_abs": 0.5937388684338174,
+     "median_signed": -0.004792930387455874
+    },
+    "blank": 0
+   },
+   "gated_raw": {
+    "median_shift_st": {
+     "n": 20,
+     "median_abs": 0.06374061865139169,
+     "p90_abs": 0.22166872160661583,
+     "max_abs": 0.28807287258054615,
+     "median_signed": 0.05442950503497174
+    },
+    "p90_shift_st": {
+     "n": 20,
+     "median_abs": 0.12480926641992252,
+     "p90_abs": 0.21864931176291097,
+     "max_abs": 0.28408864669471257,
+     "median_signed": -0.0349536555344665
+    },
+    "blank": 0
+   },
+   "gated_clean": {
+    "median_shift_st": {
+     "n": 20,
+     "median_abs": 0.008182270928478674,
+     "p90_abs": 0.023170432434654706,
+     "max_abs": 0.06376922933634788,
+     "median_signed": 0.0063026934759451425
+    },
+    "p90_shift_st": {
+     "n": 20,
+     "median_abs": 0.019391534422813717,
+     "p90_abs": 0.07010802433604797,
+     "max_abs": 0.08537054253829979,
+     "median_signed": 0.010749895090353512
+    },
+    "blank": 0
+   },
+   "detector": {
+    "mean_utterance_found_frac": 1.0,
+    "speakers_flagged_in_half_or_more": 20,
+    "n_speakers": 20,
+    "wrong_mains": 0
+   }
+  },
+  "50_-50": {
+   "all_raw": {
+    "median_shift_st": {
+     "n": 20,
+     "median_abs": 0.05348166505395491,
+     "p90_abs": 0.1490727967830501,
+     "max_abs": 0.21185814536774272,
+     "median_signed": 0.00689060647848605
+    },
+    "p90_shift_st": {
+     "n": 20,
+     "median_abs": 0.1189205367731343,
+     "p90_abs": 0.5160169926418032,
+     "max_abs": 1.4139069493560603,
+     "median_signed": -0.012473983726207005
+    },
+    "blank": 0
+   },
+   "gated_raw": {
+    "median_shift_st": {
+     "n": 20,
+     "median_abs": 0.01954026544851173,
+     "p90_abs": 0.06224701829506189,
+     "max_abs": 0.11290274252126442,
+     "median_signed": -0.0033949863852784645
+    },
+    "p90_shift_st": {
+     "n": 20,
+     "median_abs": 0.03568622352572204,
+     "p90_abs": 0.1462228308819768,
+     "max_abs": 0.39049603551660184,
+     "median_signed": -0.019831425331873653
+    },
+    "blank": 0
+   },
+   "gated_clean": {
+    "median_shift_st": {
+     "n": 20,
+     "median_abs": 0.0038650561607698197,
+     "p90_abs": 0.013586817425174409,
+     "max_abs": 0.0179653107898603,
+     "median_signed": 0.00019412759074786956
+    },
+    "p90_shift_st": {
+     "n": 20,
+     "median_abs": 0.0059645923342033225,
+     "p90_abs": 0.022312682969434495,
+     "max_abs": 0.0329646052511412,
+     "median_signed": 0.004200640518583307
+    },
+    "blank": 0
+   },
+   "detector": {
+    "mean_utterance_found_frac": 1.0,
+    "speakers_flagged_in_half_or_more": 20,
+    "n_speakers": 20,
+    "wrong_mains": 0
+   }
+  },
+  "50_-60": {
+   "all_raw": {
+    "median_shift_st": {
+     "n": 20,
+     "median_abs": 0.03397546207947677,
+     "p90_abs": 0.13590471443971425,
+     "max_abs": 0.20661818674876287,
+     "median_signed": 0.019772791560428576
+    },
+    "p90_shift_st": {
+     "n": 20,
+     "median_abs": 0.21269883271553658,
+     "p90_abs": 0.9142393123290385,
+     "max_abs": 1.0364896680861193,
+     "median_signed": 0.11454620476900867
+    },
+    "blank": 0
+   },
+   "gated_raw": {
+    "median_shift_st": {
+     "n": 20,
+     "median_abs": 0.007091885085848237,
+     "p90_abs": 0.019935556814348842,
+     "max_abs": 0.028181805794721626,
+     "median_signed": 2.3064007449891122e-05
+    },
+    "p90_shift_st": {
+     "n": 20,
+     "median_abs": 0.01625379708606045,
+     "p90_abs": 0.09213036397363902,
+     "max_abs": 0.14740216197800393,
+     "median_signed": -0.001236785886855829
+    },
+    "blank": 0
+   },
+   "gated_clean": {
+    "median_shift_st": {
+     "n": 20,
+     "median_abs": 0.0024257379618422004,
+     "p90_abs": 0.015771829730025645,
+     "max_abs": 0.019908458920092187,
+     "median_signed": 0.00018772624259710824
+    },
+    "p90_shift_st": {
+     "n": 20,
+     "median_abs": 0.005143885644460777,
+     "p90_abs": 0.026506756134462676,
+     "max_abs": 0.09951035389694596,
+     "median_signed": 0.0019385304845085383
+    },
+    "blank": 0
+   },
+   "detector": {
+    "mean_utterance_found_frac": 1.0,
+    "speakers_flagged_in_half_or_more": 20,
+    "n_speakers": 20,
+    "wrong_mains": 0
+   }
+  },
+  "50_-70": {
+   "all_raw": {
+    "median_shift_st": {
+     "n": 20,
+     "median_abs": 0.06115072898960605,
+     "p90_abs": 0.11008816203912256,
+     "max_abs": 0.17237525652955077,
+     "median_signed": -0.06115072898960605
+    },
+    "p90_shift_st": {
+     "n": 20,
+     "median_abs": 0.05674695168257804,
+     "p90_abs": 0.19294797712013687,
+     "max_abs": 0.24192544685014017,
+     "median_signed": -0.035832857318200406
+    },
+    "blank": 0
+   },
+   "gated_raw": {
+    "median_shift_st": {
+     "n": 20,
+     "median_abs": 0.003763527823763768,
+     "p90_abs": 0.014916780987413102,
+     "max_abs": 0.021381871610035574,
+     "median_signed": -0.0008391331630064336
+    },
+    "p90_shift_st": {
+     "n": 20,
+     "median_abs": 0.005971327194116638,
+     "p90_abs": 0.06651044576341408,
+     "max_abs": 0.08836465539548044,
+     "median_signed": 0.0003147750568837093
+    },
+    "blank": 0
+   },
+   "gated_clean": {
+    "median_shift_st": {
+     "n": 20,
+     "median_abs": 0.0011815811709512403,
+     "p90_abs": 0.007207871473642592,
+     "max_abs": 0.012775066068942964,
+     "median_signed": -0.0006806157874401642
+    },
+    "p90_shift_st": {
+     "n": 20,
+     "median_abs": 0.0031860823101510505,
+     "p90_abs": 0.011508370910500438,
+     "max_abs": 0.022848459402766252,
+     "median_signed": 0.00021646890339144242
+    },
+    "blank": 0
+   },
+   "detector": {
+    "mean_utterance_found_frac": 1.0,
+    "speakers_flagged_in_half_or_more": 20,
+    "n_speakers": 20,
+    "wrong_mains": 0
+   }
+  },
+  "50_-80": {
+   "all_raw": {
+    "median_shift_st": {
+     "n": 20,
+     "median_abs": 0.1635265678221023,
+     "p90_abs": 0.2726946156552937,
+     "max_abs": 0.488849351867615,
+     "median_signed": -0.1635265678221023
+    },
+    "p90_shift_st": {
+     "n": 20,
+     "median_abs": 0.09221469090198653,
+     "p90_abs": 0.20684071186223346,
+     "max_abs": 0.3226804970412043,
+     "median_signed": -0.09221469090198653
+    },
+    "blank": 0
+   },
+   "gated_raw": {
+    "median_shift_st": {
+     "n": 20,
+     "median_abs": 0.0012248169442814483,
+     "p90_abs": 0.004361959120274827,
+     "max_abs": 0.006242948970065498,
+     "median_signed": -0.000315955975572102
+    },
+    "p90_shift_st": {
+     "n": 20,
+     "median_abs": 0.0008536862618515606,
+     "p90_abs": 0.010872717279355728,
+     "max_abs": 0.015508588303628557,
+     "median_signed": -3.410935954994976e-05
+    },
+    "blank": 0
+   },
+   "gated_clean": {
+    "median_shift_st": {
+     "n": 20,
+     "median_abs": 0.0008035395205379103,
+     "p90_abs": 0.0069409135725826505,
+     "max_abs": 0.01452968413470579,
+     "median_signed": -0.00011707849271225257
+    },
+    "p90_shift_st": {
+     "n": 20,
+     "median_abs": 0.0007409686417187977,
+     "p90_abs": 0.015543355040544072,
+     "max_abs": 0.05433292105892917,
+     "median_signed": 5.65379141141964e-05
+    },
+    "blank": 0
+   },
+   "detector": {
+    "mean_utterance_found_frac": 0.996875,
+    "speakers_flagged_in_half_or_more": 20,
+    "n_speakers": 20,
+    "wrong_mains": 0
+   }
+  },
+  "60_-30": {
+   "all_raw": {
+    "median_shift_st": {
+     "n": 20,
+     "median_abs": 1.0649455003613753,
+     "p90_abs": 14.981989828463465,
+     "max_abs": 21.94252319563665,
+     "median_signed": -1.0649455003613753
+    },
+    "p90_shift_st": {
+     "n": 20,
+     "median_abs": 0.43109960986272056,
+     "p90_abs": 3.448694419813858,
+     "max_abs": 8.619666383326328,
+     "median_signed": -0.39257684913028257
+    },
+    "blank": 0
+   },
+   "gated_raw": {
+    "median_shift_st": {
+     "n": 20,
+     "median_abs": 0.9793567866253414,
+     "p90_abs": 14.962842188980192,
+     "max_abs": 21.895194520439716,
+     "median_signed": -0.9793567866253414
+    },
+    "p90_shift_st": {
+     "n": 20,
+     "median_abs": 0.429347437497981,
+     "p90_abs": 3.4396599724634007,
+     "max_abs": 8.619259716110577,
+     "median_signed": -0.306297784748492
+    },
+    "blank": 0
+   },
+   "gated_clean": {
+    "median_shift_st": {
+     "n": 20,
+     "median_abs": 0.037264062746894866,
+     "p90_abs": 0.09551584761058036,
+     "max_abs": 0.18179861577755285,
+     "median_signed": -0.007730147322795866
+    },
+    "p90_shift_st": {
+     "n": 20,
+     "median_abs": 0.03238585387415682,
+     "p90_abs": 0.13868957022732434,
+     "max_abs": 0.3344381698434633,
+     "median_signed": 0.0036239710445284956
+    },
+    "blank": 0
+   },
+   "detector": {
+    "mean_utterance_found_frac": 1.0,
+    "speakers_flagged_in_half_or_more": 20,
+    "n_speakers": 20,
+    "wrong_mains": 0
+   }
+  },
+  "60_-40": {
+   "all_raw": {
+    "median_shift_st": {
+     "n": 20,
+     "median_abs": 0.17720064615224995,
+     "p90_abs": 0.4125229023204615,
+     "max_abs": 0.6072849087029756,
+     "median_signed": -0.11242942783127141
+    },
+    "p90_shift_st": {
+     "n": 20,
+     "median_abs": 0.2658078052176963,
+     "p90_abs": 0.7344764717318103,
+     "max_abs": 1.9887399671325596,
+     "median_signed": -0.2658078052176963
+    },
+    "blank": 0
+   },
+   "gated_raw": {
+    "median_shift_st": {
+     "n": 20,
+     "median_abs": 0.10843716655374297,
+     "p90_abs": 0.2642806376313251,
+     "max_abs": 0.5649909115556238,
+     "median_signed": -0.06649168513353809
+    },
+    "p90_shift_st": {
+     "n": 20,
+     "median_abs": 0.2083894176478216,
+     "p90_abs": 0.3307803212808047,
+     "max_abs": 0.5095737083779066,
+     "median_signed": -0.14633357564272664
+    },
+    "blank": 0
+   },
+   "gated_clean": {
+    "median_shift_st": {
+     "n": 20,
+     "median_abs": 0.013038239482588754,
+     "p90_abs": 0.05373127384329047,
+     "max_abs": 0.06120376476549283,
+     "median_signed": -0.0013061851008828729
+    },
+    "p90_shift_st": {
+     "n": 20,
+     "median_abs": 0.019172383713462526,
+     "p90_abs": 0.07240831187425414,
+     "max_abs": 0.07929884920679409,
+     "median_signed": -7.9963127386673e-05
+    },
+    "blank": 0
+   },
+   "detector": {
+    "mean_utterance_found_frac": 1.0,
+    "speakers_flagged_in_half_or_more": 20,
+    "n_speakers": 20,
+    "wrong_mains": 0
+   }
+  },
+  "60_-50": {
+   "all_raw": {
+    "median_shift_st": {
+     "n": 20,
+     "median_abs": 0.1650784344652103,
+     "p90_abs": 0.5310902708583869,
+     "max_abs": 0.5690805933208958,
+     "median_signed": -0.1650784344652103
+    },
+    "p90_shift_st": {
+     "n": 20,
+     "median_abs": 0.19441757556149142,
+     "p90_abs": 0.947177171994516,
+     "max_abs": 1.8935023202997638,
+     "median_signed": -0.19441757556149142
+    },
+    "blank": 0
+   },
+   "gated_raw": {
+    "median_shift_st": {
+     "n": 20,
+     "median_abs": 0.03556339527262664,
+     "p90_abs": 0.13191494525207903,
+     "max_abs": 0.20155012105674652,
+     "median_signed": -0.03499181156076747
+    },
+    "p90_shift_st": {
+     "n": 20,
+     "median_abs": 0.07779047214016976,
+     "p90_abs": 0.21383096811531677,
+     "max_abs": 0.394208736748376,
+     "median_signed": -0.07779047214016976
+    },
+    "blank": 0
+   },
+   "gated_clean": {
+    "median_shift_st": {
+     "n": 20,
+     "median_abs": 0.002605351819182977,
+     "p90_abs": 0.018376485174171,
+     "max_abs": 0.025631878504068117,
+     "median_signed": 0.0004044405164052023
+    },
+    "p90_shift_st": {
+     "n": 20,
+     "median_abs": 0.007787040643001952,
+     "p90_abs": 0.038774741097349,
+     "max_abs": 0.09190534987443755,
+     "median_signed": 0.0003030066386902064
+    },
+    "blank": 0
+   },
+   "detector": {
+    "mean_utterance_found_frac": 1.0,
+    "speakers_flagged_in_half_or_more": 20,
+    "n_speakers": 20,
+    "wrong_mains": 0
+   }
+  },
+  "60_-60": {
+   "all_raw": {
+    "median_shift_st": {
+     "n": 20,
+     "median_abs": 0.11732777332186628,
+     "p90_abs": 0.22730313441376265,
+     "max_abs": 0.2935724537139919,
+     "median_signed": -0.11732777332186628
+    },
+    "p90_shift_st": {
+     "n": 20,
+     "median_abs": 0.10872871091859793,
+     "p90_abs": 0.4754647479201943,
+     "max_abs": 0.5046678731749159,
+     "median_signed": -0.10249075360164883
+    },
+    "blank": 0
+   },
+   "gated_raw": {
+    "median_shift_st": {
+     "n": 20,
+     "median_abs": 0.011311332875711733,
+     "p90_abs": 0.03718814948894627,
+     "max_abs": 0.0489613610682047,
+     "median_signed": -0.00391169252690593
+    },
+    "p90_shift_st": {
+     "n": 20,
+     "median_abs": 0.022476459785639058,
+     "p90_abs": 0.0712423959512183,
+     "max_abs": 0.10228114470272587,
+     "median_signed": -0.010023354869066567
+    },
+    "blank": 0
+   },
+   "gated_clean": {
+    "median_shift_st": {
+     "n": 20,
+     "median_abs": 0.004716220390905357,
+     "p90_abs": 0.016850513790948485,
+     "max_abs": 0.021906676328661945,
+     "median_signed": 4.5420615314262225e-05
+    },
+    "p90_shift_st": {
+     "n": 20,
+     "median_abs": 0.008029194639554649,
+     "p90_abs": 0.04600176906610738,
+     "max_abs": 0.10287834800607243,
+     "median_signed": -0.0005094572961015231
+    },
+    "blank": 0
+   },
+   "detector": {
+    "mean_utterance_found_frac": 1.0,
+    "speakers_flagged_in_half_or_more": 20,
+    "n_speakers": 20,
+    "wrong_mains": 0
+   }
+  },
+  "60_-70": {
+   "all_raw": {
+    "median_shift_st": {
+     "n": 20,
+     "median_abs": 0.6686803437087103,
+     "p90_abs": 0.8540245505110033,
+     "max_abs": 1.2975310956739157,
+     "median_signed": -0.6686803437087103
+    },
+    "p90_shift_st": {
+     "n": 20,
+     "median_abs": 0.35623833451784215,
+     "p90_abs": 0.6156737441254659,
+     "max_abs": 0.8927411627296742,
+     "median_signed": -0.35623833451784215
+    },
+    "blank": 0
+   },
+   "gated_raw": {
+    "median_shift_st": {
+     "n": 20,
+     "median_abs": 0.0027072203503766268,
+     "p90_abs": 0.012205217209283031,
+     "max_abs": 0.023676956764905555,
+     "median_signed": -0.000546865939645591
+    },
+    "p90_shift_st": {
+     "n": 20,
+     "median_abs": 0.004733871367992748,
+     "p90_abs": 0.0315178750809067,
+     "max_abs": 0.09844933417883794,
+     "median_signed": -0.0007120214204848763
+    },
+    "blank": 0
+   },
+   "gated_clean": {
+    "median_shift_st": {
+     "n": 20,
+     "median_abs": 0.0029887023430537063,
+     "p90_abs": 0.008273730886929832,
+     "max_abs": 0.021847265543591732,
+     "median_signed": 1.0130212087318749e-05
+    },
+    "p90_shift_st": {
+     "n": 20,
+     "median_abs": 0.002265720143804134,
+     "p90_abs": 0.01879704770072562,
+     "max_abs": 0.09818764620362685,
+     "median_signed": -0.0007491771836209971
+    },
+    "blank": 0
+   },
+   "detector": {
+    "mean_utterance_found_frac": 1.0,
+    "speakers_flagged_in_half_or_more": 20,
+    "n_speakers": 20,
+    "wrong_mains": 0
+   }
+  },
+  "60_-80": {
+   "all_raw": {
+    "median_shift_st": {
+     "n": 20,
+     "median_abs": 1.2175644037976006,
+     "p90_abs": 1.9587423021626198,
+     "max_abs": 3.035394758657204,
+     "median_signed": -1.2175644037976006
+    },
+    "p90_shift_st": {
+     "n": 20,
+     "median_abs": 0.6220562182535119,
+     "p90_abs": 1.2554466210104067,
+     "max_abs": 1.4630438392504912,
+     "median_signed": -0.6220562182535119
+    },
+    "blank": 0
+   },
+   "gated_raw": {
+    "median_shift_st": {
+     "n": 20,
+     "median_abs": 0.0012660239321573563,
+     "p90_abs": 0.005902463044980521,
+     "max_abs": 0.014837911814514326,
+     "median_signed": -6.0623679260574104e-05
+    },
+    "p90_shift_st": {
+     "n": 20,
+     "median_abs": 0.0007154166517358007,
+     "p90_abs": 0.010512140655536408,
+     "max_abs": 0.014546442096786905,
+     "median_signed": -0.0003706329831384414
+    },
+    "blank": 0
+   },
+   "gated_clean": {
+    "median_shift_st": {
+     "n": 20,
+     "median_abs": 0.0010065331789651522,
+     "p90_abs": 0.005735820796178893,
+     "max_abs": 0.006806600694934772,
+     "median_signed": -3.39886995061045e-05
+    },
+    "p90_shift_st": {
+     "n": 20,
+     "median_abs": 0.00020122494104557465,
+     "p90_abs": 0.0073456982767130495,
+     "max_abs": 0.012799422696698315,
+     "median_signed": -1.265480242196304e-05
+    },
+    "blank": 0
+   },
+   "detector": {
+    "mean_utterance_found_frac": 0.9902083333333334,
+    "speakers_flagged_in_half_or_more": 20,
+    "n_speakers": 20,
+    "wrong_mains": 0
+   }
+  }
+ },
+ "n_hum_free_speakers": 20,
+ "clean_hum_found_frac_speakers": [
+  "p293",
+  "p330",
+  "p333",
+  "p376"
+ ],
+ "split_half_noise": {
+  "all_raw": {
+   "median": {
+    "n": 20,
+    "median_abs": 0.2061906040155741,
+    "p90_abs": 0.8226471095308762,
+    "max_abs": 1.5983832272599918,
+    "median_signed": -0.021034081791007075
+   },
+   "p90": {
+    "n": 20,
+    "median_abs": 0.4244955438064033,
+    "p90_abs": 0.7869513485330674,
+    "max_abs": 1.2048928133202494,
+    "median_signed": 0.07487244951258099
+   },
+   "full_sample_se_median_st": 0.2629961542256236,
+   "full_sample_se_p90_st": 0.255089737977316
+  },
+  "gated_raw": {
+   "median": {
+    "n": 20,
+    "median_abs": 0.21111287865978612,
+    "p90_abs": 0.7748552765262796,
+    "max_abs": 1.6726853736338134,
+    "median_signed": 0.008939662822420091
+   },
+   "p90": {
+    "n": 20,
+    "median_abs": 0.329850253060437,
+    "p90_abs": 1.3541598436427658,
+    "max_abs": 1.7378023811435348,
+    "median_signed": 0.04351283613923629
+   },
+   "full_sample_se_median_st": 0.2808728401058044,
+   "full_sample_se_p90_st": 0.3415569033957631
+  },
+  "gated_clean": {
+   "median": {
+    "n": 20,
+    "median_abs": 0.21111287865978612,
+    "p90_abs": 0.7748552765262796,
+    "max_abs": 1.6726853736338134,
+    "median_signed": 0.008939662822420091
+   },
+   "p90": {
+    "n": 20,
+    "median_abs": 0.329850253060437,
+    "p90_abs": 1.3541598436427658,
+    "max_abs": 1.7378023811435348,
+    "median_signed": 0.04351283613923629
+   },
+   "full_sample_se_median_st": 0.28087293303126615,
+   "full_sample_se_p90_st": 0.3415569201212386
+  }
+ }
+}
