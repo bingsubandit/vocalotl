@@ -851,6 +851,10 @@
     cursor: grab;
   }
   svg.static,
+  .preview svg {
+    touch-action: pan-y pinch-zoom;
+    cursor: pointer;
+  }
   .youlabel rect {
     fill: var(--you);
   }
@@ -858,10 +862,6 @@
     fill: var(--you-ring);
     font-size: 12px;
     font-weight: 600;
-  }
-  .preview svg {
-    touch-action: pan-y pinch-zoom;
-    cursor: pointer;
   }
   svg:focus-visible {
     outline: 3px solid var(--focus);
