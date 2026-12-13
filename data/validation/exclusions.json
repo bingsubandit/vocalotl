@@ -10,12 +10,67 @@
         "n": 12
       }
     },
+    "librispeech/1384": {
+      "reason": "LibriTTS-P listeners disagree with corpus label",
+      "evidence": {
+        "id": "librispeech/1384",
+        "fold": "3",
+        "corpus_label": "M",
+        "libritts_p_majority": "F",
+        "libritts_p_sum": null,
+        "source": "owner decision 2026-12-13 (R1 amendment): excluded, not relabelled"
+      }
+    },
+    "librispeech/1401": {
+      "reason": "LibriTTS-P listeners disagree with corpus label",
+      "evidence": {
+        "id": "librispeech/1401",
+        "fold": "3",
+        "corpus_label": "F",
+        "libritts_p_majority": "M",
+        "libritts_p_sum": null,
+        "source": "owner decision 2026-12-13 (R1 amendment): excluded, not relabelled"
+      }
+    },
+    "librispeech/1492": {
+      "reason": "LibriTTS-P tie",
+      "evidence": {
+        "id": "librispeech/1492",
+        "fold": "4",
+        "corpus_label": "M",
+        "libritts_p_majority": "tie",
+        "libritts_p_sum": null,
+        "source": "owner decision 2026-12-13 (R1 amendment): excluded, not relabelled"
+      }
+    },
+    "librispeech/1513": {
+      "reason": "LibriTTS-P listeners disagree with corpus label",
+      "evidence": {
+        "id": "librispeech/1513",
+        "fold": "2",
+        "corpus_label": "M",
+        "libritts_p_majority": "F",
+        "libritts_p_sum": null,
+        "source": "owner decision 2026-12-13 (R1 amendment): excluded, not relabelled"
+      }
+    },
     "librispeech/157": {
       "reason": "LibriTTS-P multi-voice",
       "evidence": {
         "id": "librispeech/157",
         "fold": "test",
         "source": "LibriTTS-P multi-voice ids (lead decision 2026-12-13, docs/research/label-and-hum-plan.md R2); cue-free"
+      }
+    },
+    "librispeech/1688": {
+      "reason": "LibriTTS-P listeners disagree with corpus label",
+      "evidence": {
+        "id": "librispeech/1688",
+        "fold": "4",
+        "corpus_label": "M",
+        "libritts_p_majority": "F",
+        "libritts_p_sum": null,
+        "source": "owner decision 2026-12-13 (R1 amendment): excluded, not relabelled"
       }
     },
     "librispeech/1734": {
@@ -26,6 +81,39 @@
         "source": "LibriTTS-P multi-voice ids (lead decision 2026-12-13, docs/research/label-and-hum-plan.md R2); cue-free"
       }
     },
+    "librispeech/1780": {
+      "reason": "LibriTTS-P listeners disagree with corpus label",
+      "evidence": {
+        "id": "librispeech/1780",
+        "fold": "2",
+        "corpus_label": "M",
+        "libritts_p_majority": "F",
+        "libritts_p_sum": null,
+        "source": "owner decision 2026-12-13 (R1 amendment): excluded, not relabelled"
+      }
+    },
+    "librispeech/1933": {
+      "reason": "LibriTTS-P listeners disagree with corpus label",
+      "evidence": {
+        "id": "librispeech/1933",
+        "fold": "4",
+        "corpus_label": "F",
+        "libritts_p_majority": "M",
+        "libritts_p_sum": null,
+        "source": "owner decision 2026-12-13 (R1 amendment): excluded, not relabelled"
+      }
+    },
+    "librispeech/2053": {
+      "reason": "LibriTTS-P listeners disagree with corpus label",
+      "evidence": {
+        "id": "librispeech/2053",
+        "fold": "2",
+        "corpus_label": "F",
+        "libritts_p_majority": "M",
+        "libritts_p_sum": null,
+        "source": "owner decision 2026-12-13 (R1 amendment): excluded, not relabelled"
+      }
+    },
     "librispeech/2074": {
       "reason": "more than one voice under one id: utterance-vs-leave-one-out-centroid cosine below 0.511 in 5 of 12 sampled utterances, above the binomial 99.9% bound",
       "evidence": {
@@ -33,6 +121,17 @@
         "fold": "4",
         "id": "librispeech/2074",
         "n": 12
+      }
+    },
+    "librispeech/2078": {
+      "reason": "LibriTTS-P listeners disagree with corpus label",
+      "evidence": {
+        "id": "librispeech/2078",
+        "fold": "1",
+        "corpus_label": "M",
+        "libritts_p_majority": "F",
+        "libritts_p_sum": null,
+        "source": "owner decision 2026-12-13 (R1 amendment): excluded, not relabelled"
       }
     },
     "librispeech/2262": {
@@ -61,6 +160,17 @@
         "n": 12
       }
     },
+    "librispeech/265": {
+      "reason": "LibriTTS-P listeners disagree with corpus label",
+      "evidence": {
+        "id": "librispeech/265",
+        "fold": "4",
+        "corpus_label": "M",
+        "libritts_p_majority": "F",
+        "libritts_p_sum": null,
+        "source": "owner decision 2026-12-13 (R1 amendment): excluded, not relabelled"
+      }
+    },
     "librispeech/2694": {
       "reason": "more than one voice under one id: utterance-vs-leave-one-out-centroid cosine below 0.511 in 4 of 12 sampled utterances, above the binomial 99.9% bound",
       "evidence": {
@@ -68,6 +178,61 @@
         "fold": "test",
         "id": "librispeech/2694",
         "n": 12
+      }
+    },
+    "librispeech/2748": {
+      "reason": "LibriTTS-P listeners disagree with corpus label",
+      "evidence": {
+        "id": "librispeech/2748",
+        "fold": "4",
+        "corpus_label": "F",
+        "libritts_p_majority": "M",
+        "libritts_p_sum": null,
+        "source": "owner decision 2026-12-13 (R1 amendment): excluded, not relabelled"
+      }
+    },
+    "librispeech/288": {
+      "reason": "LibriTTS-P listeners disagree with corpus label",
+      "evidence": {
+        "id": "librispeech/288",
+        "fold": "3",
+        "corpus_label": "F",
+        "libritts_p_majority": "M",
+        "libritts_p_sum": null,
+        "source": "owner decision 2026-12-13 (R1 amendment): excluded, not relabelled"
+      }
+    },
+    "librispeech/29": {
+      "reason": "LibriTTS-P listeners disagree with corpus label",
+      "evidence": {
+        "id": "librispeech/29",
+        "fold": "2",
+        "corpus_label": "M",
+        "libritts_p_majority": "F",
+        "libritts_p_sum": null,
+        "source": "owner decision 2026-12-13 (R1 amendment): excluded, not relabelled"
+      }
+    },
+    "librispeech/3318": {
+      "reason": "LibriTTS-P listeners disagree with corpus label",
+      "evidence": {
+        "id": "librispeech/3318",
+        "fold": "2",
+        "corpus_label": "F",
+        "libritts_p_majority": "M",
+        "libritts_p_sum": null,
+        "source": "owner decision 2026-12-13 (R1 amendment): excluded, not relabelled"
+      }
+    },
+    "librispeech/3346": {
+      "reason": "LibriTTS-P tie",
+      "evidence": {
+        "id": "librispeech/3346",
+        "fold": "3",
+        "corpus_label": "F",
+        "libritts_p_majority": "tie",
+        "libritts_p_sum": null,
+        "source": "owner decision 2026-12-13 (R1 amendment): excluded, not relabelled"
       }
     },
     "librispeech/3546": {
@@ -87,6 +252,17 @@
         "n": 12
       }
     },
+    "librispeech/3656": {
+      "reason": "LibriTTS-P listeners disagree with corpus label",
+      "evidence": {
+        "id": "librispeech/3656",
+        "fold": "3",
+        "corpus_label": "M",
+        "libritts_p_majority": "F",
+        "libritts_p_sum": null,
+        "source": "owner decision 2026-12-13 (R1 amendment): excluded, not relabelled"
+      }
+    },
     "librispeech/3793": {
       "reason": "LibriTTS-P multi-voice",
       "evidence": {
@@ -95,12 +271,67 @@
         "source": "LibriTTS-P multi-voice ids (lead decision 2026-12-13, docs/research/label-and-hum-plan.md R2); cue-free"
       }
     },
+    "librispeech/3989": {
+      "reason": "LibriTTS-P listeners disagree with corpus label",
+      "evidence": {
+        "id": "librispeech/3989",
+        "fold": "4",
+        "corpus_label": "M",
+        "libritts_p_majority": "F",
+        "libritts_p_sum": null,
+        "source": "owner decision 2026-12-13 (R1 amendment): excluded, not relabelled"
+      }
+    },
+    "librispeech/4020": {
+      "reason": "LibriTTS-P listeners disagree with corpus label",
+      "evidence": {
+        "id": "librispeech/4020",
+        "fold": "0",
+        "corpus_label": "M",
+        "libritts_p_majority": "F",
+        "libritts_p_sum": null,
+        "source": "owner decision 2026-12-13 (R1 amendment): excluded, not relabelled"
+      }
+    },
+    "librispeech/4021": {
+      "reason": "LibriTTS-P listeners disagree with corpus label",
+      "evidence": {
+        "id": "librispeech/4021",
+        "fold": "0",
+        "corpus_label": "F",
+        "libritts_p_majority": "M",
+        "libritts_p_sum": null,
+        "source": "owner decision 2026-12-13 (R1 amendment): excluded, not relabelled"
+      }
+    },
+    "librispeech/4396": {
+      "reason": "LibriTTS-P listeners disagree with corpus label",
+      "evidence": {
+        "id": "librispeech/4396",
+        "fold": "0",
+        "corpus_label": "F",
+        "libritts_p_majority": "M",
+        "libritts_p_sum": null,
+        "source": "owner decision 2026-12-13 (R1 amendment): excluded, not relabelled"
+      }
+    },
     "librispeech/4455": {
       "reason": "LibriTTS-P multi-voice",
       "evidence": {
         "id": "librispeech/4455",
         "fold": "1",
         "source": "LibriTTS-P multi-voice ids (lead decision 2026-12-13, docs/research/label-and-hum-plan.md R2); cue-free"
+      }
+    },
+    "librispeech/4511": {
+      "reason": "LibriTTS-P listeners disagree with corpus label",
+      "evidence": {
+        "id": "librispeech/4511",
+        "fold": "1",
+        "corpus_label": "F",
+        "libritts_p_majority": "M",
+        "libritts_p_sum": null,
+        "source": "owner decision 2026-12-13 (R1 amendment): excluded, not relabelled"
       }
     },
     "librispeech/4520": {
@@ -112,6 +343,28 @@
         "n": 12
       }
     },
+    "librispeech/4701": {
+      "reason": "LibriTTS-P listeners disagree with corpus label",
+      "evidence": {
+        "id": "librispeech/4701",
+        "fold": "0",
+        "corpus_label": "M",
+        "libritts_p_majority": "F",
+        "libritts_p_sum": null,
+        "source": "owner decision 2026-12-13 (R1 amendment): excluded, not relabelled"
+      }
+    },
+    "librispeech/4800": {
+      "reason": "LibriTTS-P listeners disagree with corpus label",
+      "evidence": {
+        "id": "librispeech/4800",
+        "fold": "0",
+        "corpus_label": "F",
+        "libritts_p_majority": "M",
+        "libritts_p_sum": null,
+        "source": "owner decision 2026-12-13 (R1 amendment): excluded, not relabelled"
+      }
+    },
     "librispeech/5045": {
       "reason": "more than one voice under one id: utterance-vs-leave-one-out-centroid cosine below 0.511 in 3 of 12 sampled utterances, above the binomial 99.9% bound",
       "evidence": {
@@ -121,12 +374,45 @@
         "n": 12
       }
     },
+    "librispeech/5133": {
+      "reason": "LibriTTS-P tie",
+      "evidence": {
+        "id": "librispeech/5133",
+        "fold": "1",
+        "corpus_label": "F",
+        "libritts_p_majority": "tie",
+        "libritts_p_sum": null,
+        "source": "owner decision 2026-12-13 (R1 amendment): excluded, not relabelled"
+      }
+    },
     "librispeech/6032": {
       "reason": "LibriTTS-P multi-voice",
       "evidence": {
         "id": "librispeech/6032",
         "fold": "1",
         "source": "LibriTTS-P multi-voice ids (lead decision 2026-12-13, docs/research/label-and-hum-plan.md R2); cue-free"
+      }
+    },
+    "librispeech/6084": {
+      "reason": "LibriTTS-P listeners disagree with corpus label",
+      "evidence": {
+        "id": "librispeech/6084",
+        "fold": "4",
+        "corpus_label": "M",
+        "libritts_p_majority": "F",
+        "libritts_p_sum": null,
+        "source": "owner decision 2026-12-13 (R1 amendment): excluded, not relabelled"
+      }
+    },
+    "librispeech/6251": {
+      "reason": "LibriTTS-P listeners disagree with corpus label",
+      "evidence": {
+        "id": "librispeech/6251",
+        "fold": "3",
+        "corpus_label": "F",
+        "libritts_p_majority": "M",
+        "libritts_p_sum": null,
+        "source": "owner decision 2026-12-13 (R1 amendment): excluded, not relabelled"
       }
     },
     "librispeech/664": {
@@ -147,6 +433,127 @@
         "n": 12
       }
     },
+    "librispeech/6686": {
+      "reason": "LibriTTS-P listeners disagree with corpus label",
+      "evidence": {
+        "id": "librispeech/6686",
+        "fold": "4",
+        "corpus_label": "M",
+        "libritts_p_majority": "F",
+        "libritts_p_sum": null,
+        "source": "owner decision 2026-12-13 (R1 amendment): excluded, not relabelled"
+      }
+    },
+    "librispeech/6743": {
+      "reason": "LibriTTS-P listeners disagree with corpus label",
+      "evidence": {
+        "id": "librispeech/6743",
+        "fold": "3",
+        "corpus_label": "M",
+        "libritts_p_majority": "F",
+        "libritts_p_sum": null,
+        "source": "owner decision 2026-12-13 (R1 amendment): excluded, not relabelled"
+      }
+    },
+    "librispeech/681": {
+      "reason": "LibriTTS-P listeners disagree with corpus label",
+      "evidence": {
+        "id": "librispeech/681",
+        "fold": "4",
+        "corpus_label": "F",
+        "libritts_p_majority": "M",
+        "libritts_p_sum": null,
+        "source": "owner decision 2026-12-13 (R1 amendment): excluded, not relabelled"
+      }
+    },
+    "librispeech/7079": {
+      "reason": "LibriTTS-P listeners disagree with corpus label",
+      "evidence": {
+        "id": "librispeech/7079",
+        "fold": "2",
+        "corpus_label": "F",
+        "libritts_p_majority": "M",
+        "libritts_p_sum": null,
+        "source": "owner decision 2026-12-13 (R1 amendment): excluded, not relabelled"
+      }
+    },
+    "librispeech/7085": {
+      "reason": "LibriTTS-P listeners disagree with corpus label",
+      "evidence": {
+        "id": "librispeech/7085",
+        "fold": "0",
+        "corpus_label": "M",
+        "libritts_p_majority": "F",
+        "libritts_p_sum": null,
+        "source": "owner decision 2026-12-13 (R1 amendment): excluded, not relabelled"
+      }
+    },
+    "librispeech/7105": {
+      "reason": "LibriTTS-P listeners disagree with corpus label",
+      "evidence": {
+        "id": "librispeech/7105",
+        "fold": "4",
+        "corpus_label": "M",
+        "libritts_p_majority": "F",
+        "libritts_p_sum": null,
+        "source": "owner decision 2026-12-13 (R1 amendment): excluded, not relabelled"
+      }
+    },
+    "librispeech/7117": {
+      "reason": "LibriTTS-P listeners disagree with corpus label",
+      "evidence": {
+        "id": "librispeech/7117",
+        "fold": "1",
+        "corpus_label": "F",
+        "libritts_p_majority": "M",
+        "libritts_p_sum": null,
+        "source": "owner decision 2026-12-13 (R1 amendment): excluded, not relabelled"
+      }
+    },
+    "librispeech/7143": {
+      "reason": "LibriTTS-P listeners disagree with corpus label",
+      "evidence": {
+        "id": "librispeech/7143",
+        "fold": "0",
+        "corpus_label": "F",
+        "libritts_p_majority": "M",
+        "libritts_p_sum": null,
+        "source": "owner decision 2026-12-13 (R1 amendment): excluded, not relabelled"
+      }
+    },
+    "librispeech/7199": {
+      "reason": "LibriTTS-P listeners disagree with corpus label",
+      "evidence": {
+        "id": "librispeech/7199",
+        "fold": "0",
+        "corpus_label": "F",
+        "libritts_p_majority": "M",
+        "libritts_p_sum": null,
+        "source": "owner decision 2026-12-13 (R1 amendment): excluded, not relabelled"
+      }
+    },
+    "librispeech/7481": {
+      "reason": "LibriTTS-P listeners disagree with corpus label",
+      "evidence": {
+        "id": "librispeech/7481",
+        "fold": "1",
+        "corpus_label": "F",
+        "libritts_p_majority": "M",
+        "libritts_p_sum": null,
+        "source": "owner decision 2026-12-13 (R1 amendment): excluded, not relabelled"
+      }
+    },
+    "librispeech/7976": {
+      "reason": "LibriTTS-P listeners disagree with corpus label",
+      "evidence": {
+        "id": "librispeech/7976",
+        "fold": "0",
+        "corpus_label": "M",
+        "libritts_p_majority": "F",
+        "libritts_p_sum": null,
+        "source": "owner decision 2026-12-13 (R1 amendment): excluded, not relabelled"
+      }
+    },
     "librispeech/8097": {
       "reason": "LibriTTS-P multi-voice",
       "evidence": {
@@ -164,12 +571,34 @@
         "n": 12
       }
     },
+    "librispeech/8188": {
+      "reason": "LibriTTS-P listeners disagree with corpus label",
+      "evidence": {
+        "id": "librispeech/8188",
+        "fold": "4",
+        "corpus_label": "M",
+        "libritts_p_majority": "F",
+        "libritts_p_sum": null,
+        "source": "owner decision 2026-12-13 (R1 amendment): excluded, not relabelled"
+      }
+    },
     "librispeech/8295": {
       "reason": "LibriTTS-P multi-voice",
       "evidence": {
         "id": "librispeech/8295",
         "fold": "0",
         "source": "LibriTTS-P multi-voice ids (lead decision 2026-12-13, docs/research/label-and-hum-plan.md R2); cue-free"
+      }
+    },
+    "librispeech/8778": {
+      "reason": "LibriTTS-P listeners disagree with corpus label",
+      "evidence": {
+        "id": "librispeech/8778",
+        "fold": "2",
+        "corpus_label": "F",
+        "libritts_p_majority": "M",
+        "libritts_p_sum": null,
+        "source": "owner decision 2026-12-13 (R1 amendment): excluded, not relabelled"
       }
     }
   },

@@ -42,11 +42,13 @@ def test_committed_split_is_consistent():
     assert not any(x["disputed"] and x["fold"] == "test" for x in d["speakers"])
 
 
-def test_multivoice_ids_excluded_and_r1_fields_present():
+def test_multivoice_and_listener_disputed_excluded_everywhere():
     d = json.load(open(os.path.join(HERE, "m3_speakers.json")))
     e = json.load(open(os.path.join(HERE, "../validation/exclusions.json")))["speakers"]
     ids = "4455 6032 3546 2262 8097 1734 3793 8295 157".split()
     assert all(e[f"librispeech/{i}"]["reason"] == "LibriTTS-P multi-voice" for i in ids)
+    dis = [x for x in d["speakers"] if x["disputed"]]
+    assert len(dis) == 39 and all(x["fold"] == "excluded" for x in dis)
     assert all(
-        "perceived_ltp" in x and x["perceived_owner"] is None for x in d["speakers"]
+        "perceived_ltp" not in x and "perceived_owner" not in x for x in d["speakers"]
     )

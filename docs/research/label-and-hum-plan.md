@@ -11,7 +11,7 @@ Decided by the lead from the researcher's analysis of **dev data only**. This fi
 
 ## Rules
 
-- **R1 labels.** `label_corpus` stays the fit target and the label-evaluation target. Add `perceived_ltp` (LibriTTS-P listener sum) and `perceived_owner` (blinded listening, dev only; empty until done) per speaker. The fit target is never relabelled from listeners. The M3 label-flip term epsilon gets a Beta prior centred on the LibriTTS-P disagreement rate (Frenay and Verleysen 2014), plus a sensitivity fit without the 37 disputed speakers.
+- **R1 labels (superseded by Amendment 1 below).** `label_corpus` stays the fit target and the label-evaluation target. Add `perceived_ltp` (LibriTTS-P listener sum) and `perceived_owner` (blinded listening, dev only; empty until done) per speaker. The fit target is never relabelled from listeners. The M3 label-flip term epsilon gets a Beta prior centred on the LibriTTS-P disagreement rate (Frenay and Verleysen 2014), plus a sensitivity fit without the 37 disputed speakers.
 - **R2 multi-voice.** Exclude the 9 ids everywhere, test fold included (cue-free evidence, same category as validation decision 2, `exclusions.json`, reason "LibriTTS-P multi-voice"). Splits regenerate deterministically.
 - **R3 Common Voice.** Drop client_ids whose gender label changes, and clients present in both gender-filtered subsets. Report the counts before the CV M3b draw.
 - **R4 hum.** Detection: Thomson multitaper harmonic F-test at 50 and 60 Hz, harmonics 1 to 4, on the aligner's pause intervals, Bonferroni over the 8 tests, alpha 0.01. Effect-size threshold: derived by injecting recorded-shape hum into hum-free VCTK dev speech at graded levels; the threshold is the level where the F0 median or p90 shift exceeds the split-half noise. Handling: speech-gated F0 statistics plus line removal (Mitra and Pesaran 1999) or an adaptive notch (Widrow 1975). Store `hum_hz` and `hum_db` as covariates, no exclusion. Split `creak_frac` into speech (creak) and pause (hum).
@@ -27,3 +27,14 @@ Decided by the lead from the researcher's analysis of **dev data only**. This fi
 6. M3 fit with the R1 prior; M3b scoring as pre-registered.
 
 All rules were decided on dev evidence only.
+
+## Amendment 1 (2026-12-13, owner decision; supersedes R1 where they differ; written before any test-fold use)
+
+The first version above (commit 96e0eed) stays as pushed; this amendment changes R1 only. R2 to R5 are unchanged.
+
+- **R1 becomes exclusion, not relabelling.** Every LibriSpeech speaker whose LibriTTS-P listener majority disagrees with the corpus label, and every tie, is excluded from all folds (`exclusions.json`, reasons "LibriTTS-P listeners disagree with corpus label" and "LibriTTS-P tie"). In the split file that is 36 disagreements and 3 ties (the 37th disagreement is in train-clean-100, which the split never contains): all 39 were in dev folds. The speakers whose atypical cues LibriTTS-P confirms are not in this set (their listener majority agrees with the corpus label) and stay; unannotated speakers stay.
+- **No `perceived_ltp` or `perceived_owner` speaker fields** (owner: not needed; they were added in commit bde19d0 and are removed). `label` is the corpus label and the only fit target.
+- **Owner listening ratings** are audit data under `data/validation/listening/` and are used only to add exclusions, by this fixed rule, applied identically to every rated item, dev speakers only: exclude a speaker when the owner's rating is on the opposite side of the scale midpoint from the corpus label on BOTH ratings of a repeated item, or on the single rating if the item was not repeated.
+- **Epsilon prior.** The M3 label-flip term keeps a Beta prior (Frenay and Verleysen 2014), now centred on the residual disagreement rate after exclusion: 0 of 2,148 annotated LibriSpeech speakers still disagree with the listeners, so the prior is Beta(0.5, 2148.5) (Jeffreys posterior for 0 events; mean 2.3e-4). The cue-supported flip rate (about 1%, CI 0.4 to 1.5%, an upper bound because class overlap is not separable from flips) is reported next to it as a sensitivity fit, replacing the earlier "fit without the 37 disputed".
+- **Test fold unchanged.** The locked test fold contained none of these 40 speakers (the split keeps disputed speakers out of test, checked: 0 test speakers disputed), so the test speakers and counts do not change (141 F, 162 M LibriSpeech; 3 F, 1 M VCTK).
+- **Disclosure.** Excluding listener-disputed voices removes some atypical voices, so reported label accuracy applies to the cleaned population, not to LibriSpeech as released.
