@@ -62,6 +62,7 @@ jobs:
       - name: pyarrow (LibriSpeech parquet source)
         run: sudo python3 -m pip install --quiet --break-system-packages pyarrow
       - name: Adapter (download this shard, convert to WAV, write the manifest)
+        timeout-minutes: 60 # a shard is at most about 4 GB at 20 MB/s plus conversion (about 25 min); a stalled download fails here instead of holding the runner for hours
         env:
           GH_TOKEN: ${{ inputs.corpus == 'commonvoice' && secrets.DATA_REPO_TOKEN || github.token }}
           EXTRA: ${{ inputs.corpus == 'librispeech' && format('--source {0}', inputs.source) || (inputs.corpus == 'commonvoice' && format('--datasets {0}', inputs.datasets) || '') }}
