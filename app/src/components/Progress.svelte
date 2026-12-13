@@ -133,11 +133,9 @@
       value: c.scale.toFixed(2),
       range: range2(c.scaleCi[0], c.scaleCi[1], 2),
     });
-    const flag = reson.find((p) => p.id === id)?.flag ? FLAG_NOTE : '';
     return {
       when: `${dayStr(Date.parse(s.createdAt))} · ${s.source === 'file' ? 'from a file' : 'microphone'}`,
       items,
-      flag,
     };
   }
   const openId = (id: string) => {

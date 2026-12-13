@@ -126,7 +126,7 @@ export function hzTicks(lo: number, hi: number): number[] {
 }
 
 /// Y scale of one chart. The domain holds every point estimate, the baseline and the target, padded by the typical
-/// half-width of the sessions' 95% ranges (their median, so one very wide range does not flatten the chart; a bar that
+/// half-width of the sessions' 95% ranges (their median, plus 8% of the spread for headroom, so one very wide range does not flatten the chart; a bar that
 /// leaves the plot is clipped with an arrow). Pitch pads and scales in logs. `h` is the plot height in px, top 0.
 export function yScale(
   kind: Kind,
@@ -147,7 +147,7 @@ export function yScale(
     .sort((a, b) => a - b);
   const med = halves.length ? halves[Math.floor(halves.length / 2)] : 0;
   if (log) {
-    const pad = Math.max(med, 0.04, (Math.log(hi / lo) || 0) * 0.08);
+    const pad = med + Math.max(0.04, (Math.log(hi / lo) || 0) * 0.08);
     let d: [number, number] = [lo * Math.exp(-pad), hi * Math.exp(pad)];
     if (d[1] / d[0] < 1.12) {
       const mid = Math.sqrt(d[0] * d[1]);
@@ -158,7 +158,7 @@ export function yScale(
     if (ticks.length < 2) ticks = [Math.round(d[0]), Math.round(d[1])];
     return { scale: s as YSpec['scale'], ticks };
   }
-  const pad = Math.max(med, (hi - lo) * 0.08, 0.02);
+  const pad = med + Math.max((hi - lo) * 0.08, 0.02);
   const s = scaleLinear()
     .domain([lo - pad, hi + pad])
     .nice(4)

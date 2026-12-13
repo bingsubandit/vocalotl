@@ -59,13 +59,12 @@
     origin: Kind | null;
     /** Short text for flagged points (resonance chart). */
     flagNote?: string;
-    /** The card of a session: its line of text, both values, and the flag sentence. */
+    /** The card of a session: its line of text, and both values. */
     tipOf: (
       id: string,
     ) => {
       when: string;
       items: { label: string; value: string; range: string }[];
-      flag: string;
     } | null;
     onopen: (id: string) => void;
   } = $props();
@@ -410,9 +409,6 @@
             </div>
           {/each}
         </div>
-        {#if card.flag}
-          <div class="xs flag">{card.flag}</div>
-        {/if}
         <div class="open">
           <ChevronRight size={14} aria-hidden="true" />Open session<kbd
             >{pointer === 'touch' ? 'tap again' : 'click or Enter'}</kbd
@@ -600,10 +596,6 @@
   .vals {
     display: flex;
     gap: var(--sp-4);
-  }
-  .flag {
-    margin-top: var(--sp-1);
-    color: var(--text-muted);
   }
   .open {
     display: flex;

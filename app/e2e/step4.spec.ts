@@ -146,9 +146,10 @@ test('progress charts: points, F0 flag, target band, trend, tooltip, keyboard', 
   const box = (await dots.nth(3).boundingBox())!;
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await expect(page.getByTestId('tip-scale')).toContainText('1.08');
-  await expect(page.getByTestId('tip-scale')).toContainText(
-    'semitones above start',
-  );
+  // the card says what the point is; the hollow ring is explained by the legend and the chart's text label
+  await expect(
+    page.getByTestId('chart-scale').getByRole('group'),
+  ).toHaveAttribute('aria-label', /semitones above start/);
   await expect(page.getByTestId('tip-scale')).toContainText('Open session');
   // the other chart shows the guide line only, not a second tooltip
   await expect(page.getByTestId('tip-pitch')).toHaveCount(0);
