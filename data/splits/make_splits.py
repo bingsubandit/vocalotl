@@ -56,6 +56,23 @@ def split(rows, touched_by_corpus):
         strata.setdefault((r["corpus"], r["label"]), []).append(r)
     for (corpus, label), rs in sorted(strata.items()):
         rs.sort(key=lambda r: key(corpus, r["speaker"]))
+        if label not in ("F", "M"):
+            # self-described other categories (Common Voice `O`): no class density, no dev fold and no locked test; kept for the all-speaker density and
+            # for pre-registered descriptive checks in groups of at least 5
+            for r in rs:
+                out.append(
+                    {
+                        "corpus": corpus,
+                        "speaker": r["speaker"],
+                        "label": label,
+                        "subset": r["subset"],
+                        "fold": "other",
+                        "touched": False,
+                        "disputed": False,
+                        "libritts_p_majority": r["libritts_p_majority"],
+                    }
+                )
+            continue
         t = touched_by_corpus.get(corpus, set())
         eligible = [
             r
@@ -140,9 +157,10 @@ def main():
     for x in res:
         k = f"{x['corpus']}/{x['label']}"
         s = summary.setdefault(
-            k, {"test": 0, "excluded": 0, **{str(i): 0 for i in range(FOLDS)}}
+            k,
+            {"test": 0, "excluded": 0, **{str(i): 0 for i in range(FOLDS)}},
         )
-        s[str(x["fold"])] += 1
+        s[str(x["fold"])] = s.get(str(x["fold"]), 0) + 1
     doc = {
         "seed": SEED,
         "test_fraction": TEST_FRAC,
