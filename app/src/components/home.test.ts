@@ -153,13 +153,9 @@ describe('returning Home', () => {
 });
 
 describe('Progress empty state', () => {
-  it('shows a chart icon badge, a ghosted chart, a Record action, and keeps the list', async () => {
-    const { default: History } = await import('./History.svelte');
-    const { container } = render(History, {
-      sessions: [],
-      onopen: vi.fn(),
-      onchange: vi.fn(),
-    });
+  it('shows a chart icon badge, a ghosted chart and a Record action, and no session list', async () => {
+    const { default: Progress } = await import('./Progress.svelte');
+    const { container } = render(Progress, { onopen: vi.fn() });
     const empty = await screen.findByTestId('no-sessions');
     expect(
       empty.querySelector('[data-icon="chart-spline"] svg'),
@@ -171,6 +167,6 @@ describe('Progress empty state', () => {
       'href',
       '#/',
     );
-    expect(container.querySelector('[data-testid="sessions"]')).not.toBeNull();
+    expect(container.querySelector('[data-testid="sessions"]')).toBeNull();
   });
 });

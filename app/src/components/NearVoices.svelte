@@ -4,6 +4,7 @@
   // one more digit.
   import { nearestVoices, type Reference } from '../lib/reference';
   import { semitones } from '../lib/progress';
+  import { roundRows } from '../lib/rounding';
   import ClipButton from './ClipButton.svelte';
   import { mapHref } from '../lib/router.svelte';
   import Locate from '@lucide/svelte/icons/locate-fixed';
@@ -31,22 +32,20 @@
   const near = $derived(nearestVoices(reference, f0, scale));
   const rows = $derived.by(() => {
     // rounded as drawn ("188 Hz · 0.98"); a row that would read the same as another gets one more digit
-    const coarse = near.map(
-      (n) =>
-        `${reference.f0[n.index].toFixed(0)}|${reference.scale[n.index].toFixed(2)}`,
+    const r = roundRows(
+      near.map((n) => ({
+        f0: reference.f0[n.index],
+        scale: reference.scale[n.index],
+      })),
     );
     return near.map((n, k) => {
       const i = n.index;
       const dur = reference.dur?.[i] ?? 0;
-      const [d, e] =
-        coarse.indexOf(coarse[k]) !== coarse.lastIndexOf(coarse[k])
-          ? [1, 3]
-          : [0, 2];
       return {
         i,
         clip: reference.clip?.[i] ?? '',
-        f0: reference.f0[i].toFixed(d),
-        scale: reference.scale[i].toFixed(e),
+        f0: r[k].f0,
+        scale: r[k].scale,
         female: reference.label[i] === 'F',
         source: [reference.corpus?.[i], dur > 0 ? `${dur.toFixed(1)} s` : '']
           .filter(Boolean)

@@ -12,7 +12,10 @@ import {
   loadTargets,
   saveTargets,
   trends,
-  trendSentence,
+  summaryCards,
+  inRange,
+  hzTicks,
+  timeAxis,
   validBand,
   yScale,
 } from './progress';
@@ -110,9 +113,9 @@ describe('trend sentence', () => {
   it('appears only when the reliable-change rule says so', () => {
     const t = trends(up);
     expect(t).toHaveLength(1);
-    expect(trendSentence(t[0])).toBe(
-      'Your resonance is trending up: 12% higher than your first session.',
-    );
+    expect(t[0].kind).toBe('scale');
+    expect(t[0].dir).toBe('up');
+    expect(Math.round(t[0].change.rel * 100)).toBe(12);
     const small = [
       up[0],
       S('c', '2026-02-01', { scale: 1.03, scaleCi: [1.01, 1.05] }),
@@ -132,7 +135,8 @@ describe('trend sentence', () => {
     const t = trends(l, { scale: 0.05, f0: 0.05 }).find(
       (x) => x.kind === 'pitch',
     )!;
-    expect(trendSentence(t)).toContain('pitch is trending up: 20% higher');
+    expect(t.dir).toBe('up');
+    expect(Math.round(t.change.rel * 100)).toBe(20);
   });
 });
 
@@ -188,5 +192,61 @@ describe('calendar strip', () => {
     expect(today.n).toBe(2);
     expect(cal[11][6].future).toBe(true);
     expect(cal.flat().reduce((a, c) => a + c.n, 0)).toBe(3);
+  });
+});
+
+describe('summary cards', () => {
+  const a = S('a', '2026-01-01', {
+    f0MedianHz: 168,
+    f0MedianCi: [160, 176],
+    scale: 0.94,
+    scaleCi: [0.9, 0.98],
+  });
+  it('pitch is a plain difference, resonance a verdict only when reliable', () => {
+    const near = S('b', '2026-02-01', {
+      f0MedianHz: 193,
+      f0MedianCi: [185, 201],
+      scale: 0.99,
+      scaleCi: [0.95, 1.03],
+    });
+    const c = summaryCards([a, near])!;
+    expect(c.pitch.diff).toBe(25);
+    expect(c.pitch.st).toBeCloseTo(12 * Math.log2(193 / 168), 6);
+    expect(c.scale.dir).toBe('none');
+    const far = S('c', '2026-02-01', { scale: 1.2, scaleCi: [1.18, 1.22] });
+    expect(summaryCards([a, far])!.scale.dir).toBe('up');
+  });
+  it('is null with one session, and flags a method difference', () => {
+    expect(summaryCards([a])).toBeNull();
+    expect(
+      summaryCards([a, { ...a, id: 'z', methodVersion: 2 }])!.scale
+        .methodDiffers,
+    ).toBe(true);
+  });
+});
+
+describe('time range and axes', () => {
+  const now = Date.parse('2026-12-13T12:00:00Z');
+  it('1M, 3M and All keep sessions by age', () => {
+    const l = [
+      S('a', '2026-06-01'),
+      S('b', '2026-10-20'),
+      S('c', '2026-12-10'),
+    ];
+    expect(inRange(l, '1m', now).map((s) => s.id)).toEqual(['c']);
+    expect(inRange(l, '3m', now).map((s) => s.id)).toEqual(['b', 'c']);
+    expect(inRange(l, 'all', now)).toHaveLength(3);
+  });
+  it('Hz ticks are round values, at most five', () => {
+    expect(hzTicks(140, 240)).toEqual([150, 175, 200, 225]);
+    expect(hzTicks(90, 330).length).toBeLessThanOrEqual(5);
+  });
+  it('a long span is labelled by month, a short one by day', () => {
+    const d = (s: string) => Date.parse(s);
+    const long = timeAxis([d('2026-10-14'), d('2026-12-16')], 800);
+    expect(long.filter((t) => t.line)).toHaveLength(2); // Nov and Dec
+    expect(long[0].line).toBe(false); // the left edge month, no line
+    const short = timeAxis([d('2026-12-01'), d('2026-12-13')], 800);
+    expect(short.every((t) => !t.line)).toBe(true);
   });
 });

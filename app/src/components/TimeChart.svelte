@@ -1,8 +1,12 @@
 <script lang="ts">
+  import type { Component } from 'svelte';
   import { Tween } from 'svelte/motion';
   import { cubicOut } from 'svelte/easing';
+  import ChevronRight from '@lucide/svelte/icons/chevron-right';
   import { tweenMs } from '../lib/motion';
+  import type { Spread } from '../lib/bands';
   import {
+    timeAxis,
     xScale,
     yScale,
     type Band,
@@ -10,14 +14,18 @@
     type Pt,
   } from '../lib/progress';
 
-  // One time chart of the Progress page. Two of them are stacked and share the date axis (the same `domain`, the
-  // same margins, the date labels on the lower one) and the selected session. Each session is a dot with a vertical
-  // bar for its 95% range; the baseline is a dashed line, the target a tinted band with its own label, a flagged
-  // session is a hollow ring (shape, not only colour), a method change is a dotted break. Hover, tap, focus and the
-  // arrow keys select a session and show its numbers.
+  // One time chart card of the Progress page (design v3, mockups/progress.html). Two are stacked and share the date axis
+  // (the same `domain`, the same margins) and the hovered or focused session: a guide line and a ring on both, one card
+  // with both values on the chart being used. Each session is a dot with a vertical capsule for its 95% range; the start
+  // is a dashed line, the target a tinted band with dotted edges; a flagged session is a hollow ring (shape, not only
+  // colour); a method change is a dotted break. The right margin names Start and Target and shows the typical female
+  // (circle) and male (triangle) range of the reference voices. Hover, tap, focus and the arrow keys select a session;
+  // a click, a second tap or Enter opens it.
   let {
     kind,
     title,
+    icon: Icon,
+    sub,
     unit,
     digits,
     pts,
@@ -25,13 +33,18 @@
     baseline,
     target,
     breaks,
-    axis,
+    female = null,
+    male = null,
     selected = $bindable(null),
     origin = $bindable(null),
     flagNote,
+    tipOf,
+    onopen,
   }: {
     kind: Kind;
     title: string;
+    icon: Component<{ size?: number; 'aria-hidden'?: 'true' }>;
+    sub: string;
     unit: string;
     digits: number;
     pts: Pt[];
@@ -39,26 +52,40 @@
     baseline: number | null;
     target: Band | null;
     breaks: number[];
-    axis: boolean;
+    female?: Spread | null;
+    male?: Spread | null;
     selected: string | null;
-    /** Which chart the user is working in: only that one shows the tooltip (both show the guide line). */
+    /** Which chart the user is working in: only that one shows the card (both show the guide line). */
     origin: Kind | null;
     /** Short text for flagged points (resonance chart). */
     flagNote?: string;
+    /** The card of a session: its line of text, both values, and the flag sentence. */
+    tipOf: (
+      id: string,
+    ) => {
+      when: string;
+      items: { label: string; value: string; range: string }[];
+      flag: string;
+    } | null;
+    onopen: (id: string) => void;
   } = $props();
 
-  const ML = 46;
-  const MR = 64;
-  const MT = 14;
-  const PH = 150;
-  const MB = $derived(axis ? 30 : 8);
   let w = $state(320);
+  const phone = $derived(w < 500);
+  const ML = $derived(phone ? 40 : 52);
+  const MR = $derived(phone ? 82 : 86);
+  const MT = 14;
+  const MB = 30;
+  const H = $derived(w < 640 ? 200 : 230);
+  const PH = $derived(H - MT - MB);
   const pw = $derived(Math.max(100, w - ML - MR));
   const x = $derived(xScale(domain, 0, pw));
   const y = $derived(
     yScale(kind, pts, [...(baseline ? [baseline] : []), ...(target ?? [])], PH),
   );
   const f = (v: number) => v.toFixed(digits);
+  const ys = (v: number) => y.scale(v);
+  const clamp = (v: number) => Math.max(0, Math.min(PH, v));
 
   // The target band eases to its new edges when you change it.
   const tlo = new Tween(NaN, { easing: cubicOut });
@@ -67,7 +94,7 @@
     const t = target;
     if (!t) return;
     const first = !Number.isFinite(tlo.current);
-    const d = first ? 0 : tweenMs(320);
+    const d = first ? 0 : tweenMs(450);
     void tlo.set(t[0], { duration: d });
     void thi.set(t[1], { duration: d });
   });
@@ -78,22 +105,29 @@
         ? { lo: target[0], hi: target[1] }
         : null,
   );
+  const bandTop = $derived(tband ? clamp(ys(tband.hi)) : 0);
+  const bandBot = $derived(tband ? clamp(ys(tband.lo)) : 0);
 
-  // The labels sit right of the plot; the Target label moves off the Baseline label when the two would touch.
+  // Labels in the right margin: the Target label moves off the Start label when the two would touch.
+  const startY = $derived(baseline ? ys(baseline) : 0);
   const targetLabY = $derived.by(() => {
     if (!tband) return 0;
-    const mid = (y.scale(tband.hi) + y.scale(tband.lo)) / 2;
+    const mid = (bandTop + bandBot) / 2;
     if (!baseline) return mid;
-    const b = y.scale(baseline);
-    return Math.abs(mid - b) < 16 ? (mid <= b ? b - 16 : b + 16) : mid;
+    return Math.abs(mid - startY) < 16
+      ? mid <= startY
+        ? startY - 16
+        : startY + 16
+      : mid;
   });
+  const mx = $derived(pw + 14);
   const line = $derived(
-    pts.map((p, i) => `${i ? 'L' : 'M'}${x(p.t)} ${y.scale(p.v)}`).join(' '),
+    pts.map((p, i) => `${i ? 'L' : 'M'}${x(p.t)} ${ys(p.v)}`).join(' '),
   );
-  const xticks = $derived(x.ticks(Math.max(2, Math.floor(pw / 90))));
-  const xfmt = $derived(x.tickFormat());
+  const axis = $derived(timeAxis(domain, pw));
   const sel = $derived(pts.find((p) => p.id === selected) ?? null);
   const tipOn = $derived(sel !== null && origin === kind);
+  const card = $derived(sel ? tipOf(sel.id) : null);
   const dateStr = (t: number) =>
     new Date(t).toLocaleDateString(undefined, {
       day: 'numeric',
@@ -107,7 +141,7 @@
   const summary = (p: Pt) =>
     `${dateStr(p.t)}: ${title.toLowerCase()} ${f(p.v)}${unit ? ` ${unit}` : ''}${rangeStr(p)}.${p.flag && flagNote ? ` ${flagNote}` : ''}`;
 
-  let pointer: 'mouse' | 'touch' = 'mouse';
+  let pointer = $state<'mouse' | 'touch'>('mouse');
   function nearest(clientX: number, el: Element): Pt | null {
     const r = el.getBoundingClientRect();
     const px = clientX - r.left - ML;
@@ -131,11 +165,26 @@
   }
   function ondown(e: PointerEvent) {
     pointer = e.pointerType === 'mouse' ? 'mouse' : 'touch';
-    selected = nearest(e.clientX, e.currentTarget as Element)?.id ?? null;
+    const p = nearest(e.clientX, e.currentTarget as Element);
+    // a second tap on the session that is already selected opens it
+    if (pointer === 'touch' && p && p.id === selected && origin === kind)
+      onopen(p.id);
+    selected = p?.id ?? null;
     origin = kind;
+  }
+  function onclick() {
+    if (pointer === 'mouse' && sel) onopen(sel.id);
   }
   function onleave() {
     if (pointer === 'mouse') selected = null;
+  }
+  function onfocus(e: FocusEvent) {
+    // a keyboard focus shows the crosshair and card straight away: the selected session if there is one, else the latest
+    if (pts.length && (e.currentTarget as Element).matches(':focus-visible')) {
+      if (!selected || !pts.some((p) => p.id === selected))
+        selected = pts[pts.length - 1].id;
+      origin = kind;
+    }
   }
   function onkey(e: KeyboardEvent) {
     const i = sel ? pts.indexOf(sel) : -1;
@@ -145,7 +194,11 @@
       j = Math.max(0, i < 0 ? pts.length - 1 : i - 1);
     else if (e.key === 'Home') j = 0;
     else if (e.key === 'End') j = pts.length - 1;
-    else if (e.key === 'Escape') {
+    else if (e.key === 'Enter' && sel) {
+      e.preventDefault();
+      onopen(sel.id);
+      return;
+    } else if (e.key === 'Escape') {
       selected = null;
       return;
     }
@@ -155,42 +208,65 @@
     origin = kind;
   }
   const label = $derived(
-    `${title} over time, ${pts.length} sessions. Use the left and right arrow keys to move between sessions.`,
+    `${title} over time, ${pts.length} sessions. Left and right arrow keys move between sessions; Enter opens the selected one.${sel ? ` ${summary(sel)}` : ''}`,
   );
-  const tipX = $derived(
-    sel ? Math.min(w - 100, Math.max(100, ML + x(sel.t))) : 0,
+  // The card sits left of the hovered point (right of it near the left edge), under the dot, never over it.
+  const tipX = $derived(sel ? ML + x(sel.t) : 0);
+  const tipY = $derived(sel ? MT + ys(sel.v) : 0);
+  let tipW = $state(240);
+  const tipLeft = $derived(tipX > w / 2);
+  // left edge of the card: beside the point, kept inside the chart's width
+  const tipPos = $derived(
+    Math.max(0, Math.min(w - tipW, tipLeft ? tipX - 14 - tipW : tipX + 14)),
   );
-  const tipY = $derived(sel ? MT + y.scale(sel.v) : 0);
-  const below = $derived(tipY < 90);
+  const tipAbove = $derived(tipY + 18 + 120 > H + 40);
+  const glyph = (cx: number, cy: number, r: number) =>
+    `M${cx} ${cy - r}L${cx + r * 0.95} ${cy + r * 0.7}L${cx - r * 0.95} ${cy + r * 0.7}Z`;
 </script>
 
-<div class="chart" bind:clientWidth={w} data-testid="chart-{kind}">
-  <h3 class="ct">
-    {title}<span class="small muted unit">{unit ? `(${unit})` : ''}</span>
-  </h3>
+<section
+  class="card chartcard"
+  aria-labelledby="ch-{kind}"
+  data-testid="chart-{kind}"
+>
+  <div class="card-head">
+    <span class="ico"><Icon size={16} aria-hidden="true" /></span>
+    <h2 id="ch-{kind}">{title}</h2>
+    <span class="xs muted">{sub}</span>
+  </div>
   <!-- A focusable group: the arrow keys move between sessions (one tab stop per chart, not one per dot). -->
   <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
   <div
     class="plot"
+    class:link={!!sel}
     role="group"
     tabindex="0"
     aria-label={label}
     onkeydown={onkey}
+    {onfocus}
+    bind:clientWidth={w}
   >
     <svg
       width={w}
-      height={MT + PH + MB}
+      height={H}
       role="presentation"
       onpointermove={onmove}
       onpointerdown={ondown}
       onpointerleave={onleave}
+      {onclick}
     >
       <g transform="translate({ML} {MT})">
         {#each y.ticks as t (t)}
-          <line class="grid" x1="0" x2={pw} y1={y.scale(t)} y2={y.scale(t)} />
-          <text class="tick" x="-8" y={y.scale(t)} text-anchor="end" dy="0.32em"
+          <line class="gl" x1="0" x2={pw} y1={ys(t)} y2={ys(t)} />
+          <text class="tick" x="-8" y={ys(t)} text-anchor="end" dy="0.32em"
             >{kind === 'scale' ? t.toFixed(2) : t}</text
           >
+        {/each}
+        {#each axis as a (a.t)}
+          {#if a.line}
+            <line class="gl" x1={x(a.t)} x2={x(a.t)} y1="0" y2={PH} />
+          {/if}
+          <text class="tick" x={x(a.t) + 4} y={PH + 20}>{a.label}</text>
         {/each}
         {#if tband}
           <rect
@@ -198,40 +274,74 @@
             data-testid="target-{kind}"
             x="0"
             width={pw}
-            y={y.scale(tband.hi)}
-            height={Math.max(1, y.scale(tband.lo) - y.scale(tband.hi))}
+            y={bandTop}
+            height={Math.max(1, bandBot - bandTop)}
           />
-          <text
-            class="lab target-lab"
-            x={pw - 4}
-            y={y.scale(tband.hi) + 14}
-            text-anchor="end"
-            >Target</text
-          >
+          <line class="tedge" x1="0" x2={pw} y1={bandTop} y2={bandTop} />
+          <line class="tedge" x1="0" x2={pw} y1={bandBot} y2={bandBot} />
         {/if}
         {#if baseline}
-          <line
-            class="base"
-            x1="0"
-            x2={pw}
-            y1={y.scale(baseline)}
-            y2={y.scale(baseline)}
-          />
-          <text class="lab" x={pw + 8} y={y.scale(baseline)} dy="0.32em"
-            >Baseline</text
-          >
+          <line class="base" x1="0" x2={pw} y1={startY} y2={startY} />
         {/if}
         {#each breaks as b, i (b)}
           <line class="brk" x1={x(b)} x2={x(b)} y1="0" y2={PH} />
           {#if i === 0}
-            <text class="lab" x={x(b) + 4} y="11">Method updated</text>
+            <text class="tick lab" x={x(b) + 4} y="11">Method updated</text>
           {/if}
         {/each}
+        {#each [{ g: female, off: 0, c: 'female' }, { g: male, off: 12, c: 'male' }] as r (r.c)}
+          {#if r.g}
+            {@const lo = ys(r.g.p75) > PH}
+            {@const hi = ys(r.g.p25) < 0}
+            {#if lo || hi}
+              {@const yy = lo ? PH - 4 : 4}
+              {@const d = lo ? 1 : -1}
+              <path
+                class="chev"
+                d="M{mx + r.off - 5} {yy - 5 * d}L{mx + r.off} {yy}L{mx +
+                  r.off +
+                  5} {yy - 5 * d}"
+                stroke="var(--{r.c})"
+              />
+            {:else}
+              <line
+                class="thin"
+                x1={mx + r.off}
+                x2={mx + r.off}
+                y1={clamp(ys(r.g.p95))}
+                y2={clamp(ys(r.g.p05))}
+                stroke="var(--{r.c})"
+              />
+              <line
+                class="thick"
+                x1={mx + r.off}
+                x2={mx + r.off}
+                y1={clamp(ys(r.g.p75))}
+                y2={clamp(ys(r.g.p25))}
+                stroke="var(--{r.c})"
+              />
+            {/if}
+            {#if r.c === 'female'}
+              <circle cx={mx} cy={PH + 14} r="4" fill="var(--female)" />
+            {:else}
+              <path d={glyph(mx + 12, PH + 14, 5)} fill="var(--male)" />
+            {/if}
+          {/if}
+        {/each}
+        {#if baseline}
+          <text class="mlab" x={mx + 24} y={startY} dy="0.32em">Start</text>
+        {/if}
+        {#if tband}
+          <text class="mlab tl" x={mx + 24} y={targetLabY} dy="0.32em"
+            >Target</text
+          >
+        {/if}
         {#if sel}
           <line class="guide" x1={x(sel.t)} x2={x(sel.t)} y1="0" y2={PH} />
         {/if}
         <path class="trend" d={line} pathLength="1" />
         {#each pts as p, i (p.id)}
+          {@const top = ys(p.hi ?? p.v)}
           <g
             class="pt"
             class:sel={p.id === selected}
@@ -240,112 +350,158 @@
             data-flag={p.flag ? 'true' : 'false'}
           >
             {#if p.lo !== null && p.hi !== null}
-              <line
+              <rect
                 class="bar"
-                x1={x(p.t)}
-                x2={x(p.t)}
-                y1={y.scale(p.hi)}
-                y2={y.scale(p.lo)}
+                x={x(p.t) - 4}
+                y={Math.max(0, top)}
+                width="8"
+                height={Math.max(8, Math.min(PH, ys(p.lo)) - Math.max(0, top))}
+                rx="4"
               />
+              {#if top < 0}
+                <path
+                  class="clip"
+                  d="M{x(p.t) - 5} 6L{x(p.t)} 0L{x(p.t) + 5} 6"
+                />
+              {/if}
+              {#if ys(p.lo) > PH}
+                <path
+                  class="clip"
+                  d="M{x(p.t) - 5} {PH - 6}L{x(p.t)} {PH}L{x(p.t) + 5} {PH - 6}"
+                />
+              {/if}
+            {/if}
+            {#if p.id === selected}
+              <circle class="ring" cx={x(p.t)} cy={ys(p.v)} r="10" />
             {/if}
             <circle
               class="dot"
               class:hollow={p.flag}
               cx={x(p.t)}
-              cy={y.scale(p.v)}
-              r={p.flag ? 6 : 5}
+              cy={ys(p.v)}
+              r={p.flag ? 6 : i === pts.length - 1 ? 7 : 5.5}
             />
           </g>
         {/each}
-        {#if axis}
-          <line class="axis" x1="0" x2={pw} y1={PH} y2={PH} />
-          {#each xticks as t (+t)}
-            <text class="tick" x={x(+t)} y={PH + 18} text-anchor="middle"
-              >{xfmt(t)}</text
-            >
-          {/each}
-        {/if}
       </g>
     </svg>
-    {#if sel && tipOn}
+    {#if pts.length === 0}
+      <p class="none muted small">No sessions in this time range.</p>
+    {/if}
+    {#if sel && tipOn && card}
       <div
-        class="tip"
-        class:below
+        class="ctip"
+        class:above={tipAbove}
         role="status"
         data-testid="tip-{kind}"
-        style:left="{tipX}px"
-        style:top="{tipY + (below ? 14 : -10)}px"
+        style:left="{tipPos}px"
+        bind:clientWidth={tipW}
+        style:top="{tipY + (tipAbove ? -18 : 18)}px"
       >
-        <strong class="num">{dateStr(sel.t)}</strong>
-        <span class="num"
-          >{f(sel.v)}{unit ? ` ${unit}` : ''}{rangeStr(sel)}</span
-        >
-        {#if sel.flag && flagNote}
-          <span class="small">{flagNote}</span>
+        <div class="xs muted">{card.when}</div>
+        <div class="vals">
+          {#each card.items as it (it.label)}
+            <div>
+              <div class="xs muted">{it.label}</div>
+              <b class="num">{it.value}</b>
+              {#if it.range}
+                <span class="xs muted num">{it.range}</span>
+              {/if}
+            </div>
+          {/each}
+        </div>
+        {#if card.flag}
+          <div class="xs flag">{card.flag}</div>
         {/if}
+        <div class="open">
+          <ChevronRight size={14} aria-hidden="true" />Open session<kbd
+            >{pointer === 'touch' ? 'tap again' : 'click or Enter'}</kbd
+          >
+        </div>
       </div>
     {/if}
   </div>
-</div>
+</section>
 
 <style>
-  .chart {
+  .chartcard {
     position: relative;
+    padding: var(--sp-4) var(--sp-5);
     min-width: 0;
   }
-  .ct {
-    margin: 0 0 var(--space-1);
-    font-size: var(--text-md);
+  .card-head {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-2);
+    margin-bottom: var(--sp-1);
   }
-  .unit {
-    margin-left: var(--space-1);
-    font-weight: 400;
+  .card-head h2 {
+    margin: 0;
+    font-size: var(--fs-md);
+    font-weight: var(--fw-semibold);
+    font-family: var(--font-display);
+  }
+  .card-head .ico {
+    display: grid;
+    color: var(--text-muted);
+  }
+  .card:hover {
+    transform: none;
+    box-shadow: var(--elev-1);
+  }
+  .xs {
+    font-size: var(--fs-xs);
   }
   .plot {
     position: relative;
-    border-radius: var(--radius-md);
+    border-radius: var(--r-md);
     touch-action: pan-y;
   }
+  .plot.link {
+    cursor: pointer;
+  }
   .plot:focus-visible {
-    outline: 3px solid var(--focus);
+    outline: 2px solid var(--focus-ring);
     outline-offset: 2px;
   }
   svg {
     display: block;
     overflow: visible;
   }
-  .grid {
-    stroke: var(--border-soft);
-    stroke-width: 1;
-  }
-  .axis {
-    stroke: var(--axis);
+  .gl {
+    stroke: var(--border);
     stroke-width: 1;
   }
   .tick,
-  .lab {
-    font-size: var(--text-sm);
+  .mlab {
+    font-size: var(--fs-xs);
     fill: var(--text-muted);
   }
   .lab {
-    /* a surface halo keeps a label readable where it crosses a line or a dot */
     paint-order: stroke;
     stroke: var(--surface);
     stroke-width: 4px;
     stroke-linejoin: round;
   }
-  .target {
-    fill: var(--accent);
-    opacity: 0.14;
+  .mlab {
+    font-size: var(--fs-sm);
+    font-weight: var(--fw-semibold);
+    fill: var(--text);
   }
-  .target-lab {
-    fill: var(--accent);
-    font-weight: 600;
+  .mlab.tl {
+    fill: var(--accent-link, var(--accent));
+  }
+  .target {
+    fill: var(--accent-soft);
+  }
+  .tedge {
+    stroke: var(--accent-data);
+    stroke-dasharray: 2 3;
   }
   .base {
     stroke: var(--text-muted);
     stroke-width: 1.5;
-    stroke-dasharray: 5 4;
+    stroke-dasharray: 6 4;
   }
   .brk {
     stroke: var(--text-muted);
@@ -354,18 +510,30 @@
     stroke-linecap: round;
   }
   .guide {
-    stroke: var(--text-muted);
-    stroke-width: 1;
+    stroke: var(--text);
+    stroke-opacity: 0.35;
+  }
+  .thin {
+    stroke-width: 2;
+    stroke-opacity: 0.5;
+  }
+  .thick {
+    stroke-width: 6;
+    stroke-linecap: round;
+  }
+  .chev {
+    fill: none;
+    stroke-width: 2.5;
+    stroke-linecap: round;
   }
   .trend {
     fill: none;
-    stroke: var(--accent);
-    stroke-width: 2;
+    stroke: var(--accent-data);
+    stroke-width: 2.5;
     stroke-linecap: round;
     stroke-linejoin: round;
-    opacity: 0.6;
     stroke-dasharray: 1;
-    animation: draw var(--dur-3) var(--ease) backwards;
+    animation: draw var(--dur-chart) var(--ease-standard) backwards;
   }
   @keyframes draw {
     from {
@@ -373,61 +541,97 @@
     }
   }
   .bar {
-    stroke: var(--accent);
-    stroke-width: 8;
-    stroke-linecap: round;
-    opacity: 0.4;
+    fill: var(--accent-data);
+    fill-opacity: 0.28;
+  }
+  .clip {
+    fill: none;
+    stroke: var(--accent-data);
+    stroke-width: 1.5;
   }
   .dot {
-    fill: var(--accent);
+    fill: var(--accent-data);
     stroke: var(--surface);
     stroke-width: 2;
-    transform-box: fill-box;
-    transform-origin: center;
-    transition: transform var(--dur-1) var(--ease);
   }
   .dot.hollow {
     fill: var(--surface);
-    stroke: var(--accent);
-    stroke-width: 3;
+    stroke: var(--accent-data);
+    stroke-width: 2.5;
+  }
+  .ring {
+    fill: none;
+    stroke: var(--accent-data);
+    stroke-width: 2;
   }
   .pt {
-    animation: pop var(--dur-3) var(--ease) backwards;
+    animation: pop var(--dur-chart) var(--ease-standard) backwards;
     animation-delay: calc(var(--i) * 30ms);
-  }
-  .pt.sel .dot {
-    transform: scale(1.5);
   }
   @keyframes pop {
     from {
       opacity: 0;
-      transform: translateY(6px);
     }
   }
-  .tip {
+  .none {
     position: absolute;
-    z-index: 3;
-    transform: translate(-50%, -100%);
+    inset: 0;
     display: grid;
-    gap: 2px;
-    width: max-content;
-    max-width: min(15rem, 70vw);
-    padding: var(--space-2) var(--space-3);
-    background: var(--surface);
-    color: var(--text);
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius-md);
-    box-shadow: var(--elev-2);
-    font-size: var(--text-sm);
-    pointer-events: none;
-    animation: fade var(--dur-1) var(--ease);
+    place-items: center;
+    margin: 0;
   }
-  .tip.below {
-    transform: translate(-50%, 0);
+  .ctip {
+    position: absolute;
+    z-index: var(--z-tooltip);
+    width: max-content;
+    max-width: min(17rem, 70vw);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r-sm);
+    box-shadow: var(--elev-2);
+    padding: var(--sp-2) var(--sp-3);
+    font-size: var(--fs-sm);
+    pointer-events: none;
+    animation: fade var(--dur-fast) var(--ease-standard);
+  }
+  .ctip.above {
+    transform: translateY(-100%);
+  }
+  .vals {
+    display: flex;
+    gap: var(--sp-4);
+  }
+  .flag {
+    margin-top: var(--sp-1);
+    color: var(--text-muted);
+  }
+  .open {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: var(--sp-2);
+    padding-top: var(--sp-2);
+    border-top: 1px solid var(--border);
+    color: var(--accent-link, var(--accent));
+    font-weight: var(--fw-semibold);
+    font-size: var(--fs-xs);
+    white-space: nowrap;
+  }
+  .open kbd {
+    margin-left: auto;
+    padding-left: var(--sp-4);
+    font: inherit;
+    font-weight: var(--fw-medium);
+    color: var(--text-muted);
   }
   @keyframes fade {
     from {
       opacity: 0;
+    }
+  }
+  @media (max-width: 639px) {
+    .chartcard {
+      padding: var(--sp-3);
     }
   }
 </style>

@@ -10,6 +10,7 @@
   } from '../lib/mapgeom';
   import { noteName } from '../lib/describe';
   import { nearestVoices, type Reference } from '../lib/reference';
+  import { roundRows } from '../lib/rounding';
   import { player } from '../lib/player.svelte';
   import { localPlayer } from '../lib/localplayer.svelte';
   import ClipButton from './ClipButton.svelte';
@@ -86,10 +87,15 @@
       .filter((n) => n.index !== i)
       .slice(0, 3);
   });
-  /** Digits for the nearby rows: one more when two rows would read the same as drawn. */
-  const digits = $derived.by(() => {
-    const coarse = near.map((n) => what(n.index));
-    return coarse.some((c, k) => coarse.indexOf(c) !== k) ? [1, 3] : [0, 2];
+  /** The nearby rows rounded as drawn; one more digit only on a row that would read the same as another. */
+  const nearRows = $derived.by(() => {
+    const r = roundRows(
+      near.map((n) => ({
+        f0: reference.f0[n.index],
+        scale: reference.scale[n.index],
+      })),
+    );
+    return near.map((n, k) => ({ j: n.index, ...r[k] }));
   });
   const fill = (v: number, full: number) =>
     `left:${v < 0 ? 50 - Math.min(48, (-v / full) * 48) : 50}%;width:${Math.min(48, (Math.abs(v) / full) * 48)}%`;
@@ -227,22 +233,19 @@
       <section aria-label="Near this voice">
         <h3>Near this voice</h3>
         <ul class="list">
-          {#each near as n (n.index)}
-            {@const j = n.index}
+          {#each nearRows as n (n.j)}
+            {@const j = n.j}
             <li class="li">
               <ClipButton
                 clip={reference.clip?.[j] ?? ''}
-                what={what(j, digits[0], digits[1])}
+                what={`${n.f0} Hz, scale ${n.scale}`}
               />
               {@render marker(reference.label[j] === 'F', 12)}
-              <span class="main-t num grow"
-                >{reference.f0[j].toFixed(digits[0])} Hz ·
-                {reference.scale[j].toFixed(digits[1])}</span
-              >
+              <span class="main-t num grow">{n.f0} Hz · {n.scale}</span>
               <IconButton
                 icon={Locate}
                 size={18}
-                label="Show {what(j, digits[0], digits[1])} on the map"
+                label="Show {n.f0} Hz, scale {n.scale} on the map"
                 onclick={() => onpick(j)}
               />
             </li>

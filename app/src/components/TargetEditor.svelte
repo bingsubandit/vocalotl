@@ -41,7 +41,7 @@
 <Dialog.Root bind:open>
   <Dialog.Trigger class="btn secondary" data-testid="set-target">
     <Target size={18} aria-hidden="true" />
-    {has ? 'Edit target' : 'Set a target'}
+    Targets
   </Dialog.Trigger>
   <Dialog.Portal>
     <Dialog.Overlay class="overlay" />

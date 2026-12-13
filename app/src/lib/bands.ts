@@ -35,3 +35,25 @@ export function groupBands(
   if (!ref) return null;
   return bands(ref[key].filter((_, i) => ref.label[i] === label));
 }
+
+export interface Spread {
+  p05: number;
+  p25: number;
+  p75: number;
+  p95: number;
+}
+
+/// The typical range of a group for the time charts' margin: the middle half (thick) and the 5th to 95th percentile (thin).
+export function groupSpread(
+  ref: Reference | null,
+  label: 'F' | 'M',
+  key: 'f0' | 'scale',
+): Spread | null {
+  if (!ref) return null;
+  const v = ref[key]
+    .filter((x, i) => ref.label[i] === label && Number.isFinite(x))
+    .sort((a, b) => a - b);
+  if (v.length < 20) return null;
+  const q = (p: number) => quantile(v, p) as number;
+  return { p05: q(0.05), p25: q(0.25), p75: q(0.75), p95: q(0.95) };
+}

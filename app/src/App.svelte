@@ -457,6 +457,7 @@
     class:session={router.route === 'session'}
     class:wide={
       router.route === 'map' ||
+      router.route === 'progress' ||
       router.route === 'session' ||
       (router.route === 'home' && (step === 'start' || step === 'results'))
     }
@@ -469,7 +470,7 @@
     {/if}
 
     {#if router.route === 'progress'}
-      <Progress onopen={openSession} />
+      <Progress onopen={openSession} {reference} />
     {:else if router.route === 'map'}
       <MapPage {reference} />
     {:else if router.route === 'practice'}

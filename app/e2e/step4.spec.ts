@@ -115,10 +115,13 @@ test('progress charts: points, F0 flag, target band, trend, tooltip, keyboard', 
     .evaluateAll((g) => g.map((x) => (x as SVGElement).dataset.flag));
   expect(flags).toEqual(['false', 'false', 'false', 'true', 'false', 'false']);
   await expect(page.getByTestId('flag-note')).toContainText(
-    'more than 2 semitones',
+    'Pitch 2+ semitones above start',
   );
-  await expect(page.getByTestId('trend')).toContainText(
-    'Your resonance is trending up',
+  await expect(page.getByTestId('trend-scale')).toContainText(
+    'Resonance: clear change',
+  );
+  await expect(page.getByTestId('trend-pitch')).toContainText(
+    'Pitch: +10 Hz since you started',
   );
   await expect(page.getByTestId('session-row')).toHaveCount(6);
   await expect(page.getByTestId('calendar')).toContainText(
@@ -144,8 +147,9 @@ test('progress charts: points, F0 flag, target band, trend, tooltip, keyboard', 
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await expect(page.getByTestId('tip-scale')).toContainText('1.08');
   await expect(page.getByTestId('tip-scale')).toContainText(
-    'semitones above baseline',
+    'semitones above start',
   );
+  await expect(page.getByTestId('tip-scale')).toContainText('Open session');
   // the other chart shows the guide line only, not a second tooltip
   await expect(page.getByTestId('tip-pitch')).toHaveCount(0);
   await page.mouse.move(5, 5);
@@ -187,7 +191,7 @@ for (const width of [390, 1280]) {
       expect(overflow).toBeLessThanOrEqual(0);
       // the two charts share the date axis: same width, same plot start
       const w = await page
-        .locator('[data-testid^="chart-"] svg')
+        .locator('[data-testid^="chart-"] .plot > svg')
         .evaluateAll((s) => s.map((x) => x.getBoundingClientRect().width));
       expect(w[0]).toBe(w[1]);
     });

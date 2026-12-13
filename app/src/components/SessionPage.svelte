@@ -12,13 +12,12 @@
   import { predictor, type PredictionResult } from '../lib/prediction';
   import { localPlayer } from '../lib/localplayer.svelte';
   import { media } from '../lib/media.svelte';
-  import { encodeWav } from '../lib/pcm';
+  import { downloadRecording } from '../lib/download';
   import { checkTiles, compare, signed, verdict } from '../lib/sessionview';
   import {
     deleteAudio,
     deleteSession,
     listSessions,
-    loadAudio,
     type Session,
   } from '../lib/storage';
   import Badge from '../design/Badge.svelte';
@@ -245,19 +244,7 @@
       bumpSessions();
     }
   }
-  async function downloadWav() {
-    if (!session) return;
-    const r = await loadAudio(session.id);
-    if (!r) return;
-    const url = URL.createObjectURL(
-      new Blob([encodeWav(r.pcm, r.rate) as BlobPart], { type: 'audio/wav' }),
-    );
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `vocalotl-${session.createdAt.slice(0, 16).replace(/[:T]/g, '-')}.wav`;
-    a.click();
-    URL.revokeObjectURL(url);
-  }
+  const downloadWav = () => (session ? downloadRecording(session) : undefined);
 
   let help = $state<'pitch' | 'resonance' | null>(null);
   let helpOpen = $state(false);

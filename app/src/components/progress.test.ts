@@ -77,13 +77,20 @@ describe('Progress page', () => {
       'false',
     ]);
     expect(screen.getByTestId('flag-note')).toHaveTextContent(
-      /more than 2 semitones/,
+      'Pitch 2+ semitones above start: resonance reads slightly high',
     );
     expect(screen.getByTestId('target-scale')).toBeInTheDocument();
     expect(screen.queryByTestId('target-pitch')).toBeNull();
     // 1.0 -> 1.14 is a 14% rise, above both the noise and the 5.65% SDC
-    expect(screen.getByTestId('trend')).toHaveTextContent(
-      'Your resonance is trending up: 14% higher than your first session.',
+    expect(screen.getByTestId('trend-scale')).toHaveTextContent(
+      'Resonance: clear change, 14% higher',
+    );
+    // pitch is a plain difference with no verdict (no pitch SDC yet)
+    expect(screen.getByTestId('trend-pitch')).toHaveTextContent(
+      'Pitch: +10 Hz since you started',
+    );
+    expect(screen.getByTestId('trend-pitch')).toHaveTextContent(
+      'pitch has no measurement-noise check yet',
     );
     expect(screen.getAllByTestId('session-row')).toHaveLength(4);
     expect(screen.getByTestId('calendar')).toHaveTextContent(
@@ -96,8 +103,12 @@ describe('Progress page', () => {
     await saveSession(mkSession('b', weeks(1), { scale: 1.02 }));
     render(Progress, { onopen: vi.fn() });
     await screen.findByTestId('charts');
-    expect(screen.queryByTestId('trend')).toBeNull();
-    expect(screen.getByTestId('no-trend')).toBeInTheDocument();
+    expect(screen.getByTestId('trend-scale')).toHaveTextContent(
+      'Resonance: no clear change yet',
+    );
+    expect(screen.getByTestId('trend-scale')).toHaveTextContent(
+      'Still within measurement noise',
+    );
   });
 
   it('keyboard: arrow keys select a session and the tooltip names it; Escape clears', async () => {
@@ -112,10 +123,53 @@ describe('Progress page', () => {
     await fireEvent.keyDown(chart, { key: 'ArrowRight' });
     await fireEvent.keyDown(chart, { key: 'ArrowRight' });
     expect(await screen.findByTestId('tip-scale')).toHaveTextContent('1.20');
+    // one card shows both values, and how to open the session
+    expect(screen.getByTestId('tip-scale')).toHaveTextContent('200 Hz');
+    expect(screen.getByTestId('tip-scale')).toHaveTextContent('Open session');
     // only the chart being used shows a tooltip; the selection (guide line) is shared
     expect(screen.queryByTestId('tip-pitch')).toBeNull();
     await fireEvent.keyDown(chart, { key: 'Escape' });
     expect(screen.queryByTestId('tip-scale')).toBeNull();
+  });
+
+  it('Enter opens the selected session from a chart', async () => {
+    await saveSession(mkSession('a', weeks(3)));
+    await saveSession(mkSession('b', weeks(1), { scale: 1.2 }));
+    const onopen = vi.fn();
+    render(Progress, { onopen });
+    const chart = (await screen.findByTestId('chart-pitch')).querySelector(
+      '[role="group"]',
+    )!;
+    await fireEvent.keyDown(chart, { key: 'Enter' });
+    expect(onopen).not.toHaveBeenCalled(); // nothing selected yet
+    await fireEvent.keyDown(chart, { key: 'End' });
+    await fireEvent.keyDown(chart, { key: 'Enter' });
+    expect(onopen).toHaveBeenCalledTimes(1);
+    expect(onopen.mock.calls[0][0].id).toBe('b');
+  });
+
+  it('the time range hides older sessions from the charts but not from the list', async () => {
+    await saveSession(mkSession('old', weeks(20)));
+    await saveSession(mkSession('new', weeks(1)));
+    render(Progress, { onopen: vi.fn() });
+    await screen.findByTestId('charts');
+    expect(screen.getAllByTestId('pt-pitch')).toHaveLength(1); // 3M default
+    await fireEvent.click(screen.getByRole('button', { name: 'All' }));
+    expect(screen.getAllByTestId('pt-pitch')).toHaveLength(2);
+    expect(screen.getAllByTestId('session-row')).toHaveLength(2);
+  });
+
+  it('a filled calendar day opens its session', async () => {
+    await saveSession(mkSession('a', weeks(3)));
+    await saveSession(mkSession('b', weeks(1)));
+    const onopen = vi.fn();
+    render(Progress, { onopen });
+    const days = await screen.findAllByRole('button', {
+      name: /^Open session, /,
+    });
+    expect(days).toHaveLength(2);
+    await fireEvent.click(days[1]);
+    expect(onopen.mock.calls[0][0].id).toBe('b');
   });
 
   it('target editor: saves a target, rejects a reversed one with a sentence, clears', async () => {
@@ -144,16 +198,22 @@ describe('Progress page', () => {
     });
   });
 
-  it('rows open the session; the menu holds the size and deletes only after a confirm', async () => {
+  it('rows are links to the session; the menu holds the size and deletes only after a confirm', async () => {
     await saveSessionWithAudio(mkSession('a', weeks(3)), new Int16Array(16000));
     await saveSession(mkSession('b', weeks(1)));
-    const onopen = vi.fn();
-    render(Progress, { onopen });
+    render(Progress, { onopen: vi.fn() });
     const rows = await screen.findAllByTestId('session-row');
     expect(within(rows[1]).getByTestId('has-recording')).toBeInTheDocument();
     expect(within(rows[0]).queryByTestId('has-recording')).toBeNull();
-    await fireEvent.click(within(rows[0]).getByTestId('open-session'));
-    expect(onopen).toHaveBeenCalledTimes(1);
+    // every row is a link to that session's page
+    expect(within(rows[0]).getByTestId('open-session')).toHaveAttribute(
+      'href',
+      '#/session/b',
+    );
+    expect(within(rows[1]).getByTestId('open-session')).toHaveAttribute(
+      'href',
+      '#/session/a',
+    );
     // the size appears only in the menu
     expect(within(rows[1]).queryByTestId('rec-size')).toBeNull();
     await fireEvent.keyDown(within(rows[1]).getByTestId('row-menu'), {
@@ -162,7 +222,7 @@ describe('Progress page', () => {
     expect(await screen.findByTestId('rec-size')).toHaveTextContent('31 KB');
     await fireEvent.click(screen.getByTestId('delete-recording'));
     // nothing is deleted until the confirm
-    expect(await screen.findByTestId('confirm-row-delete')).toHaveTextContent(
+    expect(await screen.findByTestId('confirm-row')).toHaveTextContent(
       'Delete this recording?',
     );
     expect(within(rows[1]).getByTestId('has-recording')).toBeInTheDocument();

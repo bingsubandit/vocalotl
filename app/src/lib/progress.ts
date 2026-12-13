@@ -114,41 +114,51 @@ export interface YSpec {
   ticks: number[];
 }
 
-/// Pitch ticks from a fixed set of round values on the log axis (log ticks of d3 crowd at 2 to 9).
-const HZ_TICKS = [
-  60, 70, 80, 90, 100, 120, 140, 160, 180, 200, 220, 250, 300, 350, 400, 500,
-];
+/// Round Hz ticks inside a domain: the smallest step of 1-2-5 times a power of ten that gives at most 5 ticks.
+export function hzTicks(lo: number, hi: number): number[] {
+  for (const step of [5, 10, 20, 25, 50, 100, 200, 250, 500]) {
+    const first = Math.ceil(lo / step) * step;
+    const t: number[] = [];
+    for (let v = first; v <= hi; v += step) t.push(v);
+    if (t.length <= 5 && t.length >= 2) return t;
+  }
+  return [Math.round(lo), Math.round(hi)];
+}
 
-/// Y scale of one chart. The domain holds every point and band, the baseline and the target, with 8% padding (log
-/// padding for pitch). `h` is the plot height in px, top 0.
+/// Y scale of one chart. The domain holds every point estimate, the baseline and the target, padded by the typical
+/// half-width of the sessions' 95% ranges (their median, so one very wide range does not flatten the chart; a bar that
+/// leaves the plot is clipped with an arrow). Pitch pads and scales in logs. `h` is the plot height in px, top 0.
 export function yScale(
   kind: Kind,
   pts: Pt[],
   extra: number[],
   h: number,
 ): YSpec {
-  const vals = [
-    ...pts.flatMap((p) => [p.v, p.lo ?? p.v, p.hi ?? p.v]),
-    ...extra,
-  ].filter((v) => Number.isFinite(v) && v > 0);
+  const vals = [...pts.map((p) => p.v), ...extra].filter(
+    (v) => Number.isFinite(v) && v > 0,
+  );
   const lo = Math.min(...vals);
   const hi = Math.max(...vals);
-  if (kind === 'pitch') {
-    const r = Math.max(hi / lo, 1.12);
-    const mid = Math.sqrt(lo * hi);
-    const d: [number, number] = [
-      mid / Math.pow(r, 0.58),
-      mid * Math.pow(r, 0.58),
-    ];
+  const log = kind === 'pitch';
+  const tr = (v: number) => (log ? Math.log(v) : v);
+  const halves = pts
+    .filter((p) => p.lo !== null && p.hi !== null && p.lo > 0 && p.hi >= p.lo)
+    .map((p) => (tr(p.hi!) - tr(p.lo!)) / 2)
+    .sort((a, b) => a - b);
+  const med = halves.length ? halves[Math.floor(halves.length / 2)] : 0;
+  if (log) {
+    const pad = Math.max(med, 0.04, (Math.log(hi / lo) || 0) * 0.08);
+    let d: [number, number] = [lo * Math.exp(-pad), hi * Math.exp(pad)];
+    if (d[1] / d[0] < 1.12) {
+      const mid = Math.sqrt(d[0] * d[1]);
+      d = [mid / Math.sqrt(1.12), mid * Math.sqrt(1.12)];
+    }
     const s = scaleLog().domain(d).range([h, 0]);
-    let ticks = HZ_TICKS.filter((t) => t >= d[0] && t <= d[1]);
-    // Thin to at most 5 ticks, keeping the ends.
-    while (ticks.length > 5)
-      ticks = ticks.filter((_, i) => i % 2 === 0 || i === ticks.length - 1);
+    let ticks = hzTicks(d[0], d[1]);
     if (ticks.length < 2) ticks = [Math.round(d[0]), Math.round(d[1])];
     return { scale: s as YSpec['scale'], ticks };
   }
-  const pad = Math.max((hi - lo) * 0.08, 0.02);
+  const pad = Math.max(med, (hi - lo) * 0.08, 0.02);
   const s = scaleLinear()
     .domain([lo - pad, hi + pad])
     .nice(4)
@@ -190,12 +200,6 @@ export function trends(
     if (c && d !== 'none') out.push({ kind: k, change: c, dir: d });
   }
   return out;
-}
-
-export function trendSentence(t: Trend): string {
-  const what = t.kind === 'scale' ? 'resonance' : 'pitch';
-  const pct = Math.abs(t.change.rel * 100).toFixed(0);
-  return `Your ${what} is trending ${t.dir}: ${pct}% ${t.dir === 'up' ? 'higher' : 'lower'} than your first session.`;
 }
 
 // ---- Targets (stored on this device only)
@@ -310,4 +314,124 @@ export function calendar(
       return { date, n: counts.get(dayKey(date)) ?? 0, future: date > today };
     }),
   );
+}
+
+// ---- Range control, time axis, summary cards
+
+export type RangeId = '1m' | '3m' | 'all';
+export const RANGE_DAYS: Record<RangeId, number | null> = {
+  '1m': 30,
+  '3m': 91,
+  all: null,
+};
+
+/// The sessions inside the time range ending at `now` (any order).
+export function inRange(
+  sessions: Session[],
+  range: RangeId,
+  now = Date.now(),
+): Session[] {
+  const d = RANGE_DAYS[range];
+  if (d === null) return sessions;
+  const from = now - d * DAY;
+  return sessions.filter((s) => Date.parse(s.createdAt) >= from);
+}
+
+export interface AxisTick {
+  t: number;
+  label: string;
+  /** A month start: drawn with a vertical gridline. */
+  line: boolean;
+}
+
+/// Labels of the date axis. A span of more than about 7 weeks gets month names at the month starts (the January one
+/// with its year) and the month of the left edge; a shorter span gets day and month at the scale's own ticks.
+export function timeAxis(domain: [number, number], pw: number): AxisTick[] {
+  const [t0, t1] = domain;
+  const span = (t1 - t0) / DAY;
+  if (span <= 49) {
+    const n = Math.max(2, Math.floor(pw / 80));
+    return xScale(domain, 0, pw)
+      .ticks(n)
+      .map((d) => ({
+        t: +d,
+        label: d.toLocaleDateString(undefined, {
+          day: 'numeric',
+          month: 'short',
+        }),
+        line: false,
+      }));
+  }
+  const out: AxisTick[] = [];
+  const d = new Date(t0);
+  d.setHours(0, 0, 0, 0);
+  d.setDate(1);
+  d.setMonth(d.getMonth() + 1);
+  const step = span > 400 ? 3 : 1;
+  for (
+    let m = d;
+    +m <= t1;
+    m = new Date(m.getFullYear(), m.getMonth() + step, 1)
+  )
+    out.push({
+      t: +m,
+      label: m.toLocaleDateString(undefined, {
+        month: 'short',
+        ...(m.getMonth() === 0 ? { year: 'numeric' } : {}),
+      }),
+      line: true,
+    });
+  const first = new Date(t0).toLocaleDateString(undefined, { month: 'short' });
+  // the left-edge month is named when the first month line is more than 40 px away
+  const gap = out.length ? ((out[0].t - t0) / (t1 - t0)) * pw : pw;
+  return gap > 40 ? [{ t: t0, label: first, line: false }, ...out] : out;
+}
+
+export interface PitchCard {
+  missing: boolean;
+  from: number;
+  to: number;
+  /** Hz */
+  diff: number;
+  /** semitones */
+  st: number;
+}
+export interface ScaleCard {
+  from: number;
+  to: number;
+  /** 'none' = no clear change (within measurement noise). */
+  dir: 'up' | 'down' | 'none';
+  pct: number;
+  /** The first and the latest session were measured with different method versions: no verdict. */
+  methodDiffers: boolean;
+}
+
+/// The two summary cards: first session to latest. Pitch is a plain difference (no pitch SDC, `SDC_F0_REL`); the
+/// resonance verdict goes through `reliableChange`. Null with fewer than two sessions.
+export function summaryCards(
+  oldestFirst: Session[],
+): { pitch: PitchCard; scale: ScaleCard } | null {
+  if (oldestFirst.length < 2) return null;
+  const first = oldestFirst[0];
+  const last = oldestFirst[oldestFirst.length - 1];
+  const a = first.result.cues.f0MedianHz;
+  const b = last.result.cues.f0MedianHz;
+  const missing = !Number.isFinite(a) || !Number.isFinite(b);
+  const sc = trends(oldestFirst).find((t) => t.kind === 'scale');
+  return {
+    pitch: {
+      missing,
+      from: a,
+      to: b,
+      diff: b - a,
+      st: missing ? 0 : semitones(b, a),
+    },
+    scale: {
+      from: first.result.cues.scale,
+      to: last.result.cues.scale,
+      dir: sc?.dir ?? 'none',
+      pct: sc ? Math.abs(sc.change.rel * 100) : 0,
+      methodDiffers: methodOf(first) !== methodOf(last),
+    },
+  };
 }
