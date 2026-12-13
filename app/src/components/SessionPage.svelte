@@ -697,6 +697,7 @@
           {reference}
           f0={cues.f0MedianHz}
           scale={cues.scale}
+          sessionId={session.id}
           title={fresh ? 'Voices near you' : 'Voices near this session'}
         />
       {:else}

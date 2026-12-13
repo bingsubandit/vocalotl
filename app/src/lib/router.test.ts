@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { mapSessionOf, parseHash, sessionIdOf } from './router.svelte';
+import {
+  mapHref,
+  mapSessionOf,
+  mapVoiceOf,
+  parseHash,
+  sessionIdOf,
+} from './router.svelte';
 
 describe('parseHash', () => {
   it.each([
@@ -30,5 +36,17 @@ describe('session addresses', () => {
     expect(sessionIdOf('#/progress')).toBeNull();
     expect(mapSessionOf('#/map?session=s2')).toBe('s2');
     expect(mapSessionOf('#/map')).toBeNull();
+  });
+});
+
+describe('map voice addresses', () => {
+  it('builds and reads #/map?voice=<clip>&session=<id>', () => {
+    const h = mapHref('LibriSpeech-1234', 's 2');
+    expect(h).toBe('#/map?voice=LibriSpeech-1234&session=s+2');
+    expect(parseHash(h)).toBe('map');
+    expect(mapVoiceOf(h)).toBe('LibriSpeech-1234');
+    expect(mapSessionOf(h)).toBe('s 2');
+    expect(mapHref('vctk-p225')).toBe('#/map?voice=vctk-p225');
+    expect(mapVoiceOf('#/map')).toBeNull();
   });
 });

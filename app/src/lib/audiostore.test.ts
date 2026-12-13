@@ -312,6 +312,26 @@ describe('local player', () => {
     other.toggle('a');
     expect(p.current).toBe(''); // started the other: this one stopped
   });
+  it('playThen calls back once when the recording ends by itself, never after a stop', async () => {
+    const el = new FakeAudio();
+    const p = new LocalPlayer(
+      async () => rec,
+      () => el as unknown as HTMLAudioElement,
+    );
+    const then = vi.fn();
+    await p.playThen('a', then);
+    el.emit('ended');
+    expect(then).toHaveBeenCalledTimes(1);
+    expect(p.current).toBe('');
+    await p.playThen('a', then);
+    p.stop();
+    el.emit('ended');
+    expect(then).toHaveBeenCalledTimes(1);
+    await p.playThen('a', then);
+    await p.play('a'); // replaced by a plain play: the callback is dropped
+    el.emit('ended');
+    expect(then).toHaveBeenCalledTimes(1);
+  });
   it('a missing recording is an error state, not a crash', async () => {
     const p = new LocalPlayer(
       async () => null,

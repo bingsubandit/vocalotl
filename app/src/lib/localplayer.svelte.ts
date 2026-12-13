@@ -33,7 +33,11 @@ export class LocalPlayer implements PlaySource {
     const a = this.#make();
     a.preload = 'auto';
     a.addEventListener('playing', () => (this.state = 'playing'));
-    a.addEventListener('ended', () => this.#end());
+    a.addEventListener('ended', () => {
+      const then = this.#then;
+      this.#end();
+      then?.();
+    });
     a.addEventListener('loadedmetadata', () => {
       if (this.#pending !== null && Number.isFinite(a.duration)) {
         a.currentTime = this.#pending * a.duration;
@@ -47,7 +51,11 @@ export class LocalPlayer implements PlaySource {
     return a;
   }
 
+  /// Called once when the recording ends by itself (not when stopped or replaced): "me, then this voice".
+  #then: (() => void) | null = null;
+
   #end() {
+    this.#then = null;
     this.current = '';
     this.state = 'idle';
     this.#pending = null;
@@ -67,9 +75,16 @@ export class LocalPlayer implements PlaySource {
     return url;
   }
 
+  /// Play `id` to its end, then call `then` (never after a stop or when another clip takes over).
+  async playThen(id: string, then: () => void) {
+    await this.play(id);
+    if (this.current === id) this.#then = then;
+  }
+
   /// Start playing `id` from the fraction `from` (0 to 1) of its length.
   async play(id: string, from = 0) {
     claim(this);
+    this.#then = null;
     this.#element().pause();
     this.current = id;
     this.state = 'loading';

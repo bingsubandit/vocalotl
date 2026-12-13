@@ -33,12 +33,7 @@
   import { ease, parseMs } from '../lib/mapmotion';
   import type { Reference } from '../lib/reference';
   import { player } from '../lib/player.svelte';
-  import Button from '../design/Button.svelte';
-  import Plus from '@lucide/svelte/icons/plus';
-  import Minus from '@lucide/svelte/icons/minus';
-  import Reset from '@lucide/svelte/icons/rotate-ccw';
-  import Locate from '@lucide/svelte/icons/locate-fixed';
-  import Maximize from '@lucide/svelte/icons/maximize-2';
+  import ChevronRight from '@lucide/svelte/icons/chevron-right';
 
   type Props = {
     reference: Reference;
@@ -52,12 +47,14 @@
     interactive?: boolean;
     /** Preview: no ticks, no controls, no picking. */
     preview?: boolean;
-    /** Fill the parent's height instead of a fixed aspect ratio. */
-    fill?: boolean;
-    /** Pixels at the bottom covered by a sheet; selections are panned above it. */
-    inset?: number;
-    /** Shown top right when not interactive (mobile in-page map): opens the full-screen map. */
-    onexplore?: () => void;
+    /** Zoom factor now (bindable: the toolbar shows it). */
+    zoomK?: number;
+    /** How many of the filtered voices lie inside the plot now (bindable). */
+    inView?: number;
+    /** The visible part of the whole map as fractions 0 to 1 of the plot (bindable: the overview draws it). */
+    viewport?: { x0: number; y0: number; x1: number; y1: number };
+    /** The ranges you can see are not the whole map. */
+    zoomed?: boolean;
     /** Group and dataset of a voice, for the hover tip and the chooser. */
     describe: (i: number) => string;
     /** Preview only: a short pill below and right of your point (a session's date). */
@@ -72,29 +69,44 @@
     onselect,
     interactive = true,
     preview = false,
-    fill = false,
-    inset = 0,
-    onexplore,
+    zoomK = $bindable(1),
+    inView = $bindable(0),
+    viewport = $bindable({ x0: 0, y0: 0, x1: 1, y1: 1 }),
+    zoomed = $bindable(false),
     youLabel,
     describe,
   }: Props = $props();
 
   const uid = $props.id();
   const GROUPS = [
-    { label: 'F', shape: 'circle' as const, color: 'var(--female)' },
-    { label: 'M', shape: 'triangle' as const, color: 'var(--male)' },
+    {
+      label: 'F',
+      name: 'Female',
+      shape: 'circle' as const,
+      color: 'var(--female)',
+    },
+    {
+      label: 'M',
+      name: 'Male',
+      shape: 'triangle' as const,
+      color: 'var(--male)',
+    },
   ];
   const MAX_K = 12;
 
   let wrap: HTMLDivElement | undefined = $state();
   let svg: SVGSVGElement | undefined = $state();
   let cw = $state(0);
-  let ch = $state(0);
   const W = $derived(cw || SIZE.w);
+  // the mockup's plot: 1.1 times as tall as wide on a phone, 0.66 on a wide screen
   const H = $derived(
-    fill && ch
-      ? ch
-      : Math.round(Math.min(Math.max(W * (preview ? 0.7 : 0.7), 250), 520)),
+    Math.round(
+      preview
+        ? Math.min(Math.max(W * 0.7, 250), 520)
+        : W < 480
+          ? Math.min(Math.max(W * 1.1, 300), 460)
+          : Math.min(Math.max(W * 0.66, 300), 600),
+    ),
   );
   const box = $derived(
     preview ? { ...boxFor(W, H), l: 46, b: 40, r: 10, t: 8 } : boxFor(W, H),
@@ -103,6 +115,10 @@
 
   let view = $state.raw<View>(IDENTITY);
   const k = $derived(view.k);
+  $effect(() => {
+    zoomK = k;
+    zoomed = k > 1.01 || view.x !== 0 || view.y !== 0;
+  });
   // base-space pixel positions of every speaker
   const bx = $derived(Float64Array.from(reference.f0, (v) => base.x(v)));
   const by = $derived(Float64Array.from(reference.scale, (v) => base.y(v)));
@@ -116,6 +132,28 @@
       (i) => by[i],
     ),
   );
+  // how many voices are inside the plot (the page header says "N of 2,023 voices in view")
+  $effect(() => {
+    const l = box.l;
+    const r = W - box.r;
+    const t = box.t;
+    const b = H - box.b;
+    let n = 0;
+    for (const i of ids) {
+      const x = k * bx[i] + view.x;
+      const y = k * by[i] + view.y;
+      if (x >= l && x <= r && y >= t && y <= b) n++;
+    }
+    inView = n;
+    const pw = r - l;
+    const ph = b - t;
+    viewport = {
+      x0: (l - view.x) / k / pw - l / pw,
+      x1: (r - view.x) / k / pw - l / pw,
+      y0: (t - view.y) / k / ph - t / ph,
+      y1: (b - view.y) / k / ph - t / ph,
+    };
+  });
   // voices in pitch order, for the keyboard walk
   const order = $derived(
     [...ids].sort((a, b) => reference.f0[a] - reference.f0[b]),
@@ -141,7 +179,7 @@
   // 1 to 2x: regions plus faint dots; above 2x: full dots (a short cross-fade around 2x)
   const fullDots = $derived(smooth(1.8, 2.3, k));
   const regionAlpha = $derived(1 - fullDots);
-  const dotR = $derived(2 + 1.6 * fullDots);
+  const dotR = $derived(2 + 2.4 * fullDots);
 
   const groupIds = $derived(
     GROUPS.map((g) => ids.filter((i) => reference.label[i] === g.label)),
@@ -308,7 +346,7 @@
   const clampK = (v: number) => Math.min(MAX_K, Math.max(1, v));
   const centre = $derived<[number, number]>([
     (box.l + W - box.r) / 2,
-    (box.t + H - box.b - inset) / 2,
+    (box.t + H - box.b) / 2,
   ]);
   function zoomBy(f: number) {
     if (!svg) return;
@@ -323,6 +361,25 @@
   }
   export function resetView() {
     goto(zoomIdentity);
+  }
+  export function focus() {
+    svg?.focus();
+  }
+  export function zoomIn() {
+    zoomBy(1.6);
+  }
+  export function zoomOut() {
+    zoomBy(1 / 1.6);
+  }
+  /// Zoom to at least 4x and put a reference voice in the middle of the plot.
+  export function locate(i: number) {
+    if (!svg || !interactive || !(i >= 0 && i < reference.n)) return;
+    const nk = Math.max(target.k, 4);
+    goto(
+      zoomIdentity
+        .translate(centre[0] - nk * bx[i], centre[1] - nk * by[i])
+        .scale(nk),
+    );
   }
   export function findMe() {
     if (!user || !you || !svg) return;
@@ -345,7 +402,7 @@
     const m = 36;
     const dx =
       x < box.l + m ? box.l + m - x : x > W - box.r - m ? W - box.r - m - x : 0;
-    const bt = H - box.b - inset - m;
+    const bt = H - box.b - m;
     const dy = y < box.t + m ? box.t + m - y : y > bt ? bt - y : 0;
     if (dx || dy) pan(dx, dy);
   }
@@ -360,6 +417,7 @@
   // ---- picking ----------------------------------------------------------------------------------------------------
   let hover = $state<Hit | null>(null);
   let hoverN = $state(1);
+  let pointer = $state(false);
   let touch = false;
   let choose = $state<{ x: number; y: number; ids: number[] } | null>(null);
   const local = (e: MouseEvent): [number, number] => {
@@ -376,6 +434,7 @@
   }
   function onmove(e: PointerEvent) {
     if (preview || e.pointerType !== 'mouse' || e.buttons) return;
+    if ((e.target as Element).closest?.('.pastlink')) return;
     const [x, y] = local(e);
     const h = pickAt(x, y, PICK_MOUSE);
     if (h?.kind === hover?.kind && h?.index === hover?.index) return;
@@ -384,6 +443,7 @@
   }
   function onclick(e: MouseEvent) {
     if (preview) return;
+    if ((e.target as Element).closest?.('.pastlink')) return; // a trail point is a link
     const [x, y] = local(e);
     const h = pickAt(x, y, touch ? PICK_TOUCH : PICK_MOUSE);
     choose = null;
@@ -403,6 +463,9 @@
   }
   function key(e: KeyboardEvent) {
     if (preview || e.altKey || e.ctrlKey || e.metaKey) return;
+    pointer = false;
+    if ((e.target as Element).closest?.('.pastlink') && e.key === 'Enter')
+      return; // Enter on a trail point opens its session
     if (e.key === 'Escape') {
       if (choose) choose = null;
       else onselect(null);
@@ -465,14 +528,44 @@
   };
   const hov = $derived(mark(hover));
   const sel = $derived(mark(selected));
-  const tipText = $derived.by(() => {
-    if (!hover) return '';
-    if (hover.kind === 'you' && user)
-      return `You: ${user.f0.toFixed(0)} Hz, scale ${user.scale.toFixed(2)}`;
+  /** The pointer is over the selected mark: its ring and the inspector already say everything. */
+  const hoverIsSel = $derived(
+    !!selected &&
+      hover?.kind === selected.kind &&
+      hover.index === selected.index,
+  );
+  const hoverRef = $derived.by(() => {
+    if (!hover || hover.kind !== 'ref') return null;
     const i = hover.index;
-    if (hoverN >= 2) return `${hoverN} voices here, click to choose`;
-    return `${reference.f0[i].toFixed(0)} Hz, scale ${reference.scale[i].toFixed(2)}. ${describe(i)}`;
+    const g = GROUPS.find((q) => q.label === reference.label[i]);
+    const d = reference.dur?.[i] ?? 0;
+    return {
+      group: g?.name ?? '',
+      shape: g?.shape ?? ('circle' as const),
+      color: g?.color ?? 'var(--ref-dot)',
+      corpus: reference.corpus?.[i] ?? '',
+      f0: reference.f0[i].toFixed(0),
+      scale: reference.scale[i].toFixed(2),
+      clip: reference.clip?.[i]
+        ? d > 0
+          ? `a ${d.toFixed(1)} s clip`
+          : 'a clip'
+        : '',
+    };
   });
+  /** The trail point under the pointer or focus (its card shows). */
+  let hoverPast = $state<number | null>(null);
+  const dayOf = (iso?: string) =>
+    iso
+      ? new Date(iso).toLocaleDateString(undefined, {
+          weekday: 'short',
+          day: 'numeric',
+          month: 'short',
+          ...(new Date(iso).getFullYear() !== new Date().getFullYear()
+            ? { year: 'numeric' }
+            : {}),
+        })
+      : 'an earlier day';
 
   onMount(() => {
     const t = (e: PointerEvent) =>
@@ -487,12 +580,10 @@
 
 <div
   class="plot"
-  class:fill
   class:preview
   bind:this={wrap}
   bind:clientWidth={cw}
-  bind:clientHeight={ch}
-  style:height={fill ? undefined : `${H}px`}
+  style:height="{H}px"
 >
   <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
   <svg
@@ -510,6 +601,8 @@
     data-k={k.toFixed(3)}
     data-domain={domainText}
     class:static={!interactive}
+    class:pointer
+    onpointerdown={() => (pointer = true)}
     onpointermove={onmove}
     onpointerleave={() => (hover = null)}
     {onclick}
@@ -539,7 +632,7 @@
         class="tick"
         text-anchor="end"
         dominant-baseline="middle"
-        >{preview ? t.toFixed(2) : fmt(t)}</text
+        >{t.toFixed(2)}</text
       >
     {/each}
     {#each xTicks as t, ti (ti)}
@@ -560,7 +653,7 @@
       class="axis"
       text-anchor="middle"
     >
-      {preview ? 'Pitch (Hz, log scale)' : 'Typical pitch (Hz, log scale)'}
+      Pitch (Hz, log scale)
     </text>
     <text
       transform="translate(13 {(box.t + H - box.b) / 2}) rotate(-90)"
@@ -595,11 +688,19 @@
           />
         {/each}
       </g>
+      {#if user && you}
+        <g
+          transform="translate({view.x} {view.y}) scale({k})"
+          aria-hidden="true"
+        >
+          <path d={ell} class="region" data-testid="you-region" />
+        </g>
+      {/if}
       <g
         aria-hidden="true"
         class="dots"
         transform="translate({view.x} {view.y})"
-        opacity={0.3 + 0.45 * fullDots}
+        opacity={0.3 + 0.25 * fullDots}
       >
         {#each dots as g (g.label)}
           <!-- circles are zero-length round-capped segments (short path text); triangles are filled -->
@@ -625,35 +726,52 @@
         </g>
         {#each trail as p, i (i)}
           {@const [x, y] = toScreen(view, p.x, p.y)}
-          <path
-            d="M{x} {y - 6}l6 6l-6 6l-6 -6z"
-            class="past"
-            data-testid="past"
-            aria-hidden="true"
-          >
-            <title>
-              {
-                p.date
-                  ? `Earlier session, ${p.date.slice(0, 10)}`
-                  : 'Earlier session'
-              }
-            </title>
-          </path>
+          {#if p.id && !preview}
+            <!-- each earlier session is a link to its page: focusable, Enter opens it, hover or focus shows the card -->
+            <a
+              href="#/session/{encodeURIComponent(p.id)}"
+              class="pastlink"
+              data-testid="past"
+              aria-label="Your session of {dayOf(p.date)}: {p.f0.toFixed(0)} Hz, scale {p.scale.toFixed(2)}. Open session"
+              onpointerenter={() => {
+                hoverPast = i;
+                hover = null;
+              }}
+              onpointerleave={() => (hoverPast = null)}
+              onfocus={() => (hoverPast = i)}
+              onblur={() => (hoverPast = null)}
+            >
+              <circle cx={x} cy={y} r="14" class="hit" />
+              <path
+                d="M{x} {y - 6}l6 6l-6 6l-6 -6z"
+                class="past"
+                class:on={hoverPast === i}
+              />
+              {#if hoverPast === i}
+                <circle cx={x} cy={y} r="14" class="ring" />
+              {/if}
+            </a>
+          {:else}
+            <path
+              d="M{x} {y - 6}l6 6l-6 6l-6 -6z"
+              class="past"
+              data-testid="past"
+              aria-hidden="true"
+            >
+              <title>
+                {
+                  p.date
+                    ? `Earlier session, ${p.date.slice(0, 10)}`
+                    : 'Earlier session'
+                }
+              </title>
+            </path>
+          {/if}
         {/each}
       {/if}
       {#if user && you}
         {@const [ux, uy] = toScreen(view, you.x, you.y)}
-        <g
-          transform="translate({view.x} {view.y}) scale({k})"
-          aria-hidden="true"
-        >
-          <path
-            d={ell}
-            class="region"
-            class:outline={preview}
-            data-testid="you-region"
-          />
-        </g>
+
         <g transform="translate({ux} {uy})">
           <g class="drop">
             <circle r="15" class="halo-you" />
@@ -663,6 +781,12 @@
               data-testid="you"
             />
           </g>
+          {#if !preview}
+            <g class="youpill" transform="translate(14 -34)" aria-hidden="true">
+              <rect x="0" y="0" width="46" height="26" rx="13" />
+              <text x="23" y="17.5" text-anchor="middle">You</text>
+            </g>
+          {/if}
           {#if preview && youLabel}
             <g class="youlabel" transform="translate(14 22)" aria-hidden="true">
               <rect
@@ -677,7 +801,7 @@
           {/if}
         </g>
       {/if}
-      {#if hov && !preview}
+      {#if hov && !preview && !hoverIsSel}
         <g transform="translate({hov.x} {hov.y})" aria-hidden="true">
           <g class="grow">
             {#if hov.shape === 'you'}
@@ -688,7 +812,11 @@
                 fill={hov.color}
                 fill-opacity="0.9"
               />
-              <circle r={dotR * 1.6 + 4} class="ring" />
+              <circle
+                r={dotR * 1.6 + 4}
+                class="ring"
+                style:stroke={hov.color}
+              />
             {/if}
           </g>
         </g>
@@ -707,7 +835,7 @@
                 d={markerPath([[0, 0]], sel.shape, dotR * 1.6)}
                 fill={sel.color}
               />
-              <circle r={dotR * 1.6 + 5} class="ring sel" />
+              <circle r={dotR * 1.6 + 9} class="ring sel" />
             {/if}
           </g>
         </g>
@@ -715,15 +843,88 @@
     </g>
   </svg>
 
-  {#if hov && tipText && !selected}
+  {#if hov && hoverRef && !hoverIsSel}
     <div
-      class="tip"
+      class="ctip"
       aria-hidden="true"
-      style="left:{hov.x}px;top:{hov.y}px;--tx:{hov.x > W * 0.6
-        ? 'calc(-100% - 14px)'
-        : '14px'};--ty:{hov.y < H * 0.25 ? '14px' : '-120%'}"
+      data-testid="hovercard"
+      style="left:{hov.x}px;top:{hov.y}px;--tx:{hov.x > W - 270
+        ? 'calc(-100% - 22px)'
+        : '22px'};--ty:{hov.y > H * 0.78 ? 'calc(-100% + 24px)' : '-28px'}"
     >
-      {tipText}
+      {#if hoverN >= 2}
+        <div>
+          <b>{hoverN} voices here</b>
+        </div>
+        <div class="xs muted">Click to choose</div>
+      {:else if hoverRef.group}
+        <div class="row">
+          <svg width="14" height="14" viewBox="-8 -8 16 16" aria-hidden="true">
+            <path
+              d={markerPath([[0, 0]], hoverRef.shape, 5)}
+              fill={hoverRef.color}
+            />
+          </svg>
+          <b>{hoverRef.group}</b>
+          {#if hoverRef.corpus}
+            <span class="xs muted">{hoverRef.corpus}</span>
+          {/if}
+        </div>
+        <div>
+          <b>{hoverRef.f0} Hz</b> · <b>{hoverRef.scale}</b>
+        </div>
+        <div class="xs muted">
+          Click to select{hoverRef.clip ? ` · has ${hoverRef.clip}` : ''}
+        </div>
+      {/if}
+    </div>
+  {:else if hov && hover?.kind === 'you' && user && !hoverIsSel}
+    <div
+      class="ctip"
+      aria-hidden="true"
+      style="left:{hov.x}px;top:{hov.y}px;--tx:22px;--ty:-28px"
+    >
+      <div><b>You</b></div>
+      <div>
+        <b>{user.f0.toFixed(0)} Hz</b> · <b>{user.scale.toFixed(2)}</b>
+      </div>
+      <div class="xs muted">Click to select</div>
+    </div>
+  {/if}
+
+  {#if hoverPast !== null && trail[hoverPast]?.id}
+    {@const p = trail[hoverPast]}
+    {@const [px, py] = toScreen(view, p.x, p.y)}
+    <div
+      class="ctip"
+      aria-hidden="true"
+      data-testid="pastcard"
+      style="left:{px}px;top:{py}px;--tx:{px > W - 240
+        ? 'calc(-100% - 24px)'
+        : '24px'};--ty:{py > H * 0.7 ? 'calc(-100% + 20px)' : '-20px'}"
+    >
+      <div class="row">
+        <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+          <path
+            d="M7 1.5L12.5 7L7 12.5L1.5 7Z"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+          />
+        </svg>
+        <b>Your session</b>
+        {#if p.date}
+          <span class="xs muted">{dayOf(p.date)}</span>
+        {/if}
+      </div>
+      <div>
+        <b>{p.f0.toFixed(0)} Hz</b> · <b>{p.scale.toFixed(2)}</b>
+      </div>
+      <div class="open">
+        <ChevronRight size={14} aria-hidden="true" />Open session<kbd
+          >click or Enter</kbd
+        >
+      </div>
     </div>
   {/if}
 
@@ -779,54 +980,6 @@
     </div>
   {/if}
 
-  {#if interactive && !preview}
-    <div class="controls" role="group" aria-label="Zoom">
-      <Button
-        variant="tonal"
-        aria-label="Zoom in"
-        title="Zoom in (+)"
-        disabled={k >= MAX_K - 0.01}
-        onclick={() => zoomBy(1.6)}
-      >
-        <Plus size={18} aria-hidden="true" />
-      </Button>
-      <Button
-        variant="tonal"
-        aria-label="Zoom out"
-        title="Zoom out (-)"
-        disabled={k <= 1.01}
-        onclick={() => zoomBy(1 / 1.6)}
-      >
-        <Minus size={18} aria-hidden="true" />
-      </Button>
-      <Button
-        variant="tonal"
-        aria-label="Reset zoom"
-        title="Reset zoom (0)"
-        disabled={k <= 1.01 && view.x === 0 && view.y === 0}
-        onclick={resetView}
-      >
-        <Reset size={18} aria-hidden="true" />
-      </Button>
-      {#if user}
-        <Button
-          variant="tonal"
-          aria-label="Find me"
-          title="Find me"
-          onclick={findMe}
-        >
-          <Locate size={18} aria-hidden="true" />
-          <span class="lbl">Find me</span>
-        </Button>
-      {/if}
-    </div>
-  {:else if onexplore && !preview}
-    <div class="controls">
-      <Button variant="tonal" icon={Maximize} onclick={onexplore}>
-        Explore
-      </Button>
-    </div>
-  {/if}
   <span class="sr-only" data-testid="domain">Showing {domainText}</span>
 </div>
 
@@ -836,15 +989,9 @@
     width: 100%;
     min-width: 0;
   }
-  .plot.fill {
-    flex: 1;
-    min-height: 0;
-  }
   svg[data-testid="plot"] {
     display: block;
-    background: var(--surface);
-    border: 1px solid var(--border-soft);
-    border-radius: var(--radius-md);
+    background: transparent;
     touch-action: none;
     user-select: none;
     -webkit-user-select: none;
@@ -866,6 +1013,12 @@
   svg:focus-visible {
     outline: 3px solid var(--focus);
     outline-offset: 2px;
+  }
+  /* a pointer press focuses the map without a ring (a keyboard press brings it back) */
+  svg.pointer,
+  svg.pointer:focus,
+  svg.pointer:focus-visible {
+    outline: none;
   }
   .grid {
     stroke: var(--border-soft);
@@ -893,27 +1046,20 @@
     vector-effect: non-scaling-stroke;
   }
   .past {
-    fill: var(--text);
-    fill-opacity: 0.28;
-    stroke: var(--surface);
+    fill: var(--surface);
+    stroke: var(--text-muted);
     stroke-width: 1.5;
   }
+  /* your 95% range: a soft teal band with a dashed outline, under the dots */
   .region {
-    fill: var(--text);
-    fill-opacity: 0.08;
-    stroke: var(--text);
-    stroke-opacity: 0.7;
-    stroke-width: 1.5;
-    vector-effect: non-scaling-stroke;
-  }
-  /* the preview draws your 95% range as a dashed outline only (the hero on first visit) */
-  .region.outline {
     fill: var(--accent);
     fill-opacity: 0.1;
     stroke: var(--text);
     stroke-dasharray: 4 3;
     stroke-width: 1.25;
+    vector-effect: non-scaling-stroke;
   }
+
   .halo-you {
     fill: var(--accent);
     fill-opacity: 0.22;
@@ -930,8 +1076,8 @@
     stroke-width: 2;
   }
   .ring.sel {
-    stroke: var(--accent);
-    stroke-width: 3;
+    stroke: var(--text);
+    stroke-width: 2;
   }
   .grow {
     animation: grow var(--dur-1) var(--ease);
@@ -950,18 +1096,74 @@
       opacity: 0;
     }
   }
-  .tip {
+  .ctip {
     position: absolute;
+    z-index: var(--z-tooltip);
     transform: translate(var(--tx), var(--ty));
     pointer-events: none;
-    max-width: 16rem;
-    padding: var(--space-1) var(--space-3);
+    min-width: 150px;
+    padding: var(--sp-2) var(--sp-3);
     background: var(--surface);
     color: var(--text);
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius-md);
+    border: 1px solid var(--border);
+    border-radius: var(--r-sm);
     box-shadow: var(--elev-2);
-    font-size: var(--text-sm);
+    font-size: var(--fs-sm);
+  }
+  .ctip .row {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+  }
+  .ctip b {
+    font-variant-numeric: tabular-nums;
+  }
+  .xs {
+    font-size: var(--fs-xs);
+  }
+  .ctip .open {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: var(--sp-2);
+    padding-top: var(--sp-2);
+    border-top: 1px solid var(--border);
+    color: var(--accent-link, var(--accent));
+    font-weight: var(--fw-semibold);
+    font-size: var(--fs-xs);
+    white-space: nowrap;
+  }
+  .ctip kbd {
+    margin-left: auto;
+    padding-left: var(--sp-4);
+    font: inherit;
+    font-weight: var(--fw-medium);
+    color: var(--text-muted);
+  }
+  .pastlink {
+    cursor: pointer;
+    outline: none;
+  }
+  .pastlink .hit {
+    fill: transparent;
+  }
+  .pastlink:focus-visible .ring,
+  .pastlink .ring {
+    stroke: var(--text);
+  }
+  .pastlink:focus-visible .past,
+  .past.on {
+    stroke: var(--text);
+  }
+  .youpill rect {
+    fill: var(--text);
+  }
+  .youpill text {
+    fill: var(--bg);
+    font-size: 13px;
+    font-weight: 600;
   }
   .chooser {
     position: absolute;
@@ -999,28 +1201,6 @@
   }
   .choice.closer {
     color: var(--text-muted);
-  }
-  .controls {
-    position: absolute;
-    top: var(--space-2);
-    right: var(--space-2);
-    display: flex;
-    gap: var(--space-1);
-  }
-  .controls :global(.btn) {
-    padding: 0 var(--space-2);
-    background: color-mix(in srgb, var(--surface) 80%, var(--accent-soft));
-  }
-  .lbl {
-    display: none;
-  }
-  @media (min-width: 720px) {
-    .lbl {
-      display: inline;
-    }
-    .controls :global(.btn:has(.lbl)) {
-      padding: 0 var(--space-3);
-    }
   }
   .muted {
     color: var(--text-muted);

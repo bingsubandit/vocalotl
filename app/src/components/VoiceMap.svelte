@@ -1,7 +1,8 @@
 <script lang="ts">
-  // The map page body: filter chips, the zoomable plot, the selection panel (side panel, in-page card or bottom sheet in
-  // full-screen Explore), the table view and "Voices near you". `variant="preview"` is the static embed (click opens #/map).
-  import { onMount } from 'svelte';
+  // The map page body (design v3 step 5): title and view switch, filter chips, the zoomable plot with its toolbar (overview,
+  // zoom, reset, find me), the legend, the inspector (side panel or phone sheet) and the table view. `variant="preview"` is
+  // the static embed (click opens #/map).
+  import { onMount, tick } from 'svelte';
   import {
     summarize,
     type Hit,
@@ -14,16 +15,22 @@
     visibleMask,
     type Filters,
   } from '../lib/mapfilter';
-  import { nearestVoices, type Reference } from '../lib/reference';
+  import type { Reference } from '../lib/reference';
+  import { media } from '../lib/media.svelte';
   import Dialog from '../design/Dialog.svelte';
-  import Button from '../design/Button.svelte';
-  import ClipButton from './ClipButton.svelte';
+  import IconButton from '../design/IconButton.svelte';
+  import Segmented from '../design/Segmented.svelte';
   import MapPlot from './MapPlot.svelte';
   import MapFilters from './MapFilters.svelte';
-  import MapPanel from './MapPanel.svelte';
+  import MapInspector from './MapInspector.svelte';
+  import MapOverview from './MapOverview.svelte';
+  import MapIcon from '@lucide/svelte/icons/map';
   import Table2 from '@lucide/svelte/icons/table-2';
-  import ChartScatter from '@lucide/svelte/icons/chart-scatter';
-  import X from '@lucide/svelte/icons/x';
+  import ZoomIn from '@lucide/svelte/icons/zoom-in';
+  import Plus from '@lucide/svelte/icons/plus';
+  import Minus from '@lucide/svelte/icons/minus';
+  import Reset from '@lucide/svelte/icons/rotate-ccw';
+  import Locate from '@lucide/svelte/icons/locate-fixed';
 
   let {
     reference: given_ref,
@@ -32,6 +39,8 @@
     variant = 'full',
     href = '#/map',
     youLabel,
+    hasAudio = false,
+    focusVoice = null,
   }: {
     reference: Reference;
     user?: MapUser;
@@ -43,6 +52,10 @@
     href?: string;
     /** A short label drawn next to your point in the preview (the session's date). */
     youLabel?: string;
+    /** Your recording of the focused session is stored on this device ("Me, then this voice"). */
+    hasAudio?: boolean;
+    /** Clip name of a reference voice to select and centre on arrival (`#/map?voice=<clip>`). */
+    focusVoice?: string | null;
   } = $props();
   // The table arrives as deep reactive state from the app; the map reads it thousands of times per frame, so it works on a
   // plain copy.
@@ -58,6 +71,10 @@
       ? past.filter((p) => Number.isFinite(p.f0) && Number.isFinite(p.scale))
       : [],
   );
+  const VIEWS = [
+    { id: 'plot', label: 'Map', icon: MapIcon },
+    { id: 'table', label: 'Table', icon: Table2 },
+  ];
   const GROUPS = [
     { label: 'F', name: 'Female' },
     { label: 'M', name: 'Male' },
@@ -72,29 +89,12 @@
 
   let selected = $state<Hit | null>(null);
   let view = $state<'plot' | 'table'>('plot');
-  let mobile = $state(false);
-  let exploring = $state(false);
-  let sheetH = $state(0);
-  let dlg: HTMLDialogElement | undefined = $state();
-  onMount(() => {
-    const q = window.matchMedia?.('(max-width: 719px)');
-    if (!q) return;
-    mobile = q.matches;
-    const f = () => (mobile = q.matches);
-    q.addEventListener('change', f);
-    return () => q.removeEventListener('change', f);
-  });
-  $effect(() => {
-    if (!exploring || !dlg || dlg.open) return;
-    if (typeof dlg.showModal === 'function') dlg.showModal();
-    else dlg.setAttribute('open', '');
-  });
+  let plot: MapPlot | undefined = $state();
+  let zoomK = $state(1);
+  let inView = $state(0);
+  let zoomed = $state(false);
+  let viewport = $state({ x0: 0, y0: 0, x1: 1, y1: 1 });
 
-  const near = $derived(
-    user && variant === 'full'
-      ? nearestVoices(reference, user.f0, user.scale, 5)
-      : [],
-  );
   const GROUP_NAME = (i: number) =>
     GROUPS.find((g) => g.label === reference.label[i])?.name ??
     'Reference speaker';
@@ -111,26 +111,26 @@
     const i = selected.index;
     return `${reference.f0[i].toFixed(0)} Hz, scale ${reference.scale[i].toFixed(2)}. ${describeVoice(i)}`;
   });
-  const panelMode = $derived(
-    exploring ? 'sheet' : mobile ? 'inline' : ('side' as const),
-  );
-</script>
+  const n = (v: number) => v.toLocaleString('en');
 
-{#snippet plot(interactive: boolean, fill: boolean)}
-  <MapPlot
-    {reference}
-    {user}
-    past={trail}
-    {mask}
-    {selected}
-    onselect={(h) => (selected = h)}
-    {interactive}
-    {fill}
-    inset={exploring && selected ? sheetH : 0}
-    onexplore={!interactive && mobile ? () => (exploring = true) : undefined}
-    describe={describeVoice}
-  />
-{/snippet}
+  function pick(i: number) {
+    selected = { kind: 'ref', index: i };
+    void tick().then(() => plot?.locate(i));
+  }
+  // `#/map?voice=<clip>`: that voice selected and centred, as soon as the table and the plot are there
+  let focused = false;
+  $effect(() => {
+    if (focused || !focusVoice || !reference.n || !plot) return;
+    const i = reference.clip?.indexOf(focusVoice) ?? -1;
+    focused = true;
+    if (i >= 0) pick(i);
+  });
+  onMount(() => () => (focused = false));
+  const closeInspector = () => {
+    selected = null;
+    plot?.focus();
+  };
+</script>
 
 {#if variant === 'preview'}
   <div class="preview">
@@ -151,75 +151,128 @@
   </div>
 {:else}
   <div class="map">
+    <header class="pagehead">
+      <h1>Map</h1>
+      <span class="sub" data-testid="inview">
+        {n(view === 'plot' ? inView : counts.shown)} of {n(counts.total)} voices
+        {view === 'plot' ? 'in view' : 'shown'}
+      </span>
+      <span class="spacer"></span>
+      <Segmented label="View" bind:value={view} options={VIEWS} />
+    </header>
     {#if given && !user}
       <p class="small muted" role="note">
         Your pitch could not be measured, so you are not shown on the map.
       </p>
+    {:else if !user}
+      <p class="small muted">Record a session to see where you land.</p>
     {/if}
-    {#if !exploring}
-      <MapFilters bind:filters {counts} />
-    {/if}
-    <div class="row small">
-      <ul class="legend" aria-label="Legend">
-        {#if user}
-          <li>
-            <svg
-              width="16"
-              height="16"
-              viewBox="-8 -8 16 16"
-              aria-hidden="true"
-            >
-              <path d="M0 -7L7 0L0 7L-7 0Z" class="you" />
-            </svg>
-            You, with 95% ranges
-          </li>
-        {/if}
-        <li class="muted">
-          Shaded areas hold 50% and 90% of each group; zoom in for single voices
-        </li>
-      </ul>
-      <span class="muted" aria-live="polite" data-testid="shown">
-        Showing {counts.shown} of {counts.total} voices
-      </span>
-    </div>
-    <div class="row small">
-      <Button
-        variant="tonal"
-        icon={view === 'plot' ? Table2 : ChartScatter}
-        aria-pressed={view === 'table'}
-        onclick={() => (view = view === 'plot' ? 'table' : 'plot')}
-      >
-        {view === 'plot' ? 'Show as table' : 'Show as plot'}
-      </Button>
-      <Dialog
-        title="About the Female and Male labels"
-        trigger="About the labels"
-      >
-        <p>
-          Female and Male are the labels in the metadata of the reference
-          corpora (LibriSpeech and VCTK). They are the datasets' self-reported
-          labels, and may not match how each person describes themselves.
-        </p>
-      </Dialog>
-    </div>
+    <MapFilters bind:filters {counts} />
+    <p class="sr-only" aria-live="polite" data-testid="shown">
+      Showing {counts.shown} of {counts.total} voices
+    </p>
     <p class="sr-only" role="status">{status}</p>
 
     {#if view === 'plot'}
-      {#if exploring}
-        <p class="muted small">The map is open full screen.</p>
-      {:else}
-        <div class="layout">
-          {@render plot(!mobile, false)}
-          <MapPanel
-            {reference}
-            {user}
-            {selected}
-            mode={panelMode}
-            onclose={() => (selected = null)}
-            describe={describeVoice}
-          />
+      <section
+        class="card mapcard"
+        aria-label="Voice map, zoomed {zoomK.toFixed(1)} times"
+      >
+        <div class="maptools">
+          <div class="ov">
+            <MapOverview {reference} {mask} {user} past={trail} {viewport} />
+          </div>
+          <span class="badge" data-testid="zoom-badge"
+            ><ZoomIn size={12} aria-hidden="true" />{zoomK.toFixed(1)}×</span
+          >
+          <span class="xs muted phone-only">{n(inView)} in view</span>
+          <span class="xs muted desk-only"
+            >Drag to pan · scroll or pinch to zoom</span
+          >
+          <div class="ctrls" role="group" aria-label="Zoom">
+            <IconButton
+              icon={Plus}
+              boxed
+              label="Zoom in"
+              shortcut="+"
+              disabled={zoomK >= 11.99}
+              onclick={() => plot?.zoomIn()}
+            />
+            <IconButton
+              icon={Minus}
+              boxed
+              label="Zoom out"
+              shortcut="−"
+              disabled={zoomK <= 1.01}
+              onclick={() => plot?.zoomOut()}
+            />
+            <IconButton
+              icon={Reset}
+              size={18}
+              boxed
+              label="Reset view"
+              shortcut="0"
+              disabled={!zoomed}
+              onclick={() => plot?.resetView()}
+            />
+            {#if user}
+              <IconButton
+                icon={Locate}
+                size={18}
+                boxed
+                label="Find me"
+                onclick={() => plot?.findMe()}
+              />
+            {/if}
+          </div>
         </div>
-      {/if}
+        <MapPlot
+          bind:this={plot}
+          {reference}
+          {user}
+          past={trail}
+          {mask}
+          {selected}
+          onselect={(h) => (selected = h)}
+          describe={describeVoice}
+          bind:zoomK
+          bind:inView
+          bind:viewport
+          bind:zoomed
+        />
+      </section>
+      <ul class="legend" aria-label="Legend">
+        <li><span class="mk f"></span>Female</li>
+        <li><span class="mk m"></span>Male</li>
+        {#if user}
+          <li><span class="mk you"></span>&nbsp;You · dashed: 95% range</li>
+        {/if}
+        {#if trail.some((p) => p.id)}
+          <li>
+            <svg width="14" height="10" aria-hidden="true">
+              <path
+                d="M7 1L12 5L7 9L2 5Z"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+              /></svg
+            >Earlier sessions, click to open
+          </li>
+        {/if}
+        <li class="about">
+          <Dialog
+            title="About the Female and Male labels"
+            trigger="About the labels"
+          >
+            <p>
+              Female and Male are the labels in the metadata of the reference
+              corpora (LibriSpeech and VCTK). They are the datasets'
+              self-reported labels, and may not match how each person describes
+              themselves.
+            </p>
+          </Dialog>
+        </li>
+      </ul>
     {:else}
       <table class="data">
         <caption class="sr-only">
@@ -275,110 +328,134 @@
         </tbody>
       </table>
     {/if}
-    {#if near.length}
-      <section class="near" aria-labelledby="near-h">
-        <h3 id="near-h">Voices near you</h3>
-        <p class="small muted">
-          The five closest reference speakers in pitch and resonance.
-        </p>
-        <ol>
-          {#each near as n (n.index)}
-            {@const i = n.index}
-            <li>
-              <ClipButton
-                clip={reference.clip?.[i] ?? ''}
-                what="{reference.f0[i].toFixed(0)} Hz, scale {reference.scale[i].toFixed(2)}"
-              />
-              <span>
-                {reference.f0[i].toFixed(0)} Hz, scale
-                {reference.scale[i].toFixed(2)}
-                <span class="muted small">
-                  {describeVoice(i)}
-                </span>
-              </span>
-            </li>
-          {/each}
-        </ol>
-      </section>
-    {/if}
   </div>
-
-  {#if exploring}
-    <dialog
-      bind:this={dlg}
-      class="explore"
-      aria-label="Explore the map"
-      oncancel={() => (exploring = false)}
-      onclose={() => (exploring = false)}
-    >
-      <div class="exbody">
-        <div class="extop">
-          <strong>Explore</strong>
-          <Button
-            variant="tonal"
-            icon={X}
-            onclick={() => {
-              exploring = false;
-            }}
-            >Close</Button
-          >
-        </div>
-        <div class="exchips"><MapFilters bind:filters {counts} /></div>
-        <p class="sr-only" role="status">{status}</p>
-        {@render plot(true, true)}
-        <MapPanel
-          {reference}
-          {user}
-          {selected}
-          mode="sheet"
-          onclose={() => (selected = null)}
-          describe={describeVoice}
-          bind:height={sheetH}
-        />
-      </div>
-    </dialog>
-  {/if}
+  <MapInspector
+    {reference}
+    {user}
+    {hasAudio}
+    {selected}
+    sheet={media.compact}
+    onclose={closeInspector}
+    onpick={pick}
+  />
 {/if}
 
 <style>
   .map {
-    display: grid;
-    gap: var(--space-3);
-  }
-  .row {
     display: flex;
+    flex-direction: column;
+    gap: var(--sp-4);
+  }
+  .pagehead {
+    display: flex;
+    align-items: flex-end;
     flex-wrap: wrap;
+    gap: var(--sp-4);
+  }
+  .pagehead h1 {
+    margin: 0;
+  }
+  .sub {
+    color: var(--text-muted);
+    font-size: var(--fs-sm);
+    padding-bottom: 2px;
+  }
+  .about :global(.btn) {
+    min-height: 32px;
+    padding: 0 var(--sp-2);
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    color: var(--text-muted);
+    font-size: var(--fs-sm);
+    font-weight: var(--fw-medium);
+  }
+  .spacer {
+    flex: 1;
+  }
+  p {
+    margin: 0;
+  }
+  .xs {
+    font-size: var(--fs-xs);
+  }
+  .muted {
+    color: var(--text-muted);
+  }
+  .mapcard {
+    position: relative;
+    padding: var(--sp-3);
+  }
+  .maptools {
+    display: flex;
     align-items: center;
-    gap: var(--space-2) var(--space-4);
+    gap: var(--sp-3);
+    padding: var(--sp-1) var(--sp-2) var(--sp-3);
+    margin-bottom: var(--sp-2);
+    border-bottom: 1px solid var(--border);
+  }
+  .ctrls {
+    display: flex;
+    gap: var(--sp-1);
+    margin-left: auto;
+  }
+  .badge {
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 24px;
+    padding: 0 var(--sp-2);
+    border-radius: var(--r-full);
+    font-size: var(--fs-xs);
+    font-weight: var(--fw-semibold);
+    font-variant-numeric: tabular-nums;
+    background: var(--surface-2);
+    color: var(--text-muted);
   }
   .legend {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-1) var(--space-4);
-    list-style: none;
+    gap: var(--sp-4);
     margin: 0;
     padding: 0;
-    color: var(--text);
+    list-style: none;
+    font-size: var(--fs-sm);
+    color: var(--text-muted);
   }
   .legend li {
-    display: flex;
+    display: inline-flex;
     align-items: center;
-    gap: var(--space-2);
+    gap: 6px;
   }
-  .you {
-    fill: var(--text);
-    stroke: var(--surface);
-    stroke-width: 2;
+  .legend .about {
+    margin-left: auto;
   }
-  .layout {
-    display: grid;
-    gap: var(--space-3);
-    align-items: start;
+  .mk {
+    display: inline-block;
+    flex: none;
   }
-  @media (min-width: 720px) {
-    .layout {
-      grid-template-columns: minmax(0, 1fr) 17rem;
-    }
+  .mk.f {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--female);
+  }
+  .mk.m {
+    width: 0;
+    height: 0;
+    border-left: 6px solid transparent;
+    border-right: 6px solid transparent;
+    border-bottom: 10px solid var(--male);
+  }
+  .mk.you {
+    width: 10px;
+    height: 10px;
+    background: var(--you);
+    transform: rotate(45deg);
+    box-shadow:
+      0 0 0 2px var(--you-ring),
+      0 0 0 5px var(--you-halo);
   }
   .preview {
     position: relative;
@@ -398,70 +475,53 @@
   .preview:hover {
     box-shadow: var(--elev-2);
   }
-  .near h3 {
-    margin: 0;
-  }
-  .near ol {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: grid;
-    gap: var(--space-2);
-  }
-  .near li {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: var(--space-3);
-  }
-  .muted {
-    color: var(--text-muted);
-  }
   .data {
     border-collapse: collapse;
     font-size: var(--text-sm);
   }
   .data th,
   .data td {
-    padding: var(--space-2) var(--space-3);
+    padding: var(--sp-2) var(--sp-3);
     border-bottom: 1px solid var(--border-soft);
     text-align: left;
   }
-  .explore {
-    position: fixed;
-    inset: 0;
-    width: 100%;
-    max-width: none;
-    height: 100dvh;
-    max-height: none;
-    margin: 0;
-    padding: 0;
-    border: 0;
-    background: var(--bg);
-    color: var(--text);
+  .phone-only {
+    display: none;
   }
-  .exbody {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-    height: 100%;
-    padding: var(--space-2) var(--space-2) 0;
-  }
-  .extop {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
-  .exchips {
-    overflow-x: auto;
-    flex: none;
-  }
-  .exchips :global(.chips) {
-    flex-wrap: nowrap;
-    width: max-content;
-  }
-  .exbody :global(.panel.sheet) {
-    flex: none;
-    margin: 0 calc(-1 * var(--space-2));
+  @media (max-width: 639px) {
+    .desk-only,
+    .legend,
+    .ov {
+      display: none;
+    }
+    .phone-only {
+      display: inline;
+    }
+    .sub {
+      display: none;
+    }
+    .spacer {
+      display: none;
+    }
+    .pagehead {
+      flex-wrap: nowrap;
+      align-items: center;
+      gap: var(--sp-3);
+    }
+    .pagehead h1 {
+      font-size: var(--fs-xl);
+    }
+    .mapcard {
+      padding: var(--sp-2);
+    }
+    .maptools {
+      flex-wrap: wrap; /* at 320 px the badge, the count and four 44 px buttons do not fit one row */
+      row-gap: var(--sp-2);
+      padding: 0 0 var(--sp-2);
+    }
+    .map {
+      gap: var(--sp-3);
+      padding-bottom: 200px;
+    }
   }
 </style>

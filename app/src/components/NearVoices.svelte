@@ -5,6 +5,8 @@
   import { nearestVoices, type Reference } from '../lib/reference';
   import { semitones } from '../lib/progress';
   import ClipButton from './ClipButton.svelte';
+  import { mapHref } from '../lib/router.svelte';
+  import Locate from '@lucide/svelte/icons/locate-fixed';
   import Users from '@lucide/svelte/icons/users';
 
   let {
@@ -12,8 +14,15 @@
     f0,
     scale,
     title,
-  }: { reference: Reference; f0: number; scale: number; title: string } =
-    $props();
+    sessionId,
+  }: {
+    reference: Reference;
+    f0: number;
+    scale: number;
+    title: string;
+    /** The session these voices are near: the Map opened by "Show on map" keeps it focused. */
+    sessionId?: string;
+  } = $props();
   // the difference from you, without a plus sign (the mockup); a real minus for lower voices
   const st = (v: number) => {
     const r = Number(v.toFixed(1));
@@ -70,6 +79,14 @@
             <div class="sub-t">{r.source}</div>
           </div>
           <span class="delta num">{r.st} st</span>
+          <a
+            class="iconbtn locate"
+            href={mapHref(r.clip, sessionId)}
+            aria-label="Show {r.f0} Hz, scale {r.scale} on the map"
+            title="Show on map"
+          >
+            <Locate size={18} aria-hidden="true" />
+          </a>
         </li>
       {/each}
     </ol>
@@ -137,6 +154,24 @@
   .delta {
     font-size: var(--fs-xs);
     color: var(--text-muted);
+  }
+  .locate {
+    display: inline-grid;
+    place-items: center;
+    width: var(--touch);
+    height: var(--touch);
+    border-radius: var(--r-full);
+    color: var(--text-muted);
+    text-decoration: none;
+  }
+  .locate:hover {
+    background: var(--surface-2);
+    color: var(--text);
+  }
+  @media (max-width: 639px) {
+    .locate {
+      display: none;
+    }
   }
   .mk {
     display: inline-block;

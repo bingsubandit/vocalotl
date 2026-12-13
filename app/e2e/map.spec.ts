@@ -81,7 +81,7 @@ test.describe('desktop', () => {
     await page.mouse.wheel(0, -400);
     await expect.poll(() => kOf(page)).toBeGreaterThan(1.5);
     expect(await domain(page)).not.toBe(d0);
-    await page.getByRole('button', { name: 'Reset zoom' }).click();
+    await page.getByRole('button', { name: 'Reset view' }).click();
     await expect.poll(() => kOf(page)).toBe(1);
     expect(await domain(page)).toBe(d0);
     // keys on the focused plot
@@ -107,7 +107,7 @@ test.describe('desktop', () => {
     for (let i = 0; i < 3; i++) await page.keyboard.press('+');
     await expect.poll(() => kOf(page)).toBeGreaterThan(2.3);
     await expect(regions).toHaveAttribute('opacity', '0');
-    expect(Number(await dots.getAttribute('opacity'))).toBeCloseTo(0.75, 2);
+    expect(Number(await dots.getAttribute('opacity'))).toBeCloseTo(0.55, 2);
   });
 
   test('"Find me" zooms onto you, and the trail of earlier sessions is drawn', async ({ page }) => {
@@ -130,9 +130,11 @@ test.describe('desktop', () => {
       Number(
         (
           await page
-            .getByRole('button', { name: new RegExp(`^${name} \\(`) })
+            .getByRole('button', { name: new RegExp(`^${name} \\d`) })
             .innerText()
-        ).match(/\((\d+)\)/)![1],
+        )
+          .match(/(\d[\d,]*)$/)![1]
+          .replace(/,/g, ''),
       );
     const shown = async () =>
       Number(
@@ -143,19 +145,19 @@ test.describe('desktop', () => {
     const total = await shown();
     expect(await count('Female')).toBe(await count('Female'));
     expect((await count('Female')) + (await count('Male'))).toBe(total);
-    await page.getByRole('button', { name: /^LibriSpeech \(/ }).click();
+    await page.getByRole('button', { name: /^LibriSpeech \d/ }).click();
     expect(await shown()).toBeLessThan(total);
     expect(await shown()).toBe((await count('Female')) + (await count('Male')));
-    await page.getByRole('button', { name: /^Has clip \(/ }).click();
+    await page.getByRole('button', { name: /^Has clip \d/ }).click();
     const f = await count('Female');
     const m = await count('Male');
     expect(await shown()).toBe(f + m);
-    await page.getByRole('button', { name: 'Show as table' }).click();
+    await page.getByRole('button', { name: 'Table', exact: true }).click();
     await expect(page.getByTestId('n-F')).toHaveText(String(f));
     await expect(page.getByTestId('n-M')).toHaveText(String(m));
-    await page.getByRole('button', { name: /^Female \(/ }).click();
+    await page.getByRole('button', { name: /^Female \d/ }).click();
     await expect(page.getByTestId('n-F')).toHaveText('0');
-    await page.getByRole('button', { name: 'Show as plot' }).click();
+    await page.getByRole('button', { name: 'Map', exact: true }).click();
     await expect(page.getByTestId('plot')).toBeVisible();
   });
 
@@ -174,7 +176,7 @@ test.describe('desktop', () => {
     await page.keyboard.press('Shift+ArrowRight');
     await expect(
       page.getByRole('complementary', { name: 'Selected voice' }),
-    ).toContainText(/Dataset/);
+    ).toContainText(/(Female|Male) voice/);
     // step until a voice with a clip is selected, then play it with Enter
     for (
       let i = 0;
@@ -194,7 +196,7 @@ test.describe('desktop', () => {
     ).toContainText('Select a voice');
   });
 
-  test('hover grows the dot and rings it; clicking selects and "Compare with me" gives semitones and percent', async ({ page }) => {
+  test('hover grows the dot and rings it; clicking selects, and the inspector compares it with you in semitones and percent', async ({ page }) => {
     await seed(page, YOU);
     await openMap(page);
     await page.getByRole('button', { name: 'Find me' }).click();
@@ -223,11 +225,12 @@ test.describe('desktop', () => {
     await expect(page.locator('.grow').first()).toBeVisible();
     await page.mouse.click(pos.x, pos.y);
     const panel = page.getByRole('complementary', { name: 'Selected voice' });
-    await expect(panel).toContainText('Group');
-    await panel.getByRole('button', { name: 'Compare with me' }).click();
-    await expect(
-      panel.getByRole('list', { name: 'Compared with you' }),
-    ).toContainText(/semitones \([+-]?\d+%\)/);
+    await expect(panel).toContainText(/(Female|Male) voice/);
+    const cmp = panel.getByRole('region', { name: 'Compared with you' });
+    await expect(cmp.getByTestId('cmp-pitch')).toHaveText(
+      /^[+−0][\d.]* st$|^0 st$/,
+    );
+    await expect(cmp.getByTestId('cmp-res')).toHaveText(/^[+−]?\d+%$|^0%$/);
   });
 
   test('axe: no violations with a selection, the chooser open and the table', async ({ page }) => {
@@ -298,7 +301,8 @@ test('two voices 3 px apart open the chooser; picking one selects it', async ({ 
   expect(Math.abs(b[0] - a[0])).toBeLessThan(3.6);
   const box = (await page.getByTestId('plot').boundingBox())!;
   await page.mouse.move(box.x + a[0] + 1.5, box.y + a[1]);
-  await expect(page.getByText('2 voices here, click to choose')).toBeVisible();
+  await expect(page.getByTestId('hovercard')).toContainText('2 voices here');
+  await expect(page.getByTestId('hovercard')).toContainText('Click to choose');
   await page.mouse.click(box.x + a[0] + 1.5, box.y + a[1]);
   const chooser = page.getByRole('group', { name: '2 voices here' });
   await expect(chooser).toBeVisible();
@@ -351,14 +355,14 @@ test('pinch (two touches) zooms, a drag pans, a one-finger drag does not scroll 
 test.describe('phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
 
-  test('in-page map is static (one finger scrolls the page); Explore opens a full-screen map with zoom and a bottom sheet', async ({ page }) => {
+  test('the phone map is interactive (zoom buttons, no page scroll under a finger) and a tapped voice opens the bottom sheet above the tab bar', async ({ page }) => {
     await seed(page, YOU);
     await openMap(page);
     const plot = page.getByTestId('plot');
-    expect(
-      await plot.evaluate((e) => getComputedStyle(e).touchAction),
-    ).toContain('pan-y');
-    await expect(page.getByRole('group', { name: 'Zoom' })).toHaveCount(0);
+    expect(await plot.evaluate((e) => getComputedStyle(e).touchAction)).toBe(
+      'none',
+    );
+    await expect(page.getByRole('group', { name: 'Zoom' })).toBeVisible();
     // axis labels are at least 12 px on screen
     expect(
       await page
@@ -366,25 +370,23 @@ test.describe('phone', () => {
         .first()
         .evaluate((e) => parseFloat(getComputedStyle(e).fontSize)),
     ).toBeGreaterThanOrEqual(12);
-    const inPage = (await plot.boundingBox())!;
-    await page.getByRole('button', { name: 'Explore' }).click();
-    const dlg = page.getByRole('dialog', { name: 'Explore the map' });
-    await expect(dlg).toBeVisible();
-    const full = (await plot.boundingBox())!;
-    expect(full.height).toBeGreaterThan(inPage.height * 1.6);
-    expect(await plot.evaluate((e) => getComputedStyle(e).touchAction)).toBe(
-      'none',
-    );
-    await expect(page.getByRole('group', { name: 'Zoom' })).toBeVisible();
     await page.getByRole('button', { name: 'Zoom in' }).click();
     await expect.poll(() => kOf(page)).toBeGreaterThan(1.5);
-    // tap a voice: the sheet appears at the bottom
+    // tap a voice: the sheet appears at the bottom, above the tab bar
     await page.getByRole('button', { name: 'Find me' }).click();
     await expect.poll(() => kOf(page)).toBeGreaterThanOrEqual(4);
     await page.waitForTimeout(500);
-    await page.getByTestId('plot').tap({ position: { x: 100, y: 120 } });
-    await page.getByRole('button', { name: 'Close' }).click();
-    await expect(dlg).toBeHidden();
+    const sheet = page.getByRole('complementary', { name: 'Selected voice' });
+    await expect(sheet).toBeHidden();
+    await plot.focus();
+    await page.keyboard.press('Shift+ArrowRight');
+    await expect(sheet).toBeVisible();
+    await page.waitForTimeout(600); // the sheet slides up
+    const tabs = (await page.locator('nav.tabbar').boundingBox())!;
+    const sb = (await sheet.boundingBox())!;
+    expect(sb.y + sb.height).toBeLessThanOrEqual(tabs.y + 2);
+    await sheet.getByRole('button', { name: 'Close' }).click();
+    await expect(sheet).toBeHidden();
     await expect(plot).toBeVisible();
   });
 });

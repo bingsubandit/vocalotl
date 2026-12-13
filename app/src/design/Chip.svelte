@@ -2,17 +2,20 @@
   // Filter chip (design system): `aria-pressed`; neutral chips show a check when on; `group` chips are tinted with the
   // group colour and carry its glyph (circle = female, triangle = male). `count` is part of the accessible name.
   import Check from '@lucide/svelte/icons/check';
-  import type { Snippet } from 'svelte';
+  import type { Component, Snippet } from 'svelte';
   let {
     pressed = $bindable(false),
     group,
     count,
+    icon: Icon,
     children,
     ...rest
   }: {
     pressed?: boolean;
     group?: 'female' | 'male';
     count?: number | string;
+    /** Shown while the chip is off (a check takes its place when it is on). */
+    icon?: Component<{ size?: number; 'aria-hidden'?: 'true' }>;
     children: Snippet;
     [k: string]: unknown;
   } = $props();
@@ -29,6 +32,8 @@
     <span class="mk {group}" aria-hidden="true"></span>
   {:else if pressed}
     <Check size={14} aria-hidden="true" />
+  {:else if Icon}
+    <Icon size={14} aria-hidden="true" />
   {/if}
   {@render children()}
   {#if count !== undefined}

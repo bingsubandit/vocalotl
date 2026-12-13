@@ -390,7 +390,12 @@
 
 <About bind:open={aboutOpen} version={VERSION} />
 
-<div class="app" class:focus class:compact={media.compact}>
+<div
+  class="app"
+  class:focus
+  class:compact={media.compact}
+  class:inspector={router.route === 'map' && !focus && !media.compact}
+>
   {#if focus}
     <FocusHeader
       steps={STEPS}
@@ -600,6 +605,12 @@
   @media (max-width: 1023px) {
     .app {
       grid-template-columns: var(--rail-w) minmax(0, 1fr);
+    }
+  }
+  /* the Map's inspector is a fixed 360 px panel at the right edge: the page makes room for it on the expanded layout */
+  @media (min-width: 1024px) {
+    .app.inspector {
+      padding-right: var(--inspector-w);
     }
   }
   .topbar {

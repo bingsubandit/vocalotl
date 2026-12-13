@@ -6,6 +6,10 @@ import { Delaunay } from 'd3-delaunay';
 import type { Reference } from './reference';
 
 export interface MapUser {
+  /** The session this point is (for the link to its page). */
+  id?: string;
+  /** ISO date of the session. */
+  date?: string;
   f0: number;
   /** 95% range of the median pitch (null if none). */
   f0Ci: [number, number] | null;
@@ -15,6 +19,8 @@ export interface MapUser {
 }
 /// An earlier session shown as a faded trail point.
 export interface MapPast {
+  /** The session (a trail point links to its page). */
+  id?: string;
   f0: number;
   scale: number;
   /** ISO date, for the hover title. */

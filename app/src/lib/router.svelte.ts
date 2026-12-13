@@ -24,8 +24,25 @@ export function sessionIdOf(hash: string): string | null {
 
 /// The session id of a Map address `#/map?session=<id>` (the map focused on that session), or null.
 export function mapSessionOf(hash: string): string | null {
+  return mapParam(hash, 'session');
+}
+
+/// The voice of `#/map?voice=<clip name>` (the map with that reference voice selected and centred), or null. The clip
+/// name is the voice's id in the reference table.
+export function mapVoiceOf(hash: string): string | null {
+  return mapParam(hash, 'voice');
+}
+
+function mapParam(hash: string, name: string): string | null {
   const q = hash.split('?')[1]?.split('#')[0];
-  return q ? new URLSearchParams(q).get('session') : null;
+  return q ? new URLSearchParams(q).get(name) : null;
+}
+
+/// The Map address that selects a reference voice (and optionally keeps a session focused).
+export function mapHref(voice: string, session?: string): string {
+  const q = new URLSearchParams({ voice });
+  if (session) q.set('session', session);
+  return `#/map?${q}`;
 }
 
 export function parseHash(hash: string): Route {

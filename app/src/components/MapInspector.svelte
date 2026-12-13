@@ -1,0 +1,499 @@
+<script lang="ts">
+  // The inspector of the map: a side panel from 1024 px (an overlay on the medium layout, only while something is
+  // selected) and a bottom sheet on a phone. It shows one reference voice (clip, "me, then this voice", values, how it
+  // compares with you, nearby voices) or your session (its numbers and a link to its page). Not modal: the map stays usable.
+  import {
+    compareRatio,
+    markerPath,
+    type Hit,
+    type MapUser,
+  } from '../lib/mapgeom';
+  import { noteName } from '../lib/describe';
+  import { nearestVoices, type Reference } from '../lib/reference';
+  import { player } from '../lib/player.svelte';
+  import { localPlayer } from '../lib/localplayer.svelte';
+  import ClipButton from './ClipButton.svelte';
+  import Button from '../design/Button.svelte';
+  import IconButton from '../design/IconButton.svelte';
+  import X from '@lucide/svelte/icons/x';
+  import Swap from '@lucide/svelte/icons/arrow-left-right';
+  import Locate from '@lucide/svelte/icons/locate-fixed';
+  import ArrowUpRight from '@lucide/svelte/icons/arrow-up-right';
+
+  let {
+    reference,
+    user,
+    hasAudio = false,
+    selected,
+    sheet,
+    onclose,
+    onpick,
+  }: {
+    reference: Reference;
+    user?: MapUser;
+    /** Your recording of the focused session is stored on this device. */
+    hasAudio?: boolean;
+    selected: Hit | null;
+    /** Phone: a bottom sheet. */
+    sheet: boolean;
+    onclose: () => void;
+    /** Show a reference voice on the map (select it and centre it). */
+    onpick: (i: number) => void;
+  } = $props();
+
+  const i = $derived(selected?.kind === 'ref' ? selected.index : -1);
+  const female = $derived(i >= 0 && reference.label[i] === 'F');
+  const group = $derived(female ? 'Female' : 'Male');
+  const dur = $derived(i >= 0 ? (reference.dur?.[i] ?? 0) : 0);
+  const clip = $derived(i >= 0 ? (reference.clip?.[i] ?? '') : '');
+  const source = $derived(
+    i < 0
+      ? ''
+      : [reference.corpus?.[i], dur > 0 ? `clip ${dur.toFixed(1)} s` : '']
+          .filter(Boolean)
+          .join(' · '),
+  );
+  const what = (j: number, d = 0, e = 2) =>
+    `${reference.f0[j].toFixed(d)} Hz, scale ${reference.scale[j].toFixed(e)}`;
+
+  // The two differences from you. Bars are full at 6 semitones and at 12% (drawn scales, not thresholds).
+  const dSt = $derived(
+    user && i >= 0 ? compareRatio(reference.f0[i] / user.f0).semitones : 0,
+  );
+  const dPct = $derived(
+    user && i >= 0 ? compareRatio(reference.scale[i] / user.scale).percent : 0,
+  );
+  const sign = (v: number, d: number) => {
+    const r = Number(v.toFixed(d));
+    return r === 0 ? '0' : `${r < 0 ? '−' : '+'}${Math.abs(r).toFixed(d)}`;
+  };
+  // Words only say "about the same" below half a semitone and 2%: finer than a repeat reading of the same voice differs.
+  const sentence = $derived.by(() => {
+    const p =
+      Math.abs(dSt) < 0.5 ? '' : dSt > 0 ? 'Higher pitch' : 'Lower pitch';
+    const r =
+      Math.abs(dPct) < 2
+        ? ''
+        : `${Math.abs(dPct) < 8 ? 'slightly ' : ''}${dPct > 0 ? 'brighter' : 'darker'} resonance`;
+    if (!p && !r) return 'About the same pitch and resonance as you.';
+    if (!p) return `About the same pitch, and ${r} than you.`;
+    if (!r) return `${p}, about the same resonance as you.`;
+    return `${p} and ${r} than you.`;
+  });
+  const near = $derived.by(() => {
+    if (i < 0) return [];
+    return nearestVoices(reference, reference.f0[i], reference.scale[i], 4)
+      .filter((n) => n.index !== i)
+      .slice(0, 3);
+  });
+  /** Digits for the nearby rows: one more when two rows would read the same as drawn. */
+  const digits = $derived.by(() => {
+    const coarse = near.map((n) => what(n.index));
+    return coarse.some((c, k) => coarse.indexOf(c) !== k) ? [1, 3] : [0, 2];
+  });
+  const fill = (v: number, full: number) =>
+    `left:${v < 0 ? 50 - Math.min(48, (-v / full) * 48) : 50}%;width:${Math.min(48, (Math.abs(v) / full) * 48)}%`;
+
+  const dayOf = (iso?: string) =>
+    iso
+      ? new Date(iso).toLocaleDateString(undefined, {
+          weekday: 'short',
+          day: 'numeric',
+          month: 'short',
+          ...(new Date(iso).getFullYear() !== new Date().getFullYear()
+            ? { year: 'numeric' }
+            : {}),
+        })
+      : '';
+  // "Me, then this voice": your recording, then the clip right after it.
+  function meThenVoice() {
+    if (!user?.id || !clip) return;
+    void localPlayer.playThen(user.id, () => player.play(clip));
+  }
+  const showYou = $derived(selected?.kind === 'you' && !!user);
+</script>
+
+{#snippet marker(isF: boolean, size = 14)}
+  <svg width={size} height={size} viewBox="-8 -8 16 16" aria-hidden="true">
+    <path
+      d={markerPath([[0, 0]], isF ? 'circle' : 'triangle', 5.5)}
+      fill={isF ? 'var(--female)' : 'var(--male)'}
+    />
+  </svg>
+{/snippet}
+
+<aside
+  class="inspector"
+  class:sheet
+  class:open={showYou || i >= 0}
+  aria-label="Selected voice"
+  data-testid="inspector"
+  hidden={sheet && !(showYou || i >= 0)}
+>
+  {#if sheet}
+    <span class="grab" aria-hidden="true"></span>
+  {/if}
+  {#if i >= 0 && sheet}
+    <div class="row top">
+      {@render marker(female)}
+      <b class="name">{group} voice</b>
+      <span class="xs muted">{source.replace('clip ', '')}</span>
+      <span class="spacer"></span>
+      <IconButton icon={X} label="Close" onclick={onclose} />
+    </div>
+    <div class="row">
+      {#if clip}
+        <ClipButton {clip} what={what(i)} />
+      {/if}
+      <div class="grow">
+        <b class="num xl">{reference.f0[i].toFixed(0)}</b>
+        <span class="sm muted">Hz</span>
+        <b class="num xl gap">{reference.scale[i].toFixed(2)}</b>
+        <span class="sm muted">scale</span>
+        {#if user}
+          <div class="xs muted" data-testid="vs-you">
+            {sign(dSt, 1)} st · {sign(dPct, 0)}% vs you
+          </div>
+        {/if}
+      </div>
+      {#if user && hasAudio && clip}
+        <IconButton
+          icon={Swap}
+          boxed
+          label="Play me, then this voice"
+          onclick={meThenVoice}
+        />
+      {/if}
+    </div>
+  {:else if i >= 0}
+    <div class="row top">
+      {@render marker(female, 16)}
+      <div class="grow">
+        <h2>{group} voice</h2>
+        <div class="xs muted">{source}</div>
+      </div>
+      <IconButton icon={X} label="Close" onclick={onclose} />
+    </div>
+    <div class="row play">
+      {#if clip}
+        <ClipButton {clip} what={what(i)} large />
+      {:else}
+        <p class="sm muted">No clip for this voice.</p>
+      {/if}
+      {#if user && hasAudio && clip}
+        <div class="swap">
+          <Button variant="secondary" icon={Swap} onclick={meThenVoice}
+            >Me, then this voice</Button
+          >
+        </div>
+      {/if}
+    </div>
+    <div class="kv">
+      <div>
+        <div class="xs muted">Pitch</div>
+        <span class="num big">{reference.f0[i].toFixed(0)}</span>
+        <span class="muted sm">Hz · {noteName(reference.f0[i])}</span>
+      </div>
+      <div>
+        <div class="xs muted">Resonance</div>
+        <span class="num big">{reference.scale[i].toFixed(2)}</span>
+        <span class="muted sm">scale</span>
+      </div>
+    </div>
+    {#if user}
+      <section class="col" aria-label="Compared with you">
+        <h3>Compared with you</h3>
+        <div class="cmp">
+          <span class="muted">Pitch</span>
+          <div class="dbar" aria-hidden="true">
+            <span class="z"></span><span class="v" style={fill(dSt, 6)}></span>
+          </div>
+          <b class="num" data-testid="cmp-pitch">{sign(dSt, 1)} st</b>
+        </div>
+        <div class="cmp">
+          <span class="muted">Resonance</span>
+          <div class="dbar" aria-hidden="true">
+            <span class="z"></span
+            ><span class="v" style={fill(dPct, 12)}></span>
+          </div>
+          <b class="num" data-testid="cmp-res">{sign(dPct, 0)}%</b>
+        </div>
+        <p class="xs muted">{sentence}</p>
+      </section>
+    {:else}
+      <p class="sm muted">Record a session to compare this voice with yours.</p>
+    {/if}
+    {#if near.length}
+      <section aria-label="Near this voice">
+        <h3>Near this voice</h3>
+        <ul class="list">
+          {#each near as n (n.index)}
+            {@const j = n.index}
+            <li class="li">
+              <ClipButton
+                clip={reference.clip?.[j] ?? ''}
+                what={what(j, digits[0], digits[1])}
+              />
+              {@render marker(reference.label[j] === 'F', 12)}
+              <span class="main-t num grow"
+                >{reference.f0[j].toFixed(digits[0])} Hz ·
+                {reference.scale[j].toFixed(digits[1])}</span
+              >
+              <IconButton
+                icon={Locate}
+                size={18}
+                label="Show {what(j, digits[0], digits[1])} on the map"
+                onclick={() => onpick(j)}
+              />
+            </li>
+          {/each}
+        </ul>
+      </section>
+    {/if}
+  {:else if showYou && user}
+    <div class="row top">
+      <svg width="16" height="16" viewBox="-8 -8 16 16" aria-hidden="true">
+        <path d="M0 -7L7 0L0 7L-7 0Z" fill="var(--text)" />
+      </svg>
+      <div class="grow">
+        <h2>{user.id ? 'Your session' : 'You'}</h2>
+        {#if user.date}
+          <div class="xs muted">{dayOf(user.date)}</div>
+        {/if}
+      </div>
+      <IconButton icon={X} label="Close" onclick={onclose} />
+    </div>
+    <div class="kv">
+      <div>
+        <div class="xs muted">Pitch</div>
+        <span class="num big">{user.f0.toFixed(0)}</span>
+        <span class="muted sm">Hz · {noteName(user.f0)}</span>
+        {#if user.f0Ci}
+          <div class="xs muted">
+            95% range {user.f0Ci[0].toFixed(0)} to {user.f0Ci[1].toFixed(0)}
+          </div>
+        {/if}
+      </div>
+      <div>
+        <div class="xs muted">Resonance</div>
+        <span class="num big">{user.scale.toFixed(2)}</span>
+        <span class="muted sm">scale</span>
+        <div class="xs muted">
+          95% range {user.ci[0].toFixed(2)} to {user.ci[1].toFixed(2)}
+        </div>
+      </div>
+    </div>
+    {#if user.id}
+      <Button
+        variant="secondary"
+        icon={ArrowUpRight}
+        href="#/session/{encodeURIComponent(user.id)}"
+        >Open session</Button
+      >
+    {/if}
+  {:else}
+    <p class="sm muted empty">
+      Select a voice on the map to hear it, see its numbers and compare it with
+      you.
+    </p>
+  {/if}
+</aside>
+
+<style>
+  .inspector {
+    position: fixed;
+    margin: 0; /* the page's stack rule would push a sibling down */
+    z-index: var(--z-sheet);
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: var(--inspector-w);
+    overflow: auto;
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-5);
+    padding: var(--sp-6);
+    background: var(--surface);
+    border-left: 1px solid var(--border);
+    box-shadow: var(--elev-2);
+  }
+  /* medium layout: an overlay, only while something is selected */
+  @media (max-width: 1023px) {
+    .inspector:not(.open):not(.sheet) {
+      display: none;
+    }
+  }
+  .inspector.sheet {
+    z-index: calc(
+      var(--z-nav) - 1
+    ); /* the tab bar and its Record button stay on top of the sheet */
+    top: auto;
+    left: 0;
+    width: auto;
+    bottom: var(--tabbar-h);
+    gap: var(--sp-2);
+    padding: var(--sp-2) var(--sp-4) var(--sp-5);
+    border-left: 0;
+    border-bottom: 1px solid var(--border);
+    border-radius: var(--r-xl) var(--r-xl) 0 0;
+    box-shadow: var(--elev-3);
+    overflow: visible;
+    animation: up var(--dur-slow) var(--ease-standard);
+  }
+  .inspector[hidden] {
+    display: none;
+  }
+  @keyframes up {
+    from {
+      transform: translateY(24px);
+      opacity: 0;
+    }
+  }
+  .grab {
+    width: 40px;
+    height: 5px;
+    margin: var(--sp-1) auto 0;
+    border-radius: var(--r-full);
+    background: var(--border-strong);
+    opacity: 0.6;
+  }
+  .row {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-3);
+  }
+  .row.top {
+    align-items: center;
+  }
+  .grow {
+    flex: 1;
+    min-width: 0;
+  }
+  .spacer {
+    flex: 1;
+  }
+  .row.play {
+    align-items: flex-start;
+    gap: var(--sp-4);
+  }
+  .swap {
+    flex: 1;
+    margin-top: var(--sp-2);
+  }
+  .swap :global(.btn) {
+    width: 100%;
+  }
+  h2 {
+    margin: 0;
+    font-size: var(--fs-lg);
+    line-height: var(--lh-snug);
+  }
+  h3 {
+    margin: 0 0 var(--sp-3);
+    font-size: var(--fs-sm);
+    font-family: var(--font-sans);
+    letter-spacing: normal;
+  }
+  .name {
+    font-family: var(--font-display);
+    font-size: var(--fs-md);
+  }
+  .xs {
+    font-size: var(--fs-xs);
+  }
+  .sm {
+    font-size: var(--fs-sm);
+  }
+  .muted {
+    color: var(--text-muted);
+  }
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+  .xl {
+    font-size: var(--fs-xl);
+  }
+  .gap {
+    margin-left: var(--sp-3);
+  }
+  p {
+    margin: 0;
+  }
+  .kv {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--sp-3);
+  }
+  .kv > div {
+    padding: var(--sp-3);
+    border-radius: var(--r-md);
+    background: var(--surface-2);
+  }
+  .big {
+    font-size: var(--fs-2xl);
+    font-weight: var(--fw-semibold);
+  }
+  .col {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-3);
+  }
+  .col h3 {
+    margin: 0;
+  }
+  .cmp {
+    display: grid;
+    grid-template-columns: 90px 1fr 64px;
+    align-items: center;
+    gap: var(--sp-2);
+    font-size: var(--fs-sm);
+  }
+  .cmp b {
+    text-align: right;
+  }
+  .dbar {
+    position: relative;
+    height: 10px;
+    background: var(--surface-2);
+    border-radius: var(--r-full);
+  }
+  .dbar .z {
+    position: absolute;
+    left: 50%;
+    top: -3px;
+    bottom: -3px;
+    width: 2px;
+    background: var(--text-muted);
+  }
+  .dbar .v {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    border-radius: var(--r-full);
+    background: var(--accent-data);
+  }
+  .list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .li {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-3);
+    min-height: 56px;
+    padding: var(--sp-2) var(--sp-3);
+    border-radius: var(--r-md);
+  }
+  .li + .li {
+    border-top: 1px solid var(--border);
+  }
+  .main-t {
+    font-weight: var(--fw-semibold);
+  }
+  .empty {
+    max-width: 24ch;
+  }
+</style>

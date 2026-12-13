@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/svelte';
+import { render, screen, within } from '@testing-library/svelte';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -113,9 +113,14 @@ describe('VoiceMap', () => {
   };
   it('has a legend with shape, group name and count, and You', () => {
     render(VoiceMap, { reference: ref, user });
-    expect(screen.getByText(/Female \(2\)/)).toBeInTheDocument();
-    expect(screen.getByText(/Male \(1\)/)).toBeInTheDocument();
-    expect(screen.getByText(/You, with 95% ranges/)).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /Female 2/ }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Male 1/ })).toBeInTheDocument();
+    const legend = within(screen.getByRole('list', { name: 'Legend' }));
+    expect(legend.getByText('Female')).toBeInTheDocument();
+    expect(legend.getByText('Male')).toBeInTheDocument();
+    expect(legend.getByText(/You · dashed: 95% range/)).toBeInTheDocument();
   });
   it('shows your values with both ranges, and a reference dot with its label and corpus, from the keyboard', async () => {
     render(VoiceMap, { reference: ref, user });
@@ -151,9 +156,14 @@ describe('VoiceMap', () => {
       reference: { ...ref, clip: ['a', 'b', 'c'], corpus: ['', '', ''] },
       user,
     });
-    const near = screen.getByRole('region', { name: 'Voices near you' });
-    expect(near.textContent).not.toMatch(/,\s*(?:\n|$)|,\s*,/);
-    for (const li of near.querySelectorAll('li')) {
+    await fireEvent.keyDown(screen.getByRole('application'), {
+      key: 'ArrowRight',
+      shiftKey: true,
+    });
+    const panel = screen.getByRole('complementary', { name: 'Selected voice' });
+    expect(panel).toHaveTextContent(/(Female|Male) voice/);
+    expect(panel.textContent).not.toMatch(/,\s*,|(Female|Male)\s*,|·\s*$/);
+    for (const li of panel.querySelectorAll('li')) {
       expect(li.textContent).not.toMatch(/(Female|Male)\s*,/);
     }
   });
@@ -162,13 +172,11 @@ describe('VoiceMap', () => {
     expect(screen.getByRole('note')).toHaveTextContent(
       'Your pitch could not be measured, so you are not shown on the map.',
     );
-    expect(screen.queryByText(/You, with 95% ranges/)).toBeNull();
+    expect(screen.queryByText(/You · dashed: 95% range/)).toBeNull();
   });
   it('has a table view with the same facts', async () => {
     render(VoiceMap, { reference: ref, user });
-    await fireEvent.click(
-      screen.getByRole('button', { name: 'Show as table' }),
-    );
+    await fireEvent.click(screen.getByRole('button', { name: 'Table' }));
     expect(screen.getByRole('table')).toHaveTextContent('Female');
     expect(screen.getByRole('table')).toHaveTextContent('You (95% range)');
   });

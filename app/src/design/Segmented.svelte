@@ -1,11 +1,16 @@
 <script lang="ts">
   // Segmented control, 2 to 3 options: role=group with aria-pressed buttons; the selected one is a raised surface.
+  import type { Component } from 'svelte';
   let {
     options,
     value = $bindable(),
     label,
   }: {
-    options: { id: string; label: string }[];
+    options: {
+      id: string;
+      label: string;
+      icon?: Component<{ size?: number; 'aria-hidden'?: 'true' }>;
+    }[];
     value: string;
     label: string;
   } = $props();
@@ -18,6 +23,9 @@
       aria-pressed={value === o.id}
       onclick={() => (value = o.id)}
     >
+      {#if o.icon}
+        <o.icon size={16} aria-hidden="true" />
+      {/if}
       {o.label}
     </button>
   {/each}
@@ -32,6 +40,9 @@
     background: var(--surface-2);
   }
   button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
     min-height: 34px;
     padding: 0 var(--sp-3);
     border: 0;

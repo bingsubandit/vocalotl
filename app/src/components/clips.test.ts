@@ -104,20 +104,24 @@ describe('ClipButton ring', () => {
 });
 
 describe('VoiceMap clips', () => {
-  it('lists the five nearest voices with a clip, each with a play button', () => {
+  it('lists up to three voices near the selected one with a clip, each with a play button, and never the voice itself', async () => {
     render(VoiceMap, { reference: ref, user });
-    expect(
-      screen.getByRole('heading', { name: 'Voices near you' }),
-    ).toBeInTheDocument();
+    await fireEvent.keyDown(screen.getByRole('application'), {
+      key: 'ArrowRight',
+      shiftKey: true,
+    });
     const near = within(
-      screen.getByRole('region', { name: 'Voices near you' }),
+      screen.getByRole('region', { name: 'Near this voice' }),
     );
     const buttons = near.getAllByRole('button', { name: /^Play voice/ });
-    expect(buttons).toHaveLength(5);
-    // the speaker without a clip (index 6, 130 Hz, scale 1.0, nearest to you) is never offered
+    expect(buttons).toHaveLength(3);
+    // the speaker without a clip (index 6, 130 Hz, scale 1.0) is never offered
     expect(
       buttons.some((b) => /130 Hz/.test(b.getAttribute('aria-label') ?? '')),
     ).toBe(false);
+    expect(near.getAllByRole('button', { name: /on the map$/ })).toHaveLength(
+      3,
+    );
   });
   it('plays the selected dot from the keyboard (Enter) and offers a play button in the selection panel', async () => {
     const toggle = vi.spyOn(player, 'toggle').mockImplementation(() => {});
@@ -126,7 +130,7 @@ describe('VoiceMap clips', () => {
     await fireEvent.keyDown(plot, { key: 'ArrowRight', shiftKey: true });
     const panel = screen.getByRole('complementary', { name: 'Selected voice' });
     expect(
-      within(panel).getByRole('button', { name: /^Play voice/ }),
+      within(panel).getAllByRole('button', { name: /^Play voice/ })[0],
     ).toBeInTheDocument();
     await fireEvent.keyDown(plot, { key: 'Enter' });
     expect(toggle).toHaveBeenCalledTimes(1);

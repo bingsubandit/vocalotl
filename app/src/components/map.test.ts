@@ -39,27 +39,24 @@ const click = (plot: Element, x: number, y: number) =>
 describe('Map v2 component', () => {
   it('filter chips show live counts and the table follows the same filters', async () => {
     render(VoiceMap, { reference: ref, user });
-    expect(
-      screen.getByRole('button', { name: /Female \(4\)/ }),
-    ).toHaveAttribute('aria-pressed', 'true');
-    expect(
-      screen.getByRole('button', { name: /VCTK \(4\)/ }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Female 4/ })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(screen.getByRole('button', { name: /VCTK 4/ })).toBeInTheDocument();
     await fireEvent.click(screen.getByRole('button', { name: /Has clip/ }));
     // 6 voices have a clip: 3 M (a, b, c), 3 F (e, g, h); the chips now count the clip voices
     expect(
-      screen.getByRole('button', { name: /Female \(3\)/ }),
+      screen.getByRole('button', { name: /Female 3/ }),
     ).toBeInTheDocument();
     expect(screen.getByTestId('shown')).toHaveTextContent(
       'Showing 6 of 8 voices',
     );
-    await fireEvent.click(screen.getByRole('button', { name: /Male \(3\)/ }));
+    await fireEvent.click(screen.getByRole('button', { name: /Male 3/ }));
     expect(screen.getByTestId('shown')).toHaveTextContent(
       'Showing 3 of 8 voices',
     );
-    await fireEvent.click(
-      screen.getByRole('button', { name: 'Show as table' }),
-    );
+    await fireEvent.click(screen.getByRole('button', { name: 'Table' }));
     expect(screen.getByTestId('n-F')).toHaveTextContent('3');
     expect(screen.getByTestId('n-M')).toHaveTextContent('0');
     expect(screen.getByRole('table')).toHaveTextContent(
@@ -81,33 +78,33 @@ describe('Map v2 component', () => {
     expect(panel).toHaveTextContent('VCTK');
   });
 
-  it('a click on a single voice selects it; the panel shows pitch, scale, group, dataset, play and "Compare with me"', async () => {
+  it('a click on a single voice selects it; the inspector shows pitch, resonance, group, dataset, play and how it compares with you', async () => {
     const toggle = vi.spyOn(player, 'toggle').mockImplementation(() => {});
     render(VoiceMap, { reference: ref, user });
     await click(screen.getByTestId('plot'), sc.x(220), sc.y(1.15) + 5);
     const panel = screen.getByRole('complementary', { name: 'Selected voice' });
     expect(panel).toHaveTextContent('220 Hz');
     expect(panel).toHaveTextContent('1.15');
-    expect(panel).toHaveTextContent('Female');
+    expect(panel).toHaveTextContent('Female voice');
     expect(panel).toHaveTextContent('LibriSpeech');
     expect(
       within(panel).getByText('No clip for this voice.'),
     ).toBeInTheDocument();
     await click(screen.getByTestId('plot'), sc.x(200), sc.y(1.1));
     await fireEvent.click(
-      within(panel).getByRole('button', { name: /^Play voice/ }),
+      within(panel).getByRole('button', {
+        name: 'Play voice: 200 Hz, scale 1.10',
+      }),
     );
     expect(toggle).toHaveBeenCalledWith('e');
-    const cmp = within(panel).getByRole('button', { name: 'Compare with me' });
-    expect(cmp).toHaveAttribute('aria-pressed', 'false');
-    await fireEvent.click(cmp);
-    // 200 Hz vs 170 Hz: 12 log2(200/170) = 2.8 semitones, +18%; scale 1.1 vs 1.02: 1.3 semitones, +8%
-    const list = within(panel).getByRole('list', { name: 'Compared with you' });
-    expect(list).toHaveTextContent(
-      'Pitch: 2.8 semitones (+18%) higher than yours',
-    );
-    expect(list).toHaveTextContent(
-      'Resonance: 1.3 semitones (+8%) higher than yours',
+    // 200 Hz vs 170 Hz: 12 log2(200/170) = 2.8 semitones; scale 1.1 vs 1.02: +8%
+    const cmp = within(panel).getByRole('region', {
+      name: 'Compared with you',
+    });
+    expect(within(cmp).getByTestId('cmp-pitch')).toHaveTextContent('+2.8 st');
+    expect(within(cmp).getByTestId('cmp-res')).toHaveTextContent('+8%');
+    expect(cmp).toHaveTextContent(
+      'Higher pitch and slightly brighter resonance than you.',
     );
   });
 
