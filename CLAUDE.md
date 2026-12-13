@@ -38,3 +38,6 @@ No UI implementation without owner-approved mockups. Every visual change goes th
 3. **Build:** only after approval, one screen at a time against the approved mockups.
 
 Why: the first redesign was built from a written spec without approved mockups, and the owner found the result "still ugly and not well-designed".
+
+## No AI art (owner, 2026-12-13)
+No AI-drawn or generated illustrations, mascots or images anywhere: not in the app, the mockups or the docs. Visuals come from the data, typography, the Lucide icon set and the colour system, unless the owner supplies the art.
