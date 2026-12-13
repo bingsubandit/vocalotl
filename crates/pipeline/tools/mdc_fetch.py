@@ -6,11 +6,43 @@ tagged SLUG as soon as it is complete and deleted (about 2 GiB of disk), and SHA
 its size) is uploaded last: a release without SHA256SUMS is incomplete. Skips everything (no MDC call) when the release already has a SHA256SUMS whose parts
 all exist: the quota guard (7 downloads a day on the Free plan). Audio never goes to a public place."""
 
-import hashlib, json, os, subprocess, sys, urllib.error, urllib.request
+import hashlib, json, os, subprocess, sys, time, urllib.error, urllib.request
 
 REPO = "bingsubandit/vocalotl-data"
 API = "https://mozilladatacollective.com/api"
 PART_BYTES = 2000 * 1024 * 1024
+
+
+class ResumableStream:
+    """GET of the presigned archive URL that survives connection resets: on an error it reopens the same URL with a Range header from the bytes
+    already read (a reset at 2 GiB of the 7.5 GB British set cost a whole MDC download of the daily quota)."""
+
+    def __init__(self, url):
+        self.url, self.pos, self.r = url, 0, None
+
+    def _open(self):
+        h = {"User-Agent": "vocalotl-extract"}
+        if self.pos:
+            h["Range"] = f"bytes={self.pos}-"
+        self.r = urllib.request.urlopen(
+            urllib.request.Request(self.url, headers=h), timeout=300
+        )
+
+    def read(self, n):
+        for attempt in range(12):
+            try:
+                if self.r is None:
+                    self._open()
+                b = self.r.read(n)
+                self.pos += len(b)
+                return b
+            except Exception as e:
+                print(
+                    f"read error at byte {self.pos}: {type(e).__name__}; resuming (attempt {attempt + 1})"
+                )
+                self.r = None
+                time.sleep(min(60, 2**attempt))
+        raise SystemExit(f"download failed at byte {self.pos} after 12 resumes")
 
 
 def gh(*a, check=True):
