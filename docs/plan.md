@@ -429,6 +429,18 @@ Source: `docs/research/voice-quality.md`.
       - short copy (owner, 2026-12-12): each result is its value with its range plus at most one sentence; explanations go behind a "How are these measured?" disclosure.
       - charts follow the dataviz procedure: colour plus shape for groups (no pink/blue), a legend, hover or tap tooltips, and both uncertainties shown for the user's point.
     - Why: small bundle and cheap reactivity for live meters on phones; the custom pieces (map, meters, audio checks) gain little from a pre-styled kit.
+  - **Design v3 approved by the owner (2026-12-13):**
+    - The mockups and design system in `docs/design/` are approved.
+    - Owner answers: lagoon cyan replaces violet as the accent; the Practice tab shows "Soon"; the result labels "Female range / Between groups / Male range" are kept.
+    - "New recording" replaces "Record again". No AI art.
+    - Build order, one screen at a time against the mockups, each checked side by side, with critique and accessibility checks, before the next:
+      1. foundation;
+      2. Home;
+      3. sound check and reading;
+      4. result and session page;
+      5. map;
+      6. Progress;
+      7. Settings.
 - **M5:** shifted demos and next-step suggestions.
 - **M6:** progress history and sync.
 
