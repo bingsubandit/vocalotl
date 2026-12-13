@@ -1,6 +1,9 @@
-/* Design tokens. Violet brand accent (no UI colour reads as a gender); rose and cobalt are the Female and Male group
-   colours only (owner decision, Dec 12: reverses the earlier no-pink/blue rule). Text pairs are WCAG AA (4.5:1 normal
-   text, 3:1 large text and UI parts); the pairs are tested in src/design/contrast.test.ts. */
+/* vocalotl design tokens, v3 (design pass, 2026-12-12). Source of truth: docs/design/design-system.md.
+   Light theme first; dark via prefers-color-scheme unless the user picked a theme ([data-theme]).
+   Copied from docs/design/tokens.css (approved design v3) plus the dark block under the media query and the legacy aliases at the end.
+   Every text and UI pair is WCAG 2.1 AA; ratios are listed in design-system.md, section "Colour".
+   Data colours (female, male, accent-data) pass the dataviz validate_palette.js all-pairs gates. */
+
 @font-face {
   font-family: "Outfit Variable";
   font-style: normal;
@@ -9,114 +12,278 @@
   src: url("../assets/fonts/outfit-latin-wght-normal.woff2")
     format("woff2-variations");
 }
+
 :root {
   color-scheme: light dark;
 
-  /* type scale (1.2 ratio) */
-  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  /* Type. Body: system UI stack. Display (headings, hero numbers): Outfit (SIL OFL 1.1). */
+  --font-sans:
+    system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
   --font-display: "Outfit Variable", var(--font-sans);
-  --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
-  --text-sm: 0.875rem;
-  --text-md: 1rem;
-  --text-lg: 1.2rem;
-  --text-xl: 1.44rem;
-  --text-2xl: 1.728rem;
-  --text-3xl: 2.07rem;
-  --leading: 1.5;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --fs-xs: 0.75rem; /* 12 px: axis ticks, captions, badges */
+  --fs-sm: 0.875rem; /* 14 px: secondary text, chips, table */
+  --fs-md: 1rem; /* 16 px: body, buttons */
+  --fs-lg: 1.125rem; /* 18 px: card titles */
+  --fs-xl: 1.375rem; /* 22 px: section titles */
+  --fs-2xl: 1.75rem; /* 28 px: page titles */
+  --fs-3xl: 2.25rem; /* 36 px: metric values */
+  --fs-4xl: 3rem; /* 48 px: hero metric (Result), onboarding title */
+  --lh-tight: 1.15;
+  --lh-snug: 1.3;
+  --lh-body: 1.5;
+  --fw-regular: 400;
+  --fw-medium: 500;
+  --fw-semibold: 600;
+  --fw-bold: 700;
+  --tracking-display: -0.01em;
+  --measure: 38rem; /* longest line of running text */
 
-  /* spacing */
-  --space-1: 0.25rem;
-  --space-2: 0.5rem;
-  --space-3: 0.75rem;
-  --space-4: 1rem;
-  --space-5: 1.5rem;
-  --space-6: 2rem;
-  --space-7: 3rem;
+  /* Spacing: 4 px base. */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+  --sp-10: 40px;
+  --sp-12: 48px;
+  --sp-16: 64px;
 
-  /* radius and touch */
-  --radius-sm: 4px;
-  --radius-md: 8px;
-  --radius-lg: 14px;
-  --touch: 44px;
-  --measure: 40rem;
+  /* Radii. */
+  --r-xs: 4px; /* badges, tooltips */
+  --r-sm: 8px; /* inputs, small buttons, chart tooltip */
+  --r-md: 12px; /* buttons, list rows */
+  --r-lg: 16px; /* cards */
+  --r-xl: 24px; /* sheets, dialogs, hero card */
+  --r-full: 999px; /* chips, pills, round buttons */
 
-  /* motion: one easing, three durations; under prefers-reduced-motion (base.css) all are at most 120 ms and nothing moves */
-  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --dur-1: 120ms;
-  --dur-2: 200ms;
-  --dur-3: 320ms;
+  /* Sizes. */
+  --touch: 44px; /* minimum target (WCAG 2.5.5) */
+  --icon-sm: 16px;
+  --icon-md: 20px;
+  --icon-lg: 24px;
+  --rail-w: 88px; /* medium layout */
+  --sidebar-w: 240px; /* expanded layout */
+  --inspector-w: 360px;
+  --topbar-h: 56px;
+  --tabbar-h: 64px;
+  --content-max: 1080px;
 
-  --scrim: rgb(0 0 0 / 0.55);
+  /* Motion. One standard curve for entering/moving, one for leaving.
+     The play ring and level meter are driven per frame by real values: never eased. */
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1); /* enter, move, expand */
+  --ease-exit: cubic-bezier(0.3, 0, 1, 1); /* leave, collapse */
+  --ease-linear: linear; /* progress driven by time */
+  --dur-instant: 100ms; /* press feedback, colour on hover */
+  --dur-fast: 150ms; /* hover lift, tooltip in, chip toggle */
+  --dur-base: 220ms; /* expand/collapse, tab indicator, dot grow */
+  --dur-slow: 300ms; /* side panel, bottom sheet, dialog in */
+  --dur-chart: 450ms; /* chart domain change (zoom buttons, filter), point drop-in */
+  --dur-count: 600ms; /* number tween on a new result */
 
-  /* layout */
-  --nav-h: 3.5rem;
+  /* Z layers. */
+  --z-sticky: 10;
+  --z-nav: 20;
+  --z-sheet: 40;
+  --z-toast: 50;
+  --z-tooltip: 60;
 }
 
-/* light (default) */
+/* ---------- Light (default) ---------- */
 :root,
 :root[data-theme="light"] {
-  --bg: #fbfaf7;
-  --surface: #ffffff;
-  --surface-2: #efede6;
-  --border: #8a867b; /* 3.4:1 on bg: UI part */
-  --border-soft: #d6d2c6;
-  --text: #1c1b18; /* 16.6:1 */
-  --text-muted: #55524a; /* 7.6:1 */
-  --accent: #6d4aff; /* violet; 4.9:1 on bg */
-  --accent-text: #ffffff;
-  --accent-soft: #f3f0ff;
-  --warn: #8a3b00; /* 7.0:1 on bg */
-  --warn-soft: #fbe8d4;
-  --ok: #1d5c2a;
-  --focus: #6d4aff;
-  /* group colours, validated all-pairs with validate_palette.js (design/README.md) */
-  --female: #d6336c;
-  --male: #2563eb;
-  --ref-dot: #6e6a5f;
-  --elev-1: 0 1px 2px rgb(28 27 24 / 0.08), 0 1px 1px rgb(28 27 24 / 0.06);
-  --elev-2: 0 6px 18px rgb(28 27 24 / 0.14), 0 2px 4px rgb(28 27 24 / 0.08);
+  /* neutral: cool grey with a slight blue-green cast, to sit with the lagoon accent */
+  --bg: #f6f7f8; /* page plane */
+  --surface: #ffffff; /* cards, chart surface */
+  --surface-2: #eef0f2; /* inset wells, segmented track, hover wash base */
+  --surface-3: #e3e6e9; /* pressed wash */
+  --border: #dde1e5; /* hairlines, card outline (decorative only) */
+  --border-strong: #7d848c; /* input outlines, unselected chip outline: 3.6:1 on surface */
+  --text: #15181c; /* 17.8:1 on surface, 16.6:1 on bg */
+  --text-muted: #545b64; /* 6.9:1 on surface, 6.0:1 on surface-2 */
+  --grid: #e7e9ec; /* chart gridline */
+  --axis: #b9bec4; /* chart baseline */
+  --ref-dot: #6b727a; /* reference-voice dots: 4.9:1 on surface */
+
+  /* brand accent: lagoon cyan. UI step for fills and text, data step for chart marks */
+  --accent: #0e7490; /* 5.4:1 on surface; white on it 5.4:1 */
+  --accent-hover: #0b5f77;
+  --accent-press: #094e62;
+  --on-accent: #ffffff;
+  --accent-soft: #e3f3f5; /* selected wash; accent text on it 4.7:1 */
+  --accent-link: #0e7490; /* accent used as text; same step as accent in light */
+  --accent-data: #0891b2; /* chart line for "your sessions": 3.7:1 */
+  --focus-ring: #0e7490;
+
+  /* data: groups. Colour plus shape: female = circle, male = triangle. */
+  --female: #d6336c; /* 4.6:1 on surface */
+  --male: #2563eb; /* 5.2:1 */
+  --female-text: #b5235a; /* text in group colour: 6.3:1 */
+  --male-text: #1d4ed8; /* 6.7:1 */
+  --female-band: rgb(214 51 108 / 0.16);
+  --female-band-core: rgb(214 51 108 / 0.38);
+  --male-band: rgb(37 99 235 / 0.14);
+  --male-band-core: rgb(37 99 235 / 0.34);
+  --you: #15181c; /* "You" diamond: ink, never a hue */
+  --you-ring: #ffffff;
+  --you-halo: rgb(8 145 178 / 0.28);
+
+  /* status: never alone, always icon + label */
+  --ok: #136f35;
+  --ok-soft: #e6f4ea; /* 6.3:1 on surface, 5.5:1 on ok-soft */
+  --warn: #a84d07;
+  --warn-soft: #fdf0e1; /* 5.6:1 on surface, 5.0:1 on warn-soft */
+  --danger: #b91c1c;
+  --danger-soft: #fdeaea; /* 6.5:1 on surface, 5.6:1 on danger-soft */
+  --on-danger: #ffffff; /* 6.5:1 */
+  --record: #dc2626; /* live-recording dot and Stop fill; white on it 4.8:1 */
+
+  --scrim: rgb(16 20 24 / 0.45);
+  --elev-0: none;
+  --elev-1: 0 1px 2px rgb(16 24 32 / 0.06), 0 1px 3px rgb(16 24 32 / 0.06);
+  --elev-2: 0 4px 12px rgb(16 24 32 / 0.1), 0 1px 3px rgb(16 24 32 / 0.08);
+  --elev-3: 0 16px 40px rgb(16 24 32 / 0.18), 0 4px 10px rgb(16 24 32 / 0.08);
 }
+
+/* ---------- Dark ---------- */
+:root[data-theme="dark"] {
+  --bg: #0f1113;
+  --surface: #16181b;
+  --surface-2: #1f2226;
+  --surface-3: #2a2e33;
+  --border: #2c3036;
+  --border-strong: #79818b; /* 4.5:1 on surface */
+  --text: #eceef0; /* 15.3:1 */
+  --text-muted: #a7aeb7; /* 8.0:1 */
+  --grid: #24282d;
+  --axis: #464c53;
+  --ref-dot: #a3aab3;
+
+  --accent: #27afbc; /* 6.7:1 on surface; ink #071b1e on it 6.7:1 */
+  --accent-hover: #45c0cc;
+  --accent-press: #1e8f9a;
+  --on-accent: #071b1e;
+  --accent-soft: #123236; /* link-step text on it 6.9:1 */
+  --accent-link: #5cc8d3; /* accent text on surfaces: 9.0:1 */
+  --accent-data: #27afbc;
+  --focus-ring: #5cc8d3;
+
+  --female: #e8508a; /* 5.0:1 */
+  --male: #4c8df6; /* 5.5:1 */
+  --female-text: #f07aa6; /* 6.8:1 */
+  --male-text: #7fb0fa; /* 8.0:1 */
+  --female-band: rgb(232 80 138 / 0.18);
+  --female-band-core: rgb(232 80 138 / 0.42);
+  --male-band: rgb(76 141 246 / 0.18);
+  --male-band-core: rgb(76 141 246 / 0.42);
+  --you: #ffffff;
+  --you-ring: #0f1113;
+  --you-halo: rgb(39 175 188 / 0.35);
+
+  --ok: #4ade80;
+  --ok-soft: #10291a;
+  --warn: #fbbf24;
+  --warn-soft: #2e2209;
+  --danger: #f87171;
+  --danger-soft: #331414;
+  --on-danger: #1a0606; /* 7.4:1 on danger */
+  --record: #dc2626; /* same step as light: white on it 4.8:1; 3.7:1 vs dark surface */
+
+  --scrim: rgb(0 0 0 / 0.6);
+  --elev-1: 0 1px 2px rgb(0 0 0 / 0.5);
+  --elev-2: 0 6px 16px rgb(0 0 0 / 0.5), 0 1px 3px rgb(0 0 0 / 0.4);
+  --elev-3: 0 18px 44px rgb(0 0 0 / 0.6), 0 4px 10px rgb(0 0 0 / 0.4);
+}
+
+/* OS dark setting applies until the user picks a theme (same values as the [data-theme="dark"] block above). */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #14130f;
-    --surface: #1d1c17;
-    --surface-2: #2a2822;
-    --border: #8f8b7f;
-    --border-soft: #3b3930;
-    --text: #f0eee6;
-    --text-muted: #b9b5a8;
-    --accent: #a996ff;
-    --accent-text: #140c3a;
-    --accent-soft: #2b2260;
-    --warn: #ffb27a;
-    --warn-soft: #3d2610;
-    --ok: #86d395;
-    --focus: #a996ff;
-    --female: #e8508a;
-    --male: #4c8df6;
-    --ref-dot: #a9a598;
+    --bg: #0f1113;
+    --surface: #16181b;
+    --surface-2: #1f2226;
+    --surface-3: #2a2e33;
+    --border: #2c3036;
+    --border-strong: #79818b; /* 4.5:1 on surface */
+    --text: #eceef0; /* 15.3:1 */
+    --text-muted: #a7aeb7; /* 8.0:1 */
+    --grid: #24282d;
+    --axis: #464c53;
+    --ref-dot: #a3aab3;
+
+    --accent: #27afbc; /* 6.7:1 on surface; ink #071b1e on it 6.7:1 */
+    --accent-hover: #45c0cc;
+    --accent-press: #1e8f9a;
+    --on-accent: #071b1e;
+    --accent-soft: #123236; /* link-step text on it 6.9:1 */
+    --accent-link: #5cc8d3; /* accent text on surfaces: 9.0:1 */
+    --accent-data: #27afbc;
+    --focus-ring: #5cc8d3;
+
+    --female: #e8508a; /* 5.0:1 */
+    --male: #4c8df6; /* 5.5:1 */
+    --female-text: #f07aa6; /* 6.8:1 */
+    --male-text: #7fb0fa; /* 8.0:1 */
+    --female-band: rgb(232 80 138 / 0.18);
+    --female-band-core: rgb(232 80 138 / 0.42);
+    --male-band: rgb(76 141 246 / 0.18);
+    --male-band-core: rgb(76 141 246 / 0.42);
+    --you: #ffffff;
+    --you-ring: #0f1113;
+    --you-halo: rgb(39 175 188 / 0.35);
+
+    --ok: #4ade80;
+    --ok-soft: #10291a;
+    --warn: #fbbf24;
+    --warn-soft: #2e2209;
+    --danger: #f87171;
+    --danger-soft: #331414;
+    --on-danger: #1a0606; /* 7.4:1 on danger */
+    --record: #dc2626; /* same step as light: white on it 4.8:1; 3.7:1 vs dark surface */
+
+    --scrim: rgb(0 0 0 / 0.6);
     --elev-1: 0 1px 2px rgb(0 0 0 / 0.5);
-    --elev-2: 0 8px 22px rgb(0 0 0 / 0.55), 0 2px 4px rgb(0 0 0 / 0.4);
+    --elev-2: 0 6px 16px rgb(0 0 0 / 0.5), 0 1px 3px rgb(0 0 0 / 0.4);
+    --elev-3: 0 18px 44px rgb(0 0 0 / 0.6), 0 4px 10px rgb(0 0 0 / 0.4);
   }
 }
-:root[data-theme="dark"] {
-  --bg: #14130f;
-  --surface: #1d1c17;
-  --surface-2: #2a2822;
-  --border: #8f8b7f;
-  --border-soft: #3b3930;
-  --text: #f0eee6;
-  --text-muted: #b9b5a8;
-  --accent: #a996ff;
-  --accent-text: #140c3a;
-  --accent-soft: #2b2260;
-  --warn: #ffb27a;
-  --warn-soft: #3d2610;
-  --ok: #86d395;
-  --focus: #a996ff;
-  --female: #e8508a;
-  --male: #4c8df6;
-  --ref-dot: #a9a598;
-  --elev-1: 0 1px 2px rgb(0 0 0 / 0.5);
-  --elev-2: 0 8px 22px rgb(0 0 0 / 0.55), 0 2px 4px rgb(0 0 0 / 0.4);
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast: 80ms;
+    --dur-base: 120ms;
+    --dur-slow: 120ms;
+    --dur-chart: 0ms;
+    --dur-count: 0ms;
+  }
+}
+
+/* Legacy aliases: the screens built before design v3 (restyled in steps 2 to 7) still use these names. Do not use them in new code. */
+:root {
+  --space-1: var(--sp-1);
+  --space-2: var(--sp-2);
+  --space-3: var(--sp-3);
+  --space-4: var(--sp-4);
+  --space-5: var(--sp-6);
+  --space-6: var(--sp-8);
+  --space-7: var(--sp-12);
+  --text-sm: var(--fs-sm);
+  --text-md: var(--fs-md);
+  --text-lg: var(--fs-lg);
+  --text-xl: var(--fs-xl);
+  --text-2xl: var(--fs-2xl);
+  --text-3xl: var(--fs-3xl);
+  --leading: var(--lh-body);
+  --radius-sm: var(--r-xs);
+  --radius-md: var(--r-sm);
+  --radius-lg: var(--r-lg);
+  --ease: var(--ease-standard);
+  --dur-1: var(--dur-instant);
+  --dur-2: var(--dur-base);
+  --dur-3: var(--dur-slow);
+  --border-soft: var(--border);
+  --focus: var(--focus-ring);
+  --accent-text: var(--on-accent);
+  --nav-h: var(--tabbar-h);
 }

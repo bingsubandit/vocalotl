@@ -5,7 +5,7 @@
   let { text, children }: { text: string; children: Snippet } = $props();
 </script>
 
-<Tooltip.Provider>
+<Tooltip.Provider delayDuration={400} skipDelayDuration={100}>
   <Tooltip.Root>
     <Tooltip.Trigger class="tip-trigger">{@render children()}</Tooltip.Trigger>
     <Tooltip.Portal>
@@ -24,12 +24,30 @@
     text-decoration: underline dotted;
     cursor: help;
   }
+  /* Tooltip: inverted surface, radius 4, elevation 2; fades in (150 ms), out (100 ms). */
   :global(.tip) {
+    z-index: var(--z-tooltip);
     max-width: 18rem;
-    padding: var(--space-2) var(--space-3);
-    border-radius: var(--radius-md);
+    padding: var(--sp-1) var(--sp-2);
+    border-radius: var(--r-xs);
     background: var(--text);
-    color: var(--bg);
-    font-size: var(--text-sm);
+    color: var(--surface);
+    font-size: var(--fs-xs);
+    font-weight: var(--fw-medium);
+    box-shadow: var(--elev-2);
+    animation: tip-in var(--dur-fast) var(--ease-standard);
+  }
+  :global(.tip[data-state="closed"]) {
+    animation: tip-out var(--dur-instant) var(--ease-exit) forwards;
+  }
+  @keyframes tip-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes tip-out {
+    to {
+      opacity: 0;
+    }
   }
 </style>

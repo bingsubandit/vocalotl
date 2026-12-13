@@ -148,7 +148,7 @@
     font: inherit;
     color: var(--text);
     background: var(--surface);
-    border: 2px solid var(--border);
+    border: 2px solid var(--border-strong);
     border-radius: var(--radius-md);
   }
   input:focus-visible {

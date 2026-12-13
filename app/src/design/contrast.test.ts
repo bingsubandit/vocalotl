@@ -39,20 +39,31 @@ describe.each(Object.entries(themes))('%s theme meets WCAG AA', (_n, t) => {
     ['text', 'surface-2', 4.5],
     ['text-muted', 'bg', 4.5],
     ['text-muted', 'surface', 4.5],
-    ['accent', 'bg', 4.5],
+    ['text-muted', 'surface-2', 4.5],
+    ['text-muted', 'accent-soft', 4.5],
     ['accent', 'surface', 4.5],
-    ['accent-text', 'accent', 4.5],
+    ['accent-link', 'surface', 4.5],
+    ['accent-link', 'bg', 4.5],
+    ['accent-link', 'accent-soft', 4.5],
+    ['on-accent', 'accent', 4.5],
+    ['on-danger', 'danger', 4.5],
     ['warn', 'bg', 4.5],
     ['warn', 'warn-soft', 4.5],
     ['text', 'warn-soft', 4.5],
     ['text', 'accent-soft', 4.5],
-    ['accent', 'accent-soft', 4.5],
-    ['ok', 'bg', 4.5],
-    ['border', 'bg', 3],
-    ['border', 'surface', 3],
+    ['ok', 'surface', 4.5],
+    ['ok', 'ok-soft', 4.5],
+    ['danger', 'surface', 4.5],
+    ['danger', 'danger-soft', 4.5],
+    ['female-text', 'surface', 4.5],
+    ['male-text', 'surface', 4.5],
+    ['border-strong', 'bg', 3],
+    ['border-strong', 'surface', 3],
     ['ref-dot', 'surface', 3],
-    ['focus', 'bg', 3],
-    ['focus', 'surface', 3],
+    ['focus-ring', 'bg', 3],
+    ['focus-ring', 'surface', 3],
+    ['accent-data', 'surface', 3],
+    ['record', 'surface', 3],
   ])('%s on %s >= %f', (fg, bg, min) => {
     expect(ratio(t[fg], t[bg])).toBeGreaterThanOrEqual(min as number);
   });
@@ -85,11 +96,41 @@ describe('group colours (Female rose, Male cobalt)', () => {
   );
 });
 
-describe('motion tokens', () => {
-  it('are the specified easing and 120/200/320 ms durations', () => {
-    expect(css).toContain('--ease: cubic-bezier(0.2, 0.8, 0.2, 1)');
-    expect(css).toMatch(/--dur-1: 120ms/);
-    expect(css).toMatch(/--dur-2: 200ms/);
-    expect(css).toMatch(/--dur-3: 320ms/);
+describe('motion tokens (design system, section 5)', () => {
+  it('are the specified easings and durations', () => {
+    expect(css).toContain('--ease-standard: cubic-bezier(0.2, 0, 0, 1)');
+    expect(css).toContain('--ease-exit: cubic-bezier(0.3, 0, 1, 1)');
+    expect(css).toMatch(/--dur-instant: 100ms/);
+    expect(css).toMatch(/--dur-fast: 150ms/);
+    expect(css).toMatch(/--dur-base: 220ms/);
+    expect(css).toMatch(/--dur-slow: 300ms/);
+    expect(css).toMatch(/--dur-chart: 450ms/);
+    expect(css).toMatch(/--dur-count: 600ms/);
+  });
+  it('shrink to at most 120 ms under prefers-reduced-motion', () => {
+    const m = css.match(
+      /@media \(prefers-reduced-motion: reduce\) \{\s*:root \{([^}]*)\}/,
+    );
+    expect(m).not.toBeNull();
+    for (const [, v] of (m as RegExpMatchArray)[1].matchAll(
+      /--dur-[\w]+: (\d+)ms/g,
+    )) {
+      expect(Number(v)).toBeLessThanOrEqual(120);
+    }
+  });
+});
+
+describe('the OS dark setting and the dark theme carry the same values', () => {
+  it('has the same dark colours under the media query', () => {
+    const m = css.match(
+      /@media \(prefers-color-scheme: dark\) \{\s*:root:not\(\[data-theme="light"\]\) \{([\s\S]*?)\n {2}\}\n\}/,
+    );
+    expect(m).not.toBeNull();
+    const media = Object.fromEntries(
+      [
+        ...(m as RegExpMatchArray)[1].matchAll(/--([\w-]+):\s*(#[0-9a-f]{6})/g),
+      ].map((x) => [x[1], x[2]]),
+    );
+    for (const [k, v] of Object.entries(themes.dark)) expect(media[k]).toBe(v);
   });
 });

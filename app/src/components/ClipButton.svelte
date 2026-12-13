@@ -94,8 +94,8 @@
     padding: 0;
     border: 0;
     border-radius: 50%;
-    background: var(--accent-soft);
-    color: var(--accent);
+    background: var(--surface-2);
+    color: var(--text);
     cursor: pointer;
     flex: none;
     transition:
@@ -103,7 +103,11 @@
       transform var(--dur-1) var(--ease);
   }
   .ring:hover {
-    background: color-mix(in srgb, var(--accent) 22%, var(--surface));
+    background: var(--surface-3);
+  }
+  .ring.on {
+    background: var(--accent-soft);
+    color: var(--accent-link, var(--accent));
   }
   .ring:active {
     transform: scale(0.94);
@@ -120,7 +124,7 @@
     stroke-width: 3;
   }
   .track {
-    stroke: var(--border-soft);
+    stroke: var(--border);
   }
   .fill {
     stroke: var(--accent);

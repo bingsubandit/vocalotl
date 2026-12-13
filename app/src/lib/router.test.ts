@@ -10,6 +10,8 @@ describe('parseHash', () => {
     ['#/progress/', 'progress'],
     ['#/map', 'map'],
     ['#/map?x=1', 'map'],
+    ['#/practice', 'practice'],
+    ['#/gallery', 'gallery'],
     ['#/nowhere', 'home'],
     ['#progress', 'progress'],
   ])('%s -> %s', (h, r) => {

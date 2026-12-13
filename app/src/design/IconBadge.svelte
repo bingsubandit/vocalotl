@@ -34,18 +34,20 @@
     flex: none;
     border-radius: 50%;
     background: var(--accent-soft);
-    color: var(--accent);
+    color: var(--accent-link, var(--accent));
   }
   .pulse {
-    animation: breathe 1.4s var(--ease) infinite;
+    animation: breathe 1.6s var(--ease-standard) infinite;
   }
   @keyframes breathe {
     0%,
     100% {
-      box-shadow: 0 0 0 0 var(--accent-soft);
+      box-shadow: 0 0 0 0
+        color-mix(in srgb, var(--accent-soft) 60%, transparent);
     }
     50% {
-      box-shadow: 0 0 0 10px var(--accent-soft);
+      box-shadow: 0 0 0 10px
+        color-mix(in srgb, var(--accent-soft) 60%, transparent);
     }
   }
 </style>

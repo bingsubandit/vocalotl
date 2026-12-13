@@ -71,7 +71,7 @@
     font-weight: 600;
     color: var(--text-muted);
     background: transparent;
-    border: 1.5px solid var(--border-soft);
+    border: 1.5px solid var(--border-strong);
     border-radius: 999px;
     cursor: pointer;
     transition:

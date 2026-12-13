@@ -41,7 +41,7 @@
   });
 </script>
 
-<div class="wide">
+<div>
   <h1>Map</h1>
   <p class="muted">
     Reference voices by pitch and resonance{
@@ -54,15 +54,3 @@
   </p>
   <VoiceMap reference={reference ?? EMPTY} {user} {past} />
 </div>
-
-<style>
-  /* The map wants more than the 46rem text column: room for the plot and the selection panel. */
-  .wide {
-    margin-inline: calc(50% - min(35rem, 50vw - 1.5rem));
-  }
-  @media (max-width: 719px) {
-    .wide {
-      margin-inline: 0;
-    }
-  }
-</style>

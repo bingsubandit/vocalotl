@@ -319,7 +319,7 @@
     stroke-width: 1;
   }
   .axis {
-    stroke: var(--border);
+    stroke: var(--axis);
     stroke-width: 1;
   }
   .tick,
@@ -415,7 +415,7 @@
     padding: var(--space-2) var(--space-3);
     background: var(--surface);
     color: var(--text);
-    border: 1px solid var(--border);
+    border: 1px solid var(--border-strong);
     border-radius: var(--radius-md);
     box-shadow: var(--elev-2);
     font-size: var(--text-sm);

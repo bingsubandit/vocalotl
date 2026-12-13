@@ -24,7 +24,13 @@
   import AudioLines from '@lucide/svelte/icons/audio-lines';
   import LevelMeter from './design/LevelMeter.svelte';
   import Home from './components/Home.svelte';
-  import Nav from './design/Nav.svelte';
+  import AppNav from './design/AppNav.svelte';
+  import FocusHeader from './design/FocusHeader.svelte';
+  import Toast from './design/Toast.svelte';
+  import ConfirmDialog from './design/ConfirmDialog.svelte';
+  import { media, startMedia } from './lib/media.svelte';
+  import Practice from './components/Practice.svelte';
+  import Gallery from './components/Gallery.svelte';
   import About from './design/About.svelte';
   import SettingsMenu from './design/SettingsMenu.svelte';
   import Findings from './components/Findings.svelte';
@@ -33,6 +39,7 @@
   import Results from './components/Results.svelte';
   import { router, startRouter } from './lib/router.svelte';
   import MicIcon from '@lucide/svelte/icons/mic';
+  import CircleCheck from '@lucide/svelte/icons/circle-check';
   import Ear from '@lucide/svelte/icons/ear';
   import BookOpen from '@lucide/svelte/icons/book-open';
   import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
@@ -73,6 +80,25 @@
   let timer: ReturnType<typeof setInterval> | undefined;
   const base = import.meta.env.BASE_URL;
 
+  // Focus mode (sound check, reading): navigation is hidden, a stepper and a close button take its place.
+  const FOCUS_STEPS: Step[] = [
+    'check-intro',
+    'checking',
+    'check-result',
+    'passage',
+    'recording',
+  ];
+  const focus = $derived(router.route === 'home' && FOCUS_STEPS.includes(step));
+  const stepIndex = $derived(
+    step === 'passage' || step === 'recording' ? 1 : 0,
+  );
+  const STEPS = ['Sound check', 'Read', 'Result'];
+  let leaveOpen = $state(false);
+  const recording = $derived(step === 'recording');
+  const clock = $derived(
+    `${Math.floor(elapsed / 60)}:${String(Math.floor(elapsed % 60)).padStart(2, '0')}`,
+  );
+
   // After a route change, move focus to the page so keyboard and screen-reader users start at its top.
   let lastRoute = router.route;
   $effect(() => {
@@ -81,14 +107,10 @@
     lastRoute = r;
     untrack(() => mainEl?.focus());
   });
-  $effect(() => {
-    if (!message) return;
-    const t = setTimeout(() => (message = ''), 6000);
-    return () => clearTimeout(t);
-  });
 
   onMount(() => {
     const stopRouter = startRouter();
+    const stopMedia = startMedia();
     applyTheme(theme);
     void loadReference(`${base}data/reference.json`).then(
       (r) => (reference = r),
@@ -100,6 +122,7 @@
     return () => {
       clearInterval(timer);
       stopRouter();
+      stopMedia();
     };
   });
   function setTheme(t: Theme) {
@@ -115,6 +138,25 @@
     savedNote = '';
     step = 'start';
     location.hash = '#/';
+  }
+
+  // The Record button of the navigation: resume a flow in progress, otherwise start one from Home.
+  function record() {
+    if (recording) {
+      void stopPassage();
+      return;
+    }
+    location.hash = '#/';
+    if (!FOCUS_STEPS.includes(step)) void startMic();
+  }
+  // The close button of focus mode: leaving mid-take asks first.
+  function leave() {
+    if (step === 'checking' || step === 'recording') leaveOpen = true;
+    else reset();
+  }
+  function leaveNow() {
+    leaveOpen = false;
+    reset();
   }
 
   async function startMic() {
@@ -265,233 +307,325 @@
   }
 </script>
 
-<header class="top">
-  <button class="home" onclick={reset} aria-label="vocalotl, back to start">
-    <strong>vocalotl</strong>
-  </button>
-  <div class="topnav"><Nav where="top" /></div>
-  <SettingsMenu
-    {theme}
-    onTheme={setTheme}
-    onAbout={() => (aboutOpen = true)}
-    onMessage={(m) => (message = m)}
-  />
-</header>
 <About bind:open={aboutOpen} version={VERSION} />
 
-<main
-  class="stack page"
-  class:wide={
-    router.route === 'home' && (step === 'start' || step === 'results')
-  }
-  id="main"
-  tabindex="-1"
-  bind:this={mainEl}
->
-  {#if error}
-    <p class="notice" role="alert" data-testid="error">{error}</p>
-  {/if}
-
-  {#if message}
-    <p class="notice info small" role="status">{message}</p>
-  {/if}
-
-  {#if router.route === 'progress'}
-    <Progress onopen={openSession} />
-  {:else if router.route === 'map'}
-    <MapPage {reference} />
-  {:else if step === 'start'}
-    <Home
-      {reference}
-      onrecord={startMic}
-      onfile={onFile}
-      onopen={openSession}
-    />
-  {:else if step === 'check-intro'}
-    <h1><Ear size={26} aria-hidden="true" />Sound check</h1>
-    <p>9 seconds: stay quiet, say “aaah”, stay quiet.</p>
-    <Button
-      variant="primary"
-      icon={Play}
-      onclick={runCheck}
-      data-testid="run-check"
-      >Start the sound check</Button
+<div class="app" class:focus class:compact={media.compact}>
+  {#if focus}
+    <FocusHeader steps={STEPS} current={stepIndex} onclose={leave} />
+  {:else if media.compact}
+    <header class="topbar">
+      <button
+        type="button"
+        class="brand"
+        onclick={reset}
+        aria-label="vocalotl, back to start"
+      >
+        vocalotl
+      </button>
+      {#if recording}
+        <span class="rec-badge" role="status"
+          ><span class="rec-dot"></span>REC {clock}</span
+        >
+      {/if}
+      <SettingsMenu
+        {theme}
+        onTheme={setTheme}
+        onAbout={() => (aboutOpen = true)}
+        onMessage={(m) => (message = m)}
+      />
+    </header>
+  {:else}
+    <AppNav
+      where="side"
+      live={recording}
+      time={clock}
+      onrecord={record}
+      onhome={reset}
     >
-  {:else if step === 'checking'}
-    <h1><Ear size={26} aria-hidden="true" />Sound check</h1>
-    <p class="phase" role="status" data-testid="phase">
-      {phase || 'Stay quiet'}
-    </p>
-    <LevelMeter level={Math.min(1, level * 4)} />
-    <progress
-      max={2 * SILENCE_S + VOWEL_S}
-      value={elapsed}
-      aria-label="Progress of the sound check"
-    ></progress>
-  {:else if step === 'check-result'}
-    <h1>Sound check result</h1>
-    <Findings flags={checkFlags} />
-    <div class="row">
-      <Button
-        icon={RotateCcw}
-        variant={blocked ? 'primary' : 'secondary'}
-        onclick={runCheck}
-        >Do the check again</Button
-      >
-      <Button
-        icon={ArrowRight}
-        variant={blocked ? 'secondary' : 'primary'}
-        onclick={() => (step = 'passage')}
-        data-testid="continue"
-      >
-        {blocked ? 'Continue anyway' : 'Continue to the reading'}
-      </Button>
-    </div>
-    {#if blocked}
-      <p class="small muted">Results will carry these warnings.</p>
+      {#snippet settings()}
+        <SettingsMenu
+          variant="nav"
+          side="right"
+          {theme}
+          onTheme={setTheme}
+          onAbout={() => (aboutOpen = true)}
+          onMessage={(m) => (message = m)}
+        />
+      {/snippet}
+    </AppNav>
+  {/if}
+
+  <main
+    class="stack page"
+    class:focusmain={focus}
+    class:wide={
+      router.route === 'map' ||
+      (router.route === 'home' && (step === 'start' || step === 'results'))
+    }
+    id="main"
+    tabindex="-1"
+    bind:this={mainEl}
+  >
+    {#if error}
+      <p class="notice" role="alert" data-testid="error">{error}</p>
     {/if}
-  {:else if step === 'passage' || step === 'recording'}
-    <h1><BookOpen size={26} aria-hidden="true" />Read the passage</h1>
-    <p>Stay quiet a second, read the text, stay quiet a second.</p>
-    <blockquote class="passage card" data-testid="passage">
-      {passageText}
-    </blockquote>
-    {#if step === 'passage'}
+
+    {#if router.route === 'progress'}
+      <Progress onopen={openSession} />
+    {:else if router.route === 'map'}
+      <MapPage {reference} />
+    {:else if router.route === 'practice'}
+      <Practice />
+    {:else if router.route === 'gallery'}
+      <Gallery />
+    {:else if step === 'start'}
+      <Home
+        {reference}
+        onrecord={startMic}
+        onfile={onFile}
+        onopen={openSession}
+      />
+    {:else if step === 'check-intro'}
+      <h1><Ear size={26} aria-hidden="true" />Sound check</h1>
+      <p>9 seconds: stay quiet, say “aaah”, stay quiet.</p>
       <Button
         variant="primary"
-        icon={MicIcon}
-        onclick={startPassage}
-        data-testid="start-reading"
-        >Start recording</Button
+        icon={Play}
+        onclick={runCheck}
+        data-testid="run-check"
+        >Start the sound check</Button
       >
-    {:else}
-      <p role="status" class="num">Recording: {elapsed.toFixed(0)} s</p>
+    {:else if step === 'checking'}
+      <h1><Ear size={26} aria-hidden="true" />Sound check</h1>
+      <p class="phase" role="status" data-testid="phase">
+        {phase || 'Stay quiet'}
+      </p>
       <LevelMeter level={Math.min(1, level * 4)} />
-      <div>
+      <progress
+        max={2 * SILENCE_S + VOWEL_S}
+        value={elapsed}
+        aria-label="Progress of the sound check"
+      ></progress>
+    {:else if step === 'check-result'}
+      <h1>Sound check result</h1>
+      <Findings flags={checkFlags} />
+      <div class="row">
+        <Button
+          icon={RotateCcw}
+          variant={blocked ? 'primary' : 'secondary'}
+          onclick={runCheck}
+          >Do the check again</Button
+        >
+        <Button
+          icon={ArrowRight}
+          variant={blocked ? 'secondary' : 'primary'}
+          onclick={() => (step = 'passage')}
+          data-testid="continue"
+        >
+          {blocked ? 'Continue anyway' : 'Continue to the reading'}
+        </Button>
+      </div>
+      {#if blocked}
+        <p class="small muted">Results will carry these warnings.</p>
+      {/if}
+    {:else if step === 'passage' || step === 'recording'}
+      <h1><BookOpen size={26} aria-hidden="true" />Read the passage</h1>
+      <p>Stay quiet a second, read the text, stay quiet a second.</p>
+      <blockquote class="passage card" data-testid="passage">
+        {passageText}
+      </blockquote>
+      {#if step === 'passage'}
         <Button
           variant="primary"
-          icon={Square}
-          onclick={stopPassage}
-          data-testid="stop-reading"
-          >Stop and analyse</Button
+          icon={MicIcon}
+          onclick={startPassage}
+          data-testid="start-reading"
+          >Start recording</Button
+        >
+      {:else}
+        <p role="status" class="num">Recording: {elapsed.toFixed(0)} s</p>
+        <LevelMeter level={Math.min(1, level * 4)} />
+        <div>
+          <Button
+            variant="primary"
+            icon={Square}
+            onclick={stopPassage}
+            data-testid="stop-reading"
+            >Stop and analyse</Button
+          >
+        </div>
+      {/if}
+    {:else if step === 'analyzing'}
+      <div class="analysing">
+        <IconBadge icon={AudioLines} name="audio-lines" pulse size={96} />
+        <h1>Analysing</h1>
+        <p role="status" data-testid="analyzing">Measuring… a few seconds.</p>
+      </div>
+    {:else if step === 'results' && result}
+      <Results {result} {reference} sessionId={resultId} />
+      {#if savedNote}
+        <p class="small muted" role="status">{savedNote}</p>
+      {/if}
+      <div class="row">
+        <Button variant="primary" icon={RotateCcw} onclick={reset}
+          >Measure again</Button
         >
       </div>
     {/if}
-  {:else if step === 'analyzing'}
-    <div class="analysing">
-      <IconBadge icon={AudioLines} name="audio-lines" pulse size={96} />
-      <h1>Analysing</h1>
-      <p role="status" data-testid="analyzing">Measuring… a few seconds.</p>
-    </div>
-  {:else if step === 'results' && result}
-    <Results {result} {reference} sessionId={resultId} />
-    {#if savedNote}
-      <p class="small muted" role="status">{savedNote}</p>
-    {/if}
-    <div class="row">
-      <Button variant="primary" icon={RotateCcw} onclick={reset}
-        >Measure again</Button
-      >
-    </div>
-  {/if}
-</main>
+  </main>
 
-<div class="bottomnav"><Nav where="bottom" /></div>
+  {#if media.compact && !focus}
+    <AppNav
+      where="tabs"
+      live={recording}
+      time={clock}
+      onrecord={record}
+      onhome={reset}
+    />
+  {/if}
+</div>
+
+{#if message}
+  {#key message}
+    <div class="toasts" class:high={media.compact && !focus}>
+      <Toast
+        {message}
+        icon={CircleCheck}
+        ms={6000}
+        onclose={() => (message = '')}
+      />
+    </div>
+  {/key}
+{/if}
+
+<ConfirmDialog
+  bind:open={leaveOpen}
+  title="Leave this recording?"
+  body="The take in progress is discarded. Your saved sessions are not affected."
+  confirm="Discard and leave"
+  cancel="Keep recording"
+  onconfirm={leaveNow}
+  testid="confirm-leave"
+/>
 
 <style>
-  .top {
+  /* Layout by breakpoint (design system, section 6): compact < 640 px top bar + tab bar; medium 640 to 1023 px an 88 px
+     rail; expanded >= 1024 px a 240 px sidebar. Focus mode and compact are one column. */
+  .app {
+    display: grid;
+    grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+    min-height: 100dvh;
+  }
+  .app.focus,
+  .app.compact {
+    display: block;
+  }
+  @media (max-width: 1023px) {
+    .app {
+      grid-template-columns: var(--rail-w) minmax(0, 1fr);
+    }
+  }
+  .topbar {
     position: sticky;
     top: 0;
-    z-index: 5;
+    z-index: var(--z-nav);
     display: flex;
     align-items: center;
-    gap: var(--space-3);
-    padding: var(--space-1) var(--space-4);
-    background: var(--bg);
-    border-bottom: 1px solid var(--border-soft);
+    gap: var(--sp-2);
+    height: var(--topbar-h);
+    padding: 0 var(--sp-2) 0 var(--sp-4);
+    background: color-mix(in srgb, var(--bg) 88%, transparent);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
   }
-  .topnav {
-    margin-left: auto;
-  }
-  .home {
-    background: none;
+  .brand {
+    margin-right: auto;
+    padding: 0;
     border: 0;
-    border-radius: var(--radius-md);
+    background: none;
+    color: var(--text);
     font-family: var(--font-display);
-    font-size: var(--text-xl);
-    color: var(--accent);
+    font-weight: var(--fw-bold);
+    font-size: var(--fs-lg);
+    letter-spacing: var(--tracking-display);
     min-height: var(--touch);
-    padding: 0 var(--space-2);
     cursor: pointer;
-    transition:
-      background-color var(--dur-1) var(--ease),
-      transform var(--dur-1) var(--ease);
   }
-  .home:hover {
-    background: var(--accent-soft);
+  .rec-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 24px;
+    padding: 0 var(--sp-2);
+    border-radius: var(--r-full);
+    background: var(--danger-soft);
+    color: var(--danger);
+    font-size: var(--fs-xs);
+    font-weight: var(--fw-semibold);
   }
-  .home:active {
-    transform: scale(0.97);
+  .rec-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--record);
   }
-  .bottomnav {
-    display: none;
+  .toasts {
+    position: fixed;
+    left: 50%;
+    bottom: var(--sp-6);
+    transform: translateX(-50%);
+    z-index: var(--z-toast);
+    width: max-content;
+    max-width: calc(100vw - var(--sp-8));
   }
-  @media (max-width: 719px) {
-    .topnav {
-      display: none;
-    }
-    .top {
-      justify-content: space-between;
-    }
-    .bottomnav {
-      display: block;
-      position: fixed;
-      inset: auto 0 0 0;
-      z-index: 5;
-      padding: var(--space-1) var(--space-2)
-        calc(var(--space-1) + env(safe-area-inset-bottom));
-      background: var(--surface);
-      border-top: 1px solid var(--border-soft);
-      box-shadow: var(--elev-2);
-    }
-    .page {
-      padding-bottom: calc(var(--nav-h) + var(--space-6)) !important;
-    }
+  .toasts.high {
+    bottom: calc(var(--tabbar-h) + var(--sp-8));
   }
   main:focus {
     outline: none;
   }
   .page {
+    width: 100%;
     max-width: 46rem;
     margin: 0 auto;
-    padding: var(--space-4);
+    padding: var(--sp-8) var(--sp-10) var(--sp-12);
+  }
+  .page.wide {
+    max-width: var(--content-max);
+  }
+  .page.focusmain {
+    max-width: 760px;
+    padding: var(--sp-8) var(--sp-6) var(--sp-16);
+  }
+  .compact .page {
+    padding: var(--sp-4) var(--sp-4) calc(var(--tabbar-h) + var(--sp-8));
+  }
+  .compact .page.focusmain {
+    padding-bottom: var(--sp-8);
   }
   h1 {
     display: flex;
     align-items: center;
-    gap: var(--space-2);
+    gap: var(--sp-2);
   }
   .analysing {
     display: flex;
     flex-direction: column;
     align-items: center;
     text-align: center;
-    padding: var(--space-6) 0;
-  }
-  .page.wide {
-    max-width: 68rem;
+    padding: var(--sp-6) 0;
   }
   progress {
     width: 100%;
     height: 1rem;
   }
   .phase {
-    font-size: var(--text-2xl);
-    font-weight: 700;
+    font-size: var(--fs-2xl);
+    font-weight: var(--fw-bold);
   }
   .passage {
     margin: 0;
-    font-size: var(--text-lg);
+    font-size: var(--fs-lg);
     line-height: 1.7;
   }
 </style>

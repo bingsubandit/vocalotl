@@ -3,11 +3,15 @@
   import type { Component, Snippet } from 'svelte';
   let {
     variant = 'secondary',
+    size = 'md',
     icon: Icon,
     children,
     ...rest
   }: {
-    variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'tonal';
+    /** primary: one per screen. secondary: outlined. tonal: soft accent fill. ghost: text only. danger: destructive. */
+    variant?: 'primary' | 'secondary' | 'tonal' | 'ghost' | 'danger';
+    /** md 44 px, lg 56 px pill. */
+    size?: 'md' | 'lg';
     /** A Lucide icon component, shown before the label. */
     icon?: Component<{ size?: number; 'aria-hidden'?: 'true' }>;
     children: Snippet;
@@ -15,89 +19,95 @@
   } = $props();
 </script>
 
-<Button.Root class="btn {variant}" {...rest}>
+<Button.Root class="btn {variant} {size}" {...rest}>
   {#if Icon}
-    <Icon size={18} aria-hidden="true" />
+    <Icon size={size === 'lg' ? 20 : 18} aria-hidden="true" />
   {/if}
   {@render children()}
 </Button.Root>
 
 <style>
+  /* Design system v3: hover = darker fill plus elevation 2, active = pressed fill plus scale .98, focus-visible = 2 px
+     ring (base.css), disabled = 45% opacity, no shadow. The class names are global: Dialog and menus use them too. */
   :global(.btn) {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: var(--space-2);
+    gap: var(--sp-2);
     min-height: var(--touch);
     min-width: var(--touch);
-    padding: 0 var(--space-4);
-    border-radius: var(--radius-md);
-    border: 2px solid var(--border);
+    padding: 0 var(--sp-4);
+    border-radius: var(--r-md);
+    border: 1px solid transparent;
     background: var(--surface);
     color: var(--text);
     font: inherit;
-    font-weight: 600;
+    font-weight: var(--fw-semibold);
     cursor: pointer;
     text-decoration: none;
-    box-shadow: var(--elev-1);
     transition:
-      background-color var(--dur-1) var(--ease),
-      border-color var(--dur-1) var(--ease),
-      color var(--dur-1) var(--ease),
-      box-shadow var(--dur-2) var(--ease),
-      transform var(--dur-1) var(--ease);
+      background-color var(--dur-instant) var(--ease-standard),
+      border-color var(--dur-instant) var(--ease-standard),
+      color var(--dur-instant) var(--ease-standard),
+      box-shadow var(--dur-fast) var(--ease-standard),
+      transform var(--dur-instant) var(--ease-standard);
   }
-  :global(.btn:hover:not([disabled])) {
-    border-color: var(--accent);
-    box-shadow: var(--elev-2);
-    transform: translateY(-1px);
+  :global(.btn.lg) {
+    min-height: 56px;
+    padding: 0 var(--sp-6);
+    border-radius: var(--r-full);
+    font-size: var(--fs-lg);
   }
   :global(.btn:active:not([disabled])) {
-    transform: translateY(1px) scale(0.98);
-    box-shadow: none;
+    transform: scale(0.98);
   }
   :global(.btn.primary) {
     background: var(--accent);
-    color: var(--accent-text);
-    border-color: var(--accent);
+    color: var(--on-accent);
   }
   :global(.btn.primary:hover:not([disabled])) {
-    background: color-mix(in srgb, var(--accent) 85%, var(--text));
-    border-color: color-mix(in srgb, var(--accent) 85%, var(--text));
+    background: var(--accent-hover);
+    box-shadow: var(--elev-2);
   }
-  /* Secondary is tonal (a soft accent fill, no outline, no shadow) so it weighs less than content; ghost is text only. */
-  :global(.btn.secondary),
-  :global(.btn.tonal),
-  :global(.btn.ghost) {
-    border-color: transparent;
-    box-shadow: none;
+  :global(.btn.primary:active:not([disabled])) {
+    background: var(--accent-press);
+  }
+  :global(.btn.secondary) {
+    border-color: var(--border-strong);
+  }
+  :global(.btn.secondary:hover:not([disabled])) {
+    background: var(--surface-2);
+  }
+  :global(.btn.secondary:active:not([disabled])) {
+    background: var(--surface-3);
+  }
+  :global(.btn.tonal) {
     background: var(--accent-soft);
+    color: var(--accent-link, var(--accent));
+  }
+  :global(.btn.tonal:hover:not([disabled])) {
+    background: color-mix(in srgb, var(--accent) 18%, var(--surface));
   }
   :global(.btn.ghost) {
     background: transparent;
-    color: var(--accent);
+    color: var(--accent-link, var(--accent));
   }
-  :global(.btn.secondary:hover:not([disabled])),
-  :global(.btn.tonal:hover:not([disabled])),
   :global(.btn.ghost:hover:not([disabled])) {
-    border-color: transparent;
-    box-shadow: none;
-    transform: none;
-    background: color-mix(in srgb, var(--accent) 20%, var(--surface));
+    background: var(--accent-soft);
+  }
+  :global(.btn.danger) {
+    background: var(--danger);
+    color: var(--on-danger);
+  }
+  :global(.btn.danger:hover:not([disabled])) {
+    box-shadow: var(--elev-2);
+    filter: brightness(0.92);
   }
   :global(.btn[aria-pressed="true"]:not(.primary)) {
     box-shadow: inset 0 0 0 2px var(--accent);
   }
-  :global(.btn.danger) {
-    color: var(--warn);
-    border-color: var(--warn);
-  }
-  :global(.btn.danger:hover:not([disabled])) {
-    background: var(--warn-soft);
-    border-color: var(--warn);
-  }
   :global(.btn[disabled]) {
-    opacity: 0.55;
+    opacity: 0.45;
     cursor: not-allowed;
     box-shadow: none;
   }

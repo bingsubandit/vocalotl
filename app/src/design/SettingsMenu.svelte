@@ -28,11 +28,16 @@
     onTheme,
     onAbout,
     onMessage,
+    variant = 'icon',
+    side = 'bottom',
   }: {
     theme: Theme;
     onTheme: (t: Theme) => void;
     onAbout: () => void;
     onMessage: (m: string) => void;
+    /** `icon`: the gear in the top bar. `nav`: an icon with a label, the last item of the sidebar and rail. */
+    variant?: 'icon' | 'nav';
+    side?: 'bottom' | 'right';
   } = $props();
   let fileInput: HTMLInputElement | undefined = $state();
 
@@ -99,11 +104,14 @@
 </script>
 
 <DropdownMenu.Root>
-  <DropdownMenu.Trigger class="gear" aria-label="Settings">
+  <DropdownMenu.Trigger class="gear {variant}" aria-label="Settings">
     <Settings size={22} aria-hidden="true" />
+    {#if variant === 'nav'}
+      <span class="gear-label" aria-hidden="true">Settings</span>
+    {/if}
   </DropdownMenu.Trigger>
   <DropdownMenu.Portal>
-    <DropdownMenu.Content class="menu" align="end" sideOffset={8}>
+    <DropdownMenu.Content class="menu" {side} align="end" sideOffset={8}>
       <DropdownMenu.Group>
         <DropdownMenu.GroupHeading class="menu-head"
           >Theme</DropdownMenu.GroupHeading
@@ -192,38 +200,56 @@
     min-width: var(--touch);
     min-height: var(--touch);
     border: 0;
-    border-radius: var(--radius-md);
+    border-radius: var(--r-full);
     background: none;
     color: var(--text-muted);
     cursor: pointer;
+    font: inherit;
     transition:
-      background-color var(--dur-1) var(--ease),
-      color var(--dur-1) var(--ease),
-      transform var(--dur-2) var(--ease);
+      background-color var(--dur-instant) var(--ease-standard),
+      color var(--dur-instant) var(--ease-standard);
   }
   :global(.gear:hover) {
-    background: var(--accent-soft);
+    background: var(--surface-2);
     color: var(--text);
+  }
+  :global(.gear svg) {
+    transition: transform var(--dur-slow) var(--ease-standard);
   }
   :global(.gear:hover svg) {
     transform: rotate(45deg);
   }
-  :global(.gear svg) {
-    transition: transform var(--dur-3) var(--ease);
+  /* In the sidebar the trigger looks like a navigation link. */
+  :global(.gear.nav) {
+    justify-content: flex-start;
+    gap: var(--sp-3);
+    width: 100%;
+    height: 44px;
+    padding: 0 var(--sp-3);
+    border-radius: var(--r-md);
+    font-weight: var(--fw-medium);
   }
-  :global(.gear:active) {
-    transform: scale(0.94);
+  @media (max-width: 1023px) {
+    :global(.gear.nav) {
+      flex-direction: column;
+      justify-content: center;
+      width: 72px;
+      height: auto;
+      padding: var(--sp-2);
+      gap: 2px;
+      font-size: var(--fs-xs);
+    }
   }
   :global(.menu) {
-    z-index: 20;
+    z-index: var(--z-sheet);
     min-width: 13rem;
-    padding: var(--space-2);
+    padding: var(--sp-2);
     background: var(--surface);
     color: var(--text);
-    border: 1px solid var(--border-soft);
-    border-radius: var(--radius-lg);
-    box-shadow: var(--elev-2);
-    animation: menu-in var(--dur-2) var(--ease);
+    border: 1px solid var(--border);
+    border-radius: var(--r-lg);
+    box-shadow: var(--elev-3);
+    animation: menu-in var(--dur-base) var(--ease-standard);
   }
   @keyframes menu-in {
     from {
@@ -260,6 +286,6 @@
   :global(.menu-sep) {
     height: 1px;
     margin: var(--space-2) 0;
-    background: var(--border-soft);
+    background: var(--border);
   }
 </style>

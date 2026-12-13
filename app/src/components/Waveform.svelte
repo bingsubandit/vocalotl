@@ -169,7 +169,7 @@
     height: 100%;
   }
   rect {
-    fill: var(--border);
+    fill: var(--border-strong);
     transition: fill var(--dur-1) var(--ease);
   }
   .scrub:hover rect:not(.played) {
