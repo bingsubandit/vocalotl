@@ -143,7 +143,7 @@
       <div class="ghostchart" aria-hidden="true">
         <Sparkline points={NO_POINTS} label="" />
       </div>
-      <p class="lead">Record again on another day to see a trend</p>
+      <p class="lead">Make a new recording on another day to see a trend</p>
       <p class="muted">
         One session is your baseline; the charts start with the second.
       </p>

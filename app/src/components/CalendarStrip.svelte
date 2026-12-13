@@ -3,8 +3,19 @@
 
   // The last 12 weeks, one column per week (Monday on top), a filled dot for each day with a session and an empty
   // ring for the others (shape, not only colour); the caption says the same in words.
-  let { times, now = new Date() }: { times: number[]; now?: Date } = $props();
-  const weeks = $derived(calendar(times, now, 12));
+  let {
+    times,
+    now = new Date(),
+    nWeeks = 12,
+    captionFirst = false,
+  }: {
+    times: number[];
+    now?: Date;
+    nWeeks?: number;
+    /** The caption above the grid (Home) instead of below it (Progress). */
+    captionFirst?: boolean;
+  } = $props();
+  const weeks = $derived(calendar(times, now, nWeeks));
   const days = $derived(weeks.flat().filter((c) => c.n > 0).length);
   const count = $derived(weeks.flat().reduce((a, c) => a + c.n, 0));
   const full = (d: Date) =>
@@ -24,11 +35,16 @@
   }
 </script>
 
-<figure class="cal" data-testid="calendar">
+<figure
+  class="cal"
+  class:first={captionFirst}
+  style:--weeks={nWeeks}
+  data-testid="calendar"
+>
   <div
     class="grid"
     role="img"
-    aria-label="Calendar of the last 12 weeks: {count} {count === 1
+    aria-label="Calendar of the last {nWeeks} weeks: {count} {count === 1
       ? 'session'
       : 'sessions'} on {days} {days === 1 ? 'day' : 'days'}."
   >
@@ -53,7 +69,8 @@
     {/each}
   </div>
   <figcaption class="small muted">
-    Last 12 weeks: {count} {count === 1 ? 'session' : 'sessions'} on {days}
+    Last {nWeeks} weeks: {count} {count === 1 ? 'session' : 'sessions'} on
+    {days}
     {days === 1 ? 'day' : 'days'}
   </figcaption>
 </figure>
@@ -64,9 +81,12 @@
     display: grid;
     gap: var(--space-2);
   }
+  .first figcaption {
+    order: -1;
+  }
   .grid {
     display: grid;
-    grid-template-columns: 1rem repeat(12, 16px);
+    grid-template-columns: 1rem repeat(var(--weeks, 12), 16px);
     grid-auto-rows: 16px;
     gap: 4px;
     align-items: center;

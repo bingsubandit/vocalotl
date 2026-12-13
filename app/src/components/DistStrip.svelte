@@ -1,0 +1,184 @@
+<script lang="ts">
+  import { scaleLinear, scaleLog } from 'd3-scale';
+  import { kde } from '../lib/kde';
+  import type { Bands } from '../lib/bands';
+  import type { Reference } from '../lib/reference';
+
+  // One measure against the reference voices: the Female density above the axis, the Male density mirrored below it
+  // (kernel density, Silverman bandwidth; pitch on a log axis), the middle half of each as a thick bar, and your value
+  // as an ink diamond with its 95% range and a line across both. Colour is backed by the legend of the card and by the
+  // text in aria-label; shapes are the same as on the map.
+  let {
+    metric,
+    reference,
+    value,
+    ci,
+    female,
+    male,
+    label,
+  }: {
+    metric: 'f0' | 'scale';
+    reference: Reference | null;
+    value: number;
+    ci: [number, number] | null;
+    female: Bands | null;
+    male: Bands | null;
+    label: string;
+  } = $props();
+
+  // drawn at the width it is shown at, so the text is a real 11 px
+  let W = $state(320);
+  const A = 36; // half height of a ridge
+  const MID = 44;
+  const H = 2 * A + 22 + 24;
+  const PAD = 8;
+  const log = $derived(metric === 'f0');
+  const dom = $derived.by(() => {
+    const d = log ? [80, 320] : [0.78, 1.32];
+    const lo = Math.min(d[0], ci?.[0] ?? value, value);
+    const hi = Math.max(d[1], ci?.[1] ?? value, value);
+    return [lo, hi] as [number, number];
+  });
+  const x = $derived(
+    (log ? scaleLog() : scaleLinear()).domain(dom).range([PAD, W - PAD]),
+  );
+  const grid = $derived(
+    Array.from({ length: 81 }, (_, i) =>
+      log
+        ? dom[0] * Math.pow(dom[1] / dom[0], i / 80)
+        : dom[0] + ((dom[1] - dom[0]) * i) / 80,
+    ),
+  );
+  const dens = (g: 'F' | 'M') => {
+    if (!reference) return grid.map(() => 0);
+    const vals = reference[metric].filter((_, i) => reference.label[i] === g);
+    // pitch is smoothed on the log axis, where its distribution is symmetric
+    return log ? kde(vals.map(Math.log), grid.map(Math.log)) : kde(vals, grid);
+  };
+  const dF = $derived(dens('F'));
+  const dM = $derived(dens('M'));
+  const peak = $derived(Math.max(1e-9, ...dF, ...dM));
+  const ridge = (d: number[], sgn: -1 | 1) =>
+    `M${x(grid[0])} ${MID + sgn * 3}` +
+    d
+      .map(
+        (v, i) =>
+          `L${x(grid[i]).toFixed(1)} ${(MID + sgn * (3 + (v / peak) * (A - 3))).toFixed(1)}`,
+      )
+      .join('') +
+    `L${x(grid[80])} ${MID + sgn * 3}Z`;
+  const ticks = $derived(log ? [100, 150, 200, 300] : [0.8, 1.0, 1.2]);
+  const fmt = (v: number) => (log ? v.toFixed(0) : v.toFixed(2));
+  const summary = $derived(
+    `${label}: you ${fmt(value)}${ci ? `, 95% range ${fmt(ci[0])} to ${fmt(ci[1])}` : ''}. Middle half of ` +
+      [
+        female &&
+          `female reference speakers ${fmt(female.p25)} to ${fmt(female.p75)}`,
+        male && `male reference speakers ${fmt(male.p25)} to ${fmt(male.p75)}`,
+      ]
+        .filter(Boolean)
+        .join(', ') +
+      '.',
+  );
+</script>
+
+<div class="wrap" bind:clientWidth={W}>
+  <svg
+    class="dist"
+    width={W}
+    height={H}
+    viewBox="0 0 {W} {H}"
+    role="img"
+    aria-label={summary}
+    data-testid="dist-strip"
+  >
+    {#each ticks as t (t)}
+      <line class="gl" x1={x(t)} x2={x(t)} y1={MID - A - 4} y2={MID + A + 4} />
+      <text class="tick" x={x(t)} y={H - 4} text-anchor="middle"
+        >{log ? t : t.toFixed(1)}</text
+      >
+    {/each}
+    {#if reference}
+      <path
+        d={ridge(dF, -1)}
+        fill="var(--female-band)"
+        stroke="var(--female)"
+        stroke-width="1.5"
+      />
+      <path
+        d={ridge(dM, 1)}
+        fill="var(--male-band)"
+        stroke="var(--male)"
+        stroke-width="1.5"
+      />
+    {/if}
+    {#if female}
+      <line
+        x1={x(female.p25)}
+        x2={x(female.p75)}
+        y1={MID - 3}
+        y2={MID - 3}
+        stroke="var(--female)"
+        stroke-width="4"
+        stroke-linecap="round"
+      />
+    {/if}
+    {#if male}
+      <line
+        x1={x(male.p25)}
+        x2={x(male.p75)}
+        y1={MID + 3}
+        y2={MID + 3}
+        stroke="var(--male)"
+        stroke-width="4"
+        stroke-linecap="round"
+      />
+    {/if}
+    <line class="ax" x1={PAD} x2={W - PAD} y1={MID} y2={MID} />
+    {#if ci}
+      <rect
+        x={x(ci[0])}
+        y={MID - 7}
+        width={Math.max(0, x(ci[1]) - x(ci[0]))}
+        height="14"
+        rx="7"
+        fill="var(--you-halo)"
+      />
+    {/if}
+    <line
+      x1={x(value)}
+      x2={x(value)}
+      y1={MID - A - 4}
+      y2={MID + A + 4}
+      stroke="var(--you)"
+      stroke-width="1.5"
+    />
+    <path
+      d="M{x(value)} {MID - 8}L{x(value) + 8} {MID}L{x(value)} {MID + 8}L{x(value) - 8} {MID}Z"
+      fill="var(--you)"
+      stroke="var(--you-ring)"
+      stroke-width="2"
+    />
+  </svg>
+</div>
+
+<style>
+  .wrap {
+    width: 100%;
+  }
+  .dist {
+    display: block;
+  }
+  .gl {
+    stroke: var(--grid);
+    stroke-width: 1;
+  }
+  .ax {
+    stroke: var(--axis);
+    stroke-width: 1;
+  }
+  .tick {
+    fill: var(--text-muted);
+    font-size: 11px;
+  }
+</style>

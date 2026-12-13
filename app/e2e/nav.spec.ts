@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 
 const fixture = resolve(import.meta.dirname, '../tests/fixtures/fixture.wav');
 const TITLES = {
-  '#/': /Measure your voice/,
+  '#/': /See where your voice sits/,
   '#/progress': /^Progress$/,
   '#/map': /^Map$/,
   '#/practice': /^Practice$/,

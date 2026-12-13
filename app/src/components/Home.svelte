@@ -1,27 +1,39 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
   import type { Reference } from '../lib/reference';
   import { listSessions, type Session } from '../lib/storage';
   import { sessionsRev } from '../lib/sessionsStore.svelte';
+  import { bumpSessions } from '../lib/sessionsStore.svelte';
   import { groupBands } from '../lib/bands';
   import { direction } from '../lib/change';
-  import { describePitch, describeScale } from '../lib/describe';
+  import { describePitch, noteName } from '../lib/describe';
   import { summarize } from '../lib/summary';
+  import { semitones } from '../lib/progress';
+  import { visibleMask, ALL_ON } from '../lib/mapfilter';
   import IconBadge from '../design/IconBadge.svelte';
-  import AudioLines from '@lucide/svelte/icons/audio-lines';
+  import Badge from '../design/Badge.svelte';
   import Button from '../design/Button.svelte';
-  import MetricCard from './MetricCard.svelte';
+  import DistStrip from './DistStrip.svelte';
+  import MapPlot from './MapPlot.svelte';
+  import RecomputeNotice from './RecomputeNotice.svelte';
   import Sparkline from './Sparkline.svelte';
+  import CalendarStrip from './CalendarStrip.svelte';
+  import AudioLines from '@lucide/svelte/icons/audio-lines';
   import MicIcon from '@lucide/svelte/icons/mic';
   import Upload from '@lucide/svelte/icons/upload';
-  import AudioWaveform from '@lucide/svelte/icons/audio-waveform';
-  import Gauge from '@lucide/svelte/icons/gauge';
-  import FolderOpen from '@lucide/svelte/icons/folder-open';
-  import TrendingUp from '@lucide/svelte/icons/trending-up';
-  import TrendingDown from '@lucide/svelte/icons/trending-down';
-  import Minus from '@lucide/svelte/icons/minus';
+  import Waves from '@lucide/svelte/icons/waves';
+  import History from '@lucide/svelte/icons/history';
+  import ChartSpline from '@lucide/svelte/icons/chart-spline';
+  import ChevronRight from '@lucide/svelte/icons/chevron-right';
+  import MoveUpRight from '@lucide/svelte/icons/move-up-right';
+  import MoveDownRight from '@lucide/svelte/icons/move-down-right';
+  import Equal from '@lucide/svelte/icons/equal';
+  import ShieldCheck from '@lucide/svelte/icons/shield-check';
   import Info from '@lucide/svelte/icons/info';
-  import X from '@lucide/svelte/icons/x';
+  import Ear from '@lucide/svelte/icons/ear';
+  import BookOpen from '@lucide/svelte/icons/book-open';
+  import Dumbbell from '@lucide/svelte/icons/dumbbell';
+  import WandSparkles from '@lucide/svelte/icons/wand-sparkles';
+  import Users from '@lucide/svelte/icons/users';
 
   let {
     reference,
@@ -44,62 +56,83 @@
     );
   });
   const sum = $derived(sessions ? summarize(sessions) : null);
+  const now = new Date();
 
-  // The early-version banner: a small chip, shown here only, dismissed for good.
-  const KEY = 'vocalotl-banner-dismissed';
-  let banner = $state(false);
-  onMount(() => {
-    try {
-      banner = localStorage.getItem(KEY) !== '1';
-    } catch {
-      banner = true;
-    }
-  });
-  function dismiss() {
-    banner = false;
-    try {
-      localStorage.setItem(KEY, '1');
-    } catch {
-      /* private mode: the chip comes back next visit */
-    }
-  }
-
-  const date = (s: Session) =>
-    new Date(s.createdAt).toLocaleDateString(undefined, {
+  const day = (t: Date | string) =>
+    new Date(t).toLocaleDateString(undefined, {
+      weekday: 'short',
       day: 'numeric',
       month: 'short',
-      year: 'numeric',
     });
-  const f = (s: Session) => s.result.cues;
+  const short = (t: string) =>
+    new Date(t).toLocaleDateString(undefined, {
+      day: 'numeric',
+      month: 'short',
+    });
+  const ago = (t: string) => {
+    const a = new Date(t);
+    const n = Math.round(
+      (new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime() -
+        new Date(a.getFullYear(), a.getMonth(), a.getDate()).getTime()) /
+        86400000,
+    );
+    return n <= 0 ? 'today' : n === 1 ? 'yesterday' : `${n} days ago`;
+  };
+  const cues = (s: Session) => s.result.cues;
+  const problems = $derived(
+    sum
+      ? sum.latest.result.flags.filter((f) => f.level === 'problem').length
+      : 0,
+  );
   const dir = $derived(sum?.change ? direction(sum.change) : 'none');
   const pct = $derived(
     sum?.change ? Math.abs(sum.change.rel * 100).toFixed(0) : '',
   );
+  const signed = (v: number, digits = 0) => {
+    const r = Number(v.toFixed(digits));
+    return `${r > 0 ? '+' : r < 0 ? '−' : ''}${Math.abs(r).toFixed(digits)}`;
+  };
+  // Pitch since the first session, as a plain difference (no reliability claim: the pitch has no calibrated
+  // day-to-day limit yet, lib/change.ts SDC_F0_REL).
+  const pitch = $derived.by(() => {
+    if (!sum?.change) return null;
+    const a = cues(sum.first).f0MedianHz;
+    const b = cues(sum.latest).f0MedianHz;
+    if (!Number.isFinite(a) || !Number.isFinite(b)) return { missing: true };
+    return { missing: false, a, b, d: b - a, st: semitones(b, a) };
+  });
+  const pitchPoints = $derived(
+    sessions
+      ? [...sessions]
+          .reverse()
+          .filter((s) => Number.isFinite(cues(s).f0MedianHz))
+          .map((s) => {
+            const c = cues(s);
+            return {
+              t: Date.parse(s.createdAt),
+              v: c.f0MedianHz,
+              lo: c.f0MedianCi?.[0] ?? c.f0MedianHz,
+              hi: c.f0MedianCi?.[1] ?? c.f0MedianHz,
+            };
+          })
+      : [],
+  );
+  const times = $derived((sessions ?? []).map((s) => Date.parse(s.createdAt)));
+  const mask = $derived(reference ? visibleMask(reference, ALL_ON) : []);
+  // First visit: a sample "you" on the map preview, so the page shows what the result will look like.
+  const NONE: never[] = [];
+  const SAMPLE = {
+    f0: 193,
+    f0Ci: [183, 204] as [number, number],
+    scale: 0.99,
+    ci: [0.95, 1.28] as [number, number],
+  };
+  const voices = $derived(reference ? reference.n.toLocaleString('en') : null);
 </script>
-
-{#snippet bannerChip()}
-  {#if banner}
-    <p class="banner small" role="note" data-testid="banner">
-      <Info size={16} aria-hidden="true" />
-      <span
-        >Early version: no prediction yet. Recordings stay in your
-        browser.</span
-      >
-      <button
-        type="button"
-        class="x"
-        aria-label="Dismiss this note"
-        onclick={dismiss}
-      >
-        <X size={16} aria-hidden="true" />
-      </button>
-    </p>
-  {/if}
-{/snippet}
 
 {#snippet fileLink()}
   <label class="filelink">
-    <Upload size={16} aria-hidden="true" />
+    <Upload size={18} aria-hidden="true" />
     Use a file
     <input
       type="file"
@@ -112,229 +145,772 @@
 {/snippet}
 
 {#if sessions === null}
-  <div class="loading"><IconBadge icon={AudioLines} name="audio-lines" pulse size={96} /></div>
+  <div class="loading">
+    <IconBadge icon={AudioLines} name="audio-lines" pulse size={96} />
+  </div>
 {:else if !sum}
-  <section class="hero" aria-labelledby="home-h">
-    {@render bannerChip()}
-    <IconBadge icon={MicIcon} name="mic" size={120} />
-    <h1 id="home-h">Measure your voice</h1>
-    <p class="lead">
-      Read a short passage aloud, about a minute, to see your pitch and
-      resonance.
-    </p>
-    <Button
-      variant="primary"
-      icon={MicIcon}
-      onclick={onrecord}
-      data-testid="start-mic"
-      >Record</Button
-    >
-    {@render fileLink()}
-  </section>
-{:else}
-  <section class="dash" aria-labelledby="home-dash-h">
-    <div class="head">
-      <h1 id="home-dash-h">Your voice</h1>
-      {@render bannerChip()}
-    </div>
-    <div class="cols">
-      <div class="stack latest">
-        <p class="small muted when">Latest, {date(sum.latest)}</p>
-        <MetricCard
-          testid="home-pitch"
-          level={2}
-          title="Pitch"
-          icon={AudioWaveform}
-          value={f(sum.latest).f0MedianHz}
-          ci={f(sum.latest).f0MedianCi ?? null}
-          unit="Hz"
-          log
-          line={describePitch(f(sum.latest)).line}
-          missing={
-            Number.isFinite(f(sum.latest).f0MedianHz)
-              ? undefined
-              : describePitch(f(sum.latest)).headline
-          }
-          female={groupBands(reference, 'F', 'f0')}
-          male={groupBands(reference, 'M', 'f0')}
-        />
-        <MetricCard
-          testid="home-resonance"
-          level={2}
-          title="Resonance"
-          icon={Gauge}
-          value={f(sum.latest).scale}
-          ci={f(sum.latest).scaleCi}
-          digits={2}
-          line={describeScale(f(sum.latest), reference).line}
-          female={groupBands(reference, 'F', 'scale')}
-          male={groupBands(reference, 'M', 'scale')}
-        />
-        <div class="row">
-          <Button
-            icon={FolderOpen}
-            onclick={() => onopen(sum.latest)}
-            data-testid="open-latest"
-            >Open the full result</Button
-          >
+  <div class="page-home">
+    <section class="hero" aria-labelledby="home-h">
+      <div class="copy">
+        <div class="trust" data-testid="banner">
+          <Badge kind="accent" icon={ShieldCheck}>Stays in this browser</Badge>
+          <Badge icon={Info}>Early version</Badge>
         </div>
-      </div>
-      <div class="stack side">
-        <div class="card" data-testid="change">
-          <h2>Since your first session</h2>
-          {#if !sum.change}
-            <p class="muted">
-              Record again on another day to see how your resonance changes.
-            </p>
-          {:else if dir === 'none'}
-            <p class="changeline">
-              <Minus size={20} aria-hidden="true" /> No reliable change yet
-            </p>
-            <p class="small muted">
-              Differences this small are within normal day-to-day variation.
-            </p>
-          {:else}
-            <p class="changeline">
-              {#if dir === 'up'}
-                <TrendingUp size={20} aria-hidden="true" />
-              {:else}
-                <TrendingDown size={20} aria-hidden="true" />
-              {/if}
-              Resonance {pct}% {dir === 'up' ? 'higher' : 'lower'}
-            </p>
-            <p class="small muted">
-              Bigger than normal variation between recordings, measured
-              {date(sum.first)} to {date(sum.latest)}.
-            </p>
-          {/if}
-          <Sparkline
-            points={sum.points}
-            label="Resonance over {sum.points.length} {sum.points.length === 1 ? 'session' : 'sessions'}, latest {sum.latest.result.cues.scale.toFixed(2)}"
-          />
-        </div>
-        <div class="row">
+        <h1 id="home-h">See where your voice sits.</h1>
+        <p class="lead">
+          Read a short passage for about a minute. Get your pitch and resonance
+          next to {voices ?? 'thousands of'} voices.
+        </p>
+        <div class="ctas">
           <Button
-            variant="primary"
+            variant="secondary"
+            size="lg"
             icon={MicIcon}
             onclick={onrecord}
             data-testid="start-mic"
-            >Record again</Button
+            >Record your voice</Button
           >
           {@render fileLink()}
         </div>
       </div>
+      <div class="art">
+        {#if reference}
+          <div class="preview" aria-hidden="true">
+            <div class="cap">You get a map like this</div>
+            <MapPlot
+              {reference}
+              user={SAMPLE}
+              past={NONE}
+              {mask}
+              selected={null}
+              onselect={() => {}}
+              interactive={false}
+              preview
+              describe={() => ''}
+            />
+          </div>
+        {/if}
+        <div class="badge-art">
+          <IconBadge icon={AudioLines} name="audio-lines" size={88} />
+        </div>
+      </div>
+    </section>
+    <section class="steps" aria-label="How it works">
+      <div class="step">
+        <span class="n"><Ear size={22} aria-hidden="true" /></span>
+        <div>
+          <b>Sound check</b>
+          <span class="small muted">9 seconds: quiet, “aaah”, quiet.</span>
+        </div>
+      </div>
+      <div class="step">
+        <span class="n"><BookOpen size={22} aria-hidden="true" /></span>
+        <div>
+          <b>Read aloud</b>
+          <span class="small muted">The Rainbow Passage, on screen.</span>
+        </div>
+      </div>
+      <div class="step">
+        <span class="n"><ChartSpline size={22} aria-hidden="true" /></span>
+        <div>
+          <b>See your result</b>
+          <span class="small muted"
+            >Pitch, resonance, the map. Saved to Progress.</span
+          >
+        </div>
+      </div>
+    </section>
+    <section aria-labelledby="later-h">
+      <h2 id="later-h" class="eyebrow">Coming later</h2>
+      <div class="later-row">
+        <div class="soon">
+          <Dumbbell size={20} aria-hidden="true" />
+          <div>
+            <b>Practice</b>
+            <div class="small muted">
+              Live pitch and resonance meters with target zones.
+            </div>
+          </div>
+        </div>
+        <div class="soon">
+          <WandSparkles size={20} aria-hidden="true" />
+          <div>
+            <b>Hear it shifted</b>
+            <div class="small muted">
+              Your own voice with pitch or resonance changed.
+            </div>
+          </div>
+        </div>
+        <div class="soon">
+          <Users size={20} aria-hidden="true" />
+          <div>
+            <b>Perception</b>
+            <div class="small muted">
+              How listeners are likely to hear your voice.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+{:else}
+  <div class="page-home">
+    <RecomputeNotice variant="banner" {sessions} ondone={bumpSessions} />
+
+    <section class="card today" aria-labelledby="home-dash-h">
+      <div class="grow">
+        <div class="small muted">
+          {day(now)} · last session {ago(sum.latest.createdAt)}
+        </div>
+        <h1 id="home-dash-h">Ready for today’s check&#8209;in?</h1>
+        <p class="muted">
+          One minute of reading. Same passage, same spot, same mic works best.
+        </p>
+      </div>
+      <div class="acts">
+        <Button
+          variant="secondary"
+          size="lg"
+          icon={MicIcon}
+          onclick={onrecord}
+          title="Start a new session; this one stays saved"
+          data-testid="start-mic"
+          >New recording</Button
+        >
+        {@render fileLink()}
+      </div>
+    </section>
+
+    <div class="grid2">
+      <section class="card link latest" aria-labelledby="lt">
+        <div class="card-head">
+          <span class="ico"><History size={18} aria-hidden="true" /></span>
+          <h2 id="lt">Latest · {day(sum.latest.createdAt)}</h2>
+          <span class="spacer"></span>
+          {#if problems}
+            <Badge kind="warn"
+              >{problems} {problems === 1 ? 'problem' : 'problems'} in
+              checks</Badge
+            >
+          {:else}
+            <Badge kind="ok">Checks fine</Badge>
+          {/if}
+          <ChevronRight class="muted" size={20} aria-hidden="true" />
+        </div>
+        {#each [{ k: 'f0', t: 'Pitch', icon: AudioLines }, { k: 'scale', t: 'Resonance', icon: Waves }] as m (m.k)}
+          {@const c = cues(sum.latest)}
+          {@const v = m.k === 'f0' ? c.f0MedianHz : c.scale}
+          {@const ci = m.k === 'f0' ? (c.f0MedianCi ?? null) : c.scaleCi}
+          {@const fmt = (n: number) => n.toFixed(m.k === 'f0' ? 0 : 2)}
+          <div class="lrow">
+            <div
+              class="metric"
+              data-testid={m.k === 'f0' ? 'home-pitch' : 'home-resonance'}
+            >
+              <h3 class="label">
+                <m.icon size={14} aria-hidden="true" />{m.t}
+              </h3>
+              {#if Number.isFinite(v)}
+                <div class="top">
+                  <span class="val num">{fmt(v)}</span>
+                  <span class="unit">{m.k === 'f0' ? 'Hz' : 'scale'}</span>
+                  {#if m.k === 'f0'}
+                    <span class="pillval">{noteName(v)}</span>
+                  {/if}
+                </div>
+                {#if ci}
+                  <div class="xs muted">
+                    95% range {fmt(ci[0])}–{fmt(ci[1])}
+                  </div>
+                {/if}
+              {:else}
+                <p class="miss">{describePitch(c).headline}</p>
+              {/if}
+            </div>
+            {#if Number.isFinite(v)}
+              <div class="strip">
+                <DistStrip
+                  metric={m.k as 'f0' | 'scale'}
+                  {reference}
+                  value={v}
+                  {ci}
+                  label={m.t}
+                  female={groupBands(reference, 'F', m.k as 'f0' | 'scale')}
+                  male={groupBands(reference, 'M', m.k as 'f0' | 'scale')}
+                />
+              </div>
+            {/if}
+          </div>
+        {/each}
+        <div class="legend">
+          <span><span class="mk f"></span>Female</span>
+          <span><span class="mk m"></span>Male</span>
+          <span><span class="mk you"></span>&nbsp;You</span>
+          <span class="spacer"></span>
+          <button
+            type="button"
+            class="open"
+            onclick={() => onopen(sum.latest)}
+            data-testid="open-latest"
+          >
+            Open session<ChevronRight size={14} aria-hidden="true" />
+          </button>
+        </div>
+      </section>
+
+      <section
+        class="card link since"
+        aria-labelledby="ch"
+        data-testid="change"
+      >
+        <div class="card-head">
+          <span class="ico"><ChartSpline size={18} aria-hidden="true" /></span>
+          <h2 id="ch">Since you started · {short(sum.first.createdAt)}</h2>
+          <span class="spacer"></span>
+          <a class="stretch" href="#/progress" aria-label="Open Progress"></a>
+          <ChevronRight class="muted" size={20} aria-hidden="true" />
+        </div>
+        <div class="col">
+          {#if !sum.change}
+            <p class="muted">
+              Make a new recording on another day to see how your pitch and
+              resonance change.
+            </p>
+            <Sparkline
+              points={sum.points}
+              label="Resonance over 1 session, latest {cues(sum.latest).scale.toFixed(2)}"
+            />
+          {:else}
+            <div class="trend" data-testid="change-pitch">
+              {#if pitch?.missing}
+                <span class="ic flat"
+                  ><Equal size={20} aria-hidden="true"
+                /></span>
+                <div class="grow">
+                  <b>Pitch not compared</b>
+                  <div class="small muted">
+                    Not measured in the first or latest session.
+                  </div>
+                </div>
+              {:else if pitch}
+                <span class="ic flat">
+                  {#if Math.round(pitch.d!) > 0}
+                    <MoveUpRight size={20} aria-hidden="true" />
+                  {:else if Math.round(pitch.d!) < 0}
+                    <MoveDownRight size={20} aria-hidden="true" />
+                  {:else}
+                    <Equal size={20} aria-hidden="true" />
+                  {/if}
+                </span>
+                <div class="grow">
+                  <b>Pitch {signed(pitch.d!)} Hz</b>
+                  <div class="small muted">
+                    {pitch.a!.toFixed(0)} → {pitch.b!.toFixed(0)} Hz ·
+                    {signed(pitch.st!, 1)} st
+                  </div>
+                </div>
+              {/if}
+              <div class="sp">
+                <Sparkline
+                  testid="sparkline-pitch"
+                  points={pitchPoints}
+                  label="Pitch over {pitchPoints.length} sessions, latest {cues(sum.latest).f0MedianHz.toFixed(0)} Hz"
+                />
+              </div>
+            </div>
+            <div class="trend">
+              <span
+                class="ic"
+                class:up={dir !== 'none'}
+                class:flat={dir === 'none'}
+              >
+                {#if dir === 'up'}
+                  <MoveUpRight size={20} aria-hidden="true" />
+                {:else if dir === 'down'}
+                  <MoveDownRight size={20} aria-hidden="true" />
+                {:else}
+                  <Equal size={20} aria-hidden="true" />
+                {/if}
+              </span>
+              <div class="grow">
+                {#if dir === 'none'}
+                  <b>Resonance: no reliable change yet</b>
+                  <div class="small muted">
+                    {cues(sum.first).scale.toFixed(2)} →
+                    {cues(sum.latest).scale.toFixed(2)}
+                    · within normal day-to-day variation
+                  </div>
+                {:else}
+                  <b>Resonance {pct}% {dir === 'up' ? 'higher' : 'lower'}</b>
+                  <div class="small muted">
+                    {cues(sum.first).scale.toFixed(2)} →
+                    {cues(sum.latest).scale.toFixed(2)}
+                    · bigger than normal variation
+                  </div>
+                {/if}
+              </div>
+              <div class="sp">
+                <Sparkline
+                  points={sum.points}
+                  label="Resonance over {sum.points.length} {sum.points.length === 1 ? 'session' : 'sessions'}, latest {cues(sum.latest).scale.toFixed(2)}"
+                />
+              </div>
+            </div>
+          {/if}
+          <CalendarStrip {times} nWeeks={9} captionFirst />
+        </div>
+      </section>
     </div>
-  </section>
+
+    <section class="soon coming" aria-labelledby="pc">
+      <Dumbbell size={20} aria-hidden="true" />
+      <div>
+        <b id="pc">Practice is coming</b>
+        <div class="small muted">
+          Live meters with target zones, to train between check-ins.
+        </div>
+      </div>
+    </section>
+  </div>
 {/if}
 
 <style>
-  .hero {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-    gap: var(--space-3);
-    padding: var(--space-5) 0 var(--space-6);
-  }
-  .hero h1 {
-    margin: var(--space-3) 0 0;
-    font-size: var(--text-3xl);
-  }
-  .lead {
-    font-size: var(--text-lg);
-    color: var(--text-muted);
-    margin: 0 0 var(--space-3);
+  .page-home {
+    display: grid;
+    gap: var(--sp-5);
   }
   .loading {
     display: grid;
     place-items: center;
-    padding: var(--space-7) 0;
+    padding: var(--sp-16) 0;
   }
-  .head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-3);
+  .grow {
+    flex: 1;
+    min-width: 0;
   }
-  .head h1 {
-    margin: var(--space-3) 0;
+  .small {
+    font-size: var(--fs-sm);
   }
-  .cols {
+  .xs {
+    font-size: var(--fs-xs);
+  }
+  .spacer {
+    flex: 1;
+  }
+
+  /* first visit */
+  .hero {
     display: grid;
-    gap: var(--space-5);
-    align-items: start;
+    grid-template-columns: 1.1fr 0.9fr;
+    gap: var(--sp-8);
+    align-items: center;
+    background: linear-gradient(160deg, var(--accent-soft), var(--surface) 60%);
+    border: 1px solid var(--border);
+    border-radius: var(--r-xl);
+    padding: var(--sp-12) var(--sp-10);
+    box-shadow: var(--elev-1);
   }
-  @media (min-width: 900px) {
-    .cols {
-      grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-    }
-    .side {
-      position: sticky;
-      top: calc(var(--touch) + var(--space-5));
-    }
+  .trust {
+    display: flex;
+    gap: var(--sp-2);
+    flex-wrap: wrap;
+    margin-bottom: var(--sp-5);
   }
-  .when {
-    margin: 0;
+  .hero h1 {
+    display: block;
+    margin: 0 0 var(--sp-4);
+    font-size: var(--fs-4xl);
+    line-height: 1.05;
   }
-  .side h2 {
-    margin: 0 0 var(--space-2);
-    font-size: var(--text-md);
+  .lead {
+    max-width: 30rem;
+    margin: 0 0 var(--sp-6);
+    font-size: var(--fs-lg);
     color: var(--text-muted);
   }
-  .changeline {
+  .ctas {
+    display: flex;
+    gap: var(--sp-3);
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .art {
+    display: grid;
+    place-items: center;
+  }
+  .preview {
+    width: 100%;
+    max-width: 360px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r-lg);
+    box-shadow: var(--elev-2);
+    padding: var(--sp-3);
+  }
+  .cap {
+    font-size: var(--fs-xs);
+    font-weight: var(--fw-semibold);
+    color: var(--text-muted);
+    margin-bottom: var(--sp-1);
+  }
+  .badge-art {
+    display: none;
+  }
+  .steps,
+  .later-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--sp-4);
+  }
+  .step {
+    display: flex;
+    gap: var(--sp-3);
+    align-items: flex-start;
+  }
+  .step b {
+    display: block;
+  }
+  .n {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: var(--r-md);
+    background: var(--accent-soft);
+    color: var(--accent-link, var(--accent));
+    flex: none;
+  }
+  .eyebrow {
+    margin: 0 0 var(--sp-3);
+    font-family: var(--font-sans);
+    font-size: var(--fs-sm);
+    font-weight: var(--fw-semibold);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+  }
+  .soon {
+    display: flex;
+    gap: var(--sp-3);
+    align-items: center;
+    padding: var(--sp-4);
+    border: 1px dashed var(--border-strong);
+    border-radius: var(--r-lg);
+    color: var(--text-muted);
+  }
+  .soon b {
+    color: var(--text);
+  }
+
+  /* returning */
+  .today {
     display: flex;
     align-items: center;
-    gap: var(--space-2);
-    margin: 0 0 var(--space-1);
-    font-family: var(--font-display);
-    font-size: var(--text-xl);
-    font-weight: 650;
+    gap: var(--sp-6);
+    padding: var(--sp-6) var(--sp-8);
+    background: color-mix(in srgb, var(--accent-soft) 55%, var(--surface));
   }
-  .banner {
+  .today h1 {
+    display: block;
+    margin: 0 0 var(--sp-1);
+    font-size: var(--fs-2xl);
+  }
+  .today p {
+    margin: 0;
+  }
+  .acts {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--sp-2);
+  }
+  .grid2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--sp-5);
+    align-items: stretch;
+  }
+  .card-head {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-2);
+    margin-bottom: var(--sp-3);
+  }
+  .card-head h2 {
+    margin: 0;
+    font-size: var(--fs-md);
+    font-weight: var(--fw-semibold);
+    font-family: var(--font-display);
+  }
+  .card-head .ico {
+    display: grid;
+    color: var(--text-muted);
+  }
+  .card-head :global(.muted) {
+    color: var(--text-muted);
+  }
+  .link {
+    position: relative;
+    transition:
+      box-shadow var(--dur-fast) var(--ease-standard),
+      transform var(--dur-fast) var(--ease-standard);
+  }
+  .link:hover,
+  .link:focus-within {
+    box-shadow: var(--elev-2);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .link:hover {
+      transform: translateY(-2px);
+    }
+  }
+  .latest {
+    display: flex;
+    flex-direction: column;
+  }
+  .lrow {
+    display: grid;
+    grid-template-columns: 170px 1fr;
+    gap: var(--sp-4);
+    align-items: center;
+    padding: var(--sp-3) 0;
+  }
+  .lrow + .lrow {
+    border-top: 1px solid var(--border);
+  }
+  .strip {
+    min-width: 0;
+  }
+  .metric {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-2);
+  }
+  .label {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-2);
+    margin: 0;
+    font-family: var(--font-sans);
+    font-weight: var(--fw-semibold);
+    color: var(--text-muted);
+    font-size: var(--fs-sm);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .top {
+    display: flex;
+    align-items: baseline;
+    gap: var(--sp-2);
+    flex-wrap: wrap;
+  }
+  .val {
+    font-family: var(--font-display);
+    font-size: var(--fs-3xl);
+    font-weight: var(--fw-semibold);
+    line-height: 1;
+    letter-spacing: -0.03em;
+  }
+  .unit {
+    font-size: var(--fs-lg);
+    color: var(--text-muted);
+    font-weight: var(--fw-medium);
+  }
+  .pillval {
     display: inline-flex;
     align-items: center;
-    gap: var(--space-2);
-    margin: 0;
-    padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3);
-    border-radius: 999px;
-    background: var(--accent-soft);
-    color: var(--text);
-    max-width: 100%;
-    margin-bottom: var(--space-3);
+    height: 26px;
+    padding: 0 var(--sp-2);
+    border-radius: var(--r-sm);
+    background: var(--surface-2);
+    font-size: var(--fs-sm);
+    font-weight: var(--fw-semibold);
   }
-  .x {
-    display: inline-grid;
-    place-items: center;
-    width: var(--touch);
-    height: var(--touch);
-    margin: -8px 0;
-    border: 0;
+  .miss {
+    margin: 0;
+    font-weight: var(--fw-semibold);
+  }
+  .legend {
+    display: flex;
+    gap: var(--sp-4);
+    flex-wrap: wrap;
+    align-items: center;
+    margin-top: auto;
+    padding-top: var(--sp-4);
+    font-size: var(--fs-xs);
+    color: var(--text-muted);
+  }
+  .legend > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .mk {
+    display: inline-block;
+    flex: none;
+  }
+  .mk.f {
+    width: 10px;
+    height: 10px;
     border-radius: 50%;
+    background: var(--female);
+  }
+  .mk.m {
+    width: 0;
+    height: 0;
+    border-left: 6px solid transparent;
+    border-right: 6px solid transparent;
+    border-bottom: 10px solid var(--male);
+  }
+  .mk.you {
+    width: 10px;
+    height: 10px;
+    background: var(--you);
+    transform: rotate(45deg);
+    box-shadow:
+      0 0 0 2px var(--you-ring),
+      0 0 0 5px var(--you-halo);
+  }
+  /* The whole card opens the session: the button's pseudo-element covers the card. */
+  .open {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    min-height: var(--touch);
+    padding: 0;
+    border: 0;
     background: none;
-    color: inherit;
+    font: inherit;
+    font-size: var(--fs-sm);
+    font-weight: var(--fw-semibold);
+    color: var(--accent-link, var(--accent));
     cursor: pointer;
   }
-  .x:hover {
-    background: color-mix(in srgb, var(--accent) 20%, transparent);
+  .open::after,
+  .stretch::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: var(--r-lg);
+  }
+  .open:focus-visible,
+  .stretch:focus-visible {
+    outline: none;
+  }
+  .open:focus-visible::after,
+  .stretch:focus-visible::after {
+    outline: 3px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+  .stretch {
+    position: static;
+  }
+  .col {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-4);
+  }
+  .trend {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-3);
+  }
+  .trend b {
+    display: block;
+  }
+  .ic {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: var(--r-md);
+    flex: none;
+  }
+  .ic.up {
+    background: var(--accent-soft);
+    color: var(--accent-link, var(--accent));
+  }
+  .ic.flat {
+    background: var(--accent-soft);
+    color: var(--accent-link, var(--accent));
+  }
+  .sp {
+    width: 140px;
+    flex: none;
+  }
+  .coming {
+    padding: var(--sp-4) var(--sp-5);
   }
   .filelink {
     display: inline-flex;
     align-items: center;
-    gap: var(--space-2);
+    justify-content: center;
+    gap: var(--sp-2);
     min-height: var(--touch);
-    padding: 0 var(--space-3);
-    border-radius: var(--radius-md);
-    color: var(--accent);
-    font-weight: 600;
+    padding: 0 var(--sp-3);
+    border-radius: var(--r-md);
+    color: var(--accent-link, var(--accent));
+    font-weight: var(--fw-semibold);
     cursor: pointer;
-    transition: background-color var(--dur-1) var(--ease);
+    transition: background-color var(--dur-instant) var(--ease-standard);
   }
   .filelink:hover {
     background: var(--accent-soft);
   }
   .filelink:focus-within {
-    outline: 3px solid var(--focus);
+    outline: 3px solid var(--focus-ring);
     outline-offset: 2px;
+  }
+
+  @media (max-width: 899px) {
+    .grid2,
+    .steps,
+    .later-row {
+      grid-template-columns: 1fr;
+    }
+    .hero {
+      grid-template-columns: 1fr;
+      padding: var(--sp-6);
+      text-align: center;
+    }
+    .lead {
+      margin-inline: auto;
+    }
+    .ctas,
+    .trust {
+      justify-content: center;
+    }
+    .art {
+      order: -1;
+    }
+    .preview {
+      display: none;
+    }
+    .badge-art {
+      display: block;
+    }
+  }
+  @media (max-width: 639px) {
+    .hero h1 {
+      font-size: var(--fs-2xl);
+    }
+    .lead {
+      font-size: var(--fs-md);
+    }
+    .hero {
+      padding: var(--sp-6) var(--sp-4);
+    }
+    .lrow {
+      grid-template-columns: 1fr;
+      gap: var(--sp-1);
+    }
+    .today {
+      flex-direction: column;
+      align-items: stretch;
+      padding: var(--sp-5);
+    }
+    .sp {
+      width: 84px;
+    }
   }
 </style>

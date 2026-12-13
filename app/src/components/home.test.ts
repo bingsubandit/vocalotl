@@ -44,18 +44,21 @@ beforeEach(async () => {
 });
 
 describe('Home without sessions', () => {
-  it('is the onboarding hero: mic icon badge, one line, a primary Record and a small file link', async () => {
+  it('is the first-visit hero: notice badges, one line, a Record your voice button and a small file link', async () => {
     const p = props();
     const { container } = render(Home, p);
     expect(
       await screen.findByRole('heading', {
         level: 1,
-        name: 'Measure your voice',
+        name: 'See where your voice sits.',
       }),
     ).toBeInTheDocument();
-    expect(container.querySelector('[data-icon="mic"] svg')).not.toBeNull();
-    const rec = screen.getByRole('button', { name: 'Record' });
-    expect(rec).toHaveClass('primary');
+    expect(
+      container.querySelector('[data-icon="audio-lines"] svg'),
+    ).not.toBeNull();
+    expect(screen.getByTestId('banner')).toHaveTextContent('Early version');
+    const rec = screen.getByRole('button', { name: 'Record your voice' });
+    expect(rec).toHaveClass('secondary');
     await fireEvent.click(rec);
     expect(p.onrecord).toHaveBeenCalledTimes(1);
     expect(screen.getByTestId('file-input')).toHaveAttribute(
@@ -68,22 +71,24 @@ describe('Home without sessions', () => {
 });
 
 describe('Home with sessions', () => {
-  it('one session: the latest result, no change claim, a ghosted trend, Record again', async () => {
+  it('one session: the latest result, no change claim, a ghosted trend, New recording', async () => {
     await saveSession(session(3, 1.05));
     const p = props();
     render(Home, p);
     expect(await screen.findByTestId('home-pitch')).toHaveTextContent('200 Hz');
     expect(screen.getByTestId('home-resonance')).toHaveTextContent(
-      '95% range 1.03 to 1.07',
+      '95% range 1.03–1.07',
     );
     expect(screen.getByTestId('change')).toHaveTextContent(
-      'Record again on another day',
+      'Make a new recording on another day',
     );
     expect(screen.getByTestId('change')).not.toHaveTextContent(
       /reliable|higher|lower/,
     );
     expect(screen.getByTestId('sparkline')).toBeInTheDocument();
-    await fireEvent.click(screen.getByRole('button', { name: 'Record again' }));
+    await fireEvent.click(
+      screen.getByRole('button', { name: 'New recording' }),
+    );
     expect(p.onrecord).toHaveBeenCalledTimes(1);
     await fireEvent.click(screen.getByTestId('open-latest'));
     expect(p.onopen).toHaveBeenCalledWith(
@@ -106,22 +111,41 @@ describe('Home with sessions', () => {
     render(Home, props());
     await waitFor(() =>
       expect(screen.getByTestId('change')).toHaveTextContent(
-        'No reliable change yet',
+        'Resonance: no reliable change yet',
       ),
     );
   });
 });
 
-describe('banner', () => {
-  it('is a dismissible chip that stays dismissed', async () => {
-    const first = render(Home, props());
-    await fireEvent.click(
-      await screen.findByRole('button', { name: 'Dismiss this note' }),
-    );
-    expect(screen.queryByTestId('banner')).toBeNull();
-    first.unmount();
+describe('returning Home', () => {
+  it('shows the pitch as a plain difference and the resonance with the reliable-change verdict', async () => {
+    await saveSession(session(1, 1.0));
+    await saveSession(session(9, 1.15));
     render(Home, props());
-    await screen.findByRole('heading', { level: 1 });
+    const change = await screen.findByTestId('change');
+    await waitFor(() =>
+      expect(screen.getByTestId('change-pitch')).toHaveTextContent(
+        'Pitch 0 Hz',
+      ),
+    );
+    expect(change).toHaveTextContent('Since you started');
+    expect(screen.getByTestId('sparkline-pitch')).toBeInTheDocument();
+    expect(screen.getByTestId('calendar')).toHaveTextContent('Last 9 weeks');
+  });
+  it('the New recording button has its tooltip and the whole card opens the session', async () => {
+    await saveSession(session(3, 1.05));
+    render(Home, props());
+    const rec = await screen.findByRole('button', { name: 'New recording' });
+    expect(rec).toHaveAttribute(
+      'title',
+      'Start a new session; this one stays saved',
+    );
+    expect(screen.getByText('Checks fine')).toBeInTheDocument();
+  });
+  it('has no early-version notice (it is on the first-visit page only)', async () => {
+    await saveSession(session(3, 1.05));
+    render(Home, props());
+    await screen.findByTestId('home-pitch');
     expect(screen.queryByTestId('banner')).toBeNull();
   });
 });
@@ -135,7 +159,9 @@ describe('Progress empty state', () => {
       onchange: vi.fn(),
     });
     const empty = await screen.findByTestId('no-sessions');
-    expect(empty.querySelector('[data-icon="chart-spline"] svg')).not.toBeNull();
+    expect(
+      empty.querySelector('[data-icon="chart-spline"] svg'),
+    ).not.toBeNull();
     expect(empty).toHaveTextContent(
       'Record on two different days to see a trend',
     );

@@ -467,8 +467,12 @@
         <p class="small muted" role="status">{savedNote}</p>
       {/if}
       <div class="row">
-        <Button variant="primary" icon={RotateCcw} onclick={reset}
-          >Measure again</Button
+        <Button
+          variant="primary"
+          icon={RotateCcw}
+          onclick={reset}
+          title="Start a new session; this one stays saved"
+          >New recording</Button
         >
       </div>
     {/if}
@@ -519,6 +523,22 @@
   .app.focus,
   .app.compact {
     display: block;
+  }
+  /* The sidebar/rail background and divider: one grid cell as tall as the page, behind the sticky 100dvh nav. */
+  .app:not(.focus, .compact)::before {
+    content: "";
+    grid-column: 1;
+    grid-row: 1;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+  }
+  .app:not(.focus, .compact) > :global(.sidebar) {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .app:not(.focus, .compact) > main {
+    grid-column: 2;
+    grid-row: 1;
   }
   @media (max-width: 1023px) {
     .app {

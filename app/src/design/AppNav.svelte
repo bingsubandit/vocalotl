@@ -140,8 +140,8 @@
     flex-direction: column;
     gap: var(--sp-2);
     padding: var(--sp-5) var(--sp-4);
-    background: var(--surface);
-    border-right: 1px solid var(--border);
+    /* the surface and the divider are drawn by the page grid (App.svelte `.app::before`), so they run the full height
+       of a long page, also in a full-page capture; this column only sticks to the top of the viewport */
     overflow-y: auto;
   }
   ul {

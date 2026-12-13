@@ -14,12 +14,16 @@
     current = METHOD_VERSION,
     run = analyze,
     ondone,
+    variant = 'card',
   }: {
     sessions: Session[];
     current?: number;
     run?: (a: Float32Array, rate: number) => Promise<AnalysisResult>;
     ondone: () => void;
+    /** `banner`: the one-line strip on Home (icon, short text, Later, Update). `card`: the longer text on Progress. */
+    variant?: 'card' | 'banner';
   } = $props();
+  let later = $state(false);
   const o = $derived(outdated(sessions, current));
   let busy = $state(false);
   let done = $state(0);
@@ -43,7 +47,45 @@
   }
 </script>
 
-{#if o.recomputable.length || o.stuck.length}
+{#if variant === 'banner'}
+  {#if (o.recomputable.length || o.stuck.length) && !later}
+    <div class="banner" role="status" data-testid="recompute-notice">
+      <span class="ic"><RefreshCw size={20} aria-hidden="true" /></span>
+      <p class="txt">
+        <b>Measuring got better.</b>
+        <span class="muted">
+          {#if o.recomputable.length}
+            Update {o.recomputable.length} older
+            {o.recomputable.length === 1 ? 'session' : 'sessions'} to the new
+            method.
+          {/if}
+          {#if o.stuck.length}
+            {o.stuck.length} without a saved recording
+            {o.stuck.length === 1 ? 'keeps' : 'keep'} the old
+            {o.stuck.length === 1 ? 'number' : 'numbers'}.
+          {/if}
+        </span>
+      </p>
+      <div class="acts">
+        <Button variant="ghost" onclick={() => (later = true)}>Later</Button>
+        {#if o.recomputable.length}
+          <Button
+            icon={RefreshCw}
+            disabled={busy}
+            onclick={go}
+            data-testid="recompute"
+          >
+            {
+              busy
+                ? `Updating ${done} of ${o.recomputable.length}`
+                : 'Update'
+            }
+          </Button>
+        {/if}
+      </div>
+    </div>
+  {/if}
+{:else if o.recomputable.length || o.stuck.length}
   <div class="notice info stack" data-testid="recompute-notice">
     <p>
       The measuring method has been updated.
@@ -85,3 +127,43 @@
     {result}
   </p>
 {/if}
+
+<style>
+  .banner {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-3);
+    padding: var(--sp-3) var(--sp-4);
+    border-radius: var(--r-lg);
+    background: var(--accent-soft);
+    border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+  }
+  .ic {
+    display: grid;
+    color: var(--accent-link, var(--accent));
+  }
+  .txt {
+    flex: 1;
+    margin: 0;
+  }
+  .txt .muted {
+    font-size: var(--fs-sm);
+  }
+  .acts {
+    display: flex;
+    gap: var(--sp-2);
+    align-items: center;
+  }
+  @media (max-width: 639px) {
+    .banner {
+      flex-wrap: wrap;
+    }
+    .txt {
+      flex-basis: calc(100% - 44px);
+    }
+    .acts {
+      width: 100%;
+      justify-content: flex-end;
+    }
+  }
+</style>

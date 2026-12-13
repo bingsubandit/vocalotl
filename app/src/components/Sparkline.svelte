@@ -12,7 +12,11 @@
 
   // Resonance over sessions, oldest to newest, with each 95% range as a faint band. One point alone shows a ghosted
   // line: a trend needs a second session. 2 px line, end dot with a surface ring (dataviz marks).
-  let { points, label }: { points: Pt[]; label: string } = $props();
+  let {
+    points,
+    label,
+    testid = 'sparkline',
+  }: { points: Pt[]; label: string; testid?: string } = $props();
   const W = 280;
   const H = 72;
   const P = 10;
@@ -58,7 +62,7 @@
   viewBox="0 0 {W} {H}"
   role="img"
   aria-label={label}
-  data-testid="sparkline"
+  data-testid={testid}
 >
   {#if ghost}
     <path

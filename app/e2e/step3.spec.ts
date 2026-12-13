@@ -30,9 +30,12 @@ for (const width of [390, 1280]) {
       };
       await page.goto('./');
       await expect(
-        page.getByRole('heading', { level: 1, name: 'Measure your voice' }),
+        page.getByRole('heading', {
+          level: 1,
+          name: 'See where your voice sits.',
+        }),
       ).toBeVisible();
-      await expect(page.locator('[data-icon="mic"] svg')).toBeVisible();
+      await expect(page.getByTestId('start-mic')).toBeVisible();
       await scan('home-empty');
 
       await page.goto('./#/progress');
@@ -52,7 +55,7 @@ for (const width of [390, 1280]) {
       await page.reload();
       await expect(page.getByTestId('home-pitch')).toBeVisible();
       await expect(page.getByTestId('change')).toContainText(
-        'Record again on another day',
+        'Make a new recording on another day',
       );
       await expect(page.getByTestId('sparkline')).toBeVisible();
       await scan('home-session');
@@ -67,16 +70,13 @@ for (const width of [390, 1280]) {
   }
 }
 
-test('the banner chip shows on Home only and is dismissed for good', async ({ page }) => {
+test('the early-version notice is on the first-visit Home only', async ({ page }) => {
   await page.goto('./');
-  await expect(page.getByTestId('banner')).toBeVisible();
+  await expect(page.getByTestId('banner')).toContainText('Early version');
+  await expect(page.getByTestId('banner')).toContainText(
+    'Stays in this browser',
+  );
   await page.goto('./#/map');
-  await expect(page.getByTestId('banner')).toHaveCount(0);
-  await page.goto('./#/');
-  await page.getByRole('button', { name: 'Dismiss this note' }).click();
-  await expect(page.getByTestId('banner')).toHaveCount(0);
-  await page.reload();
-  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await expect(page.getByTestId('banner')).toHaveCount(0);
 });
 

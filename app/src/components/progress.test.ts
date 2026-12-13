@@ -31,7 +31,7 @@ describe('Progress page', () => {
     await saveSession(mkSession('a', weeks(1)));
     render(Progress, { onopen: vi.fn() });
     expect(await screen.findByTestId('one-session')).toHaveTextContent(
-      'Record again on another day to see a trend',
+      'Make a new recording on another day to see a trend',
     );
     expect(screen.queryByTestId('charts')).toBeNull();
     expect(screen.getAllByTestId('session-row')).toHaveLength(1);
