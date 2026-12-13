@@ -64,6 +64,12 @@ export const CHECK_COPY: Record<string, Copy> = {
     effect:
       'A gate clips quiet starts and ends of sounds; resonance may be off.',
   },
+  hum: {
+    title: "There's a hum in the background.",
+    fix: 'Unplug a nearby charger or move away from it.',
+    effect:
+      'A steady hum can be mistaken for a very low voice. The hum was taken out of your pitch measurement, but a quieter room is still better.',
+  },
   'agc-release': {
     title: 'The microphone raises its volume in pauses.',
     fix: 'Turn off automatic gain in your system settings, or use another microphone.',

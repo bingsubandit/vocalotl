@@ -90,7 +90,7 @@
   const GROUPS: Record<string, string[]> = {
     level: ['level'],
     clipping: ['clipping'],
-    noise: ['noise'],
+    noise: ['noise', 'hum'],
     mic: ['gate', 'agc-release', 'nr-hangover', 'bandlimit', 'voice-isolation'],
   };
   const chips = $derived<Chip[]>(

@@ -189,8 +189,13 @@ export function analyzeRecording(
   if (al.visits.length === 0) throw new Error('no-alignment');
   const iv = extractIntervals(al.segs, eng.graph);
   if (iv.vowels.length === 0) throw new Error('no-vowels');
+  // The pitch statistics use the frames inside the aligned speech only; the mains line found in the aligner's silences is taken
+  // out of the audio before the pitch is tracked (crates/dsp/src/hum.rs, analysis.rs).
   const an = eng.dsp.analyze(pcm, RATE, {
     intervals: iv.vowels,
+    speech: iv.speech,
+    pauses: iv.noise,
+    f0_track: true,
     bootstrap: 100,
     seed: 1,
     cpps: false,
@@ -218,7 +223,7 @@ export function analyzeRecording(
   const f0Ok = f0Seconds >= MIN_F0_VOICED_S;
   const cues: Cues = {
     f0MedianHz: f0Ok ? an.f0.median_hz : NaN,
-    f0MedianCi: f0Ok ? medianF0Ci(eng.dsp.f0Track(pcm, RATE)) : null,
+    f0MedianCi: f0Ok ? medianF0Ci(an.f0.track ?? []) : null,
     f0P90Hz: f0Ok ? stToHz(an.f0.p90_st_re100) : NaN,
     f0SdSt: f0Ok ? an.f0.sd_st : NaN,
     f0VoicedSeconds: f0Seconds,

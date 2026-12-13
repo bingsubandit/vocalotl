@@ -74,6 +74,71 @@ describe('pipeline on the fixture', () => {
   });
 });
 
+/** Mains hum: four harmonics of `mains` Hz, relative amplitudes 1, .7, .5, .35, total rms `db` dBFS, fixed phases. */
+function addHum(x: Float32Array, rate: number, mains: number, db: number) {
+  const shape = [1, 0.7, 0.5, 0.35];
+  const scale =
+    10 ** (db / 20) / Math.sqrt(shape.reduce((a, v) => a + (v * v) / 2, 0));
+  const y = new Float32Array(x);
+  for (let i = 0; i < y.length; i++) {
+    let h = 0;
+    for (let k = 0; k < 4; k++)
+      h +=
+        shape[k] *
+        Math.sin(2 * Math.PI * mains * (k + 1) * (i / rate) + 0.9 * k);
+    y[i] += scale * h;
+  }
+  return y;
+}
+
+describe('mains hum', () => {
+  it('a 60 Hz hum in the fixture is found, flagged in plain words, and does not move the pitch', () => {
+    const clean = analyzeRecording(eng, rec.samples, rec.rate);
+    expect(clean.checks.findings.find((f) => f.id === 'hum')?.status).toBe(
+      'pass',
+    );
+    expect(clean.flags.some((f) => f.id === 'hum')).toBe(false);
+    const hum = analyzeRecording(
+      eng,
+      addHum(rec.samples, rec.rate, 60, -50),
+      rec.rate,
+    );
+    const f = hum.checks.findings.find((f) => f.id === 'hum');
+    expect(f?.status).toBe('suspect');
+    expect(f?.value).toBe(60);
+    const flag = hum.flags.find((f) => f.id === 'hum');
+    expect(flag?.title).toBe("There's a hum in the background.");
+    expect(flag?.fix).toBe('Unplug a nearby charger or move away from it.');
+    expect(Math.abs(hum.cues.f0MedianHz - clean.cues.f0MedianHz)).toBeLessThan(
+      3,
+    );
+    expect(hum.passage.creakFrac).toBeLessThan(0.1); // hum in pauses is not creak
+  });
+
+  it('the sound check take (quiet, aaah, quiet) with a 50 Hz hum is flagged, without it is not', () => {
+    const rate = 16000;
+    const take = new Float32Array(rate * 9);
+    let seed = 1;
+    const noise = () => {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return (seed / 2 ** 32 - 0.5) * 0.0006;
+    };
+    for (let i = 0; i < take.length; i++) {
+      const t = i / rate;
+      take[i] = noise();
+      if (t >= 3 && t < 6)
+        for (let k = 1; k <= 10; k++)
+          take[i] += (0.1 / k) * Math.sin(2 * Math.PI * 140 * k * t);
+    }
+    const quiet = eng.dsp.check(take, rate);
+    expect(quiet.findings.find((f) => f.id === 'hum')?.status).toBe('pass');
+    const hum = eng.dsp.check(addHum(take, rate, 50, -55), rate);
+    const f = hum.findings.find((f) => f.id === 'hum');
+    expect(f?.status).toBe('suspect');
+    expect(f?.value).toBe(50);
+  });
+});
+
 describe('interval extraction', () => {
   const graph = parseGraph('36,11,23|16,36,11,23;10,3');
   it('keeps vowels with upper-case labels, silence as noise and counts garbage', () => {

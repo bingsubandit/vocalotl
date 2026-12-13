@@ -8,6 +8,7 @@ Dependency-free Rust crate (native and `wasm32-unknown-unknown`). Ported from th
 | `resample`        | rational polyphase resampler, bit-for-bit scipy `resample_poly` (Kaiser 5)                                                                                                                                                                                             |
 | `lpc`             | Hann/Praat-Gaussian windows, autocorrelation LP, Burg, DAP (order 10, EM-IS), Aberth root solver, poles to F/BW                                                                                                                                                        |
 | `formants`        | per-token tracker: 2 x ceiling resampling, 50 Hz pre-emphasis, 25 ms / 10 ms frames, middle 70% of the token; ceiling grid 4500..6500                                                                                                                                  |
+| `hum`             | mains hum (50/60 Hz and harmonics 1 to 4): Thomson multitaper harmonic F-test in the pauses, multitaper line removal (`docs/research/f0-gating-hum.md`)                                                                                                                |
 | `f0`              | pYIN-style tracker (8 kHz, 60..500 Hz, 0.2 st bins, Viterbi with unvoiced state); median, p90 and SD of F0 **in semitones re 100 Hz** (`12 log2(f/100)`), plus median in Hz and voiced fraction                                                                        |
 | `scale`           | Huber pooling (k = 1.345, MAD), speaker scale `s` (log F_ijv = log s + log mu_i(v) + e), bootstrap CI over tokens                                                                                                                                                      |
 | `ceiling`         | `CeilingCriterion` trait (score per ceiling, weights over ceilings, frozen CI inflation). Default `AveragedFitCriterion` = M1 v2 `m0avg`; `FitCriterion` = the spike's "fit" argmin (benchmark `m0fit`). Swap by passing another implementation to `analysis::analyze` |
@@ -59,7 +60,7 @@ coverage 0.69 raw and 0.94 inflated; LibriSpeech smallest detectable change (SDC
 Known limits: close vowels (IY, UW, UH and the synthetic i u o U e) lose F1/F2 in the tracker, which biases `s`
 (dropping them, variant (b), was more accurate but less repeatable; not chosen); the truth the benchmark scores against is closed-glottis, so the
 F1 raise of an open glottis is not in it; the measurement can only detect changes of about 3% per reading (2.1% with two), so smaller changes are noise.
-The F0 tracker does not mask creak yet.
+F0 statistics are computed over the frames inside speech only (`F0Track::summary_gated`): `creak_frac` is the share of floor-locked voiced frames in speech, `hum_frac` the share of pause frames locked at the floor. The mains line found in the pauses is removed before the tracker runs (`hum::remove`); request fields `speech`, `pauses`, `gate_f0`, `f0_track`, result blocks `f0_variants` and `hum`.
 
 ### Parity with the benchmark
 
