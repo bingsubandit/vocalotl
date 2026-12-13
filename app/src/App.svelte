@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount, untrack } from 'svelte';
+  import { onMount, tick, untrack } from 'svelte';
   import type { AnalysisResult } from './lib/analysis';
   import { decodeFile } from './lib/audio';
   import { openMic, REQUESTED, type Mic, type Recorder } from './lib/capture';
@@ -22,7 +22,15 @@
   import Button from './design/Button.svelte';
   import IconBadge from './design/IconBadge.svelte';
   import AudioLines from '@lucide/svelte/icons/audio-lines';
-  import LevelMeter from './design/LevelMeter.svelte';
+  import SoundCheck from './components/SoundCheck.svelte';
+  import Reading from './components/Reading.svelte';
+  import {
+    CHECK_S,
+    SILENCE_S,
+    VOWEL_S,
+    clock as fmtClock,
+    expectedReadingS,
+  } from './lib/level';
   import Home from './components/Home.svelte';
   import AppNav from './design/AppNav.svelte';
   import FocusHeader from './design/FocusHeader.svelte';
@@ -38,18 +46,10 @@
   import Progress from './components/Progress.svelte';
   import Results from './components/Results.svelte';
   import { router, startRouter } from './lib/router.svelte';
-  import MicIcon from '@lucide/svelte/icons/mic';
   import CircleCheck from '@lucide/svelte/icons/circle-check';
-  import Ear from '@lucide/svelte/icons/ear';
-  import BookOpen from '@lucide/svelte/icons/book-open';
   import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
-  import Play from '@lucide/svelte/icons/play';
-  import Square from '@lucide/svelte/icons/square';
-  import ArrowRight from '@lucide/svelte/icons/arrow-right';
 
   const VERSION = '0.1.0';
-  const SILENCE_S = 2.5;
-  const VOWEL_S = 4;
   type Step =
     | 'start'
     | 'check-intro'
@@ -67,7 +67,7 @@
   let mic: Mic | null = null;
   let recorder: Recorder | null = null;
   let level = $state(0);
-  let phase = $state('');
+  let micLabel = $state('');
   let elapsed = $state(0);
   let sessionCheck = $state<CheckReport | null>(null);
   let checkFlags = $state<Flag[]>([]);
@@ -95,9 +95,8 @@
   const STEPS = ['Sound check', 'Read', 'Result'];
   let leaveOpen = $state(false);
   const recording = $derived(step === 'recording');
-  const clock = $derived(
-    `${Math.floor(elapsed / 60)}:${String(Math.floor(elapsed % 60)).padStart(2, '0')}`,
-  );
+  const clock = $derived(fmtClock(elapsed));
+  const expectedS = $derived(expectedReadingS(passageText));
 
   // After a route change, move focus to the page so keyboard and screen-reader users start at its top.
   let lastRoute = router.route;
@@ -108,6 +107,20 @@
     untrack(() => mainEl?.focus());
   });
 
+  // After a step change inside focus mode, move focus to the screen's own target: the heading, or the record and stop
+  // button while reading (so Enter or Space starts and stops the take).
+  let lastStep: Step = 'start';
+  $effect(() => {
+    const st = step;
+    if (st === lastStep) return;
+    lastStep = st;
+    if (!FOCUS_STEPS.includes(st)) return;
+    void tick().then(() => {
+      const t = mainEl?.querySelector<HTMLElement>('[data-autofocus]');
+      (t ?? mainEl)?.focus();
+    });
+  });
+  // Sound check and recording share the timer slot; the passage text is needed for the expected length.
   onMount(() => {
     const stopRouter = startRouter();
     const stopMedia = startMedia();
@@ -163,6 +176,7 @@
     error = '';
     try {
       mic = await openMic();
+      micLabel = mic.label;
       step = 'check-intro';
     } catch (e) {
       error = explainError(e);
@@ -178,13 +192,7 @@
     const t0 = performance.now();
     timer = setInterval(() => {
       elapsed = (performance.now() - t0) / 1000;
-      phase =
-        elapsed < SILENCE_S
-          ? 'Stay quiet'
-          : elapsed < SILENCE_S + VOWEL_S
-            ? 'Say "aaah" steadily, at your normal pitch'
-            : 'Stay quiet again';
-      if (elapsed >= 2 * SILENCE_S + VOWEL_S) void finishCheck();
+      if (elapsed >= CHECK_S) void finishCheck();
     }, 100);
   }
   async function finishCheck() {
@@ -215,6 +223,15 @@
     elapsed = 0;
     timer = setInterval(() => (elapsed = (performance.now() - t0) / 1000), 200);
     step = 'recording';
+  }
+  // "Start again" while reading: drop the take so far and wait for the next press of Record.
+  function restartPassage() {
+    clearInterval(timer);
+    recorder?.stop();
+    recorder = null;
+    elapsed = 0;
+    level = 0;
+    step = 'passage';
   }
   async function stopPassage() {
     clearInterval(timer);
@@ -311,7 +328,12 @@
 
 <div class="app" class:focus class:compact={media.compact}>
   {#if focus}
-    <FocusHeader steps={STEPS} current={stepIndex} onclose={leave} />
+    <FocusHeader
+      steps={STEPS}
+      current={stepIndex}
+      onclose={leave}
+      mic={micLabel}
+    />
   {:else if media.compact}
     <header class="topbar">
       <button
@@ -385,76 +407,35 @@
         onfile={onFile}
         onopen={openSession}
       />
-    {:else if step === 'check-intro'}
-      <h1><Ear size={26} aria-hidden="true" />Sound check</h1>
-      <p>9 seconds: stay quiet, say “aaah”, stay quiet.</p>
-      <Button
-        variant="primary"
-        icon={Play}
-        onclick={runCheck}
-        data-testid="run-check"
-        >Start the sound check</Button
-      >
-    {:else if step === 'checking'}
-      <h1><Ear size={26} aria-hidden="true" />Sound check</h1>
-      <p class="phase" role="status" data-testid="phase">
-        {phase || 'Stay quiet'}
-      </p>
-      <LevelMeter level={Math.min(1, level * 4)} />
-      <progress
-        max={2 * SILENCE_S + VOWEL_S}
-        value={elapsed}
-        aria-label="Progress of the sound check"
-      ></progress>
-    {:else if step === 'check-result'}
-      <h1>Sound check result</h1>
-      <Findings flags={checkFlags} />
-      <div class="row">
-        <Button
-          icon={RotateCcw}
-          variant={blocked ? 'primary' : 'secondary'}
-          onclick={runCheck}
-          >Do the check again</Button
-        >
-        <Button
-          icon={ArrowRight}
-          variant={blocked ? 'secondary' : 'primary'}
-          onclick={() => (step = 'passage')}
-          data-testid="continue"
-        >
-          {blocked ? 'Continue anyway' : 'Continue to the reading'}
-        </Button>
-      </div>
-      {#if blocked}
-        <p class="small muted">Results will carry these warnings.</p>
-      {/if}
+    {:else if step === 'check-intro' || step === 'checking' || step === 'check-result'}
+      <SoundCheck
+        stage={
+          step === 'check-intro'
+            ? 'intro'
+            : step === 'checking'
+              ? 'checking'
+              : 'result'
+        }
+        {elapsed}
+        {level}
+        flags={checkFlags}
+        {blocked}
+        report={sessionCheck}
+        onstart={runCheck}
+        onagain={runCheck}
+        oncontinue={() => (step = 'passage')}
+      />
     {:else if step === 'passage' || step === 'recording'}
-      <h1><BookOpen size={26} aria-hidden="true" />Read the passage</h1>
-      <p>Stay quiet a second, read the text, stay quiet a second.</p>
-      <blockquote class="passage card" data-testid="passage">
-        {passageText}
-      </blockquote>
-      {#if step === 'passage'}
-        <Button
-          variant="primary"
-          icon={MicIcon}
-          onclick={startPassage}
-          data-testid="start-reading"
-          >Start recording</Button
-        >
-      {:else}
-        <p role="status" class="num">Recording: {elapsed.toFixed(0)} s</p>
-        <LevelMeter level={Math.min(1, level * 4)} />
-        <div>
-          <Button
-            variant="primary"
-            icon={Square}
-            onclick={stopPassage}
-            data-testid="stop-reading"
-            >Stop and analyse</Button
-          >
-        </div>
-      {/if}
+      <Reading
+        text={passageText}
+        recording={step === 'recording'}
+        {elapsed}
+        expected={expectedS}
+        {level}
+        onstart={startPassage}
+        onstop={stopPassage}
+        onagain={restartPassage}
+      />
     {:else if step === 'analyzing'}
       <div class="analysing">
         <IconBadge icon={AudioLines} name="audio-lines" pulse size={96} />
@@ -615,18 +596,13 @@
   }
   .page.focusmain {
     max-width: 760px;
-    padding: var(--sp-8) var(--sp-6) var(--sp-16);
+    padding: var(--sp-8) var(--sp-6) 160px; /* room for the reading dock */
   }
   .compact .page {
     padding: var(--sp-4) var(--sp-4) calc(var(--tabbar-h) + var(--sp-8));
   }
   .compact .page.focusmain {
-    padding-bottom: var(--sp-8);
-  }
-  h1 {
-    display: flex;
-    align-items: center;
-    gap: var(--sp-2);
+    padding: var(--sp-5) var(--sp-4) 150px;
   }
   .analysing {
     display: flex;
@@ -634,18 +610,5 @@
     align-items: center;
     text-align: center;
     padding: var(--sp-6) 0;
-  }
-  progress {
-    width: 100%;
-    height: 1rem;
-  }
-  .phase {
-    font-size: var(--fs-2xl);
-    font-weight: var(--fw-bold);
-  }
-  .passage {
-    margin: 0;
-    font-size: var(--fs-lg);
-    line-height: 1.7;
   }
 </style>

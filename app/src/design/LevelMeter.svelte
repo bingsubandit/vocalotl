@@ -1,10 +1,16 @@
 <script lang="ts">
-  // Live input level: a bar that eases toward the level (quick up, slow down, like a studio meter) and holds a
-  // peak tick. `level` is 0 to 1. Role meter for assistive technology; the text value is rounded to 5% so it
-  // is not chatty. Under reduced motion the bar jumps (base.css sets the transition to a short fade).
-  let { level, label = 'Input level' }: { level: number; label?: string } =
-    $props();
+  // Live input level: a track with three zones (too quiet, good, too loud), a bar that eases toward the level (quick
+  // up, slow down, like a studio meter) and a held peak tick. `level` is the position 0 to 1 (lib/level.ts meterPos).
+  // The bar colour follows the zone (muted, green, amber), never colour alone: the words are next to it. Role meter
+  // for assistive technology; the value is rounded to 5% so it is not chatty. Under reduced motion the bar fades.
+  import { ZONE_GOOD_FROM, ZONE_LOUD_FROM, zoneOf } from '../lib/level';
+  let {
+    level,
+    label = 'Input level',
+    thin = false,
+  }: { level: number; label?: string; thin?: boolean } = $props();
   const v = $derived(Math.min(1, Math.max(0, level)));
+  const zone = $derived(zoneOf(v));
   let peak = $state(0);
   $effect(() => {
     if (v >= peak) {
@@ -18,32 +24,55 @@
 
 <div
   class="meter"
+  class:thin
   role="meter"
   aria-label={label}
   aria-valuemin="0"
   aria-valuemax="1"
   aria-valuenow={Math.round(v * 20) / 20}
+  style:--good="{ZONE_GOOD_FROM * 100}%"
+  style:--loud="{ZONE_LOUD_FROM * 100}%"
 >
-  <div class="bar" style:transform="scaleX({v})"></div>
+  <div class="lvl {zone}" style:width="{v * 100}%"></div>
   <div class="peak" style:left="{peak * 100}%"></div>
 </div>
 
 <style>
   .meter {
     position: relative;
-    height: 1rem;
-    border-radius: 999px;
-    background: var(--surface-2);
-    border: 1px solid var(--border-soft);
+    height: 16px;
+    border-radius: var(--r-full);
+    background: linear-gradient(
+      to right,
+      var(--surface-2) 0 var(--good),
+      var(--ok-soft) var(--good) var(--loud),
+      var(--warn-soft) var(--loud)
+    );
     overflow: hidden;
   }
-  .bar {
+  .meter.thin {
+    height: 10px;
+  }
+  .lvl {
     position: absolute;
-    inset: 0;
-    transform-origin: left;
-    background: var(--accent);
-    border-radius: 999px;
-    transition: transform var(--dur-2) var(--ease);
+    left: 0;
+    top: 3px;
+    bottom: 3px;
+    border-radius: var(--r-full);
+    background: var(--ok);
+    transition:
+      width var(--dur-fast) var(--ease-linear),
+      background-color var(--dur-fast) var(--ease-standard);
+  }
+  .thin .lvl {
+    top: 2px;
+    bottom: 2px;
+  }
+  .lvl.quiet {
+    background: var(--text-muted);
+  }
+  .lvl.loud {
+    background: var(--warn);
   }
   .peak {
     position: absolute;
@@ -52,7 +81,6 @@
     width: 3px;
     margin-left: -3px;
     background: var(--text);
-    opacity: 0.7;
-    transition: left var(--dur-3) var(--ease);
+    transition: left var(--dur-slow) var(--ease-standard);
   }
 </style>

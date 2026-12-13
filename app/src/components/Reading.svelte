@@ -1,0 +1,316 @@
+<script lang="ts">
+  // Focus-mode reading (design: docs/design/mockups/reading.html): the Rainbow Passage on screen and a dock with the
+  // record or stop ring (its outline fills as the take runs, against the expected reading time), the timer, the live
+  // level and "start again". The passage is not highlighted as it is read: that needs live alignment, which the
+  // capture pipeline does not do (the aligner runs on the finished take).
+  import Square from '@lucide/svelte/icons/square';
+  import Mic from '@lucide/svelte/icons/mic';
+  import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
+  import BookOpen from '@lucide/svelte/icons/book-open';
+  import Info from '@lucide/svelte/icons/info';
+  import IconButton from '../design/IconButton.svelte';
+  import LevelMeter from '../design/LevelMeter.svelte';
+  import { clock, meterPos, zoneOf, ZONE_LABEL } from '../lib/level';
+
+  let {
+    text,
+    recording,
+    elapsed,
+    expected,
+    level,
+    onstart,
+    onstop,
+    onagain,
+  }: {
+    text: string;
+    recording: boolean;
+    elapsed: number;
+    expected: number;
+    level: number;
+    onstart: () => void;
+    onstop: () => void;
+    onagain: () => void;
+  } = $props();
+
+  const R = 39;
+  const C = 2 * Math.PI * R;
+  const frac = $derived(
+    recording ? Math.min(1, elapsed / Math.max(1, expected)) : 0,
+  );
+  const pos = $derived(meterPos(level));
+  const zone = $derived(zoneOf(pos));
+  const left = $derived(Math.max(0, expected - elapsed));
+  // For screen readers: the time every 15 s, not every tick.
+  const spoken = $derived(
+    recording
+      ? `Recording, ${Math.floor(elapsed / 15) * 15} seconds`
+      : 'Ready to record',
+  );
+</script>
+
+<div class="reading">
+  <h1 class="sr-only" tabindex="-1" data-autofocus-reading>
+    Read the passage aloud
+  </h1>
+  <div class="chips">
+    {#if recording}
+      <span class="badge danger"><span class="dot"></span>Recording</span>
+    {:else}
+      <span class="badge">Ready</span>
+    {/if}
+    <span class="badge"
+      ><BookOpen size={12} aria-hidden="true" />Rainbow Passage</span
+    >
+    <span class="badge desk"
+      ><Info size={12} aria-hidden="true" />Normal speed, normal voice</span
+    >
+  </div>
+  <blockquote class="passage" data-testid="passage">{text}</blockquote>
+</div>
+
+<section class="dock" aria-label="Recording controls">
+  <p class="sr-only" role="status">{spoken}</p>
+  <div class="in">
+    {#if recording}
+      <button
+        type="button"
+        class="ring"
+        aria-label="Stop and analyse"
+        onclick={onstop}
+        data-testid="stop-reading"
+        data-autofocus
+      >
+        <svg
+          class="prog"
+          viewBox="0 0 84 84"
+          width="84"
+          height="84"
+          aria-hidden="true"
+        >
+          <circle
+            cx="42"
+            cy="42"
+            r={R}
+            fill="none"
+            stroke="var(--surface-3)"
+            stroke-width="4"
+          />
+          <circle
+            class="arc"
+            cx="42"
+            cy="42"
+            r={R}
+            fill="none"
+            stroke="var(--text)"
+            stroke-width="4"
+            stroke-linecap="round"
+            stroke-dasharray={C}
+            stroke-dashoffset={C * (1 - frac)}
+          />
+        </svg>
+        <Square size={26} aria-hidden="true" />
+      </button>
+    {:else}
+      <button
+        type="button"
+        class="ring"
+        aria-label="Start recording"
+        onclick={onstart}
+        data-testid="start-reading"
+        data-autofocus
+      >
+        <svg
+          class="prog"
+          viewBox="0 0 84 84"
+          width="84"
+          height="84"
+          aria-hidden="true"
+        >
+          <circle
+            cx="42"
+            cy="42"
+            r={R}
+            fill="none"
+            stroke="var(--surface-3)"
+            stroke-width="4"
+          />
+        </svg>
+        <Mic size={28} aria-hidden="true" />
+      </button>
+    {/if}
+    <div class="time">
+      <span class="timer" aria-hidden="true">{clock(elapsed)}</span>
+      <span class="xs" aria-hidden="true">
+        {#if !recording}
+          press to start
+        {:else if left > 0}
+          about {clock(left)} left
+        {:else}
+          take the time you need
+        {/if}
+      </span>
+    </div>
+    <div class="lv">
+      <LevelMeter level={recording ? pos : 0} thin label="Input level" />
+      <div class="scale" aria-hidden="true">
+        <span>Level</span>
+        {#if recording}
+          <span class="zone {zone}">{ZONE_LABEL[zone]}</span>
+        {/if}
+      </div>
+    </div>
+    <IconButton
+      icon={RotateCcw}
+      label="Start again"
+      onclick={onagain}
+      disabled={!recording}
+      data-testid="read-again"
+    />
+  </div>
+</section>
+
+<style>
+  .reading {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-6);
+  }
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--sp-2);
+  }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 32px;
+    padding: 0 var(--sp-3);
+    border-radius: var(--r-full);
+    background: var(--surface-2);
+    color: var(--text-muted);
+    font-size: var(--fs-sm);
+    font-weight: var(--fw-semibold);
+  }
+  .badge.danger {
+    background: var(--danger-soft);
+    color: var(--danger);
+  }
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--record);
+  }
+  .passage {
+    margin: 0 auto;
+    max-width: var(--measure);
+    font-size: 1.375rem;
+    line-height: 1.7;
+    color: var(--text);
+  }
+  .dock {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: var(--z-nav);
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    box-shadow: var(--elev-3);
+  }
+  .in {
+    max-width: 760px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    gap: var(--sp-5);
+    padding: var(--sp-4) var(--sp-6);
+  }
+  .ring {
+    position: relative;
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 72px;
+    height: 72px;
+    margin-left: 6px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--record);
+    color: #fff;
+    cursor: pointer;
+    box-shadow: var(--elev-2);
+    transition:
+      transform var(--dur-instant) var(--ease-standard),
+      box-shadow var(--dur-fast) var(--ease-standard);
+  }
+  .ring:hover {
+    box-shadow: var(--elev-3);
+  }
+  .ring:active {
+    transform: scale(0.98);
+  }
+  .ring .prog {
+    position: absolute;
+    inset: -6px;
+    transform: rotate(-90deg);
+  }
+  .arc {
+    transition: stroke-dashoffset 250ms var(--ease-linear);
+  }
+  .time {
+    display: flex;
+    flex-direction: column;
+    min-width: 7.5rem;
+  }
+  .timer {
+    font-family: var(--font-display);
+    font-size: var(--fs-xl);
+    font-weight: var(--fw-semibold);
+    font-variant-numeric: tabular-nums;
+  }
+  .xs {
+    font-size: var(--fs-xs);
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+  .lv {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-2);
+  }
+  .scale {
+    display: grid;
+    grid-template-columns: 52% 1fr;
+    column-gap: var(--sp-2);
+    font-size: var(--fs-xs);
+    color: var(--text-muted);
+  }
+  .zone.good {
+    color: var(--ok);
+    font-weight: var(--fw-semibold);
+  }
+  .zone.loud {
+    color: var(--warn);
+    font-weight: var(--fw-semibold);
+  }
+  @media (max-width: 639px) {
+    .passage {
+      font-size: 1.2rem;
+    }
+    .desk {
+      display: none;
+    }
+    .in {
+      gap: var(--sp-3);
+      padding: var(--sp-3) var(--sp-4);
+    }
+    .time {
+      min-width: 0;
+    }
+  }
+</style>
