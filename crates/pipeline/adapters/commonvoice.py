@@ -238,10 +238,8 @@ def plan_speakers(info, seen, args):
     ]
     if args.limit_speakers:
         cand = cand[: args.limit_speakers]
-    cap = (
-        None
-    )  # default: everything (the 6 h limit no longer forces a cap: sharding is free once the data sits in the private release)
-    if args.clip_budget:
+    cap = args.cap_clips or None  # default 350 clips (30 min); 0 = everything
+    if not cap and args.clip_budget:
         cap = max(
             args.cap_min, min(args.cap_max, args.clip_budget // max(1, len(cand)))
         )
