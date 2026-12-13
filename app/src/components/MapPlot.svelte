@@ -91,10 +91,10 @@
   const H = $derived(
     fill && ch
       ? ch
-      : Math.round(Math.min(Math.max(W * (preview ? 0.55 : 0.7), 250), 520)),
+      : Math.round(Math.min(Math.max(W * (preview ? 0.7 : 0.7), 250), 520)),
   );
   const box = $derived(
-    preview ? { ...boxFor(W, H), l: 28, b: 24, r: 8, t: 8 } : boxFor(W, H),
+    preview ? { ...boxFor(W, H), l: 46, b: 40, r: 10, t: 8 } : boxFor(W, H),
   );
   const base = $derived(makeScales(reference, user, box, past));
 
@@ -181,7 +181,13 @@
   const fmt = (v: number) =>
     Math.abs(v) >= 100 ? v.toFixed(0) : v < 10 ? +v.toFixed(2) : +v.toFixed(1);
   // log ticks come as 1 to 9 times a power of ten: keep each one at least 44 px from the last kept, so labels never touch
+  const inside = (sc: { domain(): number[] }, t: number) => {
+    const [a, b] = [...sc.domain()].sort((p, q) => p - q);
+    return t >= a && t <= b;
+  };
   const xTicks = $derived.by(() => {
+    // the static preview names the same few round values as the mockup
+    if (preview) return [100, 200, 300].filter((t) => inside(xScale, t));
     const out: number[] = [];
     let last = -Infinity;
     for (const t of xScale.ticks(W < 480 ? 4 : 7)) {
@@ -192,7 +198,11 @@
     }
     return out;
   });
-  const yTicks = $derived(yScale.ticks(W < 480 ? 5 : 7));
+  const yTicks = $derived(
+    preview
+      ? [0.8, 1, 1.2].filter((t) => inside(yScale, t))
+      : yScale.ticks(W < 480 ? 5 : 7),
+  );
   /** The visible axis domain as printed text (also read by tests and screen readers). */
   const domainText = $derived(
     `${fmt(dom.x[0])} to ${fmt(dom.x[1])} Hz, scale ${dom.y[1].toFixed(2)} to ${dom.y[0].toFixed(2)}`,
@@ -512,51 +522,49 @@
         />
       </clipPath>
     </defs>
-    {#if !preview}
-      {#each yTicks as t, ti (ti)}
-        <line
-          x1={box.l}
-          x2={W - box.r}
-          y1={yScale(t)}
-          y2={yScale(t)}
-          class="grid"
-        />
-        <text
-          x={box.l - 8}
-          y={yScale(t)}
-          class="tick"
-          text-anchor="end"
-          dominant-baseline="middle"
-          >{fmt(t)}</text
-        >
-      {/each}
-      {#each xTicks as t, ti (ti)}
-        <line
-          x1={xScale(t)}
-          x2={xScale(t)}
-          y1={box.t}
-          y2={H - box.b}
-          class="grid"
-        />
-        <text x={xScale(t)} y={H - box.b + 18} class="tick" text-anchor="middle"
-          >{fmt(t)}</text
-        >
-      {/each}
-    {/if}
+    {#each yTicks as t, ti (ti)}
+      <line
+        x1={box.l}
+        x2={W - box.r}
+        y1={yScale(t)}
+        y2={yScale(t)}
+        class="grid"
+      />
+      <text
+        x={box.l - 8}
+        y={yScale(t)}
+        class="tick"
+        text-anchor="end"
+        dominant-baseline="middle"
+        >{preview ? t.toFixed(2) : fmt(t)}</text
+      >
+    {/each}
+    {#each xTicks as t, ti (ti)}
+      <line
+        x1={xScale(t)}
+        x2={xScale(t)}
+        y1={box.t}
+        y2={H - box.b}
+        class="grid"
+      />
+      <text x={xScale(t)} y={H - box.b + 18} class="tick" text-anchor="middle"
+        >{fmt(t)}</text
+      >
+    {/each}
     <text
       x={(box.l + W - box.r) / 2}
       y={H - 6}
       class="axis"
       text-anchor="middle"
     >
-      {preview ? 'Pitch' : 'Typical pitch (Hz, log scale)'}
+      {preview ? 'Pitch (Hz, log scale)' : 'Typical pitch (Hz, log scale)'}
     </text>
     <text
-      transform="translate({preview ? 10 : 13} {(box.t + H - box.b) / 2}) rotate(-90)"
+      transform="translate(13 {(box.t + H - box.b) / 2}) rotate(-90)"
       class="axis"
       text-anchor="middle"
     >
-      {preview ? 'Resonance' : 'Resonance scale'}
+      Resonance scale
     </text>
     <g clip-path="url(#clip-{uid})">
       <g
@@ -636,7 +644,12 @@
           transform="translate({view.x} {view.y}) scale({k})"
           aria-hidden="true"
         >
-          <path d={ell} class="region" data-testid="you-region" />
+          <path
+            d={ell}
+            class="region"
+            class:outline={preview}
+            data-testid="you-region"
+          />
         </g>
         <g transform="translate({ux} {uy})">
           <g class="drop">
@@ -869,6 +882,14 @@
     stroke-opacity: 0.7;
     stroke-width: 1.5;
     vector-effect: non-scaling-stroke;
+  }
+  /* the preview draws your 95% range as a dashed outline only (the hero on first visit) */
+  .region.outline {
+    fill: var(--accent);
+    fill-opacity: 0.1;
+    stroke: var(--text);
+    stroke-dasharray: 4 3;
+    stroke-width: 1.25;
   }
   .halo-you {
     fill: var(--accent);

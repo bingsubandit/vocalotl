@@ -16,7 +16,14 @@
     points,
     label,
     testid = 'sparkline',
-  }: { points: Pt[]; label: string; testid?: string } = $props();
+    showBand = true,
+  }: {
+    points: Pt[];
+    label: string;
+    testid?: string;
+    /** The faint 95% range band behind the line (off for the compact Home version). */
+    showBand?: boolean;
+  } = $props();
   const W = 280;
   const H = 72;
   const P = 10;
@@ -31,8 +38,12 @@
   const ys = $derived(
     scaleLinear()
       .domain([
-        points.length ? Math.min(...points.map((p) => p.lo)) : 0,
-        points.length ? Math.max(...points.map((p) => p.hi)) : 1,
+        points.length
+          ? Math.min(...points.map((p) => (showBand ? p.lo : p.v)))
+          : 0,
+        points.length
+          ? Math.max(...points.map((p) => (showBand ? p.hi : p.v)))
+          : 1,
       ])
       .nice()
       .range([H - P, P]),
@@ -70,7 +81,9 @@
       d="M{P} {H * 0.65} C{W * 0.3} {H * 0.7} {W * 0.5} {H * 0.35} {W - P} {H * 0.3}"
     />
   {:else}
-    <path class="band" d={band} />
+    {#if showBand}
+      <path class="band" d={band} />
+    {/if}
     <path class="trend" d={line} />
   {/if}
   {#if last}

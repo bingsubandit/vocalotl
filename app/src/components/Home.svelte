@@ -413,6 +413,7 @@
               <div class="sp">
                 <Sparkline
                   testid="sparkline-pitch"
+                  showBand={false}
                   points={pitchPoints}
                   label="Pitch over {pitchPoints.length} sessions, latest {cues(sum.latest).f0MedianHz.toFixed(0)} Hz"
                 />
@@ -434,30 +435,34 @@
               </span>
               <div class="grow">
                 {#if dir === 'none'}
-                  <b>Resonance: no reliable change yet</b>
+                  <b>Resonance: no clear change yet</b>
                   <div class="small muted">
                     {cues(sum.first).scale.toFixed(2)} →
                     {cues(sum.latest).scale.toFixed(2)}
-                    · within normal day-to-day variation
+                    · still within measurement noise
                   </div>
                 {:else}
-                  <b>Resonance {pct}% {dir === 'up' ? 'higher' : 'lower'}</b>
+                  <b
+                    >Resonance: clear change, {pct}%
+                    {dir === 'up' ? 'higher' : 'lower'}</b
+                  >
                   <div class="small muted">
                     {cues(sum.first).scale.toFixed(2)} →
                     {cues(sum.latest).scale.toFixed(2)}
-                    · bigger than normal variation
+                    · more than measurement noise
                   </div>
                 {/if}
               </div>
               <div class="sp">
                 <Sparkline
+                  showBand={false}
                   points={sum.points}
                   label="Resonance over {sum.points.length} {sum.points.length === 1 ? 'session' : 'sessions'}, latest {cues(sum.latest).scale.toFixed(2)}"
                 />
               </div>
             </div>
           {/if}
-          <CalendarStrip {times} nWeeks={9} captionFirst />
+          <CalendarStrip {times} nWeeks={9} compact />
         </div>
       </section>
     </div>

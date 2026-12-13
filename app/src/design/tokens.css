@@ -95,7 +95,7 @@
 :root,
 :root[data-theme="light"] {
   /* neutral: cool grey with a slight blue-green cast, to sit with the lagoon accent */
-  --bg: #f6f7f8; /* page plane */
+  --bg: #f9fbfb; /* page plane */
   --surface: #ffffff; /* cards, chart surface */
   --surface-2: #eef0f2; /* inset wells, segmented track, hover wash base */
   --surface-3: #e3e6e9; /* pressed wash */

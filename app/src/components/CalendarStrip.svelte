@@ -7,15 +7,18 @@
     times,
     now = new Date(),
     nWeeks = 12,
-    captionFirst = false,
+    compact = false,
   }: {
     times: number[];
     now?: Date;
     nWeeks?: number;
-    /** The caption above the grid (Home) instead of below it (Progress). */
-    captionFirst?: boolean;
+    /** Home: caption above as "N sessions in M weeks", month names only at a month start, a ring on the latest day. */
+    compact?: boolean;
   } = $props();
   const weeks = $derived(calendar(times, now, nWeeks));
+  const latest = $derived(times.length ? new Date(Math.max(...times)) : null);
+  const sameDay = (a: Date, b: Date | null) =>
+    !!b && a.toDateString() === b.toDateString();
   const days = $derived(weeks.flat().filter((c) => c.n > 0).length);
   const count = $derived(weeks.flat().reduce((a, c) => a + c.n, 0));
   const full = (d: Date) =>
@@ -30,14 +33,14 @@
     const first = wk.find((x) => x.date.getDate() === 1);
     // the first column is named only when the next column does not start a month (the names would collide)
     const next = weeks[i + 1]?.some((x) => x.date.getDate() === 1);
-    const c = first ?? (i === 0 && !next ? wk[0] : null);
+    const c = first ?? (!compact && i === 0 && !next ? wk[0] : null);
     return c ? c.date.toLocaleDateString(undefined, { month: 'short' }) : '';
   }
 </script>
 
 <figure
   class="cal"
-  class:first={captionFirst}
+  class:first={compact}
   style:--weeks={nWeeks}
   data-testid="calendar"
 >
@@ -62,6 +65,7 @@
           class="day"
           class:on={c.n > 0}
           class:future={c.future}
+          class:latest={compact && sameDay(c.date, latest)}
           data-n={c.n}
           title="{full(c.date)}{c.n ? `: ${c.n} ${c.n === 1 ? 'session' : 'sessions'}` : ''}"
         ></span>
@@ -69,9 +73,12 @@
     {/each}
   </div>
   <figcaption class="small muted">
-    Last {nWeeks} weeks: {count} {count === 1 ? 'session' : 'sessions'} on
-    {days}
-    {days === 1 ? 'day' : 'days'}
+    {#if compact}
+      {count} {count === 1 ? 'session' : 'sessions'} in {nWeeks} weeks
+    {:else}
+      Last {nWeeks} weeks: {count} {count === 1 ? 'session' : 'sessions'} on
+      {days} {days === 1 ? 'day' : 'days'}
+    {/if}
   </figcaption>
 </figure>
 
@@ -121,6 +128,10 @@
   }
   .day:hover {
     transform: scale(1.2);
+  }
+  .day.latest {
+    outline: 2px solid var(--text);
+    outline-offset: -1px;
   }
   .day.future {
     visibility: hidden;

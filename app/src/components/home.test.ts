@@ -101,7 +101,7 @@ describe('Home with sessions', () => {
     render(Home, props());
     await waitFor(() =>
       expect(screen.getByTestId('change')).toHaveTextContent(
-        'Resonance 15% higher',
+        'Resonance: clear change, 15% higher',
       ),
     );
   });
@@ -111,7 +111,7 @@ describe('Home with sessions', () => {
     render(Home, props());
     await waitFor(() =>
       expect(screen.getByTestId('change')).toHaveTextContent(
-        'Resonance: no reliable change yet',
+        'Resonance: no clear change yet',
       ),
     );
   });
@@ -130,7 +130,9 @@ describe('returning Home', () => {
     );
     expect(change).toHaveTextContent('Since you started');
     expect(screen.getByTestId('sparkline-pitch')).toBeInTheDocument();
-    expect(screen.getByTestId('calendar')).toHaveTextContent('Last 9 weeks');
+    expect(screen.getByTestId('calendar')).toHaveTextContent(
+      '2 sessions in 9 weeks',
+    );
   });
   it('the New recording button has its tooltip and the whole card opens the session', async () => {
     await saveSession(session(3, 1.05));

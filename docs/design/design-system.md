@@ -48,7 +48,7 @@ All pairs are WCAG 2.1 AA: 4.5:1 for text, 3:1 for large text, UI parts and char
 
 | Token | Hex | Use | Contrast |
 |---|---|---|---|
-| `--bg` | `#f6f7f8` | page | |
+| `--bg` | `#f9fbfb` | page | |
 | `--surface` | `#ffffff` | cards, chart surface | |
 | `--surface-2` | `#eef0f2` | wells, segmented track, hover wash | |
 | `--border` | `#dde1e5` | decorative hairlines only | |
