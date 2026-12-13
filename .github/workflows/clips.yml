@@ -1,5 +1,7 @@
-# Builds the playable reference clips of the app's map (data/clips/README.md) and publishes them as the release `clips-v1`
+# Builds the playable reference clips of the app's map (data/clips/README.md) and publishes them as the release `clips-v2`
 # (clips-webm.tar, clips-m4a.tar, clips.json). pages.yml downloads that release into the site. Audio is never committed.
+# Phases: extract (the selected utterances of LibriSpeech parquet shards and the VCTK zip, raw FLAC), encode (join the parts of
+# each clip, loudnorm, Opus and AAC; 12 hash shards of the speakers), publish.
 # Run: gh workflow run clips.yml
 name: clips
 on:
@@ -9,12 +11,12 @@ permissions:
   contents: write
 
 jobs:
-  build:
+  extract:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 45
     strategy:
       fail-fast: false
-      max-parallel: 8
+      max-parallel: 20
       matrix:
         include:
           - { name: vctk, subsets: "", shard: 0, shards: 1 }
@@ -44,7 +46,8 @@ jobs:
         run: |
           command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
           sudo python3 -m pip install --quiet --break-system-packages pyarrow
-      - name: Build this slice
+      - name: Extract this slice
+        timeout-minutes: 30
         run: |
           set -e
           if [ "${{ matrix.name }}" = vctk ]; then
@@ -57,20 +60,53 @@ jobs:
           rm -rf out/tmp
       - uses: actions/upload-artifact@v4
         with:
-          name: clips-${{ matrix.name }}
+          name: raw-${{ matrix.name }}
           path: out/
           retention-days: 7
 
-  publish:
-    needs: build
+  encode:
+    needs: extract
     runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
     steps:
       - uses: actions/checkout@v4
         with:
           lfs: false
       - uses: actions/download-artifact@v4
+        timeout-minutes: 15
+        with:
+          path: raw
+          pattern: raw-*
+      - name: Encode this shard
+        timeout-minutes: 30
+        run: |
+          set -e
+          command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+          python3 -I data/clips/build.py encode --raw raw/* --shard ${{ matrix.shard }} --shards 12 --out out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: clips-${{ matrix.shard }}
+          path: out/
+          retention-days: 7
+
+  publish:
+    needs: encode
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+      - uses: actions/download-artifact@v4
+        timeout-minutes: 15
         with:
           path: parts
+          pattern: clips-*
       - name: Merge, measure loudness, release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -90,6 +126,6 @@ jobs:
           done
           tar -C merged/webm -cf clips-webm.tar .
           tar -C merged/m4a -cf clips-m4a.tar .
-          gh release delete clips-v1 --yes --cleanup-tag || true
-          gh release create clips-v1 clips-webm.tar clips-m4a.tar merged/clips.json \
-            --title "Reference clips v1" --notes "Reference-speaker clips (LibriSpeech and VCTK, CC BY 4.0), built by clips.yml. See data/clips/README.md."
+          gh release delete clips-v2 --yes --cleanup-tag || true
+          gh release create clips-v2 clips-webm.tar clips-m4a.tar merged/clips.json \
+            --title "Reference clips v2" --notes "Reference-speaker clips (LibriSpeech and VCTK, CC BY 4.0), built by clips.yml. See data/clips/README.md."

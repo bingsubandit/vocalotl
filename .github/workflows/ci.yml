@@ -5,6 +5,14 @@ on:
   workflow_dispatch:
 
 jobs:
+  clips-select:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+      - name: Clip selection rule tests
+        run: python3 -I data/clips/test_select.py
   crates:
     runs-on: ubuntu-latest
     steps:
