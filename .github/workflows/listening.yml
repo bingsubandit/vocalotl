@@ -1,0 +1,91 @@
+# Builds the audio of the blinded listening audit (data/validation/listening/README.md) and publishes it as the release `listening-v1`
+# (listening-webm.tar, listening-m4a.tar, listening.json). pages.yml downloads that release into the site (page #/listen). Audio is never committed.
+# Same phases and recipe as clips.yml: extract the items' utterances (raw FLAC), then join, loudnorm, Opus and AAC, publish.
+# Run: gh workflow run listening.yml
+name: listening
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        include:
+          - { name: vctk, subsets: "", shard: 0, shards: 1 }
+          - {
+              name: small,
+              subsets: "dev-clean dev-other test-clean test-other",
+              shard: 0,
+              shards: 1
+            }
+          - { name: c360-0, subsets: "train-clean-360", shard: 0, shards: 4 }
+          - { name: c360-1, subsets: "train-clean-360", shard: 1, shards: 4 }
+          - { name: c360-2, subsets: "train-clean-360", shard: 2, shards: 4 }
+          - { name: c360-3, subsets: "train-clean-360", shard: 3, shards: 4 }
+          - { name: o500-0, subsets: "train-other-500", shard: 0, shards: 8 }
+          - { name: o500-1, subsets: "train-other-500", shard: 1, shards: 8 }
+          - { name: o500-2, subsets: "train-other-500", shard: 2, shards: 8 }
+          - { name: o500-3, subsets: "train-other-500", shard: 3, shards: 8 }
+          - { name: o500-4, subsets: "train-other-500", shard: 4, shards: 8 }
+          - { name: o500-5, subsets: "train-other-500", shard: 5, shards: 8 }
+          - { name: o500-6, subsets: "train-other-500", shard: 6, shards: 8 }
+          - { name: o500-7, subsets: "train-other-500", shard: 7, shards: 8 }
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+      - name: ffmpeg and pyarrow
+        run: |
+          command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+          sudo python3 -m pip install --quiet --break-system-packages pyarrow
+      - name: Extract this slice
+        timeout-minutes: 30
+        run: |
+          set -e
+          if [ "${{ matrix.name }}" = vctk ]; then
+            python3 -I data/validation/listening/build.py vctk --out out
+          else
+            for s in ${{ matrix.subsets }}; do
+              python3 -I data/validation/listening/build.py librispeech --subset "$s" --shard ${{ matrix.shard }} --shards ${{ matrix.shards }} --out out
+            done
+          fi
+          rm -rf out/tmp
+      - uses: actions/upload-artifact@v4
+        with:
+          name: raw-${{ matrix.name }}
+          path: out/
+          retention-days: 7
+
+  publish:
+    needs: extract
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+      - uses: actions/download-artifact@v4
+        timeout-minutes: 15
+        with:
+          path: raw
+          pattern: raw-*
+      - name: Encode, release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+          python3 -I data/validation/listening/build.py encode --raw raw/* --out out
+          du -sh out/webm out/m4a
+          tar -C out/webm -cf listening-webm.tar .
+          tar -C out/m4a -cf listening-m4a.tar .
+          gh release delete listening-v1 --yes --cleanup-tag || true
+          gh release create listening-v1 listening-webm.tar listening-m4a.tar out/listening.json \
+            --title "Listening audit audio v1" --notes "Blinded listening audit clips (LibriSpeech and VCTK, CC BY 4.0), built by listening.yml. See data/validation/listening/README.md."

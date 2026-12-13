@@ -13,6 +13,14 @@ jobs:
           lfs: false
       - name: Clip selection rule tests
         run: python3 -I data/clips/test_select.py
+  listening:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+      - name: Listening audit tests (item selection, scoring)
+        run: python3 -m pip install --quiet pytest && python3 -m pytest data/validation/tests/test_listening.py -q
   crates:
     runs-on: ubuntu-latest
     steps:

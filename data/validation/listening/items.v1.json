@@ -1,0 +1,1121 @@
+{
+ "schema": "vocalotl-listening-items/1",
+ "seed": "listening-v1",
+ "target_s": 10.0,
+ "max_s": 12.0,
+ "posterior_below": 0.05,
+ "repeat_share": 0.2,
+ "counts": {
+  "cue": 5,
+  "nolabel": 22,
+  "control": 26,
+  "unique": 52,
+  "repeats": 10,
+  "items": 62,
+  "both_cue_and_nolabel": 1,
+  "skipped_no_utterance": []
+ },
+ "items": [
+  {
+   "id": "008593c70be9",
+   "audio": "841417b6bdc9",
+   "speaker": "librispeech/149",
+   "label": "M",
+   "groups": [
+    "nolabel",
+    "repeat"
+   ],
+   "posterior": 0.9966,
+   "parts": [
+    "149-125760-0099",
+    "149-125760-0100"
+   ],
+   "snr_db": [
+    26.3,
+    20.6
+   ],
+   "dur_s": 10.02,
+   "repeat_of": "841417b6bdc9"
+  },
+  {
+   "id": "00eefdd248f1",
+   "audio": "101ca4f2a1d6",
+   "speaker": "librispeech/5471",
+   "label": "F",
+   "groups": [
+    "control",
+    "repeat"
+   ],
+   "posterior": 1.0,
+   "parts": [
+    "5471-284429-0002"
+   ],
+   "snr_db": [
+    47.7
+   ],
+   "dur_s": 9.77,
+   "repeat_of": "101ca4f2a1d6"
+  },
+  {
+   "id": "09499d58b480",
+   "audio": "fc80aa9b3642",
+   "speaker": "librispeech/1800",
+   "label": "F",
+   "groups": [
+    "nolabel",
+    "repeat"
+   ],
+   "posterior": 0.071,
+   "parts": [
+    "1800-142858-0042"
+   ],
+   "snr_db": [
+    7.54
+   ],
+   "dur_s": 9.95,
+   "repeat_of": "fc80aa9b3642"
+  },
+  {
+   "id": "09c720d7b2ff",
+   "audio": "09c720d7b2ff",
+   "speaker": "librispeech/572",
+   "label": "M",
+   "groups": [
+    "control"
+   ],
+   "posterior": 0.9577,
+   "parts": [
+    "572-126495-0046"
+   ],
+   "snr_db": [
+    27.36
+   ],
+   "dur_s": 9.79
+  },
+  {
+   "id": "0af99a82cd85",
+   "audio": "0af99a82cd85",
+   "speaker": "librispeech/1844",
+   "label": "M",
+   "groups": [
+    "cue"
+   ],
+   "posterior": 0.0021,
+   "parts": [
+    "1844-144486-0004"
+   ],
+   "snr_db": [
+    40.56
+   ],
+   "dur_s": 9.98
+  },
+  {
+   "id": "0f401d876168",
+   "audio": "0f401d876168",
+   "speaker": "librispeech/1680",
+   "label": "F",
+   "groups": [
+    "control"
+   ],
+   "posterior": 0.9999,
+   "parts": [
+    "1680-142282-0091"
+   ],
+   "snr_db": [
+    20.05
+   ],
+   "dur_s": 10.1
+  },
+  {
+   "id": "0ffb5e59c8b5",
+   "audio": "0ffb5e59c8b5",
+   "speaker": "librispeech/23",
+   "label": "F",
+   "groups": [
+    "nolabel"
+   ],
+   "posterior": 0.9864,
+   "parts": [
+    "23-124439-0062"
+   ],
+   "snr_db": [
+    19.68
+   ],
+   "dur_s": 10.24
+  },
+  {
+   "id": "101ca4f2a1d6",
+   "audio": "101ca4f2a1d6",
+   "speaker": "librispeech/5471",
+   "label": "F",
+   "groups": [
+    "control"
+   ],
+   "posterior": 1.0,
+   "parts": [
+    "5471-284429-0002"
+   ],
+   "snr_db": [
+    47.7
+   ],
+   "dur_s": 9.77
+  },
+  {
+   "id": "170097c1510b",
+   "audio": "170097c1510b",
+   "speaker": "librispeech/525",
+   "label": "F",
+   "groups": [
+    "nolabel"
+   ],
+   "posterior": 0.9925,
+   "parts": [
+    "525-126965-0015"
+   ],
+   "snr_db": [
+    15.22
+   ],
+   "dur_s": 9.99
+  },
+  {
+   "id": "177a89336312",
+   "audio": "177a89336312",
+   "speaker": "librispeech/2094",
+   "label": "F",
+   "groups": [
+    "nolabel"
+   ],
+   "posterior": 0.9931,
+   "parts": [
+    "2094-142345-0052",
+    "2094-142345-0053"
+   ],
+   "snr_db": [
+    20.27,
+    23.01
+   ],
+   "dur_s": 10.23
+  },
+  {
+   "id": "18a4c2726929",
+   "audio": "18a4c2726929",
+   "speaker": "librispeech/636",
+   "label": "F",
+   "groups": [
+    "control"
+   ],
+   "posterior": 0.9955,
+   "parts": [
+    "636-128331-0011"
+   ],
+   "snr_db": [
+    -0.87
+   ],
+   "dur_s": 9.79
+  },
+  {
+   "id": "1969d1425568",
+   "audio": "51e8137765cd",
+   "speaker": "librispeech/1634",
+   "label": "M",
+   "groups": [
+    "nolabel",
+    "repeat"
+   ],
+   "posterior": 1.0,
+   "parts": [
+    "1634-141571-0050"
+   ],
+   "snr_db": [
+    16.51
+   ],
+   "dur_s": 10.09,
+   "repeat_of": "51e8137765cd"
+  },
+  {
+   "id": "19d64dfab120",
+   "audio": "b08229c8def8",
+   "speaker": "librispeech/3347",
+   "label": "F",
+   "groups": [
+    "nolabel",
+    "repeat"
+   ],
+   "posterior": 0.9989,
+   "parts": [
+    "3347-134425-0007"
+   ],
+   "snr_db": [
+    10.21
+   ],
+   "dur_s": 10.02,
+   "repeat_of": "b08229c8def8"
+  },
+  {
+   "id": "1ce38766e8d1",
+   "audio": "1d50f09369aa",
+   "speaker": "librispeech/6641",
+   "label": "F",
+   "groups": [
+    "nolabel",
+    "repeat"
+   ],
+   "posterior": 0.9841,
+   "parts": [
+    "6641-64718-0099"
+   ],
+   "snr_db": [
+    33.8
+   ],
+   "dur_s": 10.3,
+   "repeat_of": "1d50f09369aa"
+  },
+  {
+   "id": "1d50f09369aa",
+   "audio": "1d50f09369aa",
+   "speaker": "librispeech/6641",
+   "label": "F",
+   "groups": [
+    "nolabel"
+   ],
+   "posterior": 0.9841,
+   "parts": [
+    "6641-64718-0099"
+   ],
+   "snr_db": [
+    33.8
+   ],
+   "dur_s": 10.3
+  },
+  {
+   "id": "2107d2a43e81",
+   "audio": "177a89336312",
+   "speaker": "librispeech/2094",
+   "label": "F",
+   "groups": [
+    "nolabel",
+    "repeat"
+   ],
+   "posterior": 0.9931,
+   "parts": [
+    "2094-142345-0052",
+    "2094-142345-0053"
+   ],
+   "snr_db": [
+    20.27,
+    23.01
+   ],
+   "dur_s": 10.23,
+   "repeat_of": "177a89336312"
+  },
+  {
+   "id": "2323407e2de3",
+   "audio": "0f401d876168",
+   "speaker": "librispeech/1680",
+   "label": "F",
+   "groups": [
+    "control",
+    "repeat"
+   ],
+   "posterior": 0.9999,
+   "parts": [
+    "1680-142282-0091"
+   ],
+   "snr_db": [
+    20.05
+   ],
+   "dur_s": 10.1,
+   "repeat_of": "0f401d876168"
+  },
+  {
+   "id": "269a8f27bb60",
+   "audio": "2dca0a95e3da",
+   "speaker": "librispeech/3000",
+   "label": "M",
+   "groups": [
+    "control",
+    "repeat"
+   ],
+   "posterior": 1.0,
+   "parts": [
+    "3000-15664-0031"
+   ],
+   "snr_db": [
+    43.79
+   ],
+   "dur_s": 10.02,
+   "repeat_of": "2dca0a95e3da"
+  },
+  {
+   "id": "295ce2386e08",
+   "audio": "f5cdba13ffef",
+   "speaker": "librispeech/4576",
+   "label": "F",
+   "groups": [
+    "control",
+    "repeat"
+   ],
+   "posterior": 0.9998,
+   "parts": [
+    "4576-66275-0038"
+   ],
+   "snr_db": [
+    41.91
+   ],
+   "dur_s": 9.72,
+   "repeat_of": "f5cdba13ffef"
+  },
+  {
+   "id": "2b7719f964d8",
+   "audio": "2b7719f964d8",
+   "speaker": "librispeech/1092",
+   "label": "F",
+   "groups": [
+    "nolabel"
+   ],
+   "posterior": 0.9988,
+   "parts": [
+    "1092-134562-0024"
+   ],
+   "snr_db": [
+    17.3
+   ],
+   "dur_s": 9.98
+  },
+  {
+   "id": "2d231caebd88",
+   "audio": "2d231caebd88",
+   "speaker": "librispeech/1715",
+   "label": "F",
+   "groups": [
+    "cue",
+    "nolabel"
+   ],
+   "posterior": 0.0002,
+   "parts": [
+    "1715-142315-0045"
+   ],
+   "snr_db": [
+    -5.58
+   ],
+   "dur_s": 9.96
+  },
+  {
+   "id": "2dca0a95e3da",
+   "audio": "2dca0a95e3da",
+   "speaker": "librispeech/3000",
+   "label": "M",
+   "groups": [
+    "control"
+   ],
+   "posterior": 1.0,
+   "parts": [
+    "3000-15664-0031"
+   ],
+   "snr_db": [
+    43.79
+   ],
+   "dur_s": 10.02
+  },
+  {
+   "id": "32e01cde1d67",
+   "audio": "32e01cde1d67",
+   "speaker": "librispeech/2625",
+   "label": "F",
+   "groups": [
+    "nolabel"
+   ],
+   "posterior": 0.9995,
+   "parts": [
+    "2625-127773-0092"
+   ],
+   "snr_db": [
+    29.2
+   ],
+   "dur_s": 9.9
+  },
+  {
+   "id": "3af6d2fe11a6",
+   "audio": "3af6d2fe11a6",
+   "speaker": "librispeech/671",
+   "label": "M",
+   "groups": [
+    "nolabel"
+   ],
+   "posterior": 0.9993,
+   "parts": [
+    "671-131030-0024",
+    "671-131030-0025"
+   ],
+   "snr_db": [
+    8.37,
+    2.32
+   ],
+   "dur_s": 10.06
+  },
+  {
+   "id": "3b8a24bb8147",
+   "audio": "3b8a24bb8147",
+   "speaker": "librispeech/2815",
+   "label": "M",
+   "groups": [
+    "nolabel"
+   ],
+   "posterior": 0.9983,
+   "parts": [
+    "2815-160188-0012"
+   ],
+   "snr_db": [
+    20.43
+   ],
+   "dur_s": 9.99
+  },
+  {
+   "id": "3efb6bbfb337",
+   "audio": "3efb6bbfb337",
+   "speaker": "librispeech/3926",
+   "label": "F",
+   "groups": [
+    "control"
+   ],
+   "posterior": 0.9999,
+   "parts": [
+    "3926-891-0033"
+   ],
+   "snr_db": [
+    41.41
+   ],
+   "dur_s": 9.93
+  },
+  {
+   "id": "5041a005bbbf",
+   "audio": "5041a005bbbf",
+   "speaker": "librispeech/2553",
+   "label": "F",
+   "groups": [
+    "cue"
+   ],
+   "posterior": 0.0004,
+   "parts": [
+    "2553-163692-0020"
+   ],
+   "snr_db": [
+    28.11
+   ],
+   "dur_s": 10.14
+  },
+  {
+   "id": "51e8137765cd",
+   "audio": "51e8137765cd",
+   "speaker": "librispeech/1634",
+   "label": "M",
+   "groups": [
+    "nolabel"
+   ],
+   "posterior": 1.0,
+   "parts": [
+    "1634-141571-0050"
+   ],
+   "snr_db": [
+    16.51
+   ],
+   "dur_s": 10.09
+  },
+  {
+   "id": "6293a2b281d5",
+   "audio": "6293a2b281d5",
+   "speaker": "librispeech/8463",
+   "label": "F",
+   "groups": [
+    "control"
+   ],
+   "posterior": 0.9999,
+   "parts": [
+    "8463-287645-0013",
+    "8463-287645-0014"
+   ],
+   "snr_db": [
+    28.91,
+    42.11
+   ],
+   "dur_s": 9.99
+  },
+  {
+   "id": "672dfbfc1fc5",
+   "audio": "672dfbfc1fc5",
+   "speaker": "librispeech/2334",
+   "label": "M",
+   "groups": [
+    "nolabel"
+   ],
+   "posterior": 1.0,
+   "parts": [
+    "2334-150915-0021"
+   ],
+   "snr_db": [
+    16.77
+   ],
+   "dur_s": 10.02
+  },
+  {
+   "id": "6d7b685d8ebd",
+   "audio": "6d7b685d8ebd",
+   "speaker": "librispeech/1290",
+   "label": "F",
+   "groups": [
+    "control"
+   ],
+   "posterior": 0.688,
+   "parts": [
+    "1290-135762-0029",
+    "1290-135762-0030"
+   ],
+   "snr_db": [
+    13.2,
+    6.02
+   ],
+   "dur_s": 10.2
+  },
+  {
+   "id": "6e9bcb79c440",
+   "audio": "6e9bcb79c440",
+   "speaker": "librispeech/3137",
+   "label": "M",
+   "groups": [
+    "cue"
+   ],
+   "posterior": 0.0202,
+   "parts": [
+    "3137-163504-0022"
+   ],
+   "snr_db": [
+    44.55
+   ],
+   "dur_s": 9.87
+  },
+  {
+   "id": "743007181461",
+   "audio": "743007181461",
+   "speaker": "librispeech/2533",
+   "label": "M",
+   "groups": [
+    "nolabel"
+   ],
+   "posterior": 0.9936,
+   "parts": [
+    "2533-149939-0018"
+   ],
+   "snr_db": [
+    10.78
+   ],
+   "dur_s": 10.13
+  },
+  {
+   "id": "7aee697d8edb",
+   "audio": "7aee697d8edb",
+   "speaker": "librispeech/1031",
+   "label": "F",
+   "groups": [
+    "nolabel"
+   ],
+   "posterior": 0.9603,
+   "parts": [
+    "1031-133220-0085"
+   ],
+   "snr_db": [
+    11.74
+   ],
+   "dur_s": 9.98
+  },
+  {
+   "id": "7b47cfaf54e1",
+   "audio": "7b47cfaf54e1",
+   "speaker": "librispeech/2733",
+   "label": "M",
+   "groups": [
+    "control"
+   ],
+   "posterior": 1.0,
+   "parts": [
+    "2733-28252-0063",
+    "2733-28252-0064"
+   ],
+   "snr_db": [
+    32.54,
+    32.57
+   ],
+   "dur_s": 10.25
+  },
+  {
+   "id": "7de729701d6b",
+   "audio": "7de729701d6b",
+   "speaker": "librispeech/543",
+   "label": "M",
+   "groups": [
+    "control"
+   ],
+   "posterior": 0.9975,
+   "parts": [
+    "543-133211-0017"
+   ],
+   "snr_db": [
+    25.51
+   ],
+   "dur_s": 10.07
+  },
+  {
+   "id": "7f9b5f67c41d",
+   "audio": "7f9b5f67c41d",
+   "speaker": "librispeech/8592",
+   "label": "M",
+   "groups": [
+    "control"
+   ],
+   "posterior": 0.9995,
+   "parts": [
+    "8592-285135-0028"
+   ],
+   "snr_db": [
+    34.97
+   ],
+   "dur_s": 9.73
+  },
+  {
+   "id": "841417b6bdc9",
+   "audio": "841417b6bdc9",
+   "speaker": "librispeech/149",
+   "label": "M",
+   "groups": [
+    "nolabel"
+   ],
+   "posterior": 0.9966,
+   "parts": [
+    "149-125760-0099",
+    "149-125760-0100"
+   ],
+   "snr_db": [
+    26.3,
+    20.6
+   ],
+   "dur_s": 10.02
+  },
+  {
+   "id": "89516d71be72",
+   "audio": "89516d71be72",
+   "speaker": "librispeech/4071",
+   "label": "F",
+   "groups": [
+    "nolabel"
+   ],
+   "posterior": 0.2691,
+   "parts": [
+    "4071-39616-0035",
+    "4071-39616-0036"
+   ],
+   "snr_db": [
+    16.13,
+    13.78
+   ],
+   "dur_s": 10.15
+  },
+  {
+   "id": "8e67b049c7b7",
+   "audio": "8e67b049c7b7",
+   "speaker": "librispeech/6087",
+   "label": "F",
+   "groups": [
+    "control"
+   ],
+   "posterior": 0.9982,
+   "parts": [
+    "6087-50469-0013"
+   ],
+   "snr_db": [
+    32.24
+   ],
+   "dur_s": 10.29
+  },
+  {
+   "id": "9caf7a75059d",
+   "audio": "9caf7a75059d",
+   "speaker": "librispeech/3606",
+   "label": "M",
+   "groups": [
+    "control"
+   ],
+   "posterior": 1.0,
+   "parts": [
+    "3606-6850-0025"
+   ],
+   "snr_db": [
+    38.18
+   ],
+   "dur_s": 10.12
+  },
+  {
+   "id": "9e0ddae14e6d",
+   "audio": "9e0ddae14e6d",
+   "speaker": "librispeech/3180",
+   "label": "M",
+   "groups": [
+    "control"
+   ],
+   "posterior": 0.9997,
+   "parts": [
+    "3180-138043-0104"
+   ],
+   "snr_db": [
+    22.5
+   ],
+   "dur_s": 9.94
+  },
+  {
+   "id": "a28f3b222528",
+   "audio": "a28f3b222528",
+   "speaker": "librispeech/1705",
+   "label": "F",
+   "groups": [
+    "control"
+   ],
+   "posterior": 0.985,
+   "parts": [
+    "1705-142318-0060"
+   ],
+   "snr_db": [
+    30.15
+   ],
+   "dur_s": 10.04
+  },
+  {
+   "id": "ac664ac7bfa0",
+   "audio": "ac664ac7bfa0",
+   "speaker": "librispeech/5951",
+   "label": "M",
+   "groups": [
+    "control"
+   ],
+   "posterior": 0.9975,
+   "parts": [
+    "5951-233090-0026"
+   ],
+   "snr_db": [
+    48.56
+   ],
+   "dur_s": 10.14
+  },
+  {
+   "id": "acd0026b94e5",
+   "audio": "acd0026b94e5",
+   "speaker": "librispeech/7255",
+   "label": "F",
+   "groups": [
+    "control"
+   ],
+   "posterior": 1.0,
+   "parts": [
+    "7255-281336-0003"
+   ],
+   "snr_db": [
+    43.33
+   ],
+   "dur_s": 9.71
+  },
+  {
+   "id": "b08229c8def8",
+   "audio": "b08229c8def8",
+   "speaker": "librispeech/3347",
+   "label": "F",
+   "groups": [
+    "nolabel"
+   ],
+   "posterior": 0.9989,
+   "parts": [
+    "3347-134425-0007"
+   ],
+   "snr_db": [
+    10.21
+   ],
+   "dur_s": 10.02
+  },
+  {
+   "id": "b3db4e6fd15b",
+   "audio": "b3db4e6fd15b",
+   "speaker": "vctk/p270",
+   "label": "M",
+   "groups": [
+    "control"
+   ],
+   "posterior": 1.0,
+   "parts": [
+    "p270_226",
+    "p270_227",
+    "p270_228"
+   ],
+   "snr_db": [
+    19.91,
+    19.33,
+    20.21
+   ],
+   "dur_s": 10.03
+  },
+  {
+   "id": "b9e464f1ceb0",
+   "audio": "b9e464f1ceb0",
+   "speaker": "librispeech/3641",
+   "label": "F",
+   "groups": [
+    "cue"
+   ],
+   "posterior": 0.0042,
+   "parts": [
+    "3641-6870-0013"
+   ],
+   "snr_db": [
+    19.25
+   ],
+   "dur_s": 9.97
+  },
+  {
+   "id": "baa7ac50fa4f",
+   "audio": "baa7ac50fa4f",
+   "speaker": "librispeech/3157",
+   "label": "F",
+   "groups": [
+    "control"
+   ],
+   "posterior": 0.999,
+   "parts": [
+    "3157-168062-0019"
+   ],
+   "snr_db": [
+    34.87
+   ],
+   "dur_s": 9.96
+  },
+  {
+   "id": "c0a00155de38",
+   "audio": "c0a00155de38",
+   "speaker": "librispeech/4222",
+   "label": "F",
+   "groups": [
+    "control"
+   ],
+   "posterior": 0.995,
+   "parts": [
+    "4222-12898-0025"
+   ],
+   "snr_db": [
+    29.48
+   ],
+   "dur_s": 10.06
+  },
+  {
+   "id": "c1d4579fe030",
+   "audio": "c1d4579fe030",
+   "speaker": "librispeech/7339",
+   "label": "M",
+   "groups": [
+    "control"
+   ],
+   "posterior": 1.0,
+   "parts": [
+    "7339-86804-0025"
+   ],
+   "snr_db": [
+    19.36
+   ],
+   "dur_s": 10.13
+  },
+  {
+   "id": "c854fba2b89b",
+   "audio": "c854fba2b89b",
+   "speaker": "vctk/p311",
+   "label": "M",
+   "groups": [
+    "control"
+   ],
+   "posterior": 1.0,
+   "parts": [
+    "p311_334",
+    "p311_335",
+    "p311_336"
+   ],
+   "snr_db": [
+    30.4,
+    32.41,
+    33.94
+   ],
+   "dur_s": 9.99
+  },
+  {
+   "id": "cf51892e07b1",
+   "audio": "cf51892e07b1",
+   "speaker": "librispeech/834",
+   "label": "F",
+   "groups": [
+    "nolabel"
+   ],
+   "posterior": 1.0,
+   "parts": [
+    "834-130870-0056"
+   ],
+   "snr_db": [
+    19.12
+   ],
+   "dur_s": 10.05
+  },
+  {
+   "id": "de5869bd3353",
+   "audio": "de5869bd3353",
+   "speaker": "librispeech/8666",
+   "label": "M",
+   "groups": [
+    "control"
+   ],
+   "posterior": 0.9999,
+   "parts": [
+    "8666-293943-0068"
+   ],
+   "snr_db": [
+    27.68
+   ],
+   "dur_s": 9.93
+  },
+  {
+   "id": "e2999e0d0a3b",
+   "audio": "e2999e0d0a3b",
+   "speaker": "librispeech/6236",
+   "label": "M",
+   "groups": [
+    "nolabel"
+   ],
+   "posterior": 0.9281,
+   "parts": [
+    "6236-52083-0142"
+   ],
+   "snr_db": [
+    41.31
+   ],
+   "dur_s": 9.96
+  },
+  {
+   "id": "f0d2899db292",
+   "audio": "f0d2899db292",
+   "speaker": "librispeech/5637",
+   "label": "M",
+   "groups": [
+    "nolabel"
+   ],
+   "posterior": 0.9968,
+   "parts": [
+    "5637-41170-0034"
+   ],
+   "snr_db": [
+    18.14
+   ],
+   "dur_s": 10.1
+  },
+  {
+   "id": "f5cdba13ffef",
+   "audio": "f5cdba13ffef",
+   "speaker": "librispeech/4576",
+   "label": "F",
+   "groups": [
+    "control"
+   ],
+   "posterior": 0.9998,
+   "parts": [
+    "4576-66275-0038"
+   ],
+   "snr_db": [
+    41.91
+   ],
+   "dur_s": 9.72
+  },
+  {
+   "id": "f9e9d124a5fb",
+   "audio": "f9e9d124a5fb",
+   "speaker": "librispeech/4770",
+   "label": "F",
+   "groups": [
+    "nolabel"
+   ],
+   "posterior": 0.9774,
+   "parts": [
+    "4770-25951-0012"
+   ],
+   "snr_db": [
+    5.81
+   ],
+   "dur_s": 9.91
+  },
+  {
+   "id": "fbfd2f25f7e3",
+   "audio": "fbfd2f25f7e3",
+   "speaker": "librispeech/2348",
+   "label": "F",
+   "groups": [
+    "nolabel"
+   ],
+   "posterior": 0.9997,
+   "parts": [
+    "2348-143895-0097"
+   ],
+   "snr_db": [
+    23.17
+   ],
+   "dur_s": 10.04
+  },
+  {
+   "id": "fc80aa9b3642",
+   "audio": "fc80aa9b3642",
+   "speaker": "librispeech/1800",
+   "label": "F",
+   "groups": [
+    "nolabel"
+   ],
+   "posterior": 0.071,
+   "parts": [
+    "1800-142858-0042"
+   ],
+   "snr_db": [
+    7.54
+   ],
+   "dur_s": 9.95
+  },
+  {
+   "id": "fce14346f02c",
+   "audio": "fce14346f02c",
+   "speaker": "librispeech/17",
+   "label": "M",
+   "groups": [
+    "control"
+   ],
+   "posterior": 1.0,
+   "parts": [
+    "17-362-0033"
+   ],
+   "snr_db": [
+    26.41
+   ],
+   "dur_s": 10.05
+  },
+  {
+   "id": "fdcd30b602ae",
+   "audio": "fdcd30b602ae",
+   "speaker": "librispeech/7009",
+   "label": "M",
+   "groups": [
+    "control"
+   ],
+   "posterior": 1.0,
+   "parts": [
+    "7009-2331-0033"
+   ],
+   "snr_db": [
+    24.68
+   ],
+   "dur_s": 10.25
+  }
+ ]
+}
