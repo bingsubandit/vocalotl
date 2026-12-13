@@ -74,7 +74,7 @@ impl Status {
 
 #[derive(Clone, Debug)]
 pub struct Finding {
-    /// level, clipping, voice, pause, noise, gate, agc-release, nr-hangover, bandlimit, voice-isolation.
+    /// level, clipping, voice, pause, noise, gate, hum, agc-release, nr-hangover, bandlimit, voice-isolation.
     pub id: &'static str,
     pub status: Status,
     /// The measured number the verdict rests on (NaN if none).
@@ -188,6 +188,39 @@ pub fn band_findings(bands: &[f64], sr: u32) -> Vec<Finding> {
         });
     }
     out
+}
+
+/// Speech and pause intervals (s) of a recording by the level rule of `check_audio` (no aligner needed): a 20 ms frame is a pause
+/// when its level is below `p05 + PAUSE_FRACTION (p95 - p05)` (dB), the two-level energy end-point rule of Rabiner and Sambur 1975,
+/// "An algorithm for determining the endpoints of isolated utterances", Bell Syst. Tech. J. 54: threshold between the noise floor
+/// and the speech level. Unlike the pause runs of the checks there is no minimum length, because the F0 gate wants every frame
+/// classified. Returns `(speech, pauses)`, both as `(start, end)` in seconds, covering the recording.
+pub fn level_segments(x: &[f32], sr: u32) -> (Vec<(f64, f64)>, Vec<(f64, f64)>) {
+    let fl = ((FRAME_S * sr as f64).round() as usize).max(1);
+    let nf = x.len() / fl;
+    if nf < 10 {
+        return (vec![(0.0, x.len() as f64 / sr as f64)], vec![]);
+    }
+    let rms: Vec<f64> = (0..nf)
+        .map(|f| db(x[f * fl..(f + 1) * fl].iter().map(|v| (*v as f64).powi(2)).sum::<f64>() / fl as f64))
+        .collect();
+    let (p05, p95) = (pct(&rms, 0.05), pct(&rms, 0.95));
+    let thr = p05 + PAUSE_FRACTION * (p95 - p05);
+    let mut speech = vec![];
+    let mut pauses = vec![];
+    let mut start = 0;
+    for f in 1..=nf {
+        if f == nf || (rms[f] < thr) != (rms[start] < thr) {
+            let seg = (start as f64 * FRAME_S, f as f64 * FRAME_S);
+            if rms[start] < thr {
+                pauses.push(seg);
+            } else {
+                speech.push(seg);
+            }
+            start = f;
+        }
+    }
+    (speech, pauses)
 }
 
 /// Run every check on a mono recording (samples in +-1) at its native rate.
@@ -320,6 +353,28 @@ pub fn check_audio(x: &[f32], sr: u32) -> Report {
             zero_frac * 100.0
         ),
     );
+    // Mains hum in the pauses (Thomson harmonic F-test, `hum.rs`). No finding when no pause holds a whole analysis block.
+    let hum = crate::hum::detect(x, sr, &r.pause_runs);
+    if hum.n_blocks > 0 {
+        let h = &hum;
+        add(
+            &mut r.findings,
+            "hum",
+            if h.found() { Status::Suspect } else { Status::Pass },
+            h.mains_hz.unwrap_or(f64::NAN),
+            if h.found() {
+                format!(
+                    "mains hum at {:.0} Hz and its harmonics in the pauses ({:.0} dBFS, p = {:.1e}, {} blocks)",
+                    h.mains_hz.unwrap_or(0.0),
+                    h.level_db,
+                    h.p_value,
+                    h.n_blocks
+                )
+            } else {
+                format!("no 50 or 60 Hz line in the pauses (p = {:.2}, {} blocks)", h.p_value, h.n_blocks)
+            },
+        );
+    }
     // Floor trend in pauses that follow voice.
     let mut slopes = vec![];
     for &(a, b) in &runs {

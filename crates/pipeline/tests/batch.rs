@@ -49,7 +49,7 @@ fn status(line: &str) -> (String, String) {
 fn failures_are_reported_not_fatal() {
     let model = Model::load(MODEL).unwrap();
     let dict = text::load_cmudict(DICT);
-    let cfg = Config { n_boot: 10, seed: 1 };
+    let cfg = Config { n_boot: 10, seed: 1, synth: None };
     let good = wav::write16(&buzz(3.0, 16000), 16000);
     let cases: Vec<(UttIn, &str)> = vec![
         (
@@ -88,7 +88,7 @@ fn failures_are_reported_not_fatal() {
 fn output_is_valid_and_deterministic() {
     let model = Model::load(MODEL).unwrap();
     let dict = text::load_cmudict(DICT);
-    let cfg = Config { n_boot: 10, seed: 1 };
+    let cfg = Config { n_boot: 10, seed: 1, synth: None };
     let w48 = wav::write16(&buzz(4.0, 48000), 48000); // other rate: resampled to 16 kHz
     let u = utt("a", &w48, "the sea saw the father sit on the bed");
     let (a, b) = (

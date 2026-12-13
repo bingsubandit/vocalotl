@@ -22,6 +22,7 @@ pub mod fft;
 pub mod formants;
 pub mod harmonics;
 pub mod hstw;
+pub mod hum;
 pub mod json;
 pub mod lpc;
 pub mod m3b;

@@ -25,6 +25,67 @@ const VOWELS: [&str; 10] = ["aa", "ae", "ah", "ao", "eh", "er", "ih", "iy", "uh"
 pub struct Config {
     pub n_boot: usize,
     pub seed: u64,
+    /// Synthetic recording conditions for the hum-injection experiment (`--synth-*`): never set for corpus extraction.
+    pub synth: Option<Synth>,
+}
+
+/// A recording made from a trimmed corpus utterance for the F0-gating experiment (docs/research/f0-gating-hum.md): `pad_s` of room
+/// tone (white noise at `noise_db` dBFS rms) before and after the utterance, so that the pauses the hum detector needs exist, and,
+/// when `mains` is set, a hum of that fundamental added after the alignment (the aligner sees the clean padded audio, so the intervals
+/// are the same in every condition). The hum has four harmonics with the relative `shape` (amplitude of harmonic 1 = 1), total level
+/// `level_db` dBFS rms, random phases (fixed by the utterance name), and a frequency wandering by +-`WANDER_HZ` at 0.1 Hz.
+#[derive(Clone, Debug)]
+pub struct Synth {
+    pub pad_s: f64,
+    pub noise_db: f64,
+    pub mains: Option<f64>,
+    pub level_db: f64,
+    pub shape: [f64; 4],
+}
+
+const WANDER_HZ: f64 = 0.05;
+
+struct Lcg(u64);
+impl Lcg {
+    fn next_f64(&mut self) -> f64 {
+        self.0 = self.0.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+        (self.0 >> 11) as f64 / (1u64 << 53) as f64
+    }
+    fn gauss(&mut self) -> f64 {
+        (0..12).map(|_| self.next_f64()).sum::<f64>() - 6.0
+    }
+}
+
+fn name_seed(s: &str) -> u64 {
+    s.bytes().fold(1469598103934665603u64, |h, b| (h ^ b as u64).wrapping_mul(1099511628211))
+}
+
+fn pad_room_tone(pcm: &mut Vec<f32>, syn: &Synth, seed: u64) {
+    let n = (syn.pad_s * FS as f64).round() as usize;
+    let amp = 10f64.powf(syn.noise_db / 20.0);
+    let mut g = Lcg(seed ^ 0x9e3779b97f4a7c15);
+    let mut out: Vec<f32> = (0..n).map(|_| (amp * g.gauss()) as f32).collect();
+    out.extend(pcm.iter());
+    out.extend((0..n).map(|_| (amp * g.gauss()) as f32));
+    *pcm = out;
+}
+
+fn add_hum(pcm: &mut [f32], syn: &Synth, mains: f64, seed: u64) {
+    let mut g = Lcg(seed ^ 0x2545f4914f6cdd1d);
+    let phases: Vec<f64> = (0..4).map(|_| 2.0 * std::f64::consts::PI * g.next_f64()).collect();
+    let p2: f64 = syn.shape.iter().map(|a| a * a / 2.0).sum();
+    let scale = 10f64.powf(syn.level_db / 20.0) / p2.sqrt(); // total rms = 10^(level/20)
+    for (i, v) in pcm.iter_mut().enumerate() {
+        let t = i as f64 / FS as f64;
+        let ph = 2.0 * std::f64::consts::PI * mains * t
+            + 2.0 * std::f64::consts::PI * WANDER_HZ * (1.0 - (2.0 * std::f64::consts::PI * 0.1 * t).cos())
+                / (2.0 * std::f64::consts::PI * 0.1);
+        let mut h = 0.0;
+        for k in 0..4 {
+            h += syn.shape[k] * ((k + 1) as f64 * ph + phases[k]).sin();
+        }
+        *v += (scale * h) as f32;
+    }
 }
 
 pub struct UttIn {
@@ -68,6 +129,9 @@ pub struct RawVowel {
 struct Aligned {
     raw: Vec<RawVowel>,
     pcm: Vec<f32>,
+    /// `pcm` with the mains lines removed (a copy when no hum was found): the audio the F0 tracker sees.
+    pcm_f0: Vec<f32>,
+    hum: vocalotl_dsp::hum::HumReport,
     native_rate: u32,
     clip_frac: f64,
     peak: f64,
@@ -82,15 +146,19 @@ fn t_of(frame: u32) -> f64 {
     T0 + HOP * frame as f64
 }
 
-fn align_one(model: &Model, dict: &Dict, u: &UttIn) -> Result<Aligned, String> {
+fn align_one(model: &Model, dict: &Dict, u: &UttIn, synth: Option<&Synth>) -> Result<Aligned, String> {
     let bytes = std::fs::read(&u.wav).map_err(|e| format!("cannot read audio: {e}"))?;
     let w = wav::parse(&bytes).map_err(|e| format!("audio: {e}"))?;
-    let pcm: Vec<f32> = if w.rate == FS {
+    let mut pcm: Vec<f32> = if w.rate == FS {
         w.samples.clone()
     } else {
         let x: Vec<f64> = w.samples.iter().map(|&v| v as f64).collect();
         resample_to(&x, w.rate, FS).into_iter().map(|v| v as f32).collect()
     };
+    let seed = name_seed(&format!("{}/{}", u.speaker, u.utt));
+    if let Some(syn) = synth {
+        pad_room_tone(&mut pcm, syn, seed);
+    }
     let g = build_graph(&u.text, dict);
     if g.n_words_text == 0 {
         return Err("empty transcript".into());
@@ -207,9 +275,23 @@ fn align_one(model: &Model, dict: &Dict, u: &UttIn) -> Result<Aligned, String> {
         garbage_frac: garb as f64 / t as f64,
         n_vowel_intervals: vowels.len(),
     };
+    if let Some(syn) = synth {
+        if let Some(m) = syn.mains {
+            add_hum(&mut pcm, syn, m, seed);
+        }
+    }
+    // Mains hum in this utterance's pauses (the aligner's silence), removed once here for the F0 tracker (and the speaker pool).
+    let pauses: Vec<(f64, f64)> = noise
+        .iter()
+        .map(|&(a, b)| (a as f64 / FS as f64, b as f64 / FS as f64))
+        .collect();
+    let hum = vocalotl_dsp::hum::detect(&pcm, FS, &pauses);
+    let pcm_f0 = vocalotl_dsp::hum::remove(&pcm, FS, &hum);
     Ok(Aligned {
         raw,
         pcm,
+        pcm_f0,
+        hum,
         native_rate: w.rate,
         clip_frac: w.clip_frac,
         peak: w.peak,
@@ -249,15 +331,25 @@ fn s_tokens(pcm: &[f32], ivs: &[(f64, f64)]) -> Vec<STok> {
 
 fn measure(
     pcm: &[f32],
+    pcm_f0: &[f32],
+    hum: &vocalotl_dsp::hum::HumReport,
     vowels: &[Interval],
     speech: &[(usize, usize)],
     noise: &[(usize, usize)],
     cfg: &Config,
 ) -> Result<Measured, String> {
+    let secs = |v: &[(usize, usize)]| -> Vec<(f64, f64)> {
+        v.iter().map(|&(a, b)| (a as f64 / FS as f64, b as f64 / FS as f64)).collect()
+    };
     let mut req = Request {
         intervals: vowels.to_vec(),
         n_boot: cfg.n_boot,
         seed: cfg.seed,
+        // the F0 statistics are gated to the aligner's speech (not its silence or garbage) over the hum-free audio
+        speech: Some(secs(speech)),
+        pauses: Some(secs(noise)),
+        f0_pcm: Some(pcm_f0.to_vec()),
+        hum: Some(hum.clone()),
         ..Request::default()
     };
     req.norms = vocalotl_dsp::norms::arpa_norms();
@@ -329,7 +421,32 @@ fn failed(kind: &str, u: &UttIn, with_utt: bool, reason: &str) -> String {
     obj(h)
 }
 
-fn cues_json(m: &Measured, st: &[STok], f0: &vocalotl_dsp::f0::F0Summary) -> String {
+/// Hum columns of a line: the share of the recordings in which hum was found (0 or 1 for an utterance; NaN when no pause held a
+/// whole analysis block), the mains frequency and the level of the lines (dBFS) among those.
+struct HumCols {
+    found_frac: f64,
+    mains_hz: f64,
+    level_db: f64,
+}
+
+fn hum_cols(r: &vocalotl_dsp::hum::HumReport) -> HumCols {
+    HumCols {
+        found_frac: if r.n_blocks == 0 { f64::NAN } else if r.found() { 1.0 } else { 0.0 },
+        mains_hz: r.mains_hz.unwrap_or(f64::NAN),
+        level_db: r.level_db,
+    }
+}
+
+/// `f0` fills the first-version `f0_*` columns (all frames, censored at the floor); `g` the gated and hum-free `f0g_*` columns
+/// (v2.1: F0 over the frames inside the aligner's speech, after hum removal; `f0g_creak_frac` = creak in speech, `f0g_hum_frac` =
+/// share of pause frames tracked as voiced at the floor in the raw audio) and `h` the `hum_*` columns.
+fn cues_json(
+    m: &Measured,
+    st: &[STok],
+    f0: &vocalotl_dsp::f0::F0Summary,
+    g: &vocalotl_dsp::f0::F0Summary,
+    h: &HumCols,
+) -> String {
     let sc = &m.a.scale;
     let by_vowel = format!(
         "{{{}}}",
@@ -357,6 +474,18 @@ fn cues_json(m: &Measured, st: &[STok], f0: &vocalotl_dsp::f0::F0Summary) -> Str
         ("f0_voiced_frac", num(f0.voiced_frac)),
         ("f0_creak_frac", num(f0.creak_frac)),
         ("f0_uncensored_frames", f0.n_uncensored.to_string()),
+        ("f0g_median_hz", num(g.median_hz)),
+        ("f0g_median_st_re100", num(g.median_st)),
+        ("f0g_p90_st_re100", num(g.p90_st)),
+        ("f0g_sd_st", num(g.sd_st)),
+        ("f0g_voiced_frac", num(g.voiced_frac)),
+        ("f0g_creak_frac", num(g.creak_frac)),
+        // creak in speech of the raw audio is measured on the clean track; the hum share is the raw track's (what the hum did)
+        ("f0g_hum_frac", num(m.a.f0_gated_raw.hum_frac)),
+        ("f0g_uncensored_frames", g.n_uncensored.to_string()),
+        ("hum_found_frac", num(h.found_frac)),
+        ("hum_mains_hz", num(h.mains_hz)),
+        ("hum_level_db", num(h.level_db)),
         ("scale", num(sc.s)),
         ("scale_ci95", format!("[{},{}]", num(sc.ci.0), num(sc.ci.1))),
         ("scale_ceiling_hz", num(m.a.chosen_ceiling)),
@@ -413,14 +542,17 @@ pub struct UttOut {
 
 pub fn process_utt(model: &Model, dict: &Dict, u: &UttIn, cfg: &Config) -> UttOut {
     let r = catch_unwind(AssertUnwindSafe(|| -> Result<(String, Aligned), String> {
-        let al = align_one(model, dict, u)?;
-        let m = measure(&al.pcm, &al.vowels, &al.speech, &al.noise, cfg)?;
+        let al = align_one(model, dict, u, cfg.synth.as_ref())?;
+        let m = measure(&al.pcm, &al.pcm_f0, &al.hum, &al.vowels, &al.speech, &al.noise, cfg)?;
         let st = s_tokens(&al.pcm, &al.s_ivs);
         let dur = al.pcm.len() as f64 / FS as f64;
         let speech_s = al.speech.iter().map(|(a, b)| b.saturating_sub(*a)).sum::<usize>() as f64 / FS as f64;
         let mut h = head("utterance", u, true);
         h.push(("status", string("ok")));
-        h.push(("cues", cues_json(&m, &st, &m.a.f0)));
+        h.push((
+            "cues",
+            cues_json(&m, &st, &m.a.f0_all, &m.a.f0_gated_clean, &hum_cols(&al.hum)),
+        ));
         h.push((
             "quality",
             quality_json(
@@ -468,7 +600,7 @@ pub fn process_speaker(first: &UttIn, outs: &[UttOut], cfg: &Config) -> String {
     }
     let r = catch_unwind(AssertUnwindSafe(|| -> Result<String, String> {
         let gap = (GAP_S * FS as f64) as usize;
-        let (mut pcm, mut vowels, mut s_toks) = (Vec::<f32>::new(), vec![], vec![]);
+        let (mut pcm, mut pcm_f0, mut vowels, mut s_toks) = (Vec::<f32>::new(), Vec::<f32>::new(), vec![], vec![]);
         let (mut speech, mut noise) = (vec![], vec![]);
         let mut agg = AlignStats {
             mode: "mixed",
@@ -490,6 +622,8 @@ pub fn process_speaker(first: &UttIn, outs: &[UttOut], cfg: &Config) -> String {
             s_toks.extend(s_tokens(&a.pcm, &a.s_ivs));
             pcm.extend(&a.pcm);
             pcm.extend(std::iter::repeat(0f32).take(gap));
+            pcm_f0.extend(&a.pcm_f0);
+            pcm_f0.extend(std::iter::repeat(0f32).take(gap));
             clip_n += a.clip_frac * a.pcm.len() as f64;
             native_rate = native_rate.max(a.native_rate);
             peak = peak.max(a.peak);
@@ -518,14 +652,35 @@ pub fn process_speaker(first: &UttIn, outs: &[UttOut], cfg: &Config) -> String {
         } else {
             "mixed"
         };
-        let m = measure(&pcm, &vowels, &speech, &noise, cfg)?;
+        let reports: Vec<vocalotl_dsp::hum::HumReport> = ok.iter().map(|a| a.hum.clone()).collect();
+        let hum = vocalotl_dsp::hum::pool(&reports);
+        let m = measure(&pcm, &pcm_f0, &hum, &vowels, &speech, &noise, cfg)?;
+        let checked: Vec<&vocalotl_dsp::hum::HumReport> = reports.iter().filter(|r| r.n_blocks > 0).collect();
+        let pooled_hum = HumCols {
+            found_frac: if checked.is_empty() {
+                f64::NAN
+            } else {
+                checked.iter().filter(|r| r.found()).count() as f64 / checked.len() as f64
+            },
+            mains_hz: hum.mains_hz.unwrap_or(f64::NAN),
+            level_db: hum.level_db,
+        };
         let dur = n_samp / FS as f64;
         let speech_s = speech.iter().map(|(a, b)| b.saturating_sub(*a)).sum::<usize>() as f64 / FS as f64;
         let mut h = head("speaker", first, false);
         h.push(("status", string("ok")));
         h.push(("n_utterances", n_total.to_string()));
         h.push(("n_utterances_ok", ok.len().to_string()));
-        h.push(("cues", cues_json(&m, &s_toks, &m.a.f0.clone().blank_below(F0_HOP_S, vocalotl_dsp::f0::MIN_F0_VOICED_S))));
+        h.push((
+            "cues",
+            cues_json(
+                &m,
+                &s_toks,
+                &m.a.f0_all.clone().blank_below(F0_HOP_S, vocalotl_dsp::f0::MIN_F0_VOICED_S),
+                &m.a.f0_gated_clean.clone().blank_below(F0_HOP_S, vocalotl_dsp::f0::MIN_F0_VOICED_S),
+                &pooled_hum,
+            ),
+        ));
         h.push((
             "quality",
             quality_json(
@@ -555,8 +710,8 @@ pub fn process_speaker(first: &UttIn, outs: &[UttOut], cfg: &Config) -> String {
 /// [label, start s, F1, F2, F3 (Hz at the chosen ceiling), d1, d2, d3 (ln F - ln norm)]; `f0` = Hz per frame (0 = unvoiced) with hop `f0_hop`.
 pub fn dump_utt(model: &Model, dict: &Dict, u: &UttIn, cfg: &Config) -> String {
     let r = catch_unwind(AssertUnwindSafe(|| -> Result<String, String> {
-        let al = align_one(model, dict, u)?;
-        let m = measure(&al.pcm, &al.vowels, &al.speech, &al.noise, cfg)?;
+        let al = align_one(model, dict, u, cfg.synth.as_ref())?;
+        let m = measure(&al.pcm, &al.pcm_f0, &al.hum, &al.vowels, &al.speech, &al.noise, cfg)?;
         let norms = vocalotl_dsp::norms::arpa_norms();
         let x: Vec<f64> = al.pcm.iter().map(|&v| v as f64).collect();
         let f0 = vocalotl_dsp::f0::track_f0(&x, FS);
@@ -665,7 +820,7 @@ pub fn token_utt(
     utt_idx: u32,
     sess: u32,
 ) -> Result<Vec<vocalotl_dsp::tokens::Token>, String> {
-    let al = catch_unwind(AssertUnwindSafe(|| align_one(model, dict, u)))
+    let al = catch_unwind(AssertUnwindSafe(|| align_one(model, dict, u, None)))
         .map_err(|e| format!("panic {}", panic_msg(&e)))??;
     let ivs: Vec<vocalotl_dsp::tokens::TokenIn> = al
         .raw

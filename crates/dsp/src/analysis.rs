@@ -35,6 +35,20 @@ pub struct Request {
     pub cpps_fit: TrendFit,
     /// Put every frame's harmonic measures in the result (`"weight_frames": true`).
     pub weight_frames: bool,
+    /// F0 statistics only over the frames in speech (`"gate_f0"`, default true); false gives the first version's all-frame statistics.
+    pub gate_f0: bool,
+    /// Speech intervals (s), for example the aligner's. Absent: the level rule of `checks::level_segments`.
+    pub speech: Option<Vec<(f64, f64)>>,
+    /// Pause intervals (s) the hum detector may use, for example the aligner's silence. Absent: the complement of the speech intervals
+    /// (level rule when the speech is absent too).
+    pub pauses: Option<Vec<(f64, f64)>>,
+    /// Audio the F0 tracker uses instead of the recording after hum removal, when the caller already removed the lines (the pipeline,
+    /// per utterance, before the utterances are pooled). Same length as the recording.
+    pub f0_pcm: Option<Vec<f32>>,
+    /// The hum report of the caller that removed the lines itself (with `f0_pcm`), only reported back in the result.
+    pub hum: Option<crate::hum::HumReport>,
+    /// Put the per-frame gated F0 (Hz, 0 = not voiced, censored or outside speech) in the result (`"f0_track": true`).
+    pub f0_track: bool,
 }
 
 impl Default for Request {
@@ -52,6 +66,12 @@ impl Default for Request {
             cpps: true,
             cpps_fit: TrendFit::Robust,
             weight_frames: false,
+            gate_f0: true,
+            speech: None,
+            pauses: None,
+            f0_pcm: None,
+            hum: None,
+            f0_track: false,
         }
     }
 }
@@ -109,6 +129,26 @@ impl Request {
         if let Some(Value::Bool(b)) = v.get("weight_frames") {
             r.weight_frames = *b;
         }
+        if let Some(Value::Bool(b)) = v.get("gate_f0") {
+            r.gate_f0 = *b;
+        }
+        if let Some(Value::Bool(b)) = v.get("f0_track") {
+            r.f0_track = *b;
+        }
+        let pairs = |k: &str| -> Option<Vec<(f64, f64)>> {
+            Some(
+                v.get(k)?
+                    .as_arr()?
+                    .iter()
+                    .filter_map(|p| {
+                        let p = p.as_arr()?;
+                        Some((p.first()?.as_f64()?, p.get(1)?.as_f64()?))
+                    })
+                    .collect(),
+            )
+        };
+        r.speech = pairs("speech");
+        r.pauses = pairs("pauses");
         if let Some(m) = v.get("cpps_fit").and_then(Value::as_str) {
             r.cpps_fit = match m {
                 "robust" => TrendFit::Robust,
@@ -119,6 +159,24 @@ impl Request {
         }
         Ok(r)
     }
+}
+
+/// The parts of `[0, dur]` not covered by the (sorted, disjoint) intervals.
+pub fn complement(iv: &[(f64, f64)], dur: f64) -> Vec<(f64, f64)> {
+    let mut v = iv.to_vec();
+    v.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap());
+    let mut out = vec![];
+    let mut t = 0.0;
+    for (a, b) in v {
+        if a > t {
+            out.push((t, a));
+        }
+        t = t.max(b);
+    }
+    if dur > t {
+        out.push((t, dur));
+    }
+    out
 }
 
 /// Per-frame F0 (Hz) at the frame centres of a token starting at `t0` in the recording.
@@ -147,7 +205,15 @@ pub struct TokenMeasure {
 
 pub struct Analysis {
     pub tokens: Vec<TokenMeasure>,
+    /// The F0 statistics of the request: gated to speech over the hum-free audio (`gate_f0`), or over all frames.
     pub f0: crate::f0::F0Summary,
+    /// The three variants of the dev evidence: all frames of the recording (first version), speech frames of the recording,
+    /// speech frames after hum removal (equal to the second when no hum was found).
+    pub f0_all: crate::f0::F0Summary,
+    pub f0_gated_raw: crate::f0::F0Summary,
+    pub f0_gated_clean: crate::f0::F0Summary,
+    pub hum: crate::hum::HumReport,
+    pub f0_track_hz: Option<Vec<f64>>,
     pub method: Method,
     pub criterion: &'static str,
     pub ceilings: Vec<f64>,
@@ -185,6 +251,45 @@ pub struct Analysis {
 pub fn analyze(pcm: &[f32], fs: u32, req: &Request, crit: &dyn CeilingCriterion) -> Analysis {
     let x: Vec<f64> = pcm.iter().map(|&v| v as f64).collect();
     let f0 = track_f0(&x, fs);
+    let dur = pcm.len() as f64 / fs as f64;
+    let (speech_iv, pause_iv): (Vec<(f64, f64)>, Vec<(f64, f64)>) = match (&req.speech, &req.pauses) {
+        (Some(s), Some(p)) => (s.clone(), p.clone()),
+        (Some(s), None) => (s.clone(), complement(s, dur)),
+        (None, p) => {
+            let (s, q) = crate::checks::level_segments(pcm, fs);
+            (s, p.clone().unwrap_or(q))
+        }
+    };
+    let mask = crate::f0::speech_mask(f0.f0.len(), f0.hop, &speech_iv);
+    let hum = if req.f0_pcm.is_some() {
+        req.hum.clone().unwrap_or_else(crate::hum::HumReport::none)
+    } else {
+        crate::hum::detect(pcm, fs, &pause_iv)
+    };
+    let clean_pcm: Option<Vec<f32>> = match &req.f0_pcm {
+        Some(c) => Some(c.clone()),
+        None if hum.found() => Some(crate::hum::remove(pcm, fs, &hum)),
+        None => None,
+    };
+    let f0_clean = clean_pcm
+        .as_ref()
+        .map(|c| track_f0(&c.iter().map(|&v| v as f64).collect::<Vec<_>>(), fs));
+    let f0_all = f0.summary();
+    let f0_gated_raw = f0.summary_gated(&mask);
+    let f0_gated_clean = f0_clean
+        .as_ref()
+        .map_or_else(|| f0_gated_raw.clone(), |t| t.summary_gated(&mask));
+    let f0_track_hz = if req.f0_track {
+        let t = f0_clean.as_ref().unwrap_or(&f0);
+        Some(
+            t.f0.iter()
+                .enumerate()
+                .map(|(i, &v)| if mask.get(i).copied().unwrap_or(false) { v } else { 0.0 })
+                .collect(),
+        )
+    } else {
+        None
+    };
     let mut segs: Vec<(usize, f64, &[f64])> = Vec::new(); // (norm index, start time, samples)
     let mut skipped = 0;
     for iv in &req.intervals {
@@ -311,7 +416,12 @@ pub fn analyze(pcm: &[f32], fs: u32, req: &Request, crit: &dyn CeilingCriterion)
     };
     Analysis {
         tokens,
-        f0: f0.summary(),
+        f0: if req.gate_f0 { f0_gated_clean.clone() } else { f0_all.clone() },
+        f0_all,
+        f0_gated_raw,
+        f0_gated_clean,
+        hum,
+        f0_track_hz,
         method: req.method,
         criterion: crit.name(),
         ceilings: req.ceilings.clone(),
@@ -346,13 +456,36 @@ pub fn analyze(pcm: &[f32], fs: u32, req: &Request, crit: &dyn CeilingCriterion)
     }
 }
 
+/// One F0 summary as a JSON object (`track`: the per-frame F0 in Hz, 1 decimal, when requested).
+pub fn f0_json(f: &crate::f0::F0Summary, track: Option<&[f64]>) -> String {
+    format!(
+        "{{\"median_hz\":{},\"median_st_re100\":{},\"p90_st_re100\":{},\"sd_st\":{},\"voiced_frac\":{},\"n_voiced\":{},\"n_uncensored\":{},\"creak_frac\":{},\"hum_frac\":{}{}}}",
+        num(f.median_hz),
+        num(f.median_st),
+        num(f.p90_st),
+        num(f.sd_st),
+        num(f.voiced_frac),
+        f.n_voiced,
+        f.n_uncensored,
+        num(f.creak_frac),
+        num(f.hum_frac),
+        match track {
+            None => String::new(),
+            Some(t) => format!(
+                ",\"track\":[{}]",
+                t.iter().map(|v| format!("{v:.1}")).collect::<Vec<_>>().join(",")
+            ),
+        }
+    )
+}
+
 impl Analysis {
     pub fn to_json(&self) -> String {
         let f = &self.f0;
         format!(
             concat!(
                 "{{\"duration_s\":{},\"sample_rate\":{},",
-                "\"f0\":{{\"median_hz\":{},\"median_st_re100\":{},\"p90_st_re100\":{},\"sd_st\":{},\"voiced_frac\":{},\"n_voiced\":{},\"n_uncensored\":{},\"creak_frac\":{}}},",
+                "\"f0\":{},\"f0_variants\":{{\"all_raw\":{},\"gated_raw\":{},\"gated_clean\":{}}},\"hum\":{},",
                 "\"formants\":{{\"method\":{},\"criterion\":{},\"ceilings\":[{}],\"scores\":[{}],\"ceiling\":{},",
                 "\"scale\":{},\"scale_ci95\":[{},{}],\"scale_ci95_raw\":[{},{}],\"ci_inflation\":{},\"ceiling_weights\":[{}],\"n_eff_ceilings\":{},\"norms\":{},\"tokens_used\":{},\"tokens_skipped\":{},\"frames_tracked\":{},\"n_values\":{}}},",
                 "\"weight\":{{\"h1h2_db_uncorrected\":{},\"cpps_db\":{},\"n_tokens\":{},",
@@ -362,14 +495,11 @@ impl Analysis {
             ),
             num(self.n_samples as f64 / self.sample_rate as f64),
             self.sample_rate,
-            num(f.median_hz),
-            num(f.median_st),
-            num(f.p90_st),
-            num(f.sd_st),
-            num(f.voiced_frac),
-            f.n_voiced,
-            f.n_uncensored,
-            num(f.creak_frac),
+            f0_json(f, self.f0_track_hz.as_deref()),
+            f0_json(&self.f0_all, None),
+            f0_json(&self.f0_gated_raw, None),
+            f0_json(&self.f0_gated_clean, None),
+            self.hum.to_json(),
             string(self.method.name()),
             string(self.criterion),
             self.ceilings.iter().map(|v| num(*v)).collect::<Vec<_>>().join(","),

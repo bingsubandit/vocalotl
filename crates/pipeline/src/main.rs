@@ -12,7 +12,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{mpsc, Arc};
 use std::time::Instant;
 use vocalotl_align::cnn::Model;
-use vocalotl_pipeline::process::{process_speaker, process_utt, Config, UttIn, UttOut};
+use vocalotl_pipeline::process::{process_speaker, process_utt, Config, Synth, UttIn, UttOut};
 use vocalotl_pipeline::text;
 
 static MODEL: &[u8] = include_bytes!("../../align/models/align.bin");
@@ -24,6 +24,22 @@ fn usage() -> ! {
 
 fn arg(a: &[String], k: &str) -> Option<String> {
     a.iter().position(|x| x == k).and_then(|i| a.get(i + 1).cloned())
+}
+
+/// `--synth-pad S` switches the F0-gating experiment conditions on: room tone padding of S seconds at `--synth-noise-db` (default -65) and,
+/// with `--synth-mains 50|60`, a hum of `--synth-level-db` dBFS with the relative harmonic amplitudes `--synth-shape a1,a2,a3,a4`.
+fn synth_args(a: &[String]) -> Option<Synth> {
+    let pad: f64 = arg(a, "--synth-pad")?.parse().ok()?;
+    let shape: Vec<f64> = arg(a, "--synth-shape")
+        .map(|s| s.split(',').filter_map(|v| v.parse().ok()).collect())
+        .unwrap_or_else(|| vec![1.0, 1.0, 1.0, 1.0]);
+    Some(Synth {
+        pad_s: pad,
+        noise_db: arg(a, "--synth-noise-db").and_then(|v| v.parse().ok()).unwrap_or(-65.0),
+        mains: arg(a, "--synth-mains").and_then(|v| v.parse().ok()),
+        level_db: arg(a, "--synth-level-db").and_then(|v| v.parse().ok()).unwrap_or(-60.0),
+        shape: [shape[0], shape[1], shape[2], shape[3]],
+    })
 }
 
 fn read_manifest(path: &str) -> Vec<UttIn> {
@@ -96,6 +112,7 @@ fn main() {
     let cfg = Arc::new(Config {
         n_boot: arg(&a, "--boot").and_then(|v| v.parse().ok()).unwrap_or(100),
         seed: arg(&a, "--seed").and_then(|v| v.parse().ok()).unwrap_or(1),
+        synth: synth_args(&a),
     });
     let threads = arg(&a, "--threads")
         .and_then(|v| v.parse().ok())

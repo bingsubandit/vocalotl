@@ -1,0 +1,98 @@
+# F0 gating and hum removal (docs/research/f0-gating-hum.md, items (b) and (c)): re-runs the pipeline on the dev speakers of
+# data/validation/selection_f0.v1.tsv plus dev speaker 815 (the nine dev map speakers below 75 Hz named in the brief), with three F0 variants per speaker line
+# (dsp.f0_variants: all frames, speech frames, speech frames after hum removal), the hum detector's output (dsp.hum, cues hum_*), and Praat F0
+# pooled over up to 30 utterances per speaker; merged by scripts/f0_gate_merge.py. DEV speakers only. Dispatch: gh workflow run f0-gate.yml
+name: f0-gate
+on:
+  workflow_dispatch:
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.m.outputs.matrix }}
+    steps:
+      - id: m
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json
+          smoke = False
+          corpora = ["librispeech", "vctk"]
+          inc = []
+          if "librispeech" in corpora:
+              if smoke:
+                  inc.append(dict(corpus="librispeech", subset="dev-clean", shard=0, shards=1))
+              else:
+                  inc += [dict(corpus="librispeech", subset=s, shard=0, shards=1) for s in ("dev-clean", "dev-other", "test-clean", "test-other")]
+                  inc += [dict(corpus="librispeech", subset="train-clean-360", shard=k, shards=12) for k in range(12)]
+                  inc += [dict(corpus="librispeech", subset="train-other-500", shard=k, shards=16) for k in range(16)]
+          if "vctk" in corpora and not smoke:
+              inc += [dict(corpus="vctk", subset="all", shard=k, shards=3) for k in range(3)]
+          print("matrix=" + json.dumps({"include": inc}))
+          PY
+
+  shard:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { lfs: false }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Tools
+        run: |
+          command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+          python3 -m pip install --quiet numpy scipy soundfile pyarrow praat-parselmouth
+      - name: Build vocalotl-cues
+        working-directory: crates/pipeline
+        env:
+          VOCALOTL_GIT_SHA: ${{ github.sha }}
+        run: cargo build --release
+      - name: CMUdict (pinned by sha256)
+        run: |
+          curl -sSL --fail --retry 5 -o cmudict.dict https://raw.githubusercontent.com/cmusphinx/cmudict/master/cmudict.dict
+          echo "81917843c7f44ce2b094ac63873c2c7a4cf802040792c455ba3ca406891c3d22  cmudict.dict" | sha256sum -c -
+      - name: Fetch the selected speakers
+        run: |
+          if [ "${{ matrix.corpus }}" = librispeech ]; then
+            python3 data/validation/scripts/gate_fetch.py --subset ${{ matrix.subset }} \
+              --shard ${{ matrix.shard }} --shards ${{ matrix.shards }} --work work --selection data/validation/selection_f0.v1.tsv --extra 815
+          else
+            python3 data/validation/scripts/audio_shard.py fetch --corpus ${{ matrix.corpus }} --subset ${{ matrix.subset }} \
+              --shard ${{ matrix.shard }} --shards ${{ matrix.shards }} --work work --selection data/validation/selection_f0.v1.tsv
+          fi
+          wc -l work/manifest_full.tsv
+      - name: Pipeline on whole speakers
+        run: |
+          mkdir -p out
+          if [ -s work/manifest_full.tsv ]; then
+            crates/pipeline/target/release/vocalotl-cues --manifest work/manifest_full.tsv --cmudict cmudict.dict --out work/all.jsonl
+            grep '"kind":"speaker"' work/all.jsonl > out/speakers.jsonl || true
+            python3 data/validation/scripts/audio_shard.py praat-pool --work work --out out/praat.json
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: f0g-${{ matrix.corpus }}-${{ matrix.subset }}-${{ matrix.shard }}of${{ matrix.shards }}
+          path: out
+          retention-days: 30
+          if-no-files-found: ignore
+
+  merge:
+    needs: shard
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { lfs: false }
+      - run: python3 -m pip install --quiet numpy scipy
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: f0g-*
+          path: art
+      - run: python3 data/validation/scripts/f0_gate_merge.py art f0_gate.json
+      - uses: actions/upload-artifact@v4
+        with: { name: f0-gate-result, path: f0_gate.json, retention-days: 90 }

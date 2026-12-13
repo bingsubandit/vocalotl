@@ -46,8 +46,13 @@ pub struct F0Summary {
     pub n_voiced: usize,
     /// Voiced frames above `F0_CENSOR_HZ`: the frames the median, p90 and sd are computed from.
     pub n_uncensored: usize,
-    /// Share of voiced frames at or below `F0_CENSOR_HZ` (creak or floor lock), left out of the F0 statistics.
+    /// Share of voiced frames at or below `F0_CENSOR_HZ` (creak or floor lock), left out of the F0 statistics. When the summary is gated
+    /// to speech (`summary_gated`) this is the share among the voiced frames inside speech: creak.
     pub creak_frac: f64,
+    /// Gated summaries only: share of the frames outside speech (pauses) that the tracker called voiced at or below `F0_CENSOR_HZ`.
+    /// Mains hum in a pause is tracked as a steady voiced signal at the floor (50 and 60 Hz are below the tracker's floor, its
+    /// sub-harmonic 60 Hz line sits at it), which is what this counts. 0 for ungated summaries.
+    pub hum_frac: f64,
 }
 
 impl F0Summary {
@@ -302,9 +307,38 @@ impl F0Track {
         }
     }
 
+    /// Statistics over all frames (the first version of the pipeline tables): every voiced frame counts, in speech or in a pause.
     pub fn summary(&self) -> F0Summary {
-        let n_voiced = self.f0.iter().filter(|f| **f > 0.0).count();
-        let mut v: Vec<f64> = self.f0.iter().cloned().filter(|f| *f > F0_CENSOR_HZ).collect();
+        self.summary_of(&self.f0, 0.0)
+    }
+
+    /// Statistics over the frames inside speech only. `speech[i]` says whether frame `i` (centred at `i * hop`) is in speech; frames
+    /// beyond the mask count as pauses. The share of voiced-at-the-floor frames among the frames outside speech is `hum_frac`.
+    pub fn summary_gated(&self, speech: &[bool]) -> F0Summary {
+        let inside = |i: usize| speech.get(i).copied().unwrap_or(false);
+        let gated: Vec<f64> = self
+            .f0
+            .iter()
+            .enumerate()
+            .filter(|(i, _)| inside(*i))
+            .map(|(_, f)| *f)
+            .collect();
+        let (mut n_pause, mut n_pause_floor) = (0usize, 0usize);
+        for (i, f) in self.f0.iter().enumerate() {
+            if !inside(i) {
+                n_pause += 1;
+                if *f > 0.0 && *f <= F0_CENSOR_HZ {
+                    n_pause_floor += 1;
+                }
+            }
+        }
+        let hum = if n_pause > 0 { n_pause_floor as f64 / n_pause as f64 } else { 0.0 };
+        self.summary_of(&gated, hum)
+    }
+
+    fn summary_of(&self, f0: &[f64], hum_frac: f64) -> F0Summary {
+        let n_voiced = f0.iter().filter(|f| **f > 0.0).count();
+        let mut v: Vec<f64> = f0.iter().cloned().filter(|f| *f > F0_CENSOR_HZ).collect();
         let n = v.len();
         let mut st: Vec<f64> = v.iter().map(|f| hz_to_st(*f)).collect();
         let mean = st.iter().sum::<f64>() / n.max(1) as f64;
@@ -314,10 +348,11 @@ impl F0Track {
             median_st: median(&mut st.clone()),
             p90_st: percentile(&mut st, 90.0),
             sd_st: if n > 0 { sd } else { f64::NAN },
-            voiced_frac: n_voiced as f64 / self.f0.len().max(1) as f64,
+            voiced_frac: n_voiced as f64 / f0.len().max(1) as f64,
             n_voiced,
             n_uncensored: n,
             creak_frac: if n_voiced > 0 { (n_voiced - n) as f64 / n_voiced as f64 } else { 0.0 },
+            hum_frac,
         }
     }
 }
@@ -365,5 +400,59 @@ mod censor_tests {
         let mut g = vec![62.0; 500];
         g.extend(vec![180.0; 250]);
         assert!(track(g).summary().blank_below(0.01, MIN_F0_VOICED_S).median_hz > 100.0);
+    }
+}
+
+/// Frame mask from time intervals (s): `mask[i]` is true when the frame centre `i * hop` lies in one of them.
+pub fn speech_mask(n_frames: usize, hop: f64, intervals: &[(f64, f64)]) -> Vec<bool> {
+    let mut m = vec![false; n_frames];
+    for &(a, b) in intervals {
+        let i0 = (a / hop).ceil().max(0.0) as usize;
+        let i1 = ((b / hop).floor().max(-1.0) + 1.0) as usize;
+        for i in i0..i1.min(n_frames) {
+            m[i] = true;
+        }
+    }
+    m
+}
+
+#[cfg(test)]
+mod gate_tests {
+    use super::*;
+
+    fn track(f0: Vec<f64>) -> F0Track {
+        let n = f0.len();
+        F0Track { hop: 0.01, f0, voiced_prob: vec![1.0; n] }
+    }
+
+    #[test]
+    fn hum_in_pauses_is_split_from_creak_in_speech() {
+        // 100 frames of pause locked at 61 Hz (hum), 200 frames of speech: 20 creak at 62 Hz and 180 voiced at 150 Hz, 100 pause again
+        let mut f = vec![61.0; 100];
+        f.extend(vec![62.0; 20]);
+        f.extend(vec![150.0; 180]);
+        f.extend(vec![0.0; 50]);
+        f.extend(vec![61.0; 50]);
+        let t = track(f);
+        let mask = speech_mask(t.f0.len(), t.hop, &[(1.0, 3.0 - 0.005)]);
+        assert_eq!(mask.iter().filter(|m| **m).count(), 200);
+        let g = t.summary_gated(&mask);
+        assert_eq!(g.n_voiced, 200);
+        assert_eq!(g.n_uncensored, 180);
+        assert!((g.creak_frac - 0.1).abs() < 1e-12);
+        assert!((g.hum_frac - 150.0 / 200.0).abs() < 1e-12, "{}", g.hum_frac);
+        assert!((g.median_hz - 150.0).abs() < 1e-9);
+        // the ungated summary sees 150 + 20 locked frames among 350 voiced... and is dragged
+        let a = t.summary();
+        assert_eq!(a.n_voiced, 350);
+        assert!((a.creak_frac - 170.0 / 350.0).abs() < 1e-12);
+        assert_eq!(a.hum_frac, 0.0);
+    }
+
+    #[test]
+    fn mask_from_intervals_uses_frame_centres() {
+        let m = speech_mask(10, 0.01, &[(0.025, 0.055)]);
+        assert_eq!(m, vec![false, false, false, true, true, true, false, false, false, false]);
+        assert!(speech_mask(5, 0.01, &[]).iter().all(|b| !b));
     }
 }

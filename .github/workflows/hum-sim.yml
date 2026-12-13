@@ -1,0 +1,59 @@
+# Synthetic hum experiment (docs/research/f0-gating-hum.md item (a)): hum-free dev VCTK speech (room tone padding, because the trimmed corpus has no pauses),
+# a mains hum of graded level (60 and 50 Hz families) injected after the alignment, F0 variants all frames / speech frames / speech frames after line
+# removal, against the same speakers without hum and against split-half noise. DEV speakers only. Dispatch: gh workflow run hum-sim.yml -f shape=1,0.7,0.5,0.35
+name: hum-sim
+on:
+  workflow_dispatch:
+    inputs:
+      shape:
+        description: relative amplitudes of harmonics 1 to 4 of the injected hum
+        default: "1,0.7,0.5,0.35"
+      levels:
+        description: total hum levels (dBFS rms), space separated
+        default: "-80 -70 -60 -50 -40"
+
+jobs:
+  sim:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+        with: { lfs: false }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Tools
+        run: |
+          command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+          python3 -m pip install --quiet numpy scipy
+      - name: Build vocalotl-cues
+        working-directory: crates/pipeline
+        env:
+          VOCALOTL_GIT_SHA: ${{ github.sha }}
+        run: cargo build --release
+      - name: CMUdict (pinned by sha256)
+        run: |
+          curl -sSL --fail --retry 5 -o cmudict.dict https://raw.githubusercontent.com/cmusphinx/cmudict/master/cmudict.dict
+          echo "81917843c7f44ce2b094ac63873c2c7a4cf802040792c455ba3ca406891c3d22  cmudict.dict" | sha256sum -c -
+      - name: Fetch the dev VCTK speakers
+        run: python3 data/validation/scripts/hum_sim_fetch.py --work work
+      - name: Conditions
+        run: |
+          mkdir -p out
+          CUES=crates/pipeline/target/release/vocalotl-cues
+          run() { # name manifest extra args
+            n=$1; m=$2; shift 2
+            $CUES --manifest "$m" --cmudict cmudict.dict --boot 10 --out work/$n.all.jsonl "$@"
+            grep '"kind":"speaker"' work/$n.all.jsonl > out/$n.jsonl || true
+          }
+          run clean work/manifest.tsv --synth-pad 1.0
+          run clean_half work/manifest_half.tsv --synth-pad 1.0
+          for mains in 60 50; do
+            for lvl in ${{ inputs.levels }}; do
+              run hum_${mains}_${lvl} work/manifest.tsv --synth-pad 1.0 --synth-mains $mains --synth-level-db $lvl --synth-shape ${{ inputs.shape }}
+            done
+          done
+      - run: python3 data/validation/scripts/hum_sim_merge.py out hum_sim.json | tee out/summary.txt
+      - uses: actions/upload-artifact@v4
+        with: { name: hum-sim-result, path: "out/*", retention-days: 90 }
+      - uses: actions/upload-artifact@v4
+        with: { name: hum-sim-json, path: hum_sim.json, retention-days: 90 }

@@ -42,7 +42,7 @@ fn main() {
         .and_then(|v| v.parse().ok())
         .unwrap_or_else(|| std::thread::available_parallelism().map_or(1, |n| n.get()));
     let model = Arc::new(Model::load(MODEL).expect("embedded aligner model"));
-    let cfg = Arc::new(Config { n_boot: 100, seed: 1 });
+    let cfg = Arc::new(Config { n_boot: 100, seed: 1, synth: None });
     let uts = Arc::new(uts);
     let next = Arc::new(AtomicUsize::new(0));
     let (tx, rx) = mpsc::channel::<(usize, String)>();
