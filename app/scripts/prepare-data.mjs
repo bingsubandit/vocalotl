@@ -56,7 +56,7 @@ for (const s of split.speakers) {
 }
 // Playable clips: the speakers chosen by data/clips/select.py (rules in data/clips/README.md). A speaker without a clip gets ''.
 const clipsOf = JSON.parse(
-  fs.readFileSync(path.join(root, 'data/clips/selection.v1.json'), 'utf8'),
+  fs.readFileSync(path.join(root, 'data/clips/selection.v2.json'), 'utf8'),
 ).clips;
 const f0 = [],
   scale = [],
