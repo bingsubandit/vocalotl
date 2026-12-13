@@ -104,10 +104,10 @@ americ-34c3c133 (American, male only), britis-0fe481c3, south-9d6029b6 (South As
   Fetch order: American female, American male, British, South Asian, Australian, Scottish, Irish on day 1; Malaysian and Southern American on day 2. To resume: dispatch cv-fetch for the
   slugs whose release is missing (a complete release is skipped without a download), then extract.
 - **No Common Voice audio in artifacts, caches or the public repo.** Artifacts hold the cue JSONL only; the audio lives only in the private data repo (MDC terms).
-- **Per-speaker cap:** none by default (all validated clips of a qualifying speaker): the 6 h limit is met by sharding, and more speech only narrows a speaker's own CI (the cue
-  tables carry the token counts). `--clip-budget N` (total clips per job, for a single-job run) turns on a cap of `clamp(N // speakers, 15, 60)` clips per speaker chosen by
-  smallest sha256 of the clip file name (never by quality; 60 clips are about 5 min and the M1 smallest detectable change falls from 3.0% at one reading to about 1.3% at
-  five if errors are independent, an extrapolation), and keeps only the first `N // cap` speakers in hash order; it is off.
+- **Per-speaker cap (v2 tables): 350 clips** (`--cap-clips`, default), the clips with the smallest sha256 of the clip file name, never chosen by quality. Derivation: the mean Common
+  Voice utterance is 5.15 s (188,742 utterances of the first run), so 350 clips are 30 min, the largest per-speaker speech in LibriSpeech and VCTK (99th percentile 30.2 and 28.7 min). The
+  first, uncapped run had speakers with up to 4505 clips (7 h) pooled into one recording (median 32 clips, 104 of 2022 speakers above 350) and three shards were killed by the runner; a cap
+  keeps the per-speaker precision comparable across corpora. The earlier `--clip-budget` rule (cap from a job budget) is off (default 0).
 - **Speakers:** modal self-reported gender label; clients whose label changes between clips, undeclared and "do_not_wish_to_say" are dropped. At least 60 s of validated speech is
   checked after conversion on the real audio (`drop_short`; the archives carry no durations). `meta.sex` is F (female_feminine), M (male_masculine) or O (another self-described
   category, kept as `meta.gender_cv`); `meta.cv_split` is the archive's own speaker-disjoint split, `meta.dataset` the subset. Speaker id = first 16 hex digits of sha256(client_id).

@@ -354,6 +354,13 @@ def main():
         help="0 = no cap (default); else total clips per job, which sets a per-speaker cap between --cap-min and --cap-max",
     )
     ap.add_argument(
+        "--cap-clips",
+        type=int,
+        default=350,
+        help="most clips per speaker (0 = none). 350 clips x 5.15 s (mean of 188,742 Common Voice utterances) = 30 min, the largest per-speaker speech in LibriSpeech and VCTK "
+        "(99th percentile 30.2 and 28.7 min); picked by smallest sha256 of the clip file name, never by quality. Uncapped, one contributor had 4505 clips (7 h) pooled into one recording and the job was killed",
+    )
+    ap.add_argument(
         "--cap-min",
         type=int,
         default=15,

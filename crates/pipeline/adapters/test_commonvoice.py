@@ -120,6 +120,7 @@ class T(unittest.TestCase):
         out = tempfile.mkdtemp()
         man = cv.common.Manifest(out)
         args = argparse.Namespace(
+            cap_clips=0,
             cap_min=15,
             cap_max=60,
             clip_budget=0,
@@ -144,7 +145,13 @@ class T(unittest.TestCase):
             for k in range(10)
         }
         a = argparse.Namespace(
-            cap_min=15, cap_max=60, clip_budget=300, shard=0, shards=1, limit_speakers=0
+            cap_clips=0,
+            cap_min=15,
+            cap_max=60,
+            clip_budget=300,
+            shard=0,
+            shards=1,
+            limit_speakers=0,
         )
         p1 = cv.plan_speakers(info, set(), a)
         p2 = cv.plan_speakers(info, set(), a)
@@ -154,6 +161,10 @@ class T(unittest.TestCase):
         )
         self.assertEqual(len(p1), 10)  # 300 // 10 = 30 clips each
         self.assertTrue(all(len(c) == 30 for _, _, c in p1))
+        a.clip_budget = 0
+        a.cap_clips = 20
+        self.assertEqual({len(c) for _, _, c in cv.plan_speakers(info, set(), a)}, {20})
+        a.cap_clips = 0
         a.clip_budget = 60  # cap_min 15 -> 4 speakers
         p3 = cv.plan_speakers(info, set(), a)
         self.assertEqual((len(p3), len(p3[0][2])), (4, 15))
