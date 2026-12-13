@@ -32,7 +32,7 @@ for (const width of [390, 1280]) {
       await expect(
         page.getByRole('heading', { level: 1, name: 'Measure your voice' }),
       ).toBeVisible();
-      await expect(page.locator('svg[data-pose="waving"]')).toBeVisible();
+      await expect(page.locator('[data-icon="mic"] svg')).toBeVisible();
       await scan('home-empty');
 
       await page.goto('./#/progress');
