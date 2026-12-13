@@ -339,6 +339,11 @@ def drop_short(work, min_seconds):
     return len(short)
 
 
+def load_drop(path):
+    """Hashed client ids of an R3 drop list (empty when no file is given)."""
+    return json.load(open(path))["sids"] if path else []
+
+
 def main():
     ap = common.add_common_args(argparse.ArgumentParser())
     ap.add_argument("--min-seconds", type=float, default=60.0)
@@ -362,6 +367,11 @@ def main():
     )
     ap.add_argument("--release-repo", default="bingsubandit/vocalotl-data")
     ap.add_argument(
+        "--drop-clients",
+        default="",
+        help="JSON file with `sids` (hashed client ids) to leave out, rule R3 of docs/research/label-and-hum-plan.md (data/validation/scripts/cv_r3.py makes it)",
+    )
+    ap.add_argument(
         "--datasets",
         default=os.environ.get("MDC_DATASETS", ""),
         help="comma-separated dataset ids or slugs, in priority order (a speaker in two of them is taken from the first)",
@@ -374,7 +384,9 @@ def main():
     )
     args = ap.parse_args()
     man = common.Manifest(args.work)
-    seen = set()
+    seen = set(
+        load_drop(args.drop_clients)
+    )  # a dropped client is treated as already taken: never planned, never emitted
     roots = ([args.root] if args.root else []) + args.extra_root
     if roots:
         for d in roots:

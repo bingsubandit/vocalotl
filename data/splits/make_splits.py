@@ -49,7 +49,10 @@ def perceived(r):
     """R1 (docs/research/label-and-hum-plan.md): `perceived_ltp` is the LibriTTS-P listener sum (null when not annotated); `perceived_owner` is filled
     by the owner's blinded listening on dev speakers only (null for now). Neither is a fit target: `label` stays the corpus label (`label_corpus`)."""
     s = r.get("libritts_p_sum", "")
-    return {"perceived_ltp": int(s) if s not in ("", None) else None, "perceived_owner": None}
+    return {
+        "perceived_ltp": int(s) if s not in ("", None) else None,
+        "perceived_owner": None,
+    }
 
 
 def key(corpus, spk):

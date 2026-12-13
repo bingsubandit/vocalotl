@@ -585,6 +585,13 @@ pub fn dump_utt(model: &Model, dict: &Dict, u: &UttIn, cfg: &Config) -> String {
                 .collect::<Vec<_>>()
                 .join(",");
         let f0s = f0.f0.iter().map(|v| format!("{:.1}", v)).collect::<Vec<_>>().join(",");
+        // pause (non-speech) intervals of the alignment in seconds: the hum flags (data/validation/scripts/hum.py) read only these and the audio
+        let pauses = al
+            .noise
+            .iter()
+            .map(|&(a, b)| format!("[{},{}]", num(a as f64 / FS as f64), num(b as f64 / FS as f64)))
+            .collect::<Vec<_>>()
+            .join(",");
         Ok(obj(vec![
             ("kind", string("dump")),
             ("speaker", string(&u.speaker)),
@@ -598,6 +605,7 @@ pub fn dump_utt(model: &Model, dict: &Dict, u: &UttIn, cfg: &Config) -> String {
             ("tokens", format!("[{tok}]")),
             ("f0_hop", num(f0.hop)),
             ("f0", format!("[{f0s}]")),
+            ("pauses", format!("[{pauses}]")),
         ]))
     }));
     match r {

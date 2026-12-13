@@ -26,6 +26,9 @@ on:
       datasets:
         description: "Common Voice: comma-separated Mozilla Data Collective dataset ids or slugs (priority order). Slugs = release tags of the private repo bingsubandit/vocalotl-data (fetched once by cv-fetch.yml); needs DATA_REPO_TOKEN"
         default: ""
+      drop_clients:
+        description: "Common Voice: apply rule R3 (set to true; downloads drop_clients.json of release cv-r3 of the private data repo, made by cv-r3.yml)"
+        default: ""
       limit_speakers:
         description: Keep only the first N speakers of the shard (0 = all; for tests)
         default: "0"
@@ -67,6 +70,10 @@ jobs:
           GH_TOKEN: ${{ inputs.corpus == 'commonvoice' && secrets.DATA_REPO_TOKEN || github.token }}
           EXTRA: ${{ inputs.corpus == 'librispeech' && format('--source {0}', inputs.source) || (inputs.corpus == 'commonvoice' && format('--datasets {0}', inputs.datasets) || '') }}
         run: |
+          if [ "${{ inputs.drop_clients }}" = "true" ]; then
+            gh release download cv-r3 -R bingsubandit/vocalotl-data -p drop_clients.json --clobber
+            EXTRA="$EXTRA --drop-clients drop_clients.json"
+          fi
           python3 -I crates/pipeline/adapters/${{ inputs.corpus }}.py --subset "${{ inputs.subset }}" \
             --shard ${{ inputs.shard }} --shards ${{ inputs.shards }} --limit-speakers ${{ inputs.limit_speakers }} --work work $EXTRA
       - name: Extract cues
