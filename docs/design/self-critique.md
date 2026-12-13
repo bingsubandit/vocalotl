@@ -72,6 +72,53 @@ Result after the fixes: 0 axe violations in all 36 scans.
 - The mockups were not shown to users (no user research in this phase).
 
 ## Remaining issues for Phase 2
-1. The toast on phone overlaps content above the tab bar; give it a lane or show it in the top bar.
+1. The toast on phone overlaps content above the tab bar; give it a lane or show it in the top bar (Result now uses a header badge instead).
 2. Session result page (from Progress), Table view and target editor are described, not drawn.
 3. Dark-mode cyan vs rose sits in the CVD warning band (7.7); the diamond shape and the "You" label are required, never colour alone.
+
+## Round 2 (Dec 13): owner feedback
+
+Owner: "Much better. Are you committing our style guide into the repo? There's still some odd positioning bugs in some places in your mockups, but overall they look good. Get rid of the axelotl you drew, I don't do AI art."
+
+- Style guide: yes, it is in the repo (`docs/design/design-system.md`, `tokens.css`, `mockups/`); pointers added to `README.md` and `app/src/design/README.md`.
+- Illustrations: the drawn axolotl is gone from the mockups (logo, first-visit hero, sound check, empty and loading states) and from the live app (`Axolotl.svelte` deleted; `IconBadge.svelte` instead, commit 06825bb; e2e selector fix 3125741). New standing rule: principle 6 in `design-system.md`. The logo is the wordmark only.
+
+### Positioning fixes (24)
+
+Every page was re-rendered at 1440 and 390, light and dark (38 PNGs) and checked by eye plus a DOM lint for page overflow, text-box overlaps and clipping.
+
+1. result-1440/390: the "Saved" toast covered "Voices near you"; replaced by a "Saved to Progress" badge in the page header.
+2. map-1440: the "Zoom in +" tooltip sat next to the hover tooltip; removed (the button has an aria-label).
+3. map: the overview inset and the zoom controls covered dots and the trail; moved to a toolbar row above the plot.
+4. map: the hover tooltip floated detached from its point; now placed beside the point inside the plot.
+5. map-390: the bottom sheet covered the tab bar and the You marker; the sheet now sits above the tab bar, is one compact row, and the y range was recentred.
+6. map-390 dark: the raised Record button was cut by the sheet; the tab bar now stacks above the sheet and the sheet has more bottom padding.
+7. map/result-390: the filter chip row was cut mid-word; it now scrolls with an edge fade.
+8. home-returning-390: "check-/in?" broke at the hyphen; non-breaking hyphen.
+9. home-returning-390: orphaned "s)." in the update banner; non-breaking spaces in "about 20 s".
+10. home-returning: the diagonal stripe in the Record card was a hard step of the 120-degree gradient after PNG quantisation; replaced by a flat tint.
+11. home-returning-1440: the Latest card had a large empty area under the strips; it now ends with the glyph legend pinned to the bottom, level with the calendar card.
+12. Density strips: group labels collided with tick labels and the You line crossed the tick labels; the strip geometry is now computed from whether labels are shown.
+13. result-390: the header chip wrapped alone under the title; the spacer is hidden on phone and the chip aligns.
+14. result mini map: the trail and the "Earlier" legend crowded the You label; trail removed, label below-right.
+15. result-390: "Voices near you" subtitle truncated; the locate button is desktop-only.
+16. result: "Recording checks" summary wrapped under its icon; summary wraps as a flex row with padding.
+17. result: "coming later" orphan; non-breaking space.
+18. progress-390: page overflowed to 458 px (inline grid); now a `minmax(0,1fr)` grid.
+19. progress-390: "Targe" clipped, the "193 Hz" pill wrapped, and the row menu crowded the date; label fixed, pill nowrap, menu desktop-only, date column 84 px.
+20. Full-page captures showed the tab bar mid-page; the capture now pins it to the page bottom.
+21. components: the "3.7 s" ring caption overlapped the next label; caption spacing fixed. The disclosure card no longer stretches to the list height, and icon names no longer wrap ("locate-/fixed", "arrow-left-/right" and four more; 5 columns, nowrap, 12 px instead of 10 px).
+22. soundcheck-390: "Too loud" wrapped onto two lines; the meter scale is a three-column grid with no wrapping.
+23. settings-390: icons and switch labels were misaligned with the text column, the "All up to date" badge sat under the icon, and the storage legend had a large gap; all now align to the 52 px text column with tight legend rows.
+24. settings-390: credits wrapped "CC BY / 4.0" and labels and values looked alike; one column on phone, non-breaking licence names, values in text colour.
+
+### Re-run checks
+
+- Design critique: hierarchy unchanged (title, Record, data); no decoration left that is not data, type, icon or colour.
+- Accessibility: axe-core 4.14.1 on 9 pages x light/dark x 1440/390 (36 scans): 0 violations. Icon badges are `aria-hidden`; the adjacent heading carries the meaning.
+- DOM lint: no page overflow, no overlapping or clipped text, except the visually hidden h1 on Reading (intended).
+- App: `IconBadge` breathing pulse is off under reduced motion (base.css rule); home unit tests and the step-3 e2e assert the badge icons (the first push missed the e2e selector and failed Pages; fixed forward in 3125741).
+
+### Not checked in round 2
+
+- Real devices (only Chromium emulation); 1024 to 1439 px and 640 to 1023 px widths were not re-rendered.

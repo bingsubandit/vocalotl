@@ -19,9 +19,10 @@ body{background:var(--bg)}
 .types code{width:150px;flex:none;color:var(--text-muted);font-size:var(--fs-xs)}
 .empties{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--sp-5)}
 .empty{text-align:center;display:flex;flex-direction:column;align-items:center;gap:var(--sp-3);padding:var(--sp-8) var(--sp-5)}
-.icons{display:grid;grid-template-columns:repeat(6,1fr);gap:var(--sp-2)}
+.icons{display:grid;grid-template-columns:repeat(5,1fr);gap:var(--sp-2)}
 .icons div{display:flex;align-items:center;gap:var(--sp-2);padding:var(--sp-2) var(--sp-3);background:var(--surface);border:1px solid var(--border);border-radius:var(--r-sm);font-size:var(--fs-sm)}
-.icons code{font-size:10px;color:var(--text-muted);margin-left:auto}
+.icons code{font-size:var(--fs-xs);color:var(--text-muted);margin-left:auto;white-space:nowrap}
+.icons div>span:not([data-i]){white-space:nowrap}
 </style></head>
 <body><main class="sheet-wrap">
 <div><h1>vocalotl design system · components and states</h1><p class="muted">Tokens: <code>docs/design/tokens.css</code>. Rules: <code>docs/design/design-system.md</code>. States shown statically with <code>.is-hover</code>, <code>.is-active</code>, <code>.is-focus</code> classes.</p></div>
@@ -77,13 +78,13 @@ body{background:var(--bg)}
  <div class="toast" role="status"><span data-i="trash-2" data-s="18"></span>Session deleted<a href="#" style="margin-left:var(--sp-4)">Undo</a></div>
 </div>
 <div class="grid2" style="margin-top:var(--sp-4)">
- <details class="disc"><summary><span data-i="circle-help" class="muted"></span>How are these measured?<span class="chev" data-i="chevron-down"></span></summary></details>
+ <details class="disc" style="align-self:start"><summary><span data-i="circle-help" class="muted"></span>How are these measured?<span class="chev" data-i="chevron-down"></span></summary></details>
  <div class="card" style="padding:var(--sp-2)"><div class="li"><span class="mk f"></span><span class="main-t" style="flex:1">191 Hz · 0.99</span><button class="iconbtn" data-i="ellipsis" aria-label="Actions"></button></div><div class="li is-hover"><span class="mk m"></span><span class="main-t" style="flex:1">131 Hz · 0.93 <span class="xs muted">(hover)</span></span><button class="iconbtn" data-i="ellipsis" aria-label="Actions"></button></div></div>
 </div>
 <div class="card" style="margin-top:var(--sp-4);max-width:460px;box-shadow:var(--elev-3)"><h3 style="margin-bottom:var(--sp-2)">Delete this session?</h3><p class="muted sm">Sat 12 Dec · 193 Hz · 0.99. The result and its recording are removed from this browser. This can’t be undone.</p><div class="row" style="justify-content:flex-end;margin-top:var(--sp-4)"><button class="btn btn-ghost">Keep session</button><button class="btn btn-danger" data-i="trash-2" data-s="16">Delete session</button></div></div>
 </section>
 
-<section class="sec"><h2>Empty and loading states (the only places the mascot appears)</h2><div class="empties">
+<section class="sec"><h2>Empty and loading states: a Lucide icon in a tinted circle plus one line (no illustrations)</h2><div class="empties">
  <div class="card empty"><div id="e1"></div><b>Your trend starts with two sessions</b><p class="sm muted">Record again on another day to see a line here.</p><button class="btn btn-primary" data-i="mic">Record</button></div>
  <div class="card empty"><div id="e2"></div><b>Analysing your reading</b><p class="sm muted">About 10 seconds. Nothing leaves this browser.</p><div style="width:70%;height:6px;border-radius:99px;background:var(--surface-2);overflow:hidden"><div style="width:55%;height:100%;background:var(--accent)"></div></div></div>
  <div class="card empty"><div id="e3"></div><b>No voices match these filters</b><p class="sm muted">Turn a filter back on to see voices.</p><button class="btn btn-secondary" data-i="rotate-ccw" data-s="16">Reset filters</button></div>
@@ -100,9 +101,9 @@ const D=[['--bg','#0f1113'],['--surface','#16181b'],['--surface-2','#1f2226'],['
 const sw=a=>a.map(([n,h])=>`<div class="swatch"><i style="background:${h}"></i><div><b>${n.slice(2)}</b><br><code>${h}</code></div></div>`).join('');
 document.getElementById('swl').innerHTML=sw(L);document.getElementById('swd').innerHTML=sw(D);
 const db=document.getElementById('darkbox');db.style.background='#0f1113';db.style.color='#eceef0';db.querySelectorAll('.swatch').forEach(e=>{e.style.background='#16181b';e.style.borderColor='#2c3036'});
-document.getElementById('r0').innerHTML=ring(0)+'<span class="cap">idle</span>';document.getElementById('r1').innerHTML=ring(0.25)+'<span class="cap">playing 25%</span>';document.getElementById('r2').innerHTML=ring(0.8)+'<span class="cap">playing 80%</span>';document.getElementById('r3').innerHTML=ring(0.4,{lg:true,rem:'3.7 s'})+'<span class="cap" style="margin-top:14px">large + remaining</span>';
+document.getElementById('r0').innerHTML=ring(0)+'<span class="cap">idle</span>';document.getElementById('r1').innerHTML=ring(0.25)+'<span class="cap">playing 25%</span>';document.getElementById('r2').innerHTML=ring(0.8)+'<span class="cap">playing 80%</span>';document.getElementById('r3').innerHTML=ring(0.4,{lg:true,rem:'3.7 s'})+'<span class="cap" style="margin-top:24px">large + remaining</span>';
 waveform(document.getElementById('wf'),{h:56,n:110,progress:0.43});
-document.getElementById('e1').innerHTML=mascot('sleep',150);document.getElementById('e2').innerHTML=mascot('listen',150);document.getElementById('e3').innerHTML=mascot('wave',150);
+document.getElementById('e1').innerHTML=iconBadge('chart-spline',88);document.getElementById('e2').innerHTML=iconBadge('audio-lines',88,true);document.getElementById('e3').innerHTML=iconBadge('list-filter',88);
 const M=[['Record','mic'],['Stop','square'],['Play','play'],['Pause','pause'],['Use a file','upload'],['Home','house'],['Progress','chart-spline'],['Map','map'],['Practice (later)','dumbbell'],['Settings','settings'],['Pitch','audio-lines'],['Resonance','waves'],['Sound check','ear'],['Passage','book-open'],['Zoom in','plus'],['Zoom out','minus'],['Reset view','rotate-ccw'],['Find me','locate-fixed'],['Table view','table-2'],['Map view','map'],['Show on map','locate-fixed'],['Compare','arrow-left-right'],['Voices near','users'],['Target','target'],['Trend up','trending-up'],['No change','equal'],['Calendar','calendar'],['Session list','list'],['Row actions','ellipsis'],['Delete','trash-2'],['Delete recording','mic-off'],['Export','download'],['Import','file-up'],['Recompute','refresh-cw'],['Check fine','circle-check'],['Check note','triangle-alert'],['Problem','circle-alert'],['Info / help','circle-help'],['Private','shield-check'],['Theme','sun-moon'],['Light','sun'],['Dark','moon'],['Shifted voice (later)','wand-sparkles'],['Close','x'],['Expand','chevron-down'],['Open','chevron-right'],['Recording kept','file-audio'],['Level','volume-2']];
 document.getElementById('ic').innerHTML=M.map(([a,n])=>`<div>${icon(n,18)}<span>${a}</span><code>${n}</code></div>`).join('');
 </script></body></html>

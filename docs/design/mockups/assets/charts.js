@@ -8,20 +8,20 @@ const st=f=>12*Math.log2(f/440)+69, NOTES=['C','C#','D','D#','E','F','F#','G','G
 window.note=f=>{const m=Math.round(st(f));return NOTES[m%12]+(Math.floor(m/12)-1);};
 
 /* Distribution strip: female density above the axis, male below (mirrored), your value + 95% range across both. */
-window.strip=function(el,o){const W=el.clientWidth||o.w||560,H=o.h||158,P={l:8,r:8},mid=66;
+window.strip=function(el,o){const W=el.clientWidth||o.w||560,hasLab=o.labels!==false,A=hasLab?40:30,mid=A+(hasLab?26:10),H=mid+A+(hasLab?48:30),P={l:8,r:8};
  const isF0=o.metric==='f0',dom=isF0?[80,320]:[0.78,1.32];const x=isF0?logS(dom,[P.l,W-P.r]):linS(dom,[P.l,W-P.r]);
  const S=window.REFSTATS,grid=Array.from({length:81},(_,i)=>isF0?80*Math.pow(4,i/80):0.78+0.54*i/80);
  const k=isF0?'f0kde':'scalekde',mx=Math.max(...S.F[k],...S.M[k]);
- const ridge=(g,sgn)=>{const pts=S[g][k].map((v,i)=>[x(grid[i]),mid+sgn*(4+v/mx*40)]);return `M${x(grid[0])} ${mid+sgn*4}`+pts.map(p=>`L${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join('')+`L${x(grid[80])} ${mid+sgn*4}Z`;};
+ const ridge=(g,sgn)=>{const pts=S[g][k].map((v,i)=>[x(grid[i]),mid+sgn*(4+v/mx*(A-4))]);return `M${x(grid[0])} ${mid+sgn*4}`+pts.map(p=>`L${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join('')+`L${x(grid[80])} ${mid+sgn*4}Z`;};
  const q=g=>S[g][isF0?'f0':'scale'];
  const iqr=(g,sgn)=>{const v=q(g);return `<line x1="${x(v[1])}" x2="${x(v[3])}" y1="${mid+sgn*4}" y2="${mid+sgn*4}" stroke="var(--${g==='F'?'female':'male'})" stroke-width="4" stroke-linecap="round"/>`;};
- const ticks=(isF0?(W<420?[100,150,200,300]:[100,150,200,250,300]):(W<420?[0.8,1.0,1.2]:[0.8,0.9,1.0,1.1,1.2,1.3])).map(t=>`<line x1="${x(t)}" x2="${x(t)}" y1="${mid-46}" y2="${mid+46}" class="gl"/><text x="${x(t)}" y="${H-6}" text-anchor="middle">${isF0?t:t.toFixed(1)}</text>`).join('');
+ const ticks=(isF0?(W<420?[100,150,200,300]:[100,150,200,250,300]):(W<420?[0.8,1.0,1.2]:[0.8,0.9,1.0,1.1,1.2,1.3])).map(t=>`<line x1="${x(t)}" x2="${x(t)}" y1="${mid-A-4}" y2="${mid+A+4}" class="gl"/><text x="${x(t)}" y="${H-4}" text-anchor="middle">${isF0?t:t.toFixed(1)}</text>`).join('');
  const y=o.you,lo=o.lo,hi=o.hi;
  const you=`<rect x="${x(lo)}" y="${mid-7}" width="${x(hi)-x(lo)}" height="14" rx="7" fill="var(--you-halo)"/>
-  <line x1="${x(y)}" x2="${x(y)}" y1="${mid-46}" y2="${mid+46}" stroke="var(--you)" stroke-width="1.5"/>
+  <line x1="${x(y)}" x2="${x(y)}" y1="${mid-A-4}" y2="${mid+A+4}" stroke="var(--you)" stroke-width="1.5"/>
   ${o.p90?`<line x1="${x(o.p90)}" x2="${x(o.p90)}" y1="${mid-6}" y2="${mid+6}" stroke="var(--you)" stroke-width="2"/><text x="${x(o.p90)+4}" y="${mid+18}" font-size="11">p90</text>`:''}
   <path d="${dia(x(y),mid,8)}" fill="var(--you)" stroke="var(--you-ring)" stroke-width="2"/>`;
- const lab=(g,sgn)=>{let v=q(g)[2];let xx=x(v);if(Math.abs(xx-x(y))<40)xx=x(y)+(xx<x(y)?-44:44);return `<text x="${xx}" y="${sgn<0?mid-50:mid+62}" text-anchor="middle" font-weight="600" style="fill:var(--${g==='F'?'female':'male'}-text)">${g==='F'?'Female':'Male'}</text>`;};
+ const lab=(g,sgn)=>{let v=q(g)[2];let xx=x(v);if(Math.abs(xx-x(y))<40)xx=x(y)+(xx<x(y)?-44:44);return `<text x="${xx}" y="${sgn<0?mid-A-10:mid+A+20}" text-anchor="middle" font-weight="600" style="fill:var(--${g==='F'?'female':'male'}-text)">${g==='F'?'Female':'Male'}</text>`;};
  el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${o.aria||''}">${ticks}
   <path d="${ridge('F',-1)}" fill="var(--female-band)" stroke="var(--female)" stroke-width="1.5"/>${iqr('F',-1)}
   <path d="${ridge('M',1)}" fill="var(--male-band)" stroke="var(--male)" stroke-width="1.5"/>${iqr('M',1)}
@@ -47,7 +47,7 @@ if(o.you){const u=o.you,cx=x(u.f0),cy=y(u.sc),rl=cx-x(u.f0ci[0]),rr=x(u.f0ci[1])
    T.slice(0,-1).forEach((t,i)=>s+=`<path d="${dia(x(t.f0),y(t.sc),5)}" fill="var(--surface)" stroke="var(--you)" stroke-opacity="${0.3+0.5*i/T.length}" stroke-width="1.5"/>`);}
  if(o.you){const u=o.you,cx=x(u.f0),cy=y(u.sc);
    s+=`<circle cx="${cx}" cy="${cy}" r="14" fill="var(--you-halo)"/><path d="${dia(cx,cy,9)}" fill="var(--you)" stroke="var(--you-ring)" stroke-width="2.5"/>
-   ${o.youLabel!==false?`<g transform="translate(${cx+14} ${cy-14})"><rect x="0" y="-15" width="40" height="22" rx="11" fill="var(--you)"/><text x="20" y="0" text-anchor="middle" style="fill:var(--you-ring);font-weight:700">You</text></g>`:''}`;}
+   ${o.youLabel!==false?`<g transform="translate(${o.youLabelBelow?cx+12:cx+14} ${o.youLabelBelow?cy+30:cy-14})"><rect x="0" y="-15" width="40" height="22" rx="11" fill="var(--you)"/><text x="20" y="0" text-anchor="middle" style="fill:var(--you-ring);font-weight:700">You</text></g>`:''}`;}
  if(o.sel){const p=o.sel,px=x(p[0]),py=y(p[1]);s+=`<circle cx="${px}" cy="${py}" r="15" fill="none" stroke="var(--text)" stroke-width="2"/><circle cx="${px}" cy="${py}" r="${r*1.8}" fill="var(--female)" stroke="var(--surface)" stroke-width="2"/>`;
    if(o.cmp&&o.you){s+=`<line x1="${x(o.you.f0)}" y1="${y(o.you.sc)}" x2="${px}" y2="${py}" stroke="var(--text)" stroke-width="1.5" stroke-dasharray="2 3"/>`;}}
  if(o.hover){const p=o.hover,px=x(p[0]),py=y(p[1]);s+=`<path d="${tri(px,py,r*1.7)}" fill="var(--male)" stroke="var(--surface)" stroke-width="2"/><circle cx="${px}" cy="${py}" r="11" fill="none" stroke="var(--male)" stroke-width="1.5"/>`;}
@@ -56,7 +56,7 @@ if(o.you){const u=o.you,cx=x(u.f0),cy=y(u.sc),rl=cx-x(u.f0ci[0]),rr=x(u.f0ci[1])
  el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${o.aria||'Map of reference voices'}">${s}</svg>`;return {x,y,count:pts.length};};
 
 /* Time series with per-session 95% bars, baseline, target band, F0 flag, and a group margin strip on the right. */
-window.series=function(el,o){const W=el.clientWidth||o.w||900,H=o.h||230,P={l:W<500?40:52,r:W<500?70:86,t:14,b:30};const S=window.SESSIONS;
+window.series=function(el,o){const W=el.clientWidth||o.w||900,H=o.h||230,P={l:W<500?40:52,r:W<500?82:86,t:14,b:30};const S=window.SESSIONS;
  const t0=new Date('2026-10-14'),t1=new Date('2026-12-16');const x=v=>P.l+(new Date(v)-t0)/(t1-t0)*(W-P.l-P.r);
  const isF0=o.metric==='f0',yd=isF0?[140,240]:[0.86,1.20];const y=isF0?logS(yd,[H-P.b,P.t]):linS(yd,[H-P.b,P.t]);
  const yt=isF0?[150,175,200,225]:[0.9,1.0,1.1,1.2];let s='';

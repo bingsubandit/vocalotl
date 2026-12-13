@@ -18,7 +18,7 @@
 @media (max-width:639px){.toastwrap{left:var(--sp-4);right:var(--sp-4);bottom:calc(var(--tabbar-h) + var(--sp-3))}.player{padding:var(--sp-3)}.metric .val{font-size:var(--fs-3xl)}}
 </style></head>
 <body data-page="home"><div class="app"><main class="main"><div class="wrap">
-<div class="pagehead"><div><div class="sub">Sat 12 Dec · 21:40 · Microphone</div><h1>Your voice today</h1></div><span class="spacer"></span>
+<div class="pagehead"><div><div class="sub row" style="gap:var(--sp-2);flex-wrap:wrap"><span>Sat 12 Dec · 21:40 · Microphone</span><span class="badge ok" role="status" data-i="check" data-s="12">Saved to Progress</span></div><h1>Your voice today</h1></div><span class="spacer"></span>
  <button class="chip" aria-expanded="false" style="border-color:var(--ok)"><span data-i="circle-check" data-s="16" style="color:var(--ok)"></span>7 of 8 checks fine<span data-i="chevron-down" data-s="16" class="muted"></span></button>
  <button class="btn btn-secondary desk-only" data-i="mic">Record again</button></div>
 
@@ -42,7 +42,7 @@
 <div class="grid2">
  <section class="card" aria-labelledby="hm"><div class="card-head"><span class="ico" data-i="map" data-s="18"></span><h2 id="hm">Where you sit</h2><span class="spacer"></span><a href="#" class="row sm">Explore map<span data-i="arrow-up-right" data-s="16"></span></a></div>
   <div class="chart" id="mm"></div>
-  <div class="legend" style="margin-top:var(--sp-2)"><span><span class="mk f"></span>Female</span><span><span class="mk m"></span>Male</span><span><span class="mk you"></span>&nbsp;You, 95% range</span><span><svg width="16" height="10"><path d="M8 1L13 5L8 9L3 5Z" fill="none" stroke="currentColor"/></svg>Earlier</span></div>
+  <div class="legend" style="margin-top:var(--sp-2)"><span><span class="mk f"></span>Female</span><span><span class="mk m"></span>Male</span><span><span class="mk you"></span>&nbsp;You, 95% range</span></div>
  </section>
  <section class="card near" aria-labelledby="hn"><div class="card-head"><span class="ico" data-i="users" data-s="18"></span><h2 id="hn">Voices near you</h2><span class="spacer"></span><span class="xs muted">closest 5 of 2,023</span></div>
   <div class="list" id="near"></div></section>
@@ -63,18 +63,17 @@
  </div></details>
 
 <div class="grid2">
- <section class="card later row" style="gap:var(--sp-3)"><span data-i="users" style="color:var(--text-muted)"></span><div><b>How listeners may hear you</b><div class="sm muted">Gender-perception prediction · coming later</div></div></section>
+ <section class="card later row" style="gap:var(--sp-3)"><span data-i="users" style="color:var(--text-muted)"></span><div><b>How listeners may hear you</b><div class="sm muted">Gender-perception prediction · coming&nbsp;later</div></div></section>
  <details class="disc"><summary><span data-i="circle-help" class="muted"></span>How are these measured?<span class="chev" data-i="chevron-down"></span></summary></details>
 </div>
 <button class="btn btn-primary btn-lg phone-only" data-i="mic" style="align-self:stretch">Record again</button>
 </div></main></div>
-<div class="toastwrap"><div class="toast" role="status"><span data-i="circle-check" data-s="18"></span>Saved to Progress<span class="spacer"></span><a href="#">View</a></div></div>
 <script>shell();
 document.getElementById('pl').innerHTML=ring(0.43,{lg:true,label:'Pause your recording'});
 waveform(document.getElementById('wf'),{w:900,h:56,n:150,progress:0.43});
 strip(document.getElementById('s1'),{metric:'f0',you:193,lo:183,hi:204,p90:263,aria:'Pitch 193 Hz among female and male voices'});
 strip(document.getElementById('s2'),{metric:'scale',you:0.99,lo:0.95,hi:1.28,aria:'Resonance 0.99 among female and male voices'});
-scatter(document.getElementById('mm'),{ar:.62,regions:true,op:.22,r:2.2,xticks:[80,100,150,200,300],trail:SESSIONS,you:{f0:193,sc:0.99,f0ci:[183,204],scci:[0.95,1.28]}});
+scatter(document.getElementById('mm'),{ar:.62,regions:true,op:.22,r:2.2,xticks:[80,100,150,200,300],youLabelBelow:true,you:{f0:193,sc:0.99,f0ci:[183,204],scci:[0.95,1.28]}});
 const N=[[191,0.99,'F','LibriSpeech',5.9],[191,0.99,'F','VCTK',3.1],[194,0.98,'F','LibriSpeech',5.4],[197,0.99,'F','LibriSpeech',4.7],[188,1.00,'F','LibriSpeech',6.2]];
-document.getElementById('near').innerHTML=N.map((n,i)=>`<div class="li ${i==1?'is-hover':''}">${ring(i==0?0.62:0,{label:'Play voice'})}<span class="mk ${n[2]=='F'?'f':'m'}"></span><div style="flex:1;min-width:0"><div class="main-t">${n[0]} Hz · ${n[1].toFixed(2)}</div><div class="sub-t">${n[3]} · ${n[4]} s</div></div><span class="delta">${(12*Math.log2(n[0]/193)).toFixed(1).replace('-','−')} st</span><button class="iconbtn" aria-label="Show on map" data-i="locate-fixed" data-s="18"></button></div>`).join('');
+document.getElementById('near').innerHTML=N.map((n,i)=>`<div class="li ${i==1?'is-hover':''}">${ring(i==0?0.62:0,{label:'Play voice'})}<span class="mk ${n[2]=='F'?'f':'m'}"></span><div style="flex:1;min-width:0"><div class="main-t">${n[0]} Hz · ${n[1].toFixed(2)}</div><div class="sub-t">${n[3]} · ${n[4]} s</div></div><span class="delta">${(12*Math.log2(n[0]/193)).toFixed(1).replace('-','−')} st</span><button class="iconbtn desk-only" aria-label="Show on map" data-i="locate-fixed" data-s="18"></button></div>`).join('');
 </script></body></html>

@@ -36,8 +36,9 @@ Inputs: the owner's three rounds of critique (quoted in the brief), the live app
 2. **One clear action per screen.** Record is always one tap away (navigation) and is the only filled primary button on a screen.
 3. **Honest numbers.** Every measured value shows its 95% range, for pitch and resonance alike (the owner asked why only resonance had one). Trend sentences appear only when the change passes the reliable-change rule (`app/src/lib/change.ts`).
 4. **Colour plus shape, never colour alone.** Female = rose circle, Male = cobalt triangle, You = ink diamond. Status = colour plus icon plus word.
-5. **No UI colour reads as a gender.** The accent and the mascot are lagoon cyan; rose and cobalt appear only on data about the reference groups.
-6. **Calm.** No streaks, no guilt mechanics (Duolingo and Headspace lesson from the survey); the calendar records, it does not nag.
+5. **No UI colour reads as a gender.** The accent is lagoon cyan; rose and cobalt appear only on data about the reference groups.
+6. **No drawn illustrations (owner's standing rule, Dec 13).** No AI-drawn or generated illustrations, mascots or decorative art anywhere: in the app, the mockups or the docs. Visuals come from data, typography, Lucide icons and the colour system only, unless the owner supplies art. The logo is the wordmark "vocalotl" in Outfit 600, text colour, no mark. Empty, onboarding and loading states use an icon badge (a Lucide icon in an `--accent-soft` circle; `IconBadge.svelte`, `iconBadge()` in the mockups) or a ghosted chart or skeleton, plus one line of text.
+7. **Calm.** No streaks, no guilt mechanics (Duolingo and Headspace lesson from the survey); the calendar records, it does not nag.
 
 ## 3. Colour
 
@@ -119,7 +120,7 @@ Rules: the accent never sits on a reference-voice mark; "you" is ink, not accent
 | Level meter | per frame | none | peak holds 1 s, then falls about 20 dB/s |
 | Toast | 300 ms in / 220 ms out | standard / exit | stays 5 s; paused while hovered or focused |
 
-`prefers-reduced-motion: reduce`: no transforms, slides or scale; every transition becomes a fade of at most 120 ms; chart domain changes are instant; the mascot's gill pulse stops. The play ring and level meter keep updating, because they carry information, without any smoothing.
+`prefers-reduced-motion: reduce`: no transforms, slides or scale; every transition becomes a fade of at most 120 ms; chart domain changes are instant; the icon badge's breathing pulse stops. The play ring and level meter keep updating, because they carry information, without any smoothing.
 
 ## 6. App shell
 
@@ -162,16 +163,16 @@ Layout parts:
 | List row | session, voice | hover wash; row opens; actions in a `...` menu with confirmations | |
 | Menu, dialog, toast | | | menu `role=menu`; dialog names the action ("Delete session" / "Keep session"); toast `role=status` with Undo where possible |
 | Bottom sheet, inspector | | peek, open | landmark with a label; Escape closes |
-| Empty states | no trend yet (mascot sleeping), analysing (listening, gills pulse), no matches (waving) | | the only places the mascot appears besides onboarding |
+| Icon badge (empty, onboarding, loading) | no trend yet (`chart-spline`), analysing (`audio-lines`, slow breathing pulse), no matches (`list-filter`), first-visit hero (`mic`), sound check (`ear`, pulse) | | 88 to 120 px circle in `--accent-soft`, icon at 44% of the circle in `--accent`, `aria-hidden` (the heading next to it carries the meaning); one heading line plus at most one line of text and one action |
 
-Mascot: redrawn as a flat, rounded "lagoon" axolotl (the blue morph), in cyan and ink, three poses (wave, listen, sleep). It is never next to a result or a judgement.
+Logo: the wordmark only. No mascot or illustration (principle 6).
 
 ## 8. Charts (dataviz skill)
 
 - **Form choices** (`choosing-a-form`): distribution of a group on one measure plus one value = mirrored density strip (not two bars); two measures with 2,023 points = scatter with group regions; change over time with uncertainty = dot plus 95% range bar plus line, two aligned panels sharing the date axis (not a dual axis); when you practised = contribution calendar.
 - **Encodings**: female circle and male triangle in their group colour; you = ink diamond with white ring and cyan halo; earlier sessions = hollow diamonds on a dashed trail; your 95% range = dashed outline (map) or halo bar (strip) or vertical capsule (time series). Asymmetric ranges are drawn asymmetric (the resonance range 0.95 to 1.28 is honest even though it looks odd).
 - **Direct labels instead of legends** where possible ("Female", "Male", "Start", "Target"); otherwise a one-line glyph legend under the chart.
-- **Map explorer** (`interaction`): wheel, drag and pinch zoom (1x to 12x) with buttons (+, -, reset, Find me) and keys (+, -, 0, arrows); a zoom badge and an overview inset with the viewport rectangle; group regions (50% and 90%) below 2x zoom, dots above; hover = grow 1.6x plus ring plus tooltip (group, dataset, pitch, scale, "Click to select"); select = ring plus inspector; nearest-point picking within 24 px touch / 14 px mouse, with a chooser when 2 or more voices are within 6 px; filter chips with live counts; a Table view in sync. On phone the map embedded in a page is static (one finger scrolls the page); the Map tab is the full-screen explorer where one finger pans.
+- **Map explorer** (`interaction`): wheel, drag and pinch zoom (1x to 12x) with buttons (+, -, reset, Find me) and keys (+, -, 0, arrows); a toolbar row above the plot (never over the data) holds the zoom badge, the count in view, the overview with the viewport rectangle (desktop) and the +, -, reset and Find me buttons; group regions (50% and 90%) below 2x zoom, dots above; hover = grow 1.6x plus ring plus tooltip (group, dataset, pitch, scale, "Click to select"); select = ring plus inspector; nearest-point picking within 24 px touch / 14 px mouse, with a chooser when 2 or more voices are within 6 px; filter chips with live counts; a Table view in sync. On phone the map embedded in a page is static (one finger scrolls the page); the Map tab is the full-screen explorer where one finger pans.
 - **Time series**: a shared hover guide across both panels and one tooltip with both values; the target is an accent-tinted band (not green, which is a status colour); the start line is dashed with its label outside the plot; a right margin shows the female and male typical ranges (IQR thick, 5 to 95% thin, or a chevron when off-scale); a range that leaves the plot is clipped with an arrow; resonance points where pitch was 2+ semitones above the start are hollow (with the legend sentence).
 - **Gridlines** hairline; axis labels 12 px muted; no chart junk; every chart is one tab stop with arrow-key navigation and a text alternative (the session list, the Table view).
 
@@ -190,7 +191,7 @@ Mascot: redrawn as a flat, rounded "lagoon" axolotl (the blue morph), in cyan an
 |---|---|
 | Record with microphone | Record in the navigation (every screen) and the Home hero; `home-first`, `home-returning` |
 | Sound check: silence plus held vowel, live level | Focus mode, three-phase timeline, level meter, live checks; `soundcheck` |
-| Reading the Rainbow Passage, analysing | Focus mode, passage with the current sentence highlighted, dock with stop ring, timer, level; analysing = empty state with the listening mascot (`components`) |
+| Reading the Rainbow Passage, analysing | Focus mode, passage with the current sentence highlighted, dock with stop ring, timer, level; analysing = icon badge with a pulsing `audio-lines` icon (`components`) |
 | Upload a file | "Use a file" next to every Record CTA on Home |
 | Result: pitch median, note, p90, 95% range | Pitch tile; `result` |
 | Resonance with 95% range | Resonance tile |
@@ -211,7 +212,8 @@ Mascot: redrawn as a flat, rounded "lagoon" axolotl (the blue morph), in cyan an
 - Replace `app/src/design/tokens.css` with `tokens.css` (keep the `@media (prefers-color-scheme: dark)` copy of the dark block, as the current file does) and update `contrast.test.ts` with the pairs in section 3.
 - Shell: `Nav.svelte` becomes a sidebar / rail / tab bar with the Record button; Sound check and Reading get a focus-mode layout.
 - `RangeStrip.svelte` becomes the density strip (`mockups/assets/charts.js` `strip()` shows the geometry); `ClipButton.svelte` already fills a ring: restyle to the ring spec; `CalendarStrip.svelte` to the contribution grid with month and weekday labels; `MapPanel.svelte` to the inspector / bottom sheet.
-- Map: add the overview inset and the zoom badge; move the filters into chips above a full-width plot.
-- Mascot: replace `Axolotl.svelte` with the lagoon design (three poses) or keep the current shape with the new palette.
-- Decisions that overturn `docs/design-spec.md` v2: violet accent replaced by lagoon cyan (validator evidence above); desktop top bar replaced by a sidebar; the mascot is no longer violet; Sound check and Reading hide navigation; Practice tab reserved now.
+- Map: add the toolbar row (overview, zoom badge, controls) above the plot; move the filters into chips above a full-width plot (one scrolling row with an edge fade on phone). The phone sheet is one compact row (play ring, numbers, difference from you, Compare) and sits above the tab bar, which stays on top.
+- Result: confirm saving with a "Saved to Progress" badge in the page header, not a toast (a toast covered "Voices near you").
+- Done in round 2 (commit 06825bb): `Axolotl.svelte` deleted, every use replaced by `IconBadge.svelte`.
+- Decisions that overturn `docs/design-spec.md` v2: violet accent replaced by lagoon cyan (validator evidence above); desktop top bar replaced by a sidebar; the mascot is removed (no illustrations, principle 6); Sound check and Reading hide navigation; Practice tab reserved now.
 - Not specified here: the Table view, the target editor sheet, and the session result page reached from Progress (it is the Result layout with the session date in the header and a back arrow).

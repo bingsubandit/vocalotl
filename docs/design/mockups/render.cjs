@@ -18,11 +18,16 @@ const axeAt = process.argv.indexOf('--axe');
   for (const [n, w, theme] of jobs) {
     const h = w === 1440 ? 900 : 844;
     const p = await b.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: 2 });
+    p.on('pageerror', (e) => console.error('page error in', n, e.message));
     await p.goto('file://' + path.join(here, n + '.html') + (theme ? '?theme=' + theme : ''));
     await p.waitForTimeout(400);
     const base = path.join(out, n + (theme ? '-' + theme : '') + '-' + w);
     await p.screenshot({ path: base + '.png' });
-    if ((await p.evaluate(() => document.documentElement.scrollHeight)) > h + 40) await p.screenshot({ path: base + '-full.png', fullPage: true });
+    if ((await p.evaluate(() => document.documentElement.scrollHeight)) > h + 40) {
+      // Full-page captures: pin fixed bars (tab bar, reading dock, bottom sheet) to the end of the page instead of mid-page.
+      await p.addStyleTag({ content: 'body{position:relative} .tabbar,.dock,.sheet{position:absolute!important}' });
+      await p.screenshot({ path: base + '-full.png', fullPage: true });
+    }
     if (axeAt > 0) {
       await p.addScriptTag({ content: fs.readFileSync(process.argv[axeAt + 1], 'utf8') });
       const v = await p.evaluate(async () => (await axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa', 'best-practice'] })).violations.map((x) => x.id + ' x' + x.nodes.length));

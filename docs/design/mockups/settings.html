@@ -15,7 +15,9 @@
 .danger-row .ic{background:var(--danger-soft);color:var(--danger)}
 .btn-dout{background:transparent;color:var(--danger);border-color:var(--danger)}
 .credits{display:grid;grid-template-columns:auto 1fr;gap:var(--sp-1) var(--sp-4);font-size:var(--fs-sm)}
-@media (max-width:639px){.srow{flex-wrap:wrap;padding:var(--sp-3) var(--sp-4)}.srow .t{min-width:60%}.srow>.btn,.srow>.seg{margin-left:52px}}
+@media (max-width:639px){.srow{flex-wrap:wrap;align-items:flex-start;padding:var(--sp-3) var(--sp-4)}.srow>label{margin-left:52px}.srow .t{min-width:60%}.srow>.btn,.srow>.seg,.srow>.badge{margin-left:52px}.credits{grid-template-columns:1fr;row-gap:0}.credits>span:nth-child(2n){margin-bottom:var(--sp-2)}}
+.srow .credits>span:nth-child(2n){color:var(--text)}
+.srow .legend{gap:var(--sp-1) var(--sp-4);line-height:1.4}
 </style></head>
 <body data-page="settings"><div class="app"><main class="main"><div class="set">
 <div class="pagehead"><h1>Settings</h1></div>
@@ -37,7 +39,7 @@
 </section>
 <section class="card group" aria-labelledby="g4"><h2 id="g4">About</h2>
  <div class="srow"><span class="ic" data-i="info"></span><div class="t"><b>Early version 0.1</b><span>Measures pitch and resonance. Practice, shifted-voice demos and perception prediction come later.</span></div></div>
- <div class="srow"><span class="ic" data-i="users"></span><div class="t"><b>Credits</b><div class="credits" style="margin-top:var(--sp-1)"><span class="muted">Reference voices</span><span>LibriSpeech (CC BY 4.0), VCTK (CC BY 4.0)</span><span class="muted">Icons</span><span>Lucide (ISC)</span><span class="muted">Display font</span><span>Outfit (SIL OFL 1.1)</span></div></div><a href="#" class="row sm desk-only">Source<span data-i="arrow-up-right" data-s="14"></span></a></div>
+ <div class="srow"><span class="ic" data-i="users"></span><div class="t"><b>Credits</b><div class="credits" style="margin-top:var(--sp-1)"><span class="muted">Reference voices</span><span>LibriSpeech (CC&nbsp;BY&nbsp;4.0), VCTK (CC&nbsp;BY&nbsp;4.0)</span><span class="muted">Icons</span><span>Lucide (ISC)</span><span class="muted">Display font</span><span>Outfit (SIL OFL 1.1)</span></div></div><a href="#" class="row sm desk-only">Source<span data-i="arrow-up-right" data-s="14"></span></a></div>
 </section>
 </div></main></div>
 <script>shell();</script></body></html>

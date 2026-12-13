@@ -5,7 +5,8 @@
 <style>
 .banner{display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-3) var(--sp-4);border-radius:var(--r-lg);background:var(--accent-soft);border:1px solid color-mix(in srgb,var(--accent) 35%,transparent)}
 .banner .i{color:var(--accent-link,var(--accent))}
-.today{display:flex;align-items:center;gap:var(--sp-6);padding:var(--sp-6) var(--sp-8);background:linear-gradient(120deg,var(--accent-soft),var(--surface) 55%)}
+.today{display:flex;align-items:center;gap:var(--sp-6);padding:var(--sp-6) var(--sp-8);background:color-mix(in srgb,var(--accent-soft) 55%,var(--surface))}
+.latest{display:flex;flex-direction:column}.latest .legend{margin-top:auto;padding-top:var(--sp-4);font-size:var(--fs-xs)}
 .today h2{font-size:var(--fs-2xl);margin-bottom:var(--sp-1)}
 .mini .val{font-size:var(--fs-3xl)}
 .trend{display:flex;align-items:center;gap:var(--sp-3)}
@@ -15,17 +16,17 @@
 @media (max-width:639px){.today{flex-direction:column;align-items:stretch;padding:var(--sp-5);text-align:left}.today .btn{width:100%}.banner{flex-wrap:wrap}.banner .acts{width:100%;justify-content:flex-end}.trend .sp{width:84px}}
 </style></head>
 <body data-page="home"><div class="app"><main class="main"><div class="wrap">
-<div class="banner" role="status"><span data-i="refresh-cw"></span><div style="flex:1"><b>Measuring got better.</b> <span class="muted sm">Update your 6 older sessions to the new method (about 20 s).</span></div><div class="row acts"><button class="btn btn-ghost">Later</button><button class="btn btn-primary" data-i="refresh-cw" data-s="16">Update</button></div></div>
+<div class="banner" role="status"><span data-i="refresh-cw"></span><div style="flex:1"><b>Measuring got better.</b> <span class="muted sm">Update 6 older sessions to the new method (about&nbsp;20&nbsp;s).</span></div><div class="row acts"><button class="btn btn-ghost">Later</button><button class="btn btn-primary" data-i="refresh-cw" data-s="16">Update</button></div></div>
 
-<section class="card today"><div style="flex:1"><div class="sub muted sm">Sun 13 Dec · last session yesterday</div><h1 style="font-size:var(--fs-2xl)">Ready for today’s check-in?</h1><p class="muted">One minute of reading. Same passage, same spot, same mic works best.</p></div>
+<section class="card today"><div style="flex:1"><div class="sub muted sm">Sun 13 Dec · last session yesterday</div><h1 style="font-size:var(--fs-2xl)">Ready for today’s check&#8209;in?</h1><p class="muted">One minute of reading. Same passage, same spot, same mic works best.</p></div>
  <div class="col" style="align-items:stretch;gap:var(--sp-2)"><button class="btn btn-primary btn-lg" data-i="mic">Record</button><button class="btn btn-ghost" data-i="upload" data-s="18">Use a file</button></div></section>
 
 <div class="grid2">
- <section class="card link" aria-labelledby="lt"><div class="card-head"><span class="ico" data-i="history" data-s="18"></span><h2 id="lt">Latest · Sat 12 Dec</h2><span class="spacer"></span><span class="badge ok" data-i="circle-check" data-s="12">Checks fine</span><span data-i="chevron-right" class="muted"></span></div>
+ <section class="card link latest" aria-labelledby="lt"><div class="card-head"><span class="ico" data-i="history" data-s="18"></span><h2 id="lt">Latest · Sat 12 Dec</h2><span class="spacer"></span><span class="badge ok" data-i="circle-check" data-s="12">Checks fine</span><span data-i="chevron-right" class="muted"></span></div>
   <div class="grid2" style="gap:var(--sp-4)">
    <div class="metric mini"><div class="label"><span data-i="audio-lines" data-s="14"></span>Pitch</div><div class="top"><span class="val">193</span><span class="unit">Hz</span><span class="pillval">G3</span></div><div class="strip" id="a"></div></div>
    <div class="metric mini"><div class="label"><span data-i="waves" data-s="14"></span>Resonance</div><div class="top"><span class="val">0.99</span><span class="unit">scale</span></div><div class="strip" id="b"></div></div>
-  </div></section>
+  </div><div class="legend"><span><span class="mk f"></span>Female</span><span><span class="mk m"></span>Male</span><span><span class="mk you"></span>&nbsp;You</span></div></section>
  <section class="card link" aria-labelledby="ch"><div class="card-head"><span class="ico" data-i="chart-spline" data-s="18"></span><h2 id="ch">Since you started · 18 Oct</h2><span class="spacer"></span><span data-i="chevron-right" class="muted"></span></div>
   <div class="col" style="gap:var(--sp-4)">
    <div class="trend"><span class="ic up" data-i="trending-up"></span><div style="flex:1"><b>Pitch up 25 Hz</b><div class="sm muted">+2.4 semitones · a real change, beyond measurement noise</div></div><div class="sp" id="sp1"></div></div>

@@ -10,6 +10,9 @@
 .chartcard{position:relative;padding:var(--sp-4) var(--sp-5)}
 .chartcard .card-head{margin-bottom:var(--sp-1)}
 .sess .li{min-height:60px}
+.lower{display:grid;grid-template-columns:auto 1fr;gap:var(--sp-5);align-items:start}
+@media (max-width:899px){.lower{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:639px){.sess .li{gap:var(--sp-2)}.sess .li>div:first-child{width:84px!important}.sess .badge{display:none}}
 .menu{position:absolute;right:var(--sp-4);top:150px;z-index:var(--z-tooltip);background:var(--surface);border:1px solid var(--border);border-radius:var(--r-md);box-shadow:var(--elev-3);padding:var(--sp-1);min-width:220px}
 .menu button{display:flex;align-items:center;gap:var(--sp-3);width:100%;height:40px;padding:0 var(--sp-3);border:0;background:none;border-radius:var(--r-sm);font:inherit;font-size:var(--fs-sm);color:var(--text);text-align:left}
 .menu button:first-child{background:var(--surface-2)} .menu .d{color:var(--danger)} .menu hr{border:0;border-top:1px solid var(--border);margin:var(--sp-1) 0}
@@ -28,10 +31,10 @@
  <div class="ctip" id="tip" style="display:none"></div></section>
 <section class="card chartcard" aria-labelledby="c2"><div class="card-head"><span class="ico" data-i="waves" data-s="16"></span><h2 id="c2">Resonance</h2><span class="xs muted">scale</span></div><div class="chart" id="p2"></div></section>
 <div class="legend"><span><svg width="18" height="14"><rect x="5" y="0" width="8" height="14" rx="4" fill="var(--accent-data)" fill-opacity=".28"/><circle cx="9" cy="7" r="4" fill="var(--accent-data)"/></svg>Session, 95% range</span><span><svg width="22" height="6"><line x1="0" x2="22" y1="3" y2="3" stroke="var(--text-muted)" stroke-dasharray="6 4"/></svg>Start</span><span><svg width="18" height="12"><rect width="18" height="12" rx="2" fill="var(--accent-soft)" stroke="var(--accent-data)" stroke-dasharray="2 2"/></svg>Target</span><span><svg width="14" height="14"><circle cx="7" cy="7" r="5" fill="none" stroke="var(--accent-data)" stroke-width="2"/></svg>Pitch 2+ semitones above start: resonance reads slightly high</span><span><span class="mk f"></span><span class="mk m"></span>&nbsp;Typical female / male range</span></div>
-<div class="grid2" style="grid-template-columns:auto 1fr;align-items:start">
+<div class="lower">
  <section class="card" aria-labelledby="cal"><div class="card-head"><span class="ico" data-i="calendar" data-s="18"></span><h2 id="cal">When you recorded</h2></div><div id="calg"></div></section>
  <section class="card sess" aria-labelledby="sl" style="position:relative;padding:var(--sp-3) var(--sp-3)"><div class="card-head" style="padding:var(--sp-2) var(--sp-3) 0"><span class="ico" data-i="list" data-s="18"></span><h2 id="sl">Sessions</h2></div><div class="list" id="rows"></div>
-  <div class="menu" role="menu"><button role="menuitem" data-i="chevron-right" data-s="16">Open result</button><button role="menuitem" data-i="download" data-s="16">Download recording (WAV)</button><hr><button role="menuitem" class="d" data-i="mic-off" data-s="16">Delete recording only…</button><button role="menuitem" class="d" data-i="trash-2" data-s="16">Delete session…</button></div></section>
+  <div class="menu desk-only" role="menu"><button role="menuitem" data-i="chevron-right" data-s="16">Open result</button><button role="menuitem" data-i="download" data-s="16">Download recording (WAV)</button><hr><button role="menuitem" class="d" data-i="mic-off" data-s="16">Delete recording only…</button><button role="menuitem" class="d" data-i="trash-2" data-s="16">Delete session…</button></div></section>
 </div>
 </div></main></div>
 <script>shell();
