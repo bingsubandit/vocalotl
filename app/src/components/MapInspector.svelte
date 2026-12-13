@@ -227,7 +227,7 @@
         <p class="xs muted">{sentence}</p>
       </section>
     {:else}
-      <p class="sm muted">Record a session to compare this voice with yours.</p>
+      <p class="sm muted">Make a recording to compare this voice with yours.</p>
     {/if}
     {#if near.length}
       <section aria-label="Near this voice">

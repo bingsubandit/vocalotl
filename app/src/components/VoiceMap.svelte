@@ -165,7 +165,7 @@
         Your pitch could not be measured, so you are not shown on the map.
       </p>
     {:else if !user}
-      <p class="small muted">Record a session to see where you land.</p>
+      <p class="small muted">Make a recording to see where you land.</p>
     {/if}
     <MapFilters bind:filters {counts} />
     <p class="sr-only" aria-live="polite" data-testid="shown">
