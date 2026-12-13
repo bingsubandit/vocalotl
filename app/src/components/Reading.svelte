@@ -10,14 +10,15 @@
   import Info from '@lucide/svelte/icons/info';
   import IconButton from '../design/IconButton.svelte';
   import LevelMeter from '../design/LevelMeter.svelte';
-  import { clock, meterPos, zoneOf, ZONE_LABEL } from '../lib/level';
+  import { clock, ZONE_LABEL, type Zone } from '../lib/level';
 
   let {
     text,
     recording,
     elapsed,
     expected,
-    level,
+    pos,
+    zone,
     onstart,
     onstop,
     onagain,
@@ -26,7 +27,8 @@
     recording: boolean;
     elapsed: number;
     expected: number;
-    level: number;
+    pos: number;
+    zone: Zone | null;
     onstart: () => void;
     onstop: () => void;
     onagain: () => void;
@@ -37,8 +39,6 @@
   const frac = $derived(
     recording ? Math.min(1, elapsed / Math.max(1, expected)) : 0,
   );
-  const pos = $derived(meterPos(level));
-  const zone = $derived(zoneOf(pos));
   const left = $derived(Math.max(0, expected - elapsed));
   // For screen readers: the time every 15 s, not every tick.
   const spoken = $derived(
@@ -151,10 +151,15 @@
       </span>
     </div>
     <div class="lv">
-      <LevelMeter level={recording ? pos : 0} thin label="Input level" />
+      <LevelMeter
+        level={recording ? pos : 0}
+        zone={zone ?? 'good'}
+        thin
+        label="Input level"
+      />
       <div class="scale" aria-hidden="true">
         <span>Level</span>
-        {#if recording}
+        {#if recording && zone}
           <span class="zone {zone}">{ZONE_LABEL[zone]}</span>
         {/if}
       </div>
@@ -294,7 +299,8 @@
     color: var(--ok);
     font-weight: var(--fw-semibold);
   }
-  .zone.loud {
+  .zone.loud,
+  .zone.bit-loud {
     color: var(--warn);
     font-weight: var(--fw-semibold);
   }

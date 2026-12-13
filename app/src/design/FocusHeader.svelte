@@ -4,18 +4,31 @@
   import X from '@lucide/svelte/icons/x';
   import Check from '@lucide/svelte/icons/check';
   import IconButton from './IconButton.svelte';
-  import Mic from '@lucide/svelte/icons/mic';
+  import MicPicker from './MicPicker.svelte';
+  import type { MicInfo } from '../lib/micpref';
   let {
     steps,
     current,
     onclose,
     mic,
+    mics = [],
+    micId,
+    micLocked = false,
+    onmic,
+    onmics,
   }: {
     steps: string[];
     current: number;
     onclose: () => void;
-    /** Name of the microphone in use, shown top right. */
+    /** Name of the microphone in use, shown top right as a picker. */
     mic?: string;
+    mics?: MicInfo[];
+    micId?: string;
+    /** True while a take runs: the microphone cannot change. */
+    micLocked?: boolean;
+    onmic?: (id: string) => void;
+    /** The menu opened: refresh the list of inputs. */
+    onmics?: () => void;
   } = $props();
 </script>
 
@@ -54,12 +67,15 @@
     {/each}
   </ol>
   <span class="end">
-    {#if mic}
-      <span class="mic" title={mic}
-        ><Mic size={14} aria-hidden="true" /><span class="micname"
-          ><span class="sr-only">Microphone: </span>{mic}</span
-        ></span
-      >
+    {#if mic && onmic}
+      <MicPicker
+        label={mic}
+        {mics}
+        current={micId}
+        disabled={micLocked}
+        onpick={onmic}
+        onopen={onmics}
+      />
     {/if}
   </span>
 </header>
@@ -86,27 +102,6 @@
     justify-self: end;
     min-width: 0;
     max-width: 100%;
-  }
-  .mic {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    max-width: 100%;
-    height: 28px;
-    padding: 0 var(--sp-3);
-    border-radius: var(--r-full);
-    background: var(--surface-2);
-    color: var(--text-muted);
-    font-size: var(--fs-xs);
-    font-weight: var(--fw-medium);
-  }
-  .mic :global(svg) {
-    flex: none;
-  }
-  .micname {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
   .stepper {
     display: flex;

@@ -1,33 +1,86 @@
-// Level meter scale and zones, and the timing of the sound check and the reading.
+// Level meter scale and the words that go with it.
 //
-// Position: RMS of a capture block in dBFS on a 60 dB range, 0 at -60 dBFS (the "too quiet" limit of the audio
-// checks, crates/dsp/src/checks.rs QUIET_DBFS) and 1 at full scale.
-// Zones: the edges are the approved design values (docs/design/mockups/soundcheck.html): good from 52% (about
-// -29 dBFS) to 86% (about -8 dBFS). They only steer the speaker while recording; the verdict is the audio checks
-// run on the whole take.
-export const METER_DB_RANGE = 60;
+// The words must never contradict the audio checks (crates/dsp/src/checks.rs), so their limits are the dsp crate's own
+// constants (public/data/thresholds.json, written by scripts/prepare-data.mjs):
+//  - "Too quiet": the loud frames are below QUIET_DBFS. The check uses the 95th percentile of 20 ms RMS frames, so the
+//    meter judges the 95th percentile of the RMS blocks of the last second (`LevelTracker`), not one block: a pause
+//    between words is not "too quiet".
+//  - "Too loud": the share of samples at full scale (|x| >= the clip_fraction level) since the take started is above
+//    CLIP_FRAC_LIMIT, the same test as the clipping check, counted live.
+// Between those, the approved design's target band (docs/design/mockups/soundcheck.html: 52% to 86% of the scale) is
+// "Good"; below it "A bit quiet", above it "A bit loud". Those two only steer; neither can fail the check.
+// Bar position: dB from QUIET_DBFS (0) to full scale (1), so the left end of the scale is the check's own limit.
+import type { Thresholds } from './thresholds';
+
 export const ZONE_GOOD_FROM = 0.52;
 export const ZONE_LOUD_FROM = 0.86;
 
-export type Zone = 'quiet' | 'good' | 'loud';
-
-export function meterPos(rms: number): number {
-  if (!(rms > 0)) return 0;
-  const db = 20 * Math.log10(rms);
-  return Math.min(1, Math.max(0, (db + METER_DB_RANGE) / METER_DB_RANGE));
-}
-export function zoneOf(pos: number): Zone {
-  return pos < ZONE_GOOD_FROM
-    ? 'quiet'
-    : pos < ZONE_LOUD_FROM
-      ? 'good'
-      : 'loud';
-}
+export type Zone = 'quiet' | 'bit-quiet' | 'good' | 'bit-loud' | 'loud';
 export const ZONE_LABEL: Record<Zone, string> = {
   quiet: 'Too quiet',
+  'bit-quiet': 'A bit quiet',
   good: 'Good',
+  'bit-loud': 'A bit loud',
   loud: 'Too loud',
 };
+
+export function rmsDb(rms: number): number {
+  return rms > 0 ? 20 * Math.log10(rms) : -Infinity;
+}
+/// Bar position 0 to 1 of an RMS value.
+export function meterPos(
+  rms: number,
+  t: Pick<Thresholds, 'quietDbfs'>,
+): number {
+  const db = rmsDb(rms);
+  return Math.min(1, Math.max(0, (db - t.quietDbfs) / -t.quietDbfs));
+}
+export function zoneOf(
+  loudRms: number,
+  clipShare: number,
+  t: Thresholds,
+): Zone {
+  if (clipShare > t.clipFracLimit) return 'loud';
+  if (rmsDb(loudRms) < t.quietDbfs) return 'quiet';
+  const pos = meterPos(loudRms, t);
+  return pos < ZONE_GOOD_FROM
+    ? 'bit-quiet'
+    : pos < ZONE_LOUD_FROM
+      ? 'good'
+      : 'bit-loud';
+}
+
+/// Keeps the capture blocks of the last `windowS` seconds (their RMS) and the clipped share since the start.
+export class LevelTracker {
+  private blocks: { rms: number; n: number }[] = [];
+  private inWindow = 0;
+  private clipped = 0;
+  private total = 0;
+  constructor(
+    private rate: number,
+    private windowS = 1,
+  ) {}
+  push(rms: number, clipped: number, n: number) {
+    this.blocks.push({ rms, n });
+    this.inWindow += n;
+    this.clipped += clipped;
+    this.total += n;
+    while (
+      this.blocks.length > 1 &&
+      this.inWindow - this.blocks[0].n >= this.windowS * this.rate
+    )
+      this.inWindow -= this.blocks.shift()!.n;
+  }
+  /// 95th percentile of the block RMS in the window (the check's "loud frames" measure).
+  loud(): number {
+    if (!this.blocks.length) return 0;
+    const v = this.blocks.map((b) => b.rms).sort((a, b) => a - b);
+    return v[Math.min(v.length - 1, Math.floor(0.95 * v.length))];
+  }
+  clipShare(): number {
+    return this.total ? this.clipped / this.total : 0;
+  }
+}
 
 // Sound check: silence, held vowel, silence (seconds).
 export const SILENCE_S = 2.5;

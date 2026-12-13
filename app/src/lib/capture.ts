@@ -16,11 +16,18 @@ export interface Mic {
   rate: number;
   settings: MediaTrackSettings;
   label: string;
-  start(onLevel?: (rms: number) => void): Recorder;
+  /// `onLevel` gets, per block, its RMS, the number of samples at full scale and the block length.
+  start(onLevel?: (rms: number, clipped: number, n: number) => void): Recorder;
   close(): void;
 }
 
-export async function openMic(): Promise<Mic> {
+/// Open the microphone: `deviceId` picks an input; if that device is gone the default one is used and the saved choice
+/// is dropped (`onFallback`).
+export async function openMic(
+  deviceId?: string,
+  onFallback?: () => void,
+  fullScale = 0.999,
+): Promise<Mic> {
   if (!navigator.mediaDevices?.getUserMedia) throw new Error('unsupported');
   const supported = navigator.mediaDevices.getSupportedConstraints() as Record<
     string,
@@ -28,9 +35,24 @@ export async function openMic(): Promise<Mic> {
   >;
   const audio: Record<string, unknown> = { ...REQUESTED, channelCount: 1 };
   if (supported.voiceIsolation) audio.voiceIsolation = false;
-  const stream = await navigator.mediaDevices.getUserMedia({
-    audio: audio as MediaTrackConstraints,
-  });
+  let stream: MediaStream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      audio: (deviceId
+        ? { ...audio, deviceId: { exact: deviceId } }
+        : audio) as MediaTrackConstraints,
+    });
+  } catch (e) {
+    const gone =
+      deviceId &&
+      e instanceof DOMException &&
+      (e.name === 'OverconstrainedError' || e.name === 'NotFoundError');
+    if (!gone) throw e;
+    onFallback?.();
+    stream = await navigator.mediaDevices.getUserMedia({
+      audio: audio as MediaTrackConstraints,
+    });
+  }
   const track = stream.getAudioTracks()[0];
   const ctx = new AudioContext();
   await ctx.resume();
@@ -54,8 +76,12 @@ export async function openMic(): Promise<Mic> {
         chunks.push(c);
         if (onLevel) {
           let s = 0;
-          for (let i = 0; i < c.length; i++) s += c[i] * c[i];
-          onLevel(Math.sqrt(s / c.length));
+          let clipped = 0;
+          for (let i = 0; i < c.length; i++) {
+            s += c[i] * c[i];
+            if (Math.abs(c[i]) >= fullScale) clipped++;
+          }
+          onLevel(Math.sqrt(s / c.length), clipped, c.length);
         }
       };
       sinks.add(sink);

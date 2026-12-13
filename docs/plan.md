@@ -451,6 +451,7 @@ Source: `docs/research/voice-quality.md`.
 - Whether the authors of Liebig et al. 2022 or Doukhan et al. 2023 would share audio for testing only (optional, later).
 - Validated acoustic definition of "vocal weight" (the evidence is thin).
 - Whether iOS Safari honours raw-capture constraints.
+- Backlog (UI): highlight the sentence being read on the reading screen (the approved mockup draws it). It needs live alignment of the incoming audio to the passage; the aligner currently runs only on the finished take, so the screen shows the plain passage.
 
 ## Key sources
 

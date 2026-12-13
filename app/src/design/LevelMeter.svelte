@@ -1,16 +1,16 @@
 <script lang="ts">
   // Live input level: a track with three zones (too quiet, good, too loud), a bar that eases toward the level (quick
   // up, slow down, like a studio meter) and a held peak tick. `level` is the position 0 to 1 (lib/level.ts meterPos).
-  // The bar colour follows the zone (muted, green, amber), never colour alone: the words are next to it. Role meter
+  // The bar colour follows the verdict (muted, green, amber), never colour alone: the words are next to it. Role meter
   // for assistive technology; the value is rounded to 5% so it is not chatty. Under reduced motion the bar fades.
-  import { ZONE_GOOD_FROM, ZONE_LOUD_FROM, zoneOf } from '../lib/level';
+  import { ZONE_GOOD_FROM, ZONE_LOUD_FROM, type Zone } from '../lib/level';
   let {
     level,
+    zone = 'good',
     label = 'Input level',
     thin = false,
-  }: { level: number; label?: string; thin?: boolean } = $props();
+  }: { level: number; zone?: Zone; label?: string; thin?: boolean } = $props();
   const v = $derived(Math.min(1, Math.max(0, level)));
-  const zone = $derived(zoneOf(v));
   let peak = $state(0);
   $effect(() => {
     if (v >= peak) {
@@ -68,10 +68,12 @@
     top: 2px;
     bottom: 2px;
   }
-  .lvl.quiet {
+  .lvl.quiet,
+  .lvl.bit-quiet {
     background: var(--text-muted);
   }
-  .lvl.loud {
+  .lvl.loud,
+  .lvl.bit-loud {
     background: var(--warn);
   }
   .peak {
