@@ -21,6 +21,7 @@ jobs:
     outputs:
       matrix: ${{ steps.m.outputs.matrix }}
       cv: ${{ steps.m.outputs.cv }}
+      has_cv: ${{ steps.m.outputs.has_cv }}
     steps:
       - id: m
         run: |
@@ -36,6 +37,7 @@ jobs:
               inc += [dict(corpus="vctk", subset="all", shard=k, shards=2) for k in range(2)]
           cv = [x for x in "${{ inputs.cv_datasets }}".split(",") if x] if not smoke else []
           print("matrix=" + json.dumps({"include": inc}))
+          print("has_cv=" + ("true" if cv else "false"))
           print("cv=" + json.dumps({"include": [dict(slug=x) for x in cv]}))
           PY
 
@@ -94,7 +96,7 @@ jobs:
 
   cv:
     needs: plan
-    if: ${{ needs.plan.outputs.cv != '{"include":[]}' }}
+    if: ${{ needs.plan.outputs.has_cv == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 300
     strategy:
