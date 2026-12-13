@@ -28,7 +28,12 @@
     VOWEL_S,
     clock as fmtClock,
     expectedReadingS,
+    LevelTracker,
+    meterPos,
+    zoneOf,
   } from './lib/level';
+  import { loadThresholds, type Thresholds } from './lib/thresholds';
+  import { listMics, rememberMic, savedMic, type MicInfo } from './lib/micpref';
   import Home from './components/Home.svelte';
   import AppNav from './design/AppNav.svelte';
   import FocusHeader from './design/FocusHeader.svelte';
@@ -65,6 +70,14 @@
   let recorder: Recorder | null = null;
   let level = $state(0);
   let micLabel = $state('');
+  let micId = $state<string | undefined>();
+  let mics = $state<MicInfo[]>([]);
+  let thr = $state<Thresholds | null>(null);
+  let tracker: LevelTracker | null = null;
+  let loudRms = $state(0);
+  let clipShare = $state(0);
+  const pos = $derived(thr ? meterPos(level, thr) : 0);
+  const zone = $derived(thr ? zoneOf(loudRms, clipShare, thr) : null);
   let elapsed = $state(0);
   let sessionCheck = $state<CheckReport | null>(null);
   let checkFlags = $state<Flag[]>([]);
@@ -136,6 +149,10 @@
       (r) => (reference = r),
       () => (error = 'The reference speakers could not be loaded.'),
     );
+    void loadThresholds(`${base}data/thresholds.json`).then(
+      (t) => (thr = t),
+      () => (thr = null),
+    );
     void fetch(`${base}data/rainbow.txt`)
       .then((r) => r.text())
       .then((t) => (passageText = t.trim()));
@@ -180,26 +197,70 @@
     reset();
   }
 
+  async function openChosen(id: string | undefined) {
+    mic = await openMic(id, () => rememberMic(undefined), thr?.fullScale);
+    micLabel = mic.label;
+    micId = mic.settings.deviceId;
+    await refreshMics();
+  }
+  async function refreshMics() {
+    try {
+      mics = await listMics();
+    } catch {
+      mics = [];
+    }
+  }
   async function startMic() {
     error = '';
     try {
-      mic = await openMic();
-      micLabel = mic.label;
+      await openChosen(savedMic());
       step = 'check-intro';
     } catch (e) {
       error = explainError(e);
     }
   }
+  // Another microphone: the sound check is per microphone, so it starts again from its intro.
+  async function pickMic(id: string) {
+    if (id === micId || step === 'checking' || step === 'recording') return;
+    error = '';
+    try {
+      mic?.close();
+      mic = null;
+      rememberMic(id);
+      await openChosen(id);
+      step = 'check-intro';
+    } catch (e) {
+      error = explainError(e);
+      reset();
+    }
+  }
+  // A new take: a fresh level history. The words use the loud frames of the last second and the clipped share so far.
+  function startTake(m: Mic): Recorder {
+    const tr = new LevelTracker(m.rate);
+    tracker = tr;
+    level = 0;
+    loudRms = 0;
+    clipShare = 0;
+    return m.start((r, c, n) => {
+      level = r;
+      tr.push(r, c, n);
+    });
+  }
+  function refreshLevel() {
+    if (!tracker) return;
+    loudRms = tracker.loud();
+    clipShare = tracker.clipShare();
+  }
 
   async function runCheck() {
     if (!mic) return;
     step = 'checking';
-    level = 0;
     elapsed = 0;
-    recorder = mic.start((r) => (level = r));
+    recorder = startTake(mic);
     const t0 = performance.now();
     timer = setInterval(() => {
       elapsed = (performance.now() - t0) / 1000;
+      refreshLevel();
       if (elapsed >= CHECK_S) void finishCheck();
     }, 100);
   }
@@ -226,10 +287,13 @@
 
   function startPassage() {
     if (!mic) return;
-    recorder = mic.start((r) => (level = r));
+    recorder = startTake(mic);
     const t0 = performance.now();
     elapsed = 0;
-    timer = setInterval(() => (elapsed = (performance.now() - t0) / 1000), 200);
+    timer = setInterval(() => {
+      elapsed = (performance.now() - t0) / 1000;
+      refreshLevel();
+    }, 200);
     step = 'recording';
   }
   // "Start again" while reading: drop the take so far and wait for the next press of Record.
@@ -343,6 +407,11 @@
       current={stepIndex}
       onclose={leave}
       mic={micLabel}
+      {mics}
+      {micId}
+      micLocked={step === 'checking' || step === 'recording'}
+      onmic={(id) => void pickMic(id)}
+      onmics={refreshMics}
     />
   {:else if media.compact}
     <header class="topbar">
@@ -436,7 +505,8 @@
               : 'result'
         }
         {elapsed}
-        {level}
+        {pos}
+        {zone}
         flags={checkFlags}
         {blocked}
         report={sessionCheck}
@@ -450,7 +520,8 @@
         recording={step === 'recording'}
         {elapsed}
         expected={expectedS}
-        {level}
+        {pos}
+        {zone}
         onstart={startPassage}
         onstop={stopPassage}
         onagain={restartPassage}

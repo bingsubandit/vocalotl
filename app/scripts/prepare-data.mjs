@@ -3,6 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { readDspThresholds } from './dsp-thresholds.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.join(here, '../..');
@@ -21,6 +22,10 @@ const copy = (from, to) => {
 copy(
   'crates/dsp/target/wasm32-unknown-unknown/release/vocalotl_dsp.wasm',
   'dsp.wasm',
+);
+fs.writeFileSync(
+  path.join(out, 'thresholds.json'),
+  JSON.stringify(readDspThresholds(root)),
 );
 copy('crates/align/models/vocalotl_align.wasm', 'align.wasm');
 copy('crates/align/models/align.bin', 'align.bin');

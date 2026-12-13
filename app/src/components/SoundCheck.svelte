@@ -24,16 +24,16 @@
     CHECK_S,
     ZONE_LABEL,
     checkPhase,
-    meterPos,
     phaseFrac,
     phaseLeft,
-    zoneOf,
+    type Zone,
   } from '../lib/level';
 
   let {
     stage,
     elapsed = 0,
-    level = 0,
+    pos = 0,
+    zone = null,
     flags = [],
     blocked = false,
     report = null,
@@ -43,7 +43,8 @@
   }: {
     stage: 'intro' | 'checking' | 'result';
     elapsed?: number;
-    level?: number;
+    pos?: number;
+    zone?: Zone | null;
     flags?: Flag[];
     blocked?: boolean;
     report?: CheckReport | null;
@@ -59,8 +60,6 @@
     ['as quiet as you can', 'steady, comfortable', 'nearly done'][phase] +
       `, ${left} more second${left === 1 ? '' : 's'}`,
   );
-  const pos = $derived(meterPos(level));
-  const zone = $derived(zoneOf(pos));
   // Quiet phases are meant to be quiet: the level is judged only while the vowel is held.
   const judged = $derived(phase === 1);
   const PHASES = [
@@ -194,7 +193,7 @@
     <section class="card meter" aria-label="Input level">
       <div class="mrow">
         <b>Level</b>
-        {#if judged}
+        {#if judged && zone}
           <span class="zone-badge {zone}">
             {#if zone === 'good'}
               <Check size={12} aria-hidden="true" />
@@ -205,7 +204,7 @@
           <span class="zone-badge">Listening</span>
         {/if}
       </div>
-      <LevelMeter level={pos} />
+      <LevelMeter level={pos} zone={zone ?? 'good'} />
       <div class="scale">
         <span>Too quiet</span><span class="good">Good</span
         ><span>Too loud</span>
@@ -344,7 +343,8 @@
     background: var(--ok-soft);
     color: var(--ok);
   }
-  .zone-badge.loud {
+  .zone-badge.loud,
+  .zone-badge.bit-loud {
     background: var(--warn-soft);
     color: var(--warn);
   }
