@@ -116,10 +116,16 @@ class ReleaseStream(io.RawIOBase):
         self.i, self.f = 0, None
 
     def _gh(self, *a):
-        r = self.sp.run(["gh", *a], capture_output=True)
-        if r.returncode:
-            raise SystemExit(f"gh {a[0]} {a[1]} failed: {r.stderr.decode()[:200]}")
-        return r.stdout
+        import time
+
+        for attempt in range(6):  # connection resets on the 2 GiB parts are common on shared runners
+            r = self.sp.run(["gh", *a], capture_output=True)
+            if not r.returncode:
+                return r.stdout
+            time.sleep(5 * 2**attempt)
+        raise SystemExit(
+            f"gh {a[0]} {a[1]} failed after 6 tries: {r.stderr.decode()[:200]}"
+        )
 
     def _next(self):
         if self.f:

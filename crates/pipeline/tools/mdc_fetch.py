@@ -17,8 +17,8 @@ class ResumableStream:
     """GET of the presigned archive URL that survives connection resets: on an error it reopens the same URL with a Range header from the bytes
     already read (a reset at 2 GiB of the 7.5 GB British set cost a whole MDC download of the daily quota)."""
 
-    def __init__(self, url):
-        self.url, self.pos, self.r = url, 0, None
+    def __init__(self, url, size):
+        self.url, self.pos, self.r, self.size = url, 0, None, size
 
     def _open(self):
         h = {"User-Agent": "vocalotl-extract"}
@@ -34,6 +34,8 @@ class ResumableStream:
                 if self.r is None:
                     self._open()
                 b = self.r.read(n)
+                if not b and self.pos < self.size:  # the server closed early without an error: the 10.4 GB American male set stopped at 2.2 GB this way
+                    raise EOFError("early end of stream")
                 self.pos += len(b)
                 return b
             except Exception as e:
@@ -97,14 +99,15 @@ def main():
             "--notes",
             f"Mozilla Data Collective archive of {slug}, split in parts (concatenate in order). Private; do not redistribute.",
         )
-    ds = json.load(
+    meta = json.load(
         urllib.request.urlopen(
             urllib.request.Request(
                 f"{API}/datasets/{slug}", headers={"User-Agent": "vocalotl-extract"}
             ),
             timeout=120,
         )
-    )["id"]
+    )
+    ds, size = meta["id"], int(meta["sizeBytes"])
     req = urllib.request.Request(
         f"{API}/datasets/{ds}/download",
         method="POST",
@@ -156,6 +159,10 @@ def main():
             total += n
             k += 1
         os.remove(path)
+    if total != size:
+        raise SystemExit(
+            f"{slug}: got {total} bytes, the dataset is {size}: not marking the release complete"
+        )
     sums.append(f"{allh.hexdigest()}  ALL {total}\n")
     sp = os.path.join(work, "SHA256SUMS")
     open(sp, "w").write("".join(sums))
