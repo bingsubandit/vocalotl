@@ -44,7 +44,7 @@ beforeEach(async () => {
 });
 
 describe('Home without sessions', () => {
-  it('is the onboarding hero: axolotl, one line, a primary Record and a small file link', async () => {
+  it('is the onboarding hero: mic icon badge, one line, a primary Record and a small file link', async () => {
     const p = props();
     const { container } = render(Home, p);
     expect(
@@ -53,7 +53,7 @@ describe('Home without sessions', () => {
         name: 'Measure your voice',
       }),
     ).toBeInTheDocument();
-    expect(container.querySelector('svg[data-pose="waving"]')).not.toBeNull();
+    expect(container.querySelector('[data-icon="mic"] svg')).not.toBeNull();
     const rec = screen.getByRole('button', { name: 'Record' });
     expect(rec).toHaveClass('primary');
     await fireEvent.click(rec);
@@ -127,7 +127,7 @@ describe('banner', () => {
 });
 
 describe('Progress empty state', () => {
-  it('shows the sleeping axolotl, a ghosted chart, a Record action, and keeps the list', async () => {
+  it('shows a chart icon badge, a ghosted chart, a Record action, and keeps the list', async () => {
     const { default: History } = await import('./History.svelte');
     const { container } = render(History, {
       sessions: [],
@@ -135,7 +135,7 @@ describe('Progress empty state', () => {
       onchange: vi.fn(),
     });
     const empty = await screen.findByTestId('no-sessions');
-    expect(empty.querySelector('svg[data-pose="sleeping"]')).not.toBeNull();
+    expect(empty.querySelector('[data-icon="chart-spline"] svg')).not.toBeNull();
     expect(empty).toHaveTextContent(
       'Record on two different days to see a trend',
     );

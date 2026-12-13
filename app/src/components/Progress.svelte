@@ -13,7 +13,8 @@
     trendSentence,
     type Targets,
   } from '../lib/progress';
-  import Axolotl from '../design/Axolotl.svelte';
+  import IconBadge from '../design/IconBadge.svelte';
+  import ChartSpline from '@lucide/svelte/icons/chart-spline';
   import Button from '../design/Button.svelte';
   import MicIcon from '@lucide/svelte/icons/mic';
   import TrendingUp from '@lucide/svelte/icons/trending-up';
@@ -138,7 +139,7 @@
     </section>
   {:else if sessions.length === 1}
     <section class="card empty" data-testid="one-session">
-      <Axolotl pose="sleeping" size={120} />
+      <IconBadge icon={ChartSpline} name="chart-spline" size={80} />
       <div class="ghostchart" aria-hidden="true">
         <Sparkline points={NO_POINTS} label="" />
       </div>

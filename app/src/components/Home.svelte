@@ -7,7 +7,8 @@
   import { direction } from '../lib/change';
   import { describePitch, describeScale } from '../lib/describe';
   import { summarize } from '../lib/summary';
-  import Axolotl from '../design/Axolotl.svelte';
+  import IconBadge from '../design/IconBadge.svelte';
+  import AudioLines from '@lucide/svelte/icons/audio-lines';
   import Button from '../design/Button.svelte';
   import MetricCard from './MetricCard.svelte';
   import Sparkline from './Sparkline.svelte';
@@ -111,11 +112,11 @@
 {/snippet}
 
 {#if sessions === null}
-  <div class="loading"><Axolotl pose="listening" pulse size={96} /></div>
+  <div class="loading"><IconBadge icon={AudioLines} name="audio-lines" pulse size={96} /></div>
 {:else if !sum}
   <section class="hero" aria-labelledby="home-h">
     {@render bannerChip()}
-    <Axolotl pose="waving" size={200} />
+    <IconBadge icon={MicIcon} name="mic" size={120} />
     <h1 id="home-h">Measure your voice</h1>
     <p class="lead">
       Read a short passage aloud, about a minute, to see your pitch and

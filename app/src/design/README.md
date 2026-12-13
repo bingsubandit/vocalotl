@@ -1,5 +1,7 @@
 # Design system
 
+Style guide (source of truth for the redesign: colour, type, motion, icons, components, shell, charts, rules): [`docs/design/design-system.md`](../../../docs/design/design-system.md), tokens in [`docs/design/tokens.css`](../../../docs/design/tokens.css), mockups in `docs/design/png/`. This folder is the app's current implementation.
+
 Own, small. Tokens in `tokens.css` (CSS custom properties), base styles in `base.css`, accessible primitives in `*.svelte`.
 
 - **Tokens:** colours (`--bg --surface --surface-2 --text --text-muted --accent --accent-soft --warn --ok --border --focus --ref-dot`,
@@ -24,8 +26,7 @@ Own, small. Tokens in `tokens.css` (CSS custom properties), base styles in `base
 - **Colour is never the only carrier of meaning:** problems have an icon and a heading, map groups have shapes, states have text.
 - **Buttons:** `primary` (filled accent), `secondary` (tonal: soft accent fill, no outline or shadow, so it weighs less than the content), `ghost`
   (text only) and `danger`. Every button has hover, press, focus-visible and disabled states.
-- **Axolotl** (`Axolotl.svelte`): one original SVG line character, poses `waving`, `listening`, `sleeping`; `pulse` makes the gills
-  pulse (loading). Only in onboarding, loading and empty states, never next to a result judgement. Decorative (`aria-hidden`).
+- **Icon badge** (`IconBadge.svelte`): a Lucide icon in an accent-tinted circle, the visual for onboarding, loading (`pulse`) and empty states. No drawn or generated illustrations anywhere (owner rule). Decorative (`aria-hidden`); the text next to it carries the meaning.
 - **Play button** (`components/ClipButton.svelte`, the one play control): a 44 px circle whose SVG ring fills with `currentTime / duration`
   (stroke-dashoffset, set every animation frame while it plays), a play/pause icon that turns between the two, and the seconds left.
   `data-progress` carries the drawn fraction (tested within 5% of the audio position). One clip plays at a time.

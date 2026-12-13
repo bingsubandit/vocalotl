@@ -20,7 +20,8 @@
   import { bumpSessions } from './lib/sessionsStore.svelte';
   import { applyTheme, loadTheme, type Theme } from './design/theme';
   import Button from './design/Button.svelte';
-  import Axolotl from './design/Axolotl.svelte';
+  import IconBadge from './design/IconBadge.svelte';
+  import AudioLines from '@lucide/svelte/icons/audio-lines';
   import LevelMeter from './design/LevelMeter.svelte';
   import Home from './components/Home.svelte';
   import Nav from './design/Nav.svelte';
@@ -378,7 +379,7 @@
     {/if}
   {:else if step === 'analyzing'}
     <div class="analysing">
-      <Axolotl pose="listening" pulse size={120} />
+      <IconBadge icon={AudioLines} name="audio-lines" pulse size={96} />
       <h1>Analysing</h1>
       <p role="status" data-testid="analyzing">Measuring… a few seconds.</p>
     </div>

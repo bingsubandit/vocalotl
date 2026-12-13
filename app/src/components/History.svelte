@@ -11,7 +11,8 @@
   import MicIcon from '@lucide/svelte/icons/mic';
   import AudioLines from '@lucide/svelte/icons/audio-lines';
   import ChevronRight from '@lucide/svelte/icons/chevron-right';
-  import Axolotl from '../design/Axolotl.svelte';
+  import IconBadge from '../design/IconBadge.svelte';
+  import ChartSpline from '@lucide/svelte/icons/chart-spline';
   import Sparkline from './Sparkline.svelte';
 
   const NO_POINTS: never[] = [];
@@ -69,7 +70,7 @@
   </p>
   {#if sessions.length === 0}
     <div class="card empty" data-testid="no-sessions">
-      <Axolotl pose="sleeping" size={140} />
+      <IconBadge icon={ChartSpline} name="chart-spline" size={88} />
       <div class="ghostchart" aria-hidden="true">
         <Sparkline points={NO_POINTS} label="" />
       </div>
