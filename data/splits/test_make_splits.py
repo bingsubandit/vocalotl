@@ -40,3 +40,13 @@ def test_committed_split_is_consistent():
         )  # a duplicate group never straddles folds or the test fold
     assert not any(x["touched"] and x["fold"] == "test" for x in d["speakers"])
     assert not any(x["disputed"] and x["fold"] == "test" for x in d["speakers"])
+
+
+def test_multivoice_ids_excluded_and_r1_fields_present():
+    d = json.load(open(os.path.join(HERE, "m3_speakers.json")))
+    e = json.load(open(os.path.join(HERE, "../validation/exclusions.json")))["speakers"]
+    ids = "4455 6032 3546 2262 8097 1734 3793 8295 157".split()
+    assert all(e[f"librispeech/{i}"]["reason"] == "LibriTTS-P multi-voice" for i in ids)
+    assert all(
+        "perceived_ltp" in x and x["perceived_owner"] is None for x in d["speakers"]
+    )

@@ -50,6 +50,8 @@ def main():
         if k in ros:
             r["libritts_p_sum"] = int(ros[k][5]) if ros[k][5] else None
             r["libritts_p_majority"] = ros[k][6]
+            r["perceived_ltp"] = r["libritts_p_sum"]  # R1: listener sum; `meta.sex` stays label_corpus
+            r["perceived_owner"] = None  # R1: owner's blinded listening, dev only, empty for now
         lines.append(json.dumps(r, separators=(",", ":"), sort_keys=True) + "\n")
     os.makedirs(outdir, exist_ok=True)
     sp = f"{outdir}/{corpus}.speakers.{ver}.jsonl"

@@ -11,7 +11,7 @@ export interface Reference {
   corpus: string[];
   /** Clip name of each speaker (file base name under clips/<format>/), '' when the speaker has none. */
   clip?: string[];
-  /** Length in seconds of each speaker's clip, 0 when not recorded (the table build knows it for LibriSpeech only). */
+  /** Length in seconds of each speaker's clip, 0 when not recorded. */
   dur?: number[];
 }
 

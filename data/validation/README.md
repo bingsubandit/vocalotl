@@ -158,3 +158,14 @@ Recommendation: batch the re-extraction with Common Voice processing (one run, n
 **Decision (lead, 2026-12-12): plain exclusion stays.** Floor-locked frames are treated as missing, not as low values: the dev evidence shows most floor-locked speakers really sit at 125 to 210 Hz, so those frames are tracking failures with unknown F0, and a censored-low (Tobit) median would assume the wrong thing.
 **Known limitation:** against pooled Praat, 11 of 119 refreshed speakers end up more than 1 st too high after censoring (1 before) and 5 more than 1 st too low. Praat is a reference, not the truth; a second-tracker comparison can revisit it.
 **Map:** a missing pitch (under 2 s of steady voice) leaves the user off the map with one line ("Your pitch could not be measured, so you are not shown on the map."); component test in `components.test.ts`.
+
+## Label and hum rules R1 to R5 (lead decision 2026-12-13; plan `docs/research/label-and-hum-plan.md`, pre-registered before this change, `bench/PREREGISTRATION_v3.md` Amendment 3)
+
+**R2 applied.** 9 LibriTTS-P multi-voice ids added to `exclusions.json` (reason "LibriTTS-P multi-voice"): dev 4455, 6032, 3546, 2262, 8097, 1734, 3793, 8295 and test 157. Splits regenerated with the unchanged command
+(`make_splits.py rosters.tsv m3_speakers.json --groups groups.json --exclusions exclusions.json`, which reproduced the old file byte for byte before the change); only those 9 speakers changed fold.
+Splits sha256 before `f29d2296455162f7ce59a7c8e4899723d71fd546f25a11b1d1d57ab6f868237d`, after `078cd80bb78b2654f4f97e3c7c9308ca3fb51ea5fa7158501f91f204d110144a`.
+Counts per fold (before to after): LibriSpeech F folds 0..4 186/190/185/183/182 to 185/187/185/183/180, test 141 to 141, excluded 9 to 15; LibriSpeech M 202/198/201/198/193 to 202/197/201/197/193, test 163 to 162, excluded 2 to 5;
+VCTK unchanged (F 12 x5, test 3; M 10/9/9/9/9, test 1). None of the 39 scored v3 LibriSpeech speakers is affected.
+**R1 data fields.** The split file's speaker records carry `perceived_ltp` (LibriTTS-P listener sum, null if not annotated) and `perceived_owner` (null until the blinded listening); `label` stays the corpus label (`label_corpus`) and is the only fit target.
+`data/cues/merge.py` writes the same two fields into future speaker tables (the v1 tables are not recomputed).
+**R3 to R5.** See the plan; R3 counts and R4 hum flags are in the sections below as they are produced.

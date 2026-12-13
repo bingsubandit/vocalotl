@@ -1,0 +1,38 @@
+# Rule R3 (docs/research/label-and-hum-plan.md): Common Voice client_ids with a changed or conflicting gender label, and clients in both gender-filtered
+# subsets. Reads the tsv tables only (the first part of each release archive; no clip, no audio, no cue). The artifact holds counts per dataset only;
+# the list of dropped (hashed) client ids goes to the private data repo release `cv-r3`, never to an artifact.
+name: cv-r3
+on:
+  workflow_dispatch:
+    inputs:
+      datasets:
+        description: Comma-separated slugs (release tags of the private data repo); a slug without a complete release is skipped and reported
+        default: common-voice-scripted-speech-26-0-americ-079c33be,common-voice-scripted-speech-26-0-americ-34c3c133,common-voice-scripted-speech-26-0-britis-0fe481c3,common-voice-scripted-speech-26-0-south-9d6029b6,common-voice-scripted-speech-26-0-austra-c6a1c1a1,common-voice-scripted-speech-26-0-scotti-2e8071cc,common-voice-scripted-speech-26-0-irish-857fe3eb,common-voice-scripted-speech-26-0-malays-80cb1833,common-voice-scripted-speech-26-0-southe-d50b474b
+
+jobs:
+  r3:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Token present
+        env:
+          DATA_REPO_TOKEN: ${{ secrets.DATA_REPO_TOKEN }}
+        run: |
+          if [ -z "$DATA_REPO_TOKEN" ]; then echo "DATA_REPO_TOKEN not set"; exit 1; fi
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: R3 counts and drop list
+        timeout-minutes: 100
+        env:
+          GH_TOKEN: ${{ secrets.DATA_REPO_TOKEN }}
+        run: |
+          python3 -I data/validation/scripts/cv_r3.py cv_r3_counts.json --datasets "${{ inputs.datasets }}" --drop-out drop_clients.json --upload-tag cv-r3 --work work_r3 | tee cv_r3.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cv-r3-counts
+          path: cv_r3_counts.json
+          retention-days: 90
