@@ -52,3 +52,9 @@ Score with the frozen models of code commit bd90521 (`m3b apply`), the amended c
 ## Durable copy and scorer update (2026-12-12, no scoring)
 - The generated test data is copied to the public release `m3b-test-v3` (workflow `m3b-test-release.yml`, run 49017640262): `audio-v3test-0..7.tgz`, `m3b-v3-truth.tgz`, `truth_v3.json`, the two LibriSpeech token files (CC BY 4.0 credit in the notes), and `SHA256SUMS`. Scoring starts from it: `bench/m3b_fetch_test_release.sh DIR` (verifies SHA256SUMS), commands listed in that script.
 - `bench/m3b_report.py` (commit d456d42): `select()` uses the amended criterion (iii) (bootstrap lower bound of the warp-slope difference to m0avg >= -0.03, `warp_noninferior`), and every report drops the speakers of `data/validation/exclusions.json` automatically; test `bench/test_m3b_report.py`.
+
+## Amendment 3 (2026-12-13, before any scoring): label and hum rules
+Rules R1 to R5 of `docs/research/label-and-hum-plan.md` (lead decision 2026-12-13, dev evidence only) are committed with this amendment.
+1. The M3b primary analysis is unchanged: labels are frozen as drawn (`label_corpus`), the 39 scored LibriSpeech speakers and the synthetic and Common Voice lists are as registered.
+2. R1 to R5 change none of the 39 LibriSpeech v3 test speakers. Check made on `bench/real/test_list_v3.json` against `data/splits/m3_speakers.json`: none of its ids is one of the 9 multi-voice ids (4455, 6032, 3546, 2262, 8097, 1734, 3793, 8295, 157); none is disputed (R1 relabels nothing anyway); the list has 40 ids, and 2074 is already dropped by Amendment 2. R3 and R4 touch Common Voice and flags only. Hum flags are covariates and cause no exclusion.
+3. Secondary analysis, pre-registered now: the same scoring with the hum-flagged speakers (R4 detection) excluded, reported next to the primary and never in its place. The flag is computed on pause intervals and reads no cue value or test metric.
