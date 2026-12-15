@@ -47,7 +47,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.DATA_REPO_TOKEN }}
         run: |
-          gh release view $TAG -R $DATA_REPO >/dev/null 2>&1 || gh release create $TAG -R $DATA_REPO --title $TAG --notes "M3b Common Voice test: private selection, tokens, hum flags (hashed ids)" >/dev/null
+          gh release view $TAG -R $DATA_REPO >/dev/null 2>&1 || gh release create $TAG -R $DATA_REPO --title $TAG --notes "M3b Common Voice test: private selection, tokens, hum flags (hashed ids)" >/dev/null || true
           gh release download cv-r3 -R $DATA_REPO -p drop_clients.json -D . --clobber
           python3 -I bench/real/cv_m3b_test.py draw --datasets "${{ inputs.datasets }}" --drop-clients drop_clients.json \
             --out-list m3b_test_list_v3_commonvoice.json --out-private m3b_cv_selection.json --work work_draw | tee draw.log
