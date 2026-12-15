@@ -420,7 +420,7 @@ Source: `docs/research/voice-quality.md`.
     - **Versioning (lead decision):** every stored reading records its method version. Recordings stay on the device, so a method change recomputes old sessions. Where audio is gone, the trend shows a marked break.
     - **Dev result (2026-12-12, `bench/DEV_M3B.md`, pre-registered in `bench/PREREGISTRATION_v3.md`):**
       - HSTW halves the synthetic RMSE (0.0155 against 0.0337) and the per-vowel error for close vowels, and removes the F0 bias (+0.003 against +0.037).
-      - Fusion of HSTW and m0avg gives the best real SDC (1.98% against 3.35%) and cross-session SDC (4.27% against 5.65%).
+      - Fusion of HSTW and m0avg gives the best real SDC (1.98% against 3.35%) and cross-session SDC (4.27% against 5.65%). These are dev figures; the deployed values are in `app/src/lib/change.ts` (method 2 fuse 5.08%, method 1 and the m0avg fallback 5.65%).
       - Token weights add nothing. A minimum vowel length of 40 ms beats 80 ms.
     - **Lead decision on criterion (iii), 2026-12-12, made on dev only, before any test data was generated:**
       - The absolute band "WORLD warp slope within 0.03 of 1" fails for every method, the baseline included (m0avg 0.899, HSTW 0.960, fuse 0.924), so it cannot separate methods.
@@ -528,7 +528,7 @@ Wording after the tests pass: "Your voice is analysed on this device. If you ena
 
 ### Progress claims (extends "Targets and progress")
 
-- The deployed rule (`app/src/lib/change.ts`) needs a resonance change above both the combined reading uncertainty and the 5.65% cross-session SDC of method 1 (dev). There is no calibrated cross-session pitch threshold, so no pitch change is called reliable. The 3.0% figure (M1) is within one recording (sentence halves); 4.27% (fuse) is a dev figure. Neither lowers the deployed threshold before a frozen candidate passes a locked test.
+- The deployed rule (`app/src/lib/change.ts`) needs a resonance change above both the combined reading uncertainty and the cross-session SDC of the session pair's effective method: 5.08% for method 2 (fuse, Common Voice locked test, `bench/RESULTS_v3.md`), 5.65% for method-1 readings (m0avg, dev; also a method-2 session that fell back to m0avg). Sessions of different effective methods are not compared. There is no calibrated cross-session pitch threshold, so no pitch change is called reliable. The 3.0% figure (M1) is within one recording (sentence halves); 4.27% (fuse) was a dev figure; the locked-test value (5.08%) replaced it when method 2 shipped.
 - Before any new threshold: pre-register same-device different-day repeats and known shifts; report sensitivity, rejection rate and false alarms with intervals; test switched devices separately; test detection of sustained 2-3% changes across averaged sessions at a pre-specified false-alert rate, accounting for repeated and correlated comparisons. Pitch SDC and multi-session alert rules are derived on dev (Common Voice speakers with at least 2 dates, not in the v3 draw), then scored once on a locked set; a false-alert rate of at most 5% is the target, pre-registered with that work. Thresholds are derived on dev speakers only.
 - Where evidence is weak, show the numeric difference and its limit; never "no improvement".
 

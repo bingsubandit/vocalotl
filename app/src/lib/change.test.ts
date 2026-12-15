@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { direction, logSe, reliableChange, SDC_SCALE_REL } from './change';
+import {
+  direction,
+  logSe,
+  reliableChange,
+  SDC_SCALE_REL,
+  SDC_SCALE_REL_FUSE,
+  SDC_SCALE_REL_M0AVG,
+  sdcScaleFor,
+} from './change';
 
 const rd = (value: number, lo: number, hi: number) => ({
   value,
@@ -65,5 +73,15 @@ describe('reliableChange', () => {
     ).toBe(false);
     expect(reliableChange(rd(0, 0, 1), rd(2, 1.9, 2.1), 0.05)).toBeNull();
     expect(reliableChange(rd(1, 0.9, 1.1), rd(NaN, 1, 2), 0.05)).toBeNull();
+  });
+});
+
+describe('SDC by effective method', () => {
+  it('fuse 5.08%, m0avg (method 1 and the fallback) 5.65%', () => {
+    expect(SDC_SCALE_REL_FUSE).toBe(0.0508);
+    expect(SDC_SCALE_REL_M0AVG).toBe(0.0565);
+    expect(SDC_SCALE_REL).toBe(SDC_SCALE_REL_FUSE);
+    expect(sdcScaleFor(2)).toBe(0.0508);
+    expect(sdcScaleFor(1)).toBe(0.0565);
   });
 });

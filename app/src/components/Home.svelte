@@ -443,7 +443,15 @@
                 {/if}
               </span>
               <div class="grow">
-                {#if dir === 'none'}
+                {#if sum.methodDiffers}
+                  <b>Resonance: not compared</b>
+                  <div class="small muted">
+                    {cues(sum.first).scale.toFixed(2)} →
+                    {cues(sum.latest).scale.toFixed(2)}
+                    · The first and latest sessions were measured with
+                    different versions of the app, so they cannot be compared.
+                  </div>
+                {:else if dir === 'none'}
                   <b>Resonance: no clear change yet</b>
                   <div class="small muted">
                     {cues(sum.first).scale.toFixed(2)} →

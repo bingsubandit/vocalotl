@@ -10,6 +10,8 @@ const sessionOf = (id: string, daysAgo: number, withAudio: boolean) => ({
   source: 'file',
   device: { userAgent: 'seed', sampleRate: 16000 },
   appVersion: '0.1.0',
+  methodVersion: 2,
+  scaleCriterion: 'fuse',
   audio: withAudio ? { rate: 16000, samples: 16000, bytes: 32000 } : undefined,
   result: {
     cues: {

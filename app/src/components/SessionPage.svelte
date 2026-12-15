@@ -531,9 +531,11 @@
           <span class="muted"
             >{cmpData.scale.a.toFixed(2)} → {cmpData.scale.b.toFixed(2)} ·
             {
-              cmpReliable
-                ? 'larger than the usual measurement error'
-                : 'small enough that it may be measurement error'
+              cmpData.scale.methodDiffers
+                ? 'measured with different versions of the app, so they cannot be compared'
+                : cmpReliable
+                  ? 'larger than the usual measurement error'
+                  : 'small enough that it may be measurement error'
             }</span
           >
         </div>

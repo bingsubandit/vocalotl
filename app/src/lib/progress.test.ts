@@ -19,6 +19,7 @@ import {
   yScale,
 } from './progress';
 import { effectiveMethod, METHOD_VERSION } from './method';
+import { compare } from './sessionview';
 import { mkSession } from './testkit';
 
 const S = (id: string, d: string, o = {}) => mkSession(id, `${d}T12:00:00Z`, o);
@@ -274,5 +275,23 @@ describe('effective method', () => {
     );
     expect(effectiveMethod({ methodVersion: 2 })).toBe(1);
     expect(METHOD_VERSION).toBe(2);
+  });
+});
+
+describe('session compare across methods', () => {
+  it('no verdict when the effective methods differ; fallback pairs with method 1', () => {
+    const m1 = S('a', '2026-01-01', { methodVersion: 1, scale: 1.0 });
+    const fuse = S('b', '2026-01-08', {
+      methodVersion: 2,
+      scaleCriterion: 'fuse',
+      scale: 1.3,
+    });
+    const fb = { ...fuse, scaleCriterion: 'm0avg' };
+    const x = compare(m1, fuse).scale;
+    expect(x.methodDiffers).toBe(true);
+    expect(x.change).toBeNull();
+    const y = compare(m1, fb).scale;
+    expect(y.methodDiffers).toBe(false);
+    expect(y.change!.reliable).toBe(true);
   });
 });

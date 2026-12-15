@@ -4,7 +4,7 @@ import { scaleLinear, scaleLog, scaleTime } from 'd3-scale';
 import {
   reliableChange,
   SDC_F0_REL,
-  SDC_SCALE_REL,
+  sdcScaleFor,
   direction,
   type Change,
 } from './change';
@@ -159,7 +159,7 @@ export interface Trend {
 export function trends(
   oldestFirst: Session[],
   sdc: { scale: number | null; f0: number | null } = {
-    scale: SDC_SCALE_REL,
+    scale: sdcScaleFor(effectiveMethod(oldestFirst[0])),
     f0: SDC_F0_REL,
   },
 ): Trend[] {

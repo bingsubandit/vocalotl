@@ -184,6 +184,7 @@ describe('recompute path', () => {
     },
     checks: { findings: [] } as never,
     flags: [],
+    scaleCriterion: 'fuse',
   });
 
   it('a session without methodVersion is method 1; only older sessions are outdated, split by recording', async () => {
@@ -224,6 +225,8 @@ describe('recompute path', () => {
     const a = l.find((s) => s.id === 'a')!;
     expect(a.result.cues.scale).toBe(1.2);
     expect(a.methodVersion).toBe(2);
+    expect(a.scaleCriterion).toBe('fuse');
+    expect(a.result.scaleCriterion).toBe('fuse');
     expect(a.result.checks).toEqual({ findings: [] });
     expect(a.audio).toBeDefined();
     expect(l.find((s) => s.id === 'b')!.result.cues.scale).toBe(1.0); // untouched
@@ -258,6 +261,7 @@ describe('recompute path', () => {
     const m = mergeRecompute(old, fresh(1.3));
     expect(m.cues.scale).toBe(1.3);
     expect(m.passage.clipFrac).toBe(0.01);
+    expect(m.scaleCriterion).toBe('fuse');
   });
 });
 

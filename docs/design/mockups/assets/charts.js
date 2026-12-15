@@ -55,7 +55,7 @@ if(o.you){const u=o.you,cx=x(u.f0),cy=y(u.sc),rl=cx-x(u.f0ci[0]),rr=x(u.f0ci[1])
  if(!o.bare)s+=`<text x="${(P.l+W-P.r)/2}" y="${H-6}" text-anchor="middle" style="font-weight:600">Pitch (Hz, log scale)</text><text transform="translate(14 ${(P.t+H-P.b)/2}) rotate(-90)" text-anchor="middle" style="font-weight:600">Resonance scale</text>`;
  el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${o.aria||'Map of reference voices'}">${s}</svg>`;return {x,y,count:pts.length};};
 
-/* Time series with per-session 95% bars, baseline, target band, F0 flag, and a group margin strip on the right. */
+/* Time series with per-session 95% bars, baseline, target band, and a group margin strip on the right. */
 window.series=function(el,o){const W=el.clientWidth||o.w||900,H=o.h||230,P={l:W<500?40:52,r:W<500?82:86,t:14,b:30};const S=window.SESSIONS;
  const t0=new Date('2026-10-14'),t1=new Date('2026-12-16');const x=v=>P.l+(new Date(v)-t0)/(t1-t0)*(W-P.l-P.r);
  const isF0=o.metric==='f0',yd=isF0?[140,240]:[0.86,1.20];const y=isF0?logS(yd,[H-P.b,P.t]):linS(yd,[H-P.b,P.t]);
@@ -71,10 +71,10 @@ window.series=function(el,o){const W=el.clientWidth||o.w||900,H=o.h||230,P={l:W<
    else s+=`<line x1="${mx+off}" x2="${mx+off}" y1="${cl(q[0])}" y2="${cl(q[4])}" stroke="${c}" stroke-width="2" stroke-opacity=".5"/><line x1="${mx+off}" x2="${mx+off}" y1="${cl(q[1])}" y2="${cl(q[3])}" stroke="${c}" stroke-width="6" stroke-linecap="round"/>`;
    s+=g==='F'?`<circle cx="${mx}" cy="${H-P.b+14}" r="4" fill="${c}"/>`:`<path d="${tri(mx+12,H-P.b+14,4.5)}" fill="${c}"/>`;}
  s+=`<text x="${mx+24}" y="${y(base)+4}" style="font-weight:600">Start</text>`;if(tg)s+=`<text x="${mx+24}" y="${(y(tg[0])+Math.max(P.t,y(tg[1])))/2+4}" style="fill:var(--accent-link,var(--accent));font-weight:600">Target</text>`;
- const pts=S.map(d=>({cx:x(d.d),v:isF0?d.f0:d.sc,ci:isF0?d.f0ci:d.scci,flag:!isF0&&st(d.f0)-st(S[0].f0)>2,d}));
+ const pts=S.map(d=>({cx:x(d.d),v:isF0?d.f0:d.sc,ci:isF0?d.f0ci:d.scci,d}));
  s+=`<path d="${pts.map((p,i)=>(i?'L':'M')+p.cx+' '+y(p.v)).join('')}" fill="none" stroke="var(--accent-data)" stroke-width="2.5" stroke-linejoin="round"/>`;
  for(const p of pts){const top=Math.max(P.t,y(p.ci[1])),clip=y(p.ci[1])<P.t;s+=`<rect x="${p.cx-4}" y="${top}" width="8" height="${y(p.ci[0])-top}" rx="4" fill="var(--accent-data)" fill-opacity=".28"/>${clip?`<path d="M${p.cx-5} ${P.t+6}L${p.cx} ${P.t}L${p.cx+5} ${P.t+6}" fill="none" stroke="var(--accent-data)" stroke-width="1.5"/>`:''}`;
-   s+=p.flag?`<circle cx="${p.cx}" cy="${y(p.v)}" r="6" fill="var(--surface)" stroke="var(--accent-data)" stroke-width="2.5"/>`:`<circle cx="${p.cx}" cy="${y(p.v)}" r="${p.d.latest?7:5.5}" fill="var(--accent-data)" stroke="var(--surface)" stroke-width="2"/>`;}
+   s+=`<circle cx="${p.cx}" cy="${y(p.v)}" r="${p.d.latest?7:5.5}" fill="var(--accent-data)" stroke="var(--surface)" stroke-width="2"/>`;}
  if(o.hoverIdx!=null){const p=pts[o.hoverIdx];s+=`<line x1="${p.cx}" x2="${p.cx}" y1="${P.t}" y2="${H-P.b}" stroke="var(--text)" stroke-opacity=".35"/><circle cx="${p.cx}" cy="${y(p.v)}" r="10" fill="none" stroke="var(--accent-data)" stroke-width="2"/>`;}
  el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${o.aria||''}">${s}</svg>`;return {x,y,pts};};
 
