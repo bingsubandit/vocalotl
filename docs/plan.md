@@ -169,7 +169,7 @@ Source: `docs/research/datasets.md`.
 
 ## 4. Guidance
 
-- **Hear-it-shifted demos (after Release 1):** the user's own recording with pitch only, resonance only, or both shifted, using a vocoder (WORLD or similar, compiled to WASM).
+- **Hear-it-shifted demos:** dropped (owner, 2026-12-15). The app never plays the user's voice back with altered pitch or resonance.
 - **Next-step suggestion (after Release 1; opt-in):** applies only to users who chose a direction and ranks cues by how much each moves the prediction for the least change, never by distance from a label. Each suggestion links to an exercise.
 - **Exercise library:** pitch glides, F2/resonance vowel drills and weight drills, with live meters and targets the user sets. Exercises work for every goal type (M4b).
 - **Progress history:** sessions on the same device, compared with the user's own baseline.
