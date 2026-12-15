@@ -6,7 +6,7 @@ Licence of the original software: MIT, `Copyright (c) 2026 Vocalotl contributors
 
 ## 1. What the Pages build distributes
 
-`pages.yml` builds from a checkout of `main` plus two GitHub releases and publishes `app/dist/`. Inputs: the Rust crate `crates/dsp` (built to WASM in the job), committed model files from `crates/align`, `app/public/data` made by `app/scripts/prepare-data.mjs`, the releases `clips-v2` (reference clips) and `listening-v1` (listening audit audio), and npm packages from `app/package-lock.json`. The Pages artifact is `app/dist`; nothing else is published.
+`pages.yml` builds from a checkout of `main` plus two GitHub releases and publishes `app/dist/`. Inputs: the Rust crate `crates/dsp` (built to WASM in the job), committed model files from `crates/align`, `app/public/data` made by `app/scripts/prepare-data.mjs`, the releases `clips-v2` (reference clips) and `listening-v1` (listening audit audio), and npm packages from `app/package-lock.json`. The Pages artifact is `app/dist`; nothing else is published. The earlier release `clips-v1` (superseded by `clips-v2`, referenced by nothing) was deleted with its tag on 2026-12-15 by the owner's decision.
 
 Deployed files (sizes and sha256 prefixes measured on the live site, 2026-12-15; the bundle names carry a content hash and change with each build; `dsp.wasm` differs byte-wise between toolchains):
 
