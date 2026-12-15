@@ -27,6 +27,10 @@ pub struct Config {
     pub seed: u64,
     /// Synthetic recording conditions for the hum-injection experiment (`--synth-*`): never set for corpus extraction.
     pub synth: Option<Synth>,
+    /// Resonance scale method passed to `analyze` (`--scale-method`): 1 = m0avg (default), 2 = fuse. Utterance and speaker lines both use it;
+    /// the speaker line runs `analyze` once on the concatenated audio and intervals of all its utterances, so method 2 fuses on all the
+    /// speaker's tokens (it is not an average of utterance fuses).
+    pub scale_method: u32,
 }
 
 /// A recording made from a trimmed corpus utterance for the F0-gating experiment (docs/research/f0-gating-hum.md): `pad_s` of room
@@ -350,6 +354,7 @@ fn measure(
         pauses: Some(secs(noise)),
         f0_pcm: Some(pcm_f0.to_vec()),
         hum: Some(hum.clone()),
+        scale_method: cfg.scale_method,
         ..Request::default()
     };
     req.norms = vocalotl_dsp::norms::arpa_norms();
@@ -387,17 +392,18 @@ fn obj(fields: Vec<(&str, String)>) -> String {
     )
 }
 
-fn versions() -> String {
+fn versions(scale_method: u32) -> String {
     obj(vec![
         ("schema", string(crate::SCHEMA)),
         ("pipeline", string(crate::VERSION)),
         ("align", string(vocalotl_align::VERSION)),
         ("dsp", string(vocalotl_dsp::VERSION)),
         ("git", string(crate::GIT_SHA)),
+        ("scale_method", scale_method.to_string()),
     ])
 }
 
-fn head(kind: &str, u: &UttIn, with_utt: bool) -> Vec<(&'static str, String)> {
+fn head(kind: &str, u: &UttIn, with_utt: bool, scale_method: u32) -> Vec<(&'static str, String)> {
     let mut h = vec![
         ("kind", string(kind)),
         ("corpus", string(&u.corpus)),
@@ -410,12 +416,12 @@ fn head(kind: &str, u: &UttIn, with_utt: bool) -> Vec<(&'static str, String)> {
         "meta",
         obj(u.meta.iter().map(|(k, v)| (k.as_str(), string(v))).collect()),
     ));
-    h.push(("version", versions()));
+    h.push(("version", versions(scale_method)));
     h
 }
 
-fn failed(kind: &str, u: &UttIn, with_utt: bool, reason: &str) -> String {
-    let mut h = head(kind, u, with_utt);
+fn failed(kind: &str, u: &UttIn, with_utt: bool, reason: &str, scale_method: u32) -> String {
+    let mut h = head(kind, u, with_utt, scale_method);
     h.push(("status", string("failed")));
     h.push(("reason", string(reason)));
     obj(h)
@@ -446,6 +452,7 @@ fn cues_json(
     f0: &vocalotl_dsp::f0::F0Summary,
     g: &vocalotl_dsp::f0::F0Summary,
     h: &HumCols,
+    scale_method: u32,
 ) -> String {
     let sc = &m.a.scale;
     let by_vowel = format!(
@@ -466,7 +473,7 @@ fn cues_json(
     } else {
         st.iter().filter(|t| t.peak.peak_at_edge).count() as f64 / st.len() as f64
     };
-    obj(vec![
+    let mut fields = vec![
         ("f0_median_hz", num(f0.median_hz)),
         ("f0_median_st_re100", num(f0.median_st)),
         ("f0_p90_st_re100", num(f0.p90_st)),
@@ -498,7 +505,17 @@ fn cues_json(
         ("vowel_dispersion", num(m.space.dispersion)),
         ("vowel_hull_area", num(m.space.hull_area)),
         ("vowel_n_categories", m.space.n_categories.to_string()),
-    ])
+    ];
+    // scale method 2 only: which criterion the scale comes from (fuse, or m0avg when fuse could not be computed) and the m0avg value
+    if scale_method != 1 {
+        let at = fields.iter().position(|(k, _)| *k == "scale_ci95").unwrap() + 1;
+        let mut extra = vec![("criterion", string(m.a.criterion))];
+        if let Some(v) = m.a.scale_m0avg {
+            extra.push(("scale_m0avg", num(v)));
+        }
+        fields.splice(at..at, extra);
+    }
+    obj(fields)
 }
 
 fn quality_json(
@@ -547,11 +564,11 @@ pub fn process_utt(model: &Model, dict: &Dict, u: &UttIn, cfg: &Config) -> UttOu
         let st = s_tokens(&al.pcm, &al.s_ivs);
         let dur = al.pcm.len() as f64 / FS as f64;
         let speech_s = al.speech.iter().map(|(a, b)| b.saturating_sub(*a)).sum::<usize>() as f64 / FS as f64;
-        let mut h = head("utterance", u, true);
+        let mut h = head("utterance", u, true, cfg.scale_method);
         h.push(("status", string("ok")));
         h.push((
             "cues",
-            cues_json(&m, &st, &m.a.f0_all, &m.a.f0_gated_clean, &hum_cols(&al.hum)),
+            cues_json(&m, &st, &m.a.f0_all, &m.a.f0_gated_clean, &hum_cols(&al.hum), cfg.scale_method),
         ));
         h.push((
             "quality",
@@ -575,11 +592,11 @@ pub fn process_utt(model: &Model, dict: &Dict, u: &UttIn, cfg: &Config) -> UttOu
             aligned: Some(al),
         },
         Ok(Err(e)) => UttOut {
-            line: failed("utterance", u, true, &e),
+            line: failed("utterance", u, true, &e, cfg.scale_method),
             aligned: None,
         },
         Err(p) => UttOut {
-            line: failed("utterance", u, true, &format!("panic: {}", panic_msg(&p))),
+            line: failed("utterance", u, true, &format!("panic: {}", panic_msg(&p)), cfg.scale_method),
             aligned: None,
         },
     }
@@ -596,6 +613,7 @@ pub fn process_speaker(first: &UttIn, outs: &[UttOut], cfg: &Config) -> String {
             first,
             false,
             &format!("no utterance could be processed (0 of {n_total})"),
+            cfg.scale_method,
         );
     }
     let r = catch_unwind(AssertUnwindSafe(|| -> Result<String, String> {
@@ -667,7 +685,7 @@ pub fn process_speaker(first: &UttIn, outs: &[UttOut], cfg: &Config) -> String {
         };
         let dur = n_samp / FS as f64;
         let speech_s = speech.iter().map(|(a, b)| b.saturating_sub(*a)).sum::<usize>() as f64 / FS as f64;
-        let mut h = head("speaker", first, false);
+        let mut h = head("speaker", first, false, cfg.scale_method);
         h.push(("status", string("ok")));
         h.push(("n_utterances", n_total.to_string()));
         h.push(("n_utterances_ok", ok.len().to_string()));
@@ -679,6 +697,7 @@ pub fn process_speaker(first: &UttIn, outs: &[UttOut], cfg: &Config) -> String {
                 &m.a.f0_all.clone().blank_below(F0_HOP_S, vocalotl_dsp::f0::MIN_F0_VOICED_S),
                 &m.a.f0_gated_clean.clone().blank_below(F0_HOP_S, vocalotl_dsp::f0::MIN_F0_VOICED_S),
                 &pooled_hum,
+                cfg.scale_method,
             ),
         ));
         h.push((
@@ -699,8 +718,8 @@ pub fn process_speaker(first: &UttIn, outs: &[UttOut], cfg: &Config) -> String {
     }));
     match r {
         Ok(Ok(l)) => l,
-        Ok(Err(e)) => failed("speaker", first, false, &e),
-        Err(p) => failed("speaker", first, false, &format!("panic: {}", panic_msg(&p))),
+        Ok(Err(e)) => failed("speaker", first, false, &e, cfg.scale_method),
+        Err(p) => failed("speaker", first, false, &format!("panic: {}", panic_msg(&p)), cfg.scale_method),
     }
 }
 
@@ -765,8 +784,8 @@ pub fn dump_utt(model: &Model, dict: &Dict, u: &UttIn, cfg: &Config) -> String {
     }));
     match r {
         Ok(Ok(l)) => l,
-        Ok(Err(e)) => failed("dump", u, true, &e),
-        Err(p) => failed("dump", u, true, &format!("panic: {}", panic_msg(&p))),
+        Ok(Err(e)) => failed("dump", u, true, &e, cfg.scale_method),
+        Err(p) => failed("dump", u, true, &format!("panic: {}", panic_msg(&p)), cfg.scale_method),
     }
 }
 

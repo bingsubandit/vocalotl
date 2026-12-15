@@ -29,6 +29,11 @@ on:
       drop_clients:
         description: "Common Voice: apply rule R3 (set to true; downloads drop_clients.json of release cv-r3 of the private data repo, made by cv-r3.yml)"
         default: ""
+      scale_method:
+        description: "Resonance scale method: 1 = m0avg (default), 2 = fuse (docs/method-v2.md); 2 adds -m2 to the artifact name"
+        type: choice
+        options: ["1", "2"]
+        default: "1"
       limit_speakers:
         description: Keep only the first N speakers of the shard (0 = all; for tests)
         default: "0"
@@ -80,10 +85,10 @@ jobs:
         run: |
           mkdir -p out
           crates/pipeline/target/release/vocalotl-cues --manifest work/manifest.tsv --cmudict cmudict.dict \
-            --out out/${{ inputs.corpus }}_${{ inputs.subset }}_${{ inputs.shard }}of${{ inputs.shards }}.jsonl 2>&1 | tee out/summary.txt
+            --scale-method ${{ inputs.scale_method }} --out out/${{ inputs.corpus }}_${{ inputs.subset }}_${{ inputs.shard }}of${{ inputs.shards }}.jsonl 2>&1 | tee out/summary.txt
           python3 -I crates/pipeline/tools/summarize.py out/*.jsonl | tee -a out/summary.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: cues-${{ inputs.corpus }}-${{ inputs.subset }}-${{ inputs.shard }}of${{ inputs.shards }}${{ inputs.source == 'tar' && '-tar' || '' }}
+          name: cues-${{ inputs.corpus }}-${{ inputs.subset }}-${{ inputs.shard }}of${{ inputs.shards }}${{ inputs.source == 'tar' && '-tar' || '' }}${{ inputs.scale_method == '2' && '-m2' || '' }}
           path: out/
           retention-days: 90

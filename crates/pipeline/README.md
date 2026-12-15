@@ -28,10 +28,10 @@ audio of the unknown word becomes garbage and does not distort its neighbours' p
 
 ## Output (schema `vocalotl-cues/1`)
 
-Line keys: `kind` (`utterance`|`speaker`), `corpus`, `speaker`, `utt`, `meta`, `version` (`schema`, `pipeline`, `align`, `dsp`, `git`),
+Line keys: `kind` (`utterance`|`speaker`), `corpus`, `speaker`, `utt`, `meta`, `version` (`schema`, `pipeline`, `align`, `dsp`, `git`, `scale_method`),
 `status`, then `reason` (failed) or `cues`, `quality`, `dsp` (the dsp crate's whole JSON, so the weight measures and anything added
 to it pass through untouched; the v1 model does not use them).
-`cues`: `f0_median_hz`, `f0_median_st_re100`, `f0_p90_st_re100`, `f0_sd_st`, `f0_voiced_frac`; `scale` (s), `scale_ci95` (inflated), `scale_ceiling_hz`;
+`cues`: `f0_median_hz`, `f0_median_st_re100`, `f0_p90_st_re100`, `f0_sd_st`, `f0_voiced_frac`; `scale` (s), `scale_ci95` (inflated), `scale_ceiling_hz`; with `--scale-method 2` also `criterion` and `scale_m0avg` (`--scale-method 1|2`, default 1 = m0avg, 2 = fuse, `docs/method-v2.md`; `scale_m0avg` is absent when fuse fell back to m0avg; the speaker line fits fuse once on all the speaker's tokens);
 `f2_norm_median`, `f2_norm_by_vowel` (`{AA:{n,median}}`); `s_peak_hz_median`, `s_cog_hz_median`, `s_n_tokens`, `s_peak_edge_frac`;
 `vowel_dispersion`, `vowel_hull_area`, `vowel_n_categories`. Numbers that cannot be computed are `null`.
 `quality`: `duration_s`, `speech_s`, `native_rate`, `n_vowel_tokens` (tokens the scale used), `n_vowel_intervals`, `n_s_intervals`, `n_words_text`,

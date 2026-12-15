@@ -49,7 +49,7 @@ fn status(line: &str) -> (String, String) {
 fn failures_are_reported_not_fatal() {
     let model = Model::load(MODEL).unwrap();
     let dict = text::load_cmudict(DICT);
-    let cfg = Config { n_boot: 10, seed: 1, synth: None };
+    let cfg = Config { n_boot: 10, seed: 1, synth: None, scale_method: 1 };
     let good = wav::write16(&buzz(3.0, 16000), 16000);
     let cases: Vec<(UttIn, &str)> = vec![
         (
@@ -88,7 +88,7 @@ fn failures_are_reported_not_fatal() {
 fn output_is_valid_and_deterministic() {
     let model = Model::load(MODEL).unwrap();
     let dict = text::load_cmudict(DICT);
-    let cfg = Config { n_boot: 10, seed: 1, synth: None };
+    let cfg = Config { n_boot: 10, seed: 1, synth: None, scale_method: 1 };
     let w48 = wav::write16(&buzz(4.0, 48000), 48000); // other rate: resampled to 16 kHz
     let u = utt("a", &w48, "the sea saw the father sit on the bed");
     let (a, b) = (
@@ -110,4 +110,63 @@ fn wav_reader_formats() {
     assert_eq!((w.rate, w.samples.len()), (16000, x.len()));
     assert!((w.samples[40] - x[40]).abs() < 1e-4);
     assert!(wav::parse(b"RIFFxxxxWAVE").is_err());
+}
+
+/// Real-speech-like fixture: the synthetic Rainbow Passage recording of the app tests (public-domain LJ Speech voice through Piper,
+/// `app/tests/fixtures/make_fixture.py`) with the passage text and a CMUdict subset (`tests/fixtures/rainbow.dict`: the passage's words,
+/// ARPAbet vowels with stress digits, as the shipped norms and the fuse models need). The `buzz` signals above are not speech.
+fn rainbow_utt() -> UttIn {
+    let m = env!("CARGO_MANIFEST_DIR");
+    UttIn {
+        corpus: "test".into(),
+        speaker: "s1".into(),
+        utt: "rainbow".into(),
+        wav: format!("{m}/../../app/tests/fixtures/fixture.wav").into(),
+        text: std::fs::read_to_string(format!("{m}/../align/data/rainbow.txt")).unwrap().trim().into(),
+        meta: vec![],
+    }
+}
+
+fn json_at<'a>(v: &'a Value, path: &[&str]) -> &'a Value {
+    path.iter().fold(v, |v, k| v.get(k).unwrap_or_else(|| panic!("missing {k}")))
+}
+
+/// `--scale-method` 1 (default) keeps the m0avg output; 2 gives criterion "fuse" and the m0avg value for utterance and speaker lines.
+#[test]
+fn scale_method_2_is_fuse_default_is_m0avg() {
+    let model = Model::load(MODEL).unwrap();
+    let dict = text::load_cmudict(&std::fs::read(format!("{}/tests/fixtures/rainbow.dict", env!("CARGO_MANIFEST_DIR"))).unwrap());
+    let u = rainbow_utt();
+    let run = |sm: u32| {
+        let cfg = Config { n_boot: 20, seed: 1, synth: None, scale_method: sm };
+        let outs = vec![process_utt(&model, &dict, &u, &cfg)];
+        let spk = process_speaker(&u, &outs, &cfg);
+        (outs[0].line.clone(), spk)
+    };
+    let (u1, s1) = run(1);
+    let (u2, s2) = run(2);
+    for (l1, l2) in [(&u1, &u2), (&s1, &s2)] {
+        let (v1, v2) = (parse(l1).unwrap(), parse(l2).unwrap());
+        assert_eq!(status(l1).0, "ok", "{l1}");
+        assert_eq!(json_at(&v1, &["version", "scale_method"]).as_f64(), Some(1.0));
+        assert_eq!(json_at(&v2, &["version", "scale_method"]).as_f64(), Some(2.0));
+        // default: m0avg, no new cue fields
+        assert_eq!(json_at(&v1, &["dsp", "formants", "criterion"]).as_str(), Some("m0avg"));
+        assert!(v1.get("cues").unwrap().get("criterion").is_none() && v1.get("cues").unwrap().get("scale_m0avg").is_none());
+        // method 2: fuse, with the m0avg value kept; the default's scale is that m0avg value
+        assert_eq!(json_at(&v2, &["dsp", "formants", "criterion"]).as_str(), Some("fuse"), "{l2}");
+        assert_eq!(json_at(&v2, &["cues", "criterion"]).as_str(), Some("fuse"));
+        let (s_m0, s_fuse) = (
+            json_at(&v2, &["cues", "scale_m0avg"]).as_f64().unwrap(),
+            json_at(&v2, &["cues", "scale"]).as_f64().unwrap(),
+        );
+        let s_default = json_at(&v1, &["cues", "scale"]).as_f64().unwrap();
+        assert!((s_m0 - s_default).abs() < 1e-9, "scale_m0avg {s_m0} vs default scale {s_default}");
+        assert!(s_fuse != s_default && s_fuse > 0.5 && s_fuse < 2.0);
+        // F0 and the other cues do not depend on the scale method
+        assert_eq!(
+            json_at(&v1, &["cues", "f0g_median_hz"]).as_f64(),
+            json_at(&v2, &["cues", "f0g_median_hz"]).as_f64()
+        );
+    }
 }

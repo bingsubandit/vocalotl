@@ -1,7 +1,7 @@
 //! vocalotl-cues: recording + transcript -> cue vector, one JSON line per utterance and per speaker.
 //!
 //! usage:
-//!   vocalotl-cues --manifest M.tsv --cmudict cmudict.dict --out OUT.jsonl [--threads N] [--boot N] [--seed N]
+//!   vocalotl-cues --manifest M.tsv --cmudict cmudict.dict --out OUT.jsonl [--threads N] [--boot N] [--seed N] [--scale-method 1|2]
 //!   vocalotl-cues --audio A.wav --text "words spoken" --cmudict cmudict.dict [--speaker ID] [--out OUT.jsonl]
 //! Manifest: UTF-8 TSV, one utterance per line: corpus, speaker, utt, wav (relative to the manifest), transcript,
 //! optional meta ("key=value;key=value", passed through). Lines starting with # are skipped. Utterances of one speaker
@@ -18,7 +18,7 @@ use vocalotl_pipeline::text;
 static MODEL: &[u8] = include_bytes!("../../align/models/align.bin");
 
 fn usage() -> ! {
-    eprintln!("usage: vocalotl-cues --manifest M.tsv --cmudict D --out OUT.jsonl [--threads N] [--boot N] [--seed N]\n       vocalotl-cues --audio A.wav --text TEXT --cmudict D [--speaker ID] [--out OUT.jsonl]");
+    eprintln!("usage: vocalotl-cues --manifest M.tsv --cmudict D --out OUT.jsonl [--threads N] [--boot N] [--seed N] [--scale-method 1|2]\n       vocalotl-cues --audio A.wav --text TEXT --cmudict D [--speaker ID] [--out OUT.jsonl]");
     std::process::exit(2)
 }
 
@@ -113,6 +113,14 @@ fn main() {
         n_boot: arg(&a, "--boot").and_then(|v| v.parse().ok()).unwrap_or(100),
         seed: arg(&a, "--seed").and_then(|v| v.parse().ok()).unwrap_or(1),
         synth: synth_args(&a),
+        scale_method: match arg(&a, "--scale-method").as_deref() {
+            None | Some("1") => 1,
+            Some("2") => 2,
+            Some(v) => {
+                eprintln!("--scale-method must be 1 (m0avg) or 2 (fuse), got {v}");
+                std::process::exit(2)
+            }
+        },
     });
     let threads = arg(&a, "--threads")
         .and_then(|v| v.parse().ok())
