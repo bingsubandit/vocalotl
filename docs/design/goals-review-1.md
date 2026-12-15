@@ -23,3 +23,24 @@ Phase 1 mockups, 2026-12-15. No app code. Critique and accessibility pass: `goal
 4. **Moved targets.** Old Targets become a goal called "My goal" with a one-time banner on Home. Is that name fine, and should the banner show at all, or should the change be silent?
 5. **Sessions where pitch rose 2+ semitones.** They are drawn but say "doesn't count toward resonance". Alternative: hide their resonance from the goal status entirely. Current choice keeps the numbers visible and explains them.
 6. **Explore and measurement verdicts.** Explore still says "within measurement noise" for resonance (a statement about the measurement, not a score). Keep it, or show only numbers?
+
+## Owner feedback, 2026-12-15 (verbatim)
+
+> Goals look good. Let's remove the proposed "edit your voice" thing that's uncomfortable. But also, don't our goal designs change when we actually have gender measurement? I imagine that most people's goals are "sound like a woman/man/androgynous" and we don't have the measurements yet. Similarly, what about when we are representing additional axes like weight?
+> 1) yes keep.
+> 2) on by default.
+> 3) no end point for now.
+> 4) I'm confused what you need a banner for?
+> 5) I thought we handle that separately already in our measurements? let's allow thos esessions.
+> 6) let's show only numbers.
+
+### Lead reading, for round 2
+
+1. Keep the hints under starting points.
+2. Gender labels on the map are on by default; the label-free view becomes the option.
+3. Raise and Lower stay without an end point.
+4. Banner: asked the owner (it tells people who already set Targets where those went). Lead proposal: no banner; the old Targets simply appear as "My goal".
+5. Allow sessions with a pitch rise of 2+ semitones; drop "doesn't count toward resonance". Note: the F0 bias is removed by HSTW and reduced by fuse (synthetic, `plan.md` line 422), not by today's m0avg. Ship this with the method change.
+6. Explore shows numbers only, no "within measurement noise".
+- "Edit your voice": not found by that wording in the mockups; asked the owner which element.
+- Gender measurement and more axes: see the answer in the session; round 2 makes the goal model a list of parts so new measures (perceived gender after M3, weight) slot in as new parts without a redesign.
