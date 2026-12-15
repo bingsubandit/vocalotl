@@ -1,0 +1,24 @@
+{
+ "corpus": "librispeech",
+ "dropped_r3": 0,
+ "failures": {
+  "utterance: no transcript word in the dictionary": 32,
+  "utterance: no vowel token long enough for the formant tracker": 698
+ },
+ "hours_ok_speakers": 881.2,
+ "hours_ok_utterances": 881.2,
+ "pipeline_versions": {
+  "{\"align\": \"0.2.0\", \"dsp\": \"0.1.0\", \"git\": \"c71996c4c589ab3c38ad54f77242ebb4ea70a246\", \"pipeline\": \"0.1.0\", \"schema\": \"vocalotl-cues/1\"}": 266061
+ },
+ "sha256": {
+  "librispeech.speakers.v21.jsonl": "81cf69e5a57f4a9f33c3569c8739da0ea6e3aacfcbb450a47e2812074a824341",
+  "librispeech.utterances.v21.jsonl.gz": "98897cfddc88ef28caadabae8243ee3a60f5e514f8a4c8f1850b0dc29a1ee9e2"
+ },
+ "speaker_failure_rate": 0.0,
+ "speakers": 2233,
+ "speakers_failed": 0,
+ "speakers_ok": 2233,
+ "utterances": 263828,
+ "utterances_ok": 263098,
+ "version": "v21"
+}
