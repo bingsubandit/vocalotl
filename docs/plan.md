@@ -515,7 +515,7 @@ Wording after the tests pass: "Your voice is analysed on this device. If you ena
 
 ### M4b Goals and comparison (new; extends M4, needs approved mockups first)
 
-- Versioned goal profile (stable id, name, optional preset, an objective per cue: band, keep baseline, raise, lower or ignore; baseline session; favourite references). Sessions record the profile and a snapshot of its goals. Legacy sessions and bands migrate into a default profile without guessing a gender.
+- Versioned goal profile (stable id, name, optional preset, an objective per cue: band, keep baseline, raise, lower or ignore; baseline session; favourite references). Sessions record the profile and a snapshot of its goals. No migration of old sessions or bands (owner, 2026-12-15: no real users yet).
 - Home, Map, Session and Progress updated together: corpus labels optional and sourced ("self-reported in the corpus"), a label-free view, descriptive axis labels, a keyboard and list alternative to the plot, per-axis distance with uncertainty, audio availability shown.
 - Androgynous goals: compare references at similar pitch with different resonance and the reverse; no universal midpoint. A pitch change alone never counts as progress on a resonance goal. Explore shows descriptive change with no success score.
 
