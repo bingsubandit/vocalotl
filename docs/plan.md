@@ -431,6 +431,11 @@ Source: `docs/research/voice-quality.md`.
     - **Fresh test, drawn and committed before any computation:**
       - synthetic v3: a new seed, plus a stress arm for phone channel, breathiness and nasal voice;
       - real: about 40 LibriSpeech speakers with at least 2 chapters, and about 30 Common Voice speakers with clips from at least 2 dates, all from M3 dev fold 4 and not among the 172 speakers already used.
+    - **Test result (scored once 2026-12-15, `bench/RESULTS_v3.md`):**
+      - Synthetic v3: HSTW and fuse beat m0avg on both arms. Clean RMSE: 0.016 against 0.035. Stress RMSE: 0.029 (HSTW) and 0.043 (fuse) against 0.108. All synthetic predictions held.
+      - LibriSpeech v3 (39 speakers): fuse beats m0avg. SDC 1.99% against 2.57%, dSDC CI [-1.18, -0.02]. Cross-session SDC 3.54% against 4.09%. HSTW is not shown better, and its cross-session SDC (5.30%) is worse than m0avg's. m0avg did better than predicted.
+      - Hum secondary analysis: only 7 speakers are unflagged, so it is inconclusive; the direction agrees with the primary.
+      - Common Voice: the session rule is in Amendment 6 (the tables have no dates). The draw is blocked until the data-repo token reaches `vocalotl/vocalotl-data`.
 - **Aligner against human labels (locked, scored once 2026-12-12, `eval_human/RESULTS.md`):**
   - **Primary result:** vowel midpoint inside the right vowel slot on clean TIMIT, 94.3% [93.4, 95.3]. That's below the pre-registered 95% bar, so decision rule 1 applies: vowel-interval work on non-locked data, folded into M3b.
   - **Breakdowns:**
