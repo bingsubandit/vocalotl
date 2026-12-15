@@ -1,0 +1,111 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="../tokens.css"><link rel="stylesheet" href="assets/ui.css">
+<script src="assets/icons.js"></script>
+<script>(function(){const t=new URLSearchParams(location.search).get('theme');document.documentElement.dataset.theme=t||'light';})();</script>
+<title>Privacy (vocalotl mockup)</title>
+<!-- Static page, shipped as app/public/privacy.html: no script, no app shell, same CSP. The only script here is the mockup's theme switch and icons. -->
+<style>
+body{background:var(--bg);color:var(--text);font-family:var(--font-sans);line-height:1.6}
+.top{display:flex;align-items:center;gap:var(--sp-4);max-width:720px;margin:0 auto;padding:var(--sp-6) var(--sp-6) 0}
+.top .brand{display:inline-flex;align-items:center;min-height:44px;font-family:var(--font-display);font-weight:600;font-size:var(--fs-lg);color:var(--text);text-decoration:none}
+.top .spacer{flex:1}
+.top a.back{display:inline-flex;align-items:center;gap:var(--sp-2);color:var(--accent);font-weight:600;text-decoration:none;min-height:44px}
+.top a.back:hover{text-decoration:underline}
+main{max-width:720px;margin:0 auto;padding:var(--sp-8) var(--sp-6) var(--sp-16)}
+h1{font-family:var(--font-display);font-size:var(--fs-3xl);line-height:1.15;margin:0}
+.upd{color:var(--text-muted);font-size:var(--fs-sm);margin:var(--sp-2) 0 var(--sp-8)}
+.short{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:var(--sp-5) var(--sp-6);margin-bottom:var(--sp-10)}
+.short h2{margin-top:0}
+.short ul{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:var(--sp-3)}
+.short li{display:flex;gap:var(--sp-3);align-items:flex-start}
+.short li svg{flex:none;margin-top:3px;color:var(--accent)}
+h2{font-family:var(--font-display);font-size:var(--fs-xl);margin:var(--sp-10) 0 var(--sp-3)}
+h3{font-size:var(--fs-md);margin:var(--sp-5) 0 var(--sp-2)}
+p+p{margin-top:var(--sp-3)}
+p,li{font-size:var(--fs-md);max-width:68ch}
+ul{padding-left:1.25em;margin:var(--sp-2) 0}
+li+li{margin-top:var(--sp-2)}
+a{color:var(--accent)}
+code{font-family:var(--font-mono);font-size:.9em;background:var(--surface-2);padding:1px 4px;border-radius:var(--r-xs)}
+.path{font-weight:600}
+table{border-collapse:collapse;width:100%;margin:var(--sp-3) 0;font-size:var(--fs-sm)}
+th,td{text-align:left;vertical-align:top;padding:var(--sp-2) var(--sp-3);border-bottom:1px solid var(--border)}
+th{color:var(--text-muted);font-weight:600}
+footer{max-width:720px;margin:0 auto;padding:0 var(--sp-6) var(--sp-10);color:var(--text-muted);font-size:var(--fs-sm)}
+@media (max-width:639px){.top{padding:var(--sp-4) var(--sp-4) 0}main{padding:var(--sp-6) var(--sp-4) var(--sp-12)}h1{font-size:var(--fs-2xl)}.short{padding:var(--sp-4)}table,thead,tbody,tr,th,td{display:block}thead{position:absolute;left:-9999px}tr{border-bottom:1px solid var(--border);padding:var(--sp-2) 0}td{border:0;padding:var(--sp-1) 0}td:first-child{font-weight:600}}
+</style></head>
+<body>
+<header class="top"><a class="brand" href="#">vocalotl</a><span class="spacer"></span><a class="back" href="#" data-i="arrow-left" data-s="18">Back to the app</a></header>
+<main id="main">
+<h1>Privacy</h1>
+<p class="upd">Last updated 15 December 2026</p>
+
+<section class="short" aria-labelledby="s0">
+<h2 id="s0">In short</h2>
+<ul>
+<li><span data-i="mic" data-s="18"></span><span>Your voice is analysed in your browser. It is never sent to Vocalotl. Vocalotl has no server.</span></li>
+<li><span data-i="hard-drive" data-s="18"></span><span>What you choose to keep stays in this browser, or in your own Google Drive if you pick it.</span></li>
+<li><span data-i="eye-off" data-s="18"></span><span>No accounts, no ads, no analytics, no tracking and no cookies.</span></li>
+<li><span data-i="trash-2" data-s="18"></span><span>You can delete everything at any time, in Settings.</span></li>
+</ul>
+</section>
+
+<h2 id="who">Who runs Vocalotl</h2>
+<p>Vocalotl is a free, open-source voice training app. The code is public at <a href="#">github.com/vocalotl/vocalotl</a>. For questions about privacy, open an issue there.</p>
+
+<h2 id="record">When you record</h2>
+<ul>
+<li>The microphone is used only while you record. Your browser asks you first.</li>
+<li>The analysis runs on your device. No audio and no result leaves it.</li>
+<li>A recording is temporary unless you turn on <span class="path">Keep recordings</span>. Then it is kept in the place you chose.</li>
+</ul>
+
+<h2 id="kept">What is kept, and where</h2>
+<table>
+<thead><tr><th scope="col">What</th><th scope="col">Kept when</th><th scope="col">Where</th></tr></thead>
+<tbody>
+<tr><td>Progress (sessions and their results)</td><td><span class="path">Keep progress</span> is on. On by default.</td><td>The place you chose</td></tr>
+<tr><td>Recordings</td><td><span class="path">Keep recordings</span> is on. Off by default.</td><td>The place you chose</td></tr>
+<tr><td>Settings (theme, microphone, your choices)</td><td>Always</td><td>This browser</td></tr>
+</tbody></table>
+<p>The place is <span class="path">This browser</span> (storage on this device) or <span class="path">Google Drive</span>. You can change it in Settings. A change moves your data and then deletes the old copy.</p>
+
+<h2 id="drive">If you choose Google Drive</h2>
+<ul>
+<li>Vocalotl asks Google for one permission: to keep its own files in a hidden app folder in your Drive. It cannot see or change your other Drive files.</li>
+<li>Your data goes from your browser straight to Google. It never passes through Vocalotl.</li>
+<li>The sign-in key from Google is kept only while the page is open. It is not saved.</li>
+<li>Your data is stored in your Google account without extra encryption by Vocalotl. This means:
+ <ul>
+ <li>Google's systems can read it. Google's terms and <a href="#">privacy policy</a> cover how Google handles it.</li>
+ <li>Anyone who can get into your Google account can open Vocalotl and play your recordings.</li>
+ <li>If a school or employer runs your Google account, its administrator may be able to reach the data.</li>
+ <li>Legal requests made to Google can cover it.</li>
+ </ul></li>
+<li>Vocalotl's use of information received from Google APIs follows the <a href="#">Google API Services User Data Policy</a>, including the Limited Use requirements.</li>
+</ul>
+
+<h2 id="never">What Vocalotl never does</h2>
+<ul>
+<li>It does not show ads, sell data or share it with anyone.</li>
+<li>It has no analytics, no tracking scripts and no cookies.</li>
+<li>A visit loads files from vocalotl.github.io only. Google's sign-in script loads only when you choose Google Drive.</li>
+</ul>
+
+<h2 id="hosting">Hosting</h2>
+<p>The site is served by GitHub Pages. To deliver the pages, GitHub receives your IP address and browser details, as described in <a href="#">GitHub's privacy statement</a>. Vocalotl cannot see these records.</p>
+<p>The comparison voices you can play come from public speech collections and are served from this site. Playing one sends nothing about you or your sessions.</p>
+
+<h2 id="delete">Delete your data</h2>
+<ul>
+<li>In <span class="path">Settings, Delete</span> you can delete recordings on this device, recordings in Google Drive, or everything.</li>
+<li><span class="path">Delete everything</span> removes your data from this browser and from Google Drive, then removes Vocalotl's access to your Google account. Files deleted from Drive cannot be recovered.</li>
+<li>Without the app: remove Vocalotl's access in your Google Account under <span class="path">Security, Your connections to third-party apps and services</span>. Delete its hidden files in Google Drive under <span class="path">Settings, Manage apps</span>.</li>
+<li>Clearing this site's data in your browser deletes what is kept in this browser.</li>
+</ul>
+<p>You can take a copy of your data at any time with <span class="path">Settings, Export</span>.</p>
+
+<h2 id="changes">Changes to this page</h2>
+<p>If this page changes, the date at the top changes too. Every earlier version is in the <a href="#">project's history</a>.</p>
+</main>
+</body></html>

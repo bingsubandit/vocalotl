@@ -54,6 +54,9 @@ variants.push(
   ['session-goal', 'p=explore', 'session-goal-explore', [1440, 390]],
   ['progress-goal', 'p=explore', 'progress-goal-explore', [1440, 390], , ['light', 'dark']],
 );
+// Privacy policy round (2026-12-15): static page app/public/privacy.html. Review index: docs/design/privacy-review-1.md.
+pages.push('privacy');
+dark.push('privacy');
 const onlyAt = process.argv.indexOf('--only'); // --only first-use,result-save : render just those output names (prefix match)
 const onlyList = onlyAt > 0 ? process.argv[onlyAt + 1].split(',') : null;
 const axeAt = process.argv.indexOf('--axe');
