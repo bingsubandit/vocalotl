@@ -51,3 +51,17 @@ Same speakers and counts as v1 (LibriSpeech 2233, VCTK 109, 0 speaker failures);
 LibriSpeech: one pipeline commit (06825bb). VCTK: shards 0-3, 5, 7 of 8 ran at 06825bb; the six shards re-run after timeouts (4of16, 6of16, 12/14/28/30of32, same speakers as 4of8 and 6of8) ran at f9b7bea and bdfe977, after
 the F0 gating and hum columns (`f0g_*`, `hum_*`) were added to the pipeline; those shards carry the extra columns and the same values in every older column (`f0_*` unchanged by design). The v2.1 tables supersede this
 (all corpora, one commit, new columns, R3 for Common Voice).
+
+## v2.1 (all corpora, speech-gated F0 and hum columns, R3 drop list applied)
+
+Extracted with `extract-cues.yml` (`drop_clients=true` for Common Voice), merged by `cues-release.yml` run 49459107246 (version `v21`, `drop=true`); per-utterance tables are in the release `cues-v21`. Pipeline git shas are in each stats file (`pipeline_versions`: `c71996c` LibriSpeech, `17035e8`/`7b60cfa`/`b73a799`/`c71996c` VCTK, `17035e8`/`fdeb0c5`/`c71996c` Common Voice; later shas change only adapters and workflows, not the Rust crates).
+
+| corpus | speakers (failed) | utterances ok / total | speaker hours |
+|---|---|---|---|
+| LibriSpeech | 2233 (0) | 263,098 / 263,828 | 881.2 |
+| VCTK | 109 (0) | 40,471 / 44,283 | 38.5 |
+| Common Voice 26.0 (9 MDC Curators subsets, CC0) | 6439 (0) | 441,092 / 454,476 | 583.6 |
+
+Common Voice failures by reason: no vowel token long enough 13,330; no transcript word in dictionary 45; audio too short for the transcript 9. At most 350 clips per speaker (clips with the smallest sha256 of the file name); speakers under 60 s of speech after conversion are dropped. `dropped_r3` is 0 in the merge because the adapter already removed the R3 list (`drop_clients=true`): `cv-r3` counted 14,871 clients, 573 dropped (label changes within a subset), 14,298 kept before the 60 s rule, the cap and dedupe by client_id; the merge found no listed speaker left. The speaker ids are the first 16 hex of sha256(client_id).
+
+Common Voice splits: `data/splits/rosters_commonvoice.tsv` (ids and self-reported labels only) and `data/splits/m3_speakers_commonvoice_base.json` (committed before any cue distribution of Common Voice was looked at). Base counts: F test 229, folds 260/260/259/259/259; M test 737, folds 836/835/835/835/835. Duplicate-voice groups and exclusions come later from `cv-validate.yml` on dev speakers and are proposals until approved.

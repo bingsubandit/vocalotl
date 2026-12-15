@@ -1,0 +1,35 @@
+{
+ "corpus": "commonvoice",
+ "dropped_r3": 0,
+ "failures": {
+  "utterance: audio too short for the transcript (120 frames, at least 208 needed)": 1,
+  "utterance: audio too short for the transcript (131 frames, at least 164 needed)": 1,
+  "utterance: audio too short for the transcript (135 frames, at least 148 needed)": 1,
+  "utterance: audio too short for the transcript (135 frames, at least 192 needed)": 1,
+  "utterance: audio too short for the transcript (156 frames, at least 224 needed)": 1,
+  "utterance: audio too short for the transcript (160 frames, at least 184 needed)": 1,
+  "utterance: audio too short for the transcript (174 frames, at least 228 needed)": 1,
+  "utterance: audio too short for the transcript (239 frames, at least 292 needed)": 1,
+  "utterance: audio too short for the transcript (248 frames, at least 440 needed)": 1,
+  "utterance: no transcript word in the dictionary": 45,
+  "utterance: no vowel token long enough for the formant tracker": 13330
+ },
+ "hours_ok_speakers": 583.6,
+ "hours_ok_utterances": 598.8,
+ "pipeline_versions": {
+  "{\"align\": \"0.2.0\", \"dsp\": \"0.1.0\", \"git\": \"17035e8dc9eae215bd19b741dbe882f32a67fbb1\", \"pipeline\": \"0.1.0\", \"schema\": \"vocalotl-cues/1\"}": 2030,
+  "{\"align\": \"0.2.0\", \"dsp\": \"0.1.0\", \"git\": \"c71996c4c589ab3c38ad54f77242ebb4ea70a246\", \"pipeline\": \"0.1.0\", \"schema\": \"vocalotl-cues/1\"}": 160332,
+  "{\"align\": \"0.2.0\", \"dsp\": \"0.1.0\", \"git\": \"fdeb0c5252f8e2c7f554928774efb0f8116f6778\", \"pipeline\": \"0.1.0\", \"schema\": \"vocalotl-cues/1\"}": 298720
+ },
+ "sha256": {
+  "commonvoice.speakers.v21.jsonl": "b46571ba3cddcf9c59c570358843dfb50d9972bb051d0777d96fa244c4f02b18",
+  "commonvoice.utterances.v21.jsonl.gz": "660be60772203d927be1346819afc7d01294c9d547e2f3c78e67c4cbf51a0066"
+ },
+ "speaker_failure_rate": 0.0,
+ "speakers": 6439,
+ "speakers_failed": 0,
+ "speakers_ok": 6439,
+ "utterances": 454476,
+ "utterances_ok": 441092,
+ "version": "v21"
+}
