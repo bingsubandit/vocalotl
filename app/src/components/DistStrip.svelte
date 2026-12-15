@@ -95,8 +95,8 @@
     `${label}: you ${fmt(value)}${ci ? `, 95% range ${fmt(ci[0])} to ${fmt(ci[1])}` : ''}. Middle half of ` +
       [
         female &&
-          `female reference speakers ${fmt(female.p25)} to ${fmt(female.p75)}`,
-        male && `male reference speakers ${fmt(male.p25)} to ${fmt(male.p75)}`,
+          `female comparison voices ${fmt(female.p25)} to ${fmt(female.p75)}`,
+        male && `male comparison voices ${fmt(male.p25)} to ${fmt(male.p75)}`,
       ]
         .filter(Boolean)
         .join(', ') +

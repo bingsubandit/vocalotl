@@ -128,14 +128,17 @@ test('first visit: hero, notice, steps, coming later; no sessions claims', async
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('./');
   await expect(
-    page.getByRole('heading', { level: 1, name: 'See where your voice sits.' }),
+    page.getByRole('heading', {
+      level: 1,
+      name: 'See how your voice compares.',
+    }),
   ).toBeVisible();
   await expect(page.getByTestId('banner')).toContainText(
-    'Stays in this browser',
+    'Saved only on this device',
   );
   await expect(page.getByText('Read aloud')).toBeVisible();
   await expect(
-    page.getByRole('heading', { name: 'Coming later' }),
+    page.getByRole('heading', { name: 'Not available yet' }),
   ).toBeVisible();
   await expect(page.getByTestId('change')).toHaveCount(0);
   await expect(page.getByTestId('recompute-notice')).toHaveCount(0);
@@ -145,7 +148,7 @@ test('returning: check-in card, Latest, Since you started, update banner with La
   await page.setViewportSize({ width: 1440, height: 900 });
   await seed(page, true);
   await expect(
-    page.getByRole('heading', { level: 1, name: /Ready for today/ }),
+    page.getByRole('heading', { level: 1, name: /Record today/ }),
   ).toBeVisible();
   const rec = page.getByRole('button', { name: 'New recording' });
   await expect(rec).toHaveAttribute(
@@ -160,10 +163,10 @@ test('returning: check-in card, Latest, Since you started, update banner with La
   await expect(page.getByTestId('calendar')).toContainText(
     '7 sessions in 9 weeks',
   );
-  await expect(page.getByText('Practice is coming')).toBeVisible();
+  await expect(page.getByText('Practice is not available yet')).toBeVisible();
   const notice = page.getByTestId('recompute-notice');
-  await expect(notice).toContainText('Update 6 older sessions');
-  await notice.getByRole('button', { name: 'Later' }).click();
+  await expect(notice).toContainText('Measure 6 older sessions again');
+  await notice.getByRole('button', { name: 'Not now' }).click();
   await expect(notice).toHaveCount(0);
   // the whole Latest card opens the session (its Open session button covers the card)
   const box = await page

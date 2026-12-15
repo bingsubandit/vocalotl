@@ -62,7 +62,8 @@
       ><BookOpen size={12} aria-hidden="true" />Rainbow Passage</span
     >
     <span class="badge desk"
-      ><Info size={12} aria-hidden="true" />Normal speed, normal voice</span
+      ><Info size={12} aria-hidden="true" />Read at your normal speed and
+      voice</span
     >
   </div>
   <blockquote class="passage" data-testid="passage">{text}</blockquote>
@@ -75,7 +76,7 @@
       <button
         type="button"
         class="ring"
-        aria-label="Stop and analyse"
+        aria-label="Stop and measure"
         onclick={onstop}
         data-testid="stop-reading"
         data-autofocus
@@ -142,11 +143,11 @@
       <span class="timer" aria-hidden="true">{clock(elapsed)}</span>
       <span class="xs" aria-hidden="true">
         {#if !recording}
-          press to start
+          Press Start to begin
         {:else if left > 0}
           about {clock(left)} left
         {:else}
-          take the time you need
+          You can take more time
         {/if}
       </span>
     </div>

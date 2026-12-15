@@ -153,13 +153,15 @@
     <section class="hero" aria-labelledby="home-h">
       <div class="copy">
         <div class="trust" data-testid="banner">
-          <Badge kind="accent" icon={ShieldCheck}>Stays in this browser</Badge>
+          <Badge kind="accent" icon={ShieldCheck}
+            >Saved only on this device</Badge
+          >
           <Badge icon={Info}>Early version</Badge>
         </div>
-        <h1 id="home-h">See where your voice sits.</h1>
+        <h1 id="home-h">See how your voice compares.</h1>
         <p class="lead">
-          Read a short passage for about a minute. Get your pitch and resonance
-          next to {voices ?? 'thousands of'} voices.
+          Read a short passage aloud for about a minute. You get your pitch and
+          resonance, shown next to {voices ?? 'thousands of'} other voices.
         </p>
         <div class="ctas">
           <Button
@@ -168,7 +170,7 @@
             icon={MicIcon}
             onclick={onrecord}
             data-testid="start-mic"
-            >Record your voice</Button
+            >Start recording</Button
           >
           {@render fileLink()}
         </div>
@@ -176,7 +178,7 @@
       <div class="art">
         {#if reference}
           <div class="preview" aria-hidden="true">
-            <div class="cap">You get a map like this</div>
+            <div class="cap">Example of your result</div>
             <MapPlot
               {reference}
               user={SAMPLE}
@@ -200,14 +202,18 @@
         <span class="n"><Ear size={22} aria-hidden="true" /></span>
         <div>
           <b>Sound check</b>
-          <span class="small muted">9 seconds: quiet, “aaah”, quiet.</span>
+          <span class="small muted"
+            >9 seconds. Stay quiet, say “aaah”, stay quiet.</span
+          >
         </div>
       </div>
       <div class="step">
         <span class="n"><BookOpen size={22} aria-hidden="true" /></span>
         <div>
           <b>Read aloud</b>
-          <span class="small muted">The Rainbow Passage, on screen.</span>
+          <span class="small muted"
+            >Read the Rainbow Passage shown on screen.</span
+          >
         </div>
       </div>
       <div class="step">
@@ -215,38 +221,39 @@
         <div>
           <b>See your result</b>
           <span class="small muted"
-            >Pitch, resonance, the map. Saved to Progress.</span
+            >See your pitch and resonance on a map. The result is saved in
+            Progress.</span
           >
         </div>
       </div>
     </section>
     <section aria-labelledby="later-h">
-      <h2 id="later-h" class="eyebrow">Coming later</h2>
+      <h2 id="later-h" class="eyebrow">Not available yet</h2>
       <div class="later-row">
         <div class="soon">
           <Dumbbell size={20} aria-hidden="true" />
           <div>
             <b>Practice</b>
             <div class="small muted">
-              Live pitch and resonance meters with target zones.
+              Live pitch and resonance meters with a target range.
             </div>
           </div>
         </div>
         <div class="soon">
           <WandSparkles size={20} aria-hidden="true" />
           <div>
-            <b>Hear it shifted</b>
+            <b>Hear your voice changed</b>
             <div class="small muted">
-              Your own voice with pitch or resonance changed.
+              Play your recording with a higher or lower pitch or resonance.
             </div>
           </div>
         </div>
         <div class="soon">
           <Users size={20} aria-hidden="true" />
           <div>
-            <b>Perception</b>
+            <b>How others hear you</b>
             <div class="small muted">
-              How listeners are likely to hear your voice.
+              A guess at whether listeners hear your voice as female or male.
             </div>
           </div>
         </div>
@@ -262,9 +269,10 @@
         <div class="small muted">
           {day(now)} · last session {ago(sum.latest.createdAt)}
         </div>
-        <h1 id="home-dash-h">Ready for today’s check&#8209;in?</h1>
+        <h1 id="home-dash-h">Record today’s session</h1>
         <p class="muted">
-          One minute of reading. Same passage, same spot, same mic works best.
+          It takes about a minute. For the best comparison, use the same
+          passage, the same room and the same microphone each time.
         </p>
       </div>
       <div class="acts">
@@ -389,7 +397,8 @@
                 <div class="grow">
                   <b>Pitch not compared</b>
                   <div class="small muted">
-                    Not measured in the first or latest session.
+                    Pitch could not be measured in the first or the latest
+                    session.
                   </div>
                 </div>
               {:else if pitch}
@@ -439,7 +448,8 @@
                   <div class="small muted">
                     {cues(sum.first).scale.toFixed(2)} →
                     {cues(sum.latest).scale.toFixed(2)}
-                    · still within measurement noise
+                    · The change is small enough that it may be measurement
+                    error.
                   </div>
                 {:else}
                   <b
@@ -449,7 +459,7 @@
                   <div class="small muted">
                     {cues(sum.first).scale.toFixed(2)} →
                     {cues(sum.latest).scale.toFixed(2)}
-                    · more than measurement noise
+                    · The change is larger than the usual measurement error.
                   </div>
                 {/if}
               </div>
@@ -470,9 +480,9 @@
     <section class="soon coming" aria-labelledby="pc">
       <Dumbbell size={20} aria-hidden="true" />
       <div>
-        <b id="pc">Practice is coming</b>
+        <b id="pc">Practice is not available yet</b>
         <div class="small muted">
-          Live meters with target zones, to train between check-ins.
+          Live meters and a target range, to practise between recordings.
         </div>
       </div>
     </section>

@@ -653,7 +653,7 @@
       class="axis"
       text-anchor="middle"
     >
-      Pitch (Hz, log scale)
+      Pitch (Hz)
     </text>
     <text
       transform="translate(13 {(box.t + H - box.b) / 2}) rotate(-90)"
@@ -854,9 +854,9 @@
     >
       {#if hoverN >= 2}
         <div>
-          <b>{hoverN} voices here</b>
+          <b>{hoverN} voices at this spot</b>
         </div>
-        <div class="xs muted">Click to choose</div>
+        <div class="xs muted">Click to select</div>
       {:else if hoverRef.group}
         <div class="row">
           <svg width="14" height="14" viewBox="-8 -8 16 16" aria-hidden="true">
@@ -932,13 +932,13 @@
     <div
       class="chooser"
       role="group"
-      aria-label="{choose.ids.length} voices here"
+      aria-label="{choose.ids.length} voices at this spot"
       style="left:{Math.max(0, Math.min(choose.x, W - 240))}px;top:{Math.max(
         0,
         Math.min(choose.y + 12, H - 60 - Math.min(choose.ids.length, 4) * 44),
       )}px"
     >
-      <strong>{choose.ids.length} voices here</strong>
+      <strong>{choose.ids.length} voices at this spot</strong>
       {#each choose.ids as i (i)}
         <button
           type="button"

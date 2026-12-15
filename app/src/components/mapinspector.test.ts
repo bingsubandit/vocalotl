@@ -53,7 +53,7 @@ describe('MapInspector', () => {
       'Higher pitch and brighter resonance than you.',
     );
     expect(
-      within(p).getByRole('button', { name: 'Me, then this voice' }),
+      within(p).getByRole('button', { name: 'Play mine, then this voice' }),
     ).toBeInTheDocument();
     const near = within(
       within(p).getByRole('region', { name: 'Near this voice' }),
@@ -63,7 +63,7 @@ describe('MapInspector', () => {
     );
   });
 
-  it('"Me, then this voice" plays your recording, then the clip', async () => {
+  it('"Play mine, then this voice" plays your recording, then the clip', async () => {
     const playThen = vi.spyOn(localPlayer, 'playThen').mockResolvedValue();
     render(MapInspector, {
       reference: ref,
@@ -75,13 +75,13 @@ describe('MapInspector', () => {
       onpick: () => {},
     });
     await fireEvent.click(
-      screen.getByRole('button', { name: 'Me, then this voice' }),
+      screen.getByRole('button', { name: 'Play mine, then this voice' }),
     );
     expect(playThen).toHaveBeenCalledWith('s9', expect.any(Function));
     playThen.mockRestore();
   });
 
-  it('without a stored recording there is no "Me, then this voice"', () => {
+  it('without a stored recording there is no "Play mine, then this voice"', () => {
     render(MapInspector, {
       reference: ref,
       user,
@@ -92,7 +92,7 @@ describe('MapInspector', () => {
       onpick: () => {},
     });
     expect(
-      screen.queryByRole('button', { name: 'Me, then this voice' }),
+      screen.queryByRole('button', { name: 'Play mine, then this voice' }),
     ).toBeNull();
   });
 

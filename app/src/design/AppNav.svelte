@@ -53,7 +53,7 @@
       type="button"
       class="brand"
       onclick={onhome}
-      aria-label="vocalotl, back to start"
+      aria-label="Vocalotl, go to Home"
     >
       vocalotl
     </button>

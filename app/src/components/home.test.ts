@@ -44,20 +44,20 @@ beforeEach(async () => {
 });
 
 describe('Home without sessions', () => {
-  it('is the first-visit hero: notice badges, one line, a Record your voice button and a small file link', async () => {
+  it('is the first-visit hero: notice badges, one line, a Start recording button and a small file link', async () => {
     const p = props();
     const { container } = render(Home, p);
     expect(
       await screen.findByRole('heading', {
         level: 1,
-        name: 'See where your voice sits.',
+        name: 'See how your voice compares.',
       }),
     ).toBeInTheDocument();
     expect(
       container.querySelector('[data-icon="audio-lines"] svg'),
     ).not.toBeNull();
     expect(screen.getByTestId('banner')).toHaveTextContent('Early version');
-    const rec = screen.getByRole('button', { name: 'Record your voice' });
+    const rec = screen.getByRole('button', { name: 'Start recording' });
     expect(rec).toHaveClass('secondary');
     await fireEvent.click(rec);
     expect(p.onrecord).toHaveBeenCalledTimes(1);
@@ -163,7 +163,7 @@ describe('Progress empty state', () => {
     expect(empty).toHaveTextContent(
       'Record on two different days to see a trend',
     );
-    expect(screen.getByRole('link', { name: 'Record' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'New recording' })).toHaveAttribute(
       'href',
       '#/',
     );

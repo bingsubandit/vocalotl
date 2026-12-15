@@ -31,9 +31,9 @@ export function shareBelow(values: number[], x: number): number {
 /// Share of the reference scale CIs that contain x or lie on both sides is not needed; the user's CI is shown instead.
 export function describeShare(p: number): string {
   const pct = Math.round(p * 100);
-  if (pct <= 0) return 'lower than every reference speaker';
-  if (pct >= 100) return 'higher than every reference speaker';
-  return `higher than about ${pct} out of 100 reference speakers`;
+  if (pct <= 0) return 'lower than all comparison voices';
+  if (pct >= 100) return 'higher than all comparison voices';
+  return `higher than about ${pct} out of 100 comparison voices`;
 }
 
 export interface Nearby {
@@ -42,7 +42,7 @@ export interface Nearby {
   dist: number;
 }
 
-/// The k reference speakers with a clip nearest to a point, by Euclidean distance in standardised ln(F0) and ln(s):
+/// The k comparison voices with a clip nearest to a point, by Euclidean distance in standardised ln(F0) and ln(s):
 /// each axis is divided by its standard deviation over the reference table, so one unit is one spread on either axis.
 /// Ties go to the lower table index, so the list is deterministic.
 export function nearestVoices(

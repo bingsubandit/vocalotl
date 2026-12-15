@@ -42,10 +42,12 @@ describe('Findings', () => {
   it('lists what to do and what it does to the numbers', () => {
     render(Findings, { flags: result.flags });
     expect(
-      screen.getByText(/Use the built-in or a wired microphone/),
+      screen.getByText(/Use the built-in microphone or a wired one/),
     ).toBeInTheDocument();
-    expect(screen.getByText('Effect on the numbers')).toBeInTheDocument();
-    expect(screen.getByText(/provisional/)).toBeInTheDocument();
+    expect(
+      screen.getByText('How this affects your numbers'),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/still being tested/)).toBeInTheDocument();
   });
   it('says so when nothing is wrong', () => {
     render(Findings, { flags: [] });
@@ -120,7 +122,9 @@ describe('VoiceMap', () => {
     const legend = within(screen.getByRole('list', { name: 'Legend' }));
     expect(legend.getByText('Female')).toBeInTheDocument();
     expect(legend.getByText('Male')).toBeInTheDocument();
-    expect(legend.getByText(/You · dashed: 95% range/)).toBeInTheDocument();
+    expect(
+      legend.getByText(/You \(dashed line: 95% range\)/),
+    ).toBeInTheDocument();
   });
   it('shows your values with both ranges, and a reference dot with its label and corpus, from the keyboard', async () => {
     render(VoiceMap, { reference: ref, user });
@@ -148,7 +152,7 @@ describe('VoiceMap', () => {
       screen.getByRole('button', { name: /About the labels/ }),
     );
     expect(await screen.findByRole('dialog')).toHaveTextContent(
-      /self-reported/,
+      /A person may describe themselves differently/,
     );
   });
   it('has no stray comma when a voice has no corpus', async () => {
@@ -170,9 +174,9 @@ describe('VoiceMap', () => {
   it('leaves you off the map, with one line, when pitch is missing', () => {
     render(VoiceMap, { reference: ref, user: { ...user, f0: NaN } });
     expect(screen.getByRole('note')).toHaveTextContent(
-      'Your pitch could not be measured, so you are not shown on the map.',
+      'Your pitch could not be measured, so you are not on the map.',
     );
-    expect(screen.queryByText(/You · dashed: 95% range/)).toBeNull();
+    expect(screen.queryByText(/You \(dashed line: 95% range\)/)).toBeNull();
   });
   it('has a table view with the same facts', async () => {
     render(VoiceMap, { reference: ref, user });

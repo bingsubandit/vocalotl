@@ -38,10 +38,10 @@
     });
     busy = false;
     result =
-      `Recomputed ${r.done} ${r.done === 1 ? 'session' : 'sessions'}.` +
-      (r.failed ? ` ${r.failed} could not be recomputed.` : '') +
+      `Measured ${r.done} ${r.done === 1 ? 'session' : 'sessions'} again.` +
+      (r.failed ? ` ${r.failed} could not be measured again.` : '') +
       (r.skipped
-        ? ` ${r.skipped} ${r.skipped === 1 ? 'has' : 'have'} no recording and ${r.skipped === 1 ? 'keeps its' : 'keep their'} old numbers.`
+        ? ` ${r.skipped} ${r.skipped === 1 ? 'session has' : 'sessions have'} no recording and ${r.skipped === 1 ? 'keeps its' : 'keep their'} old numbers.`
         : '');
     ondone();
   }
@@ -52,22 +52,24 @@
     <div class="banner" role="status" data-testid="recompute-notice">
       <span class="ic"><RefreshCw size={20} aria-hidden="true" /></span>
       <p class="txt">
-        <b>Measuring got better.</b>
+        <b>Measurements are more accurate now.</b>
         <span class="muted">
           {#if o.recomputable.length}
-            Update {o.recomputable.length} older
-            {o.recomputable.length === 1 ? 'session' : 'sessions'} to the new
-            method.
+            Measure {o.recomputable.length} older
+            {o.recomputable.length === 1 ? 'session' : 'sessions'} again with
+            the new version.
           {/if}
           {#if o.stuck.length}
-            {o.stuck.length} without a saved recording
-            {o.stuck.length === 1 ? 'keeps' : 'keep'} the old
+            {o.stuck.length}
+            {o.stuck.length === 1 ? 'session has' : 'sessions have'} no saved
+            recording, so
+            {o.stuck.length === 1 ? 'it keeps its' : 'they keep their'} old
             {o.stuck.length === 1 ? 'number' : 'numbers'}.
           {/if}
         </span>
       </p>
       <div class="acts">
-        <Button variant="ghost" onclick={() => (later = true)}>Later</Button>
+        <Button variant="ghost" onclick={() => (later = true)}>Not now</Button>
         {#if o.recomputable.length}
           <Button
             icon={RefreshCw}
@@ -77,8 +79,8 @@
           >
             {
               busy
-                ? `Updating ${done} of ${o.recomputable.length}`
-                : 'Update'
+                ? `Measuring ${done} of ${o.recomputable.length}`
+                : 'Measure again'
             }
           </Button>
         {/if}
@@ -88,19 +90,20 @@
 {:else if o.recomputable.length || o.stuck.length}
   <div class="notice info stack" data-testid="recompute-notice">
     <p>
-      The measuring method has been updated.
+      The app now measures differently.
       {#if o.recomputable.length}
         {o.recomputable.length}
         {o.recomputable.length === 1 ? 'session was' : 'sessions were'} measured
-        with the old method and can be recomputed from
+        with the old version. {o.recomputable.length === 1 ? 'It' : 'They'} can
+        be measured again from
         {o.recomputable.length === 1 ? 'its' : 'their'} saved
         {o.recomputable.length === 1 ? 'recording' : 'recordings'}.
       {/if}
       {#if o.stuck.length}
         {o.stuck.length}
-        {o.stuck.length === 1 ? 'has' : 'have'} no saved recording and keep{
-        o.stuck.length === 1 ? 's' : ''} the old numbers; the charts show a
-        break there.
+        {o.stuck.length === 1 ? 'session has' : 'sessions have'} no saved
+        recording and keep{o.stuck.length === 1 ? 's' : ''} the old numbers. The
+        charts show a break between old and new.
       {/if}
     </p>
     {#if o.recomputable.length}
@@ -114,8 +117,8 @@
         >
           {
             busy
-              ? `Recomputing ${done} of ${o.recomputable.length}`
-              : 'Recompute all sessions'
+              ? `Measuring ${done} of ${o.recomputable.length}`
+              : 'Measure all sessions again'
           }
         </Button>
       </div>

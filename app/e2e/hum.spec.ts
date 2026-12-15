@@ -67,8 +67,10 @@ test('sound check in a room with a 60 Hz hum: finding with the plain-word fix', 
     page.getByRole('heading', { name: 'Sound check result' }),
   ).toBeVisible({ timeout: 30_000 });
   const problems = page.getByTestId('problems');
-  await expect(problems).toContainText("There's a hum in the background.");
   await expect(problems).toContainText(
-    'Unplug a nearby charger or move away from it.',
+    'There is a steady hum in the background.',
+  );
+  await expect(problems).toContainText(
+    'Unplug nearby chargers or move away from them.',
   );
 });

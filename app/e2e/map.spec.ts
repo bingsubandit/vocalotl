@@ -313,10 +313,12 @@ test('two voices 3 px apart open the chooser; picking one selects it', async ({ 
   expect(Math.abs(b[0] - a[0])).toBeLessThan(3.6);
   const box = (await page.getByTestId('plot').boundingBox())!;
   await page.mouse.move(box.x + a[0] + 1.5, box.y + a[1]);
-  await expect(page.getByTestId('hovercard')).toContainText('2 voices here');
-  await expect(page.getByTestId('hovercard')).toContainText('Click to choose');
+  await expect(page.getByTestId('hovercard')).toContainText(
+    '2 voices at this spot',
+  );
+  await expect(page.getByTestId('hovercard')).toContainText('Click to select');
   await page.mouse.click(box.x + a[0] + 1.5, box.y + a[1]);
-  const chooser = page.getByRole('group', { name: '2 voices here' });
+  const chooser = page.getByRole('group', { name: '2 voices at this spot' });
   await expect(chooser).toBeVisible();
   await chooser.getByRole('button', { name: /VCTK/ }).click();
   await expect(chooser).toBeHidden();

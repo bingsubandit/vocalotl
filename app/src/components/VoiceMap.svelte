@@ -97,7 +97,7 @@
 
   const GROUP_NAME = (i: number) =>
     GROUPS.find((g) => g.label === reference.label[i])?.name ??
-    'Reference speaker';
+    'Comparison voice';
   // "Female, LibriSpeech": the corpus part is left out (with its comma) when the table has none.
   const describeVoice = (i: number) =>
     [GROUP_NAME(i), reference.corpus?.[i]].filter(Boolean).join(', ');
@@ -162,10 +162,12 @@
     </header>
     {#if given && !user}
       <p class="small muted" role="note">
-        Your pitch could not be measured, so you are not shown on the map.
+        Your pitch could not be measured, so you are not on the map.
       </p>
     {:else if !user}
-      <p class="small muted">Make a recording to see where you land.</p>
+      <p class="small muted">
+        Make a recording to see where you are on the map.
+      </p>
     {/if}
     <MapFilters bind:filters {counts} />
     <p class="sr-only" aria-live="polite" data-testid="shown">
@@ -187,7 +189,7 @@
           >
           <span class="xs muted phone-only">{n(inView)} in view</span>
           <span class="xs muted desk-only"
-            >Drag to pan · scroll or pinch to zoom</span
+            >Drag to move the map. Scroll or pinch to zoom.</span
           >
           <div class="ctrls" role="group" aria-label="Zoom">
             <IconButton
@@ -245,7 +247,9 @@
         <li><span class="mk f"></span>Female</li>
         <li><span class="mk m"></span>Male</li>
         {#if user}
-          <li><span class="mk you"></span>&nbsp;You · dashed: 95% range</li>
+          <li>
+            <span class="mk you"></span>&nbsp;You (dashed line: 95% range)
+          </li>
         {/if}
         {#if trail.some((p) => p.id)}
           <li>
@@ -265,10 +269,9 @@
             trigger="About the labels"
           >
             <p>
-              Female and Male are the labels in the metadata of the reference
-              corpora (LibriSpeech and VCTK). They are the datasets'
-              self-reported labels, and may not match how each person describes
-              themselves.
+              Female and Male are the labels used by the two public voice
+              collections (LibriSpeech and VCTK). A person may describe
+              themselves differently.
             </p>
           </Dialog>
         </li>
@@ -276,14 +279,18 @@
     {:else}
       <table class="data">
         <caption class="sr-only">
-          Reference speakers and you, for the voices the filters show
+          Voices on the map, with you included
         </caption>
         <thead>
           <tr>
             <th scope="col">Group</th>
             <th scope="col">n</th>
-            <th scope="col">Pitch, median (10th to 90th), Hz</th>
-            <th scope="col">Scale, median (10th to 90th)</th>
+            <th scope="col">
+              Pitch in Hz: middle value (range of the middle 80%)
+            </th>
+            <th scope="col">
+              Resonance: middle value (range of the middle 80%)
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -303,7 +310,7 @@
                   {g.scaleHi.toFixed(2)})
                 </td>
               {:else}
-                <td colspan="2" class="muted">No voices with these filters</td>
+                <td colspan="2" class="muted">No voices match these filters</td>
               {/if}
             </tr>
           {/each}

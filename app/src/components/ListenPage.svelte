@@ -54,7 +54,7 @@
       stored = await loadStored();
       if (stored && !items.some((i) => i.id in stored!.ratings)) stored = null;
     } catch {
-      error = 'The listening clips are not available on this site yet.';
+      error = 'The voice clips are not available on this site yet.';
     }
     loaded = true;
   });
@@ -179,11 +179,11 @@
     <Card>
       <div class="body">
         <p>
-          {items.length} short voices, one at a time. For each, say how
-          masculine or feminine the voice sounds, from your own impression. Use
-          headphones in a quiet room. About {minutesLeft} minutes
-          {done ? 'are left' : 'in all'}. You can pause at any time; your
-          progress stays in this browser.
+          You will hear {items.length} short voices, one at a time. For each
+          one, rate how masculine or feminine it sounds to you. Use headphones
+          in a quiet room. It takes about {minutesLeft} minutes
+          {done ? 'more' : 'in all'}. You can pause at any time. Your answers
+          are saved only in this browser.
         </p>
         <p class="num" data-testid="progress-text">
           {done} of {items.length} rated
@@ -253,7 +253,7 @@
             onclick={() => void rate('unsure')}
             data-testid="rate-unsure"
             aria-keyshortcuts="8"
-            ><span class="key num">8</span>Can't tell (noise)</Button
+            ><span class="key num">8</span>Can't tell (too noisy)</Button
           >
           <Button
             variant="ghost"
@@ -276,11 +276,12 @@
             icon={Pause}
             onclick={pause}
             data-testid="pause"
-            >Pause for now</Button
+            >Pause</Button
           >
         </div>
         <p class="hint">
-          Keys: 1 to 7 rate, 8 can't tell, 9 more than one voice, R plays again.
+          Keyboard: 1 to 7 to rate, 8 for can't tell, 9 for more than one voice,
+          R to play again.
         </p>
       </div>
     </Card>

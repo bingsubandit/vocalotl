@@ -42,69 +42,71 @@ interface Copy {
 /// One entry per check id that can come out 'suspect'.
 export const CHECK_COPY: Record<string, Copy> = {
   level: {
-    title: 'Too quiet.',
-    fix: 'Move the microphone closer (a hand span) and speak at your normal volume.',
+    title: 'The recording is too quiet.',
+    fix: 'Move the microphone closer, about a hand’s width from your mouth. Speak at your normal volume.',
     effect:
-      'Quiet audio sinks into noise and makes the resonance measure less accurate.',
+      'Quiet sound is harder to tell from background noise, so the resonance is less accurate.',
   },
   clipping: {
-    title: 'Distorted: the loudest parts hit the limit.',
+    title: 'The recording is too loud, so the loudest parts are cut off.',
     fix: 'Move the microphone farther away or lower the input volume.',
-    effect: 'Clipping changes the sound and biases the resonance measure.',
+    effect: 'Cut-off sound changes the result, and the resonance will be off.',
   },
   noise: {
-    title: 'Too noisy.',
+    title: 'There is too much background noise.',
     fix: 'Find a quieter room and hold the microphone closer.',
-    effect: 'Noise makes pitch and resonance less certain.',
+    effect: 'Background noise makes pitch and resonance less accurate.',
   },
   gate: {
     title:
-      'Silences are empty: a noise gate or suppressor is cutting the sound.',
-    fix: 'Turn off noise suppression or voice isolation (iPhone: Control Center, Mic Mode, Standard), or use another microphone.',
+      'Quiet moments are completely silent. Your microphone or device is cutting out quiet sound.',
+    fix: 'Turn off noise reduction or Voice Isolation. On iPhone: open Control Center, tap Mic Mode, choose Standard. Or use another microphone.',
     effect:
-      'A gate clips quiet starts and ends of sounds; resonance may be off.',
+      'The start and end of words may be cut off, so the resonance may be off.',
   },
   hum: {
-    title: "There's a hum in the background.",
-    fix: 'Unplug a nearby charger or move away from it.',
+    title: 'There is a steady hum in the background.',
+    fix: 'Unplug nearby chargers or move away from them.',
     effect:
-      'A steady hum can be mistaken for a very low voice. The hum was taken out of your pitch measurement, but a quieter room is still better.',
+      'A hum can be mistaken for a very low voice. We removed it from your pitch, but a quieter room still gives a better result.',
   },
   'agc-release': {
-    title: 'The microphone raises its volume in pauses.',
-    fix: 'Turn off automatic gain in your system settings, or use another microphone.',
+    title: 'The microphone gets louder during pauses.',
+    fix: 'Turn off automatic volume (also called auto gain) in your device settings, or use another microphone.',
     effect:
-      'Gain changes mostly matter for weight measures; pitch and resonance are only mildly affected.',
+      'This mostly affects voice weight (how heavy or light a voice sounds), which this app does not measure. It slightly affects pitch and resonance.',
   },
   'nr-hangover': {
-    title: 'Background sound fades after you speak: noise suppression is on.',
-    fix: 'Turn off noise suppression or voice isolation (iPhone: Mic Mode, Standard), or use another microphone.',
-    effect: 'Suppression reshapes the spectrum; resonance may be off.',
+    title: 'Background sound fades out after you speak. Noise reduction is on.',
+    fix: 'Turn off noise reduction or Voice Isolation. On iPhone: open Control Center, tap Mic Mode, choose Standard. Or use another microphone.',
+    effect: 'Noise reduction changes your voice, so the resonance may be off.',
   },
   bandlimit: {
-    title: 'This microphone cuts off high sounds.',
-    fix: 'Use the built-in or a wired microphone, not a Bluetooth headset.',
+    title: 'This microphone does not pick up high sounds.',
+    fix: 'Use the built-in microphone or a wired one. Do not use a Bluetooth headset.',
     effect:
-      'Missing highs mostly harm weight and /s/ measures; the effect on resonance is not known yet.',
+      'Missing high sounds mostly affect voice weight and “s” sounds. We do not know yet how much they affect resonance.',
   },
   'voice-isolation': {
-    title: 'Voice Isolation is on and changes the sound.',
-    fix: 'Control Center, Mic Mode, Standard; then record again.',
+    title: 'Voice Isolation is on. It changes your voice.',
+    fix: 'Open Control Center, tap Mic Mode, choose Standard. Then make a new recording.',
     effect:
-      'The filter removes parts of the sound; do not trust readings from this recording.',
+      'The filter removes parts of your voice. Do not rely on the numbers from this recording.',
   },
   'settings-ignored': {
-    title: 'The browser kept its sound processing on.',
+    title: 'The browser did not turn off its sound processing.',
     fix: 'Try another browser or microphone.',
-    effect: 'Processed audio can change both pitch tracking and resonance.',
+    effect: 'Processed sound can change your pitch and resonance results.',
   },
 };
 
 export const INCONCLUSIVE_COPY: Record<string, string> = {
-  voice: 'Not enough voice for every check.',
-  pause: 'No quiet stretch of 0.6 s, so the noise checks were skipped.',
-  'agc-release': 'No pause after your voice, so the gain check was skipped.',
-  bandlimit: 'The band-limit check could not run.',
+  voice: 'There was not enough speech for every check.',
+  pause:
+    'There was no quiet pause of at least 0.6 seconds, so the noise checks were skipped.',
+  'agc-release':
+    'There was no pause after you spoke, so the volume check was skipped.',
+  bandlimit: 'The check for missing high sounds could not run.',
 };
 
 export function findingsToFlags(
@@ -176,35 +178,37 @@ export function assessPassage(p: PassageLike, checks: CheckReport): Flag[] {
     flags.push({
       id: 'incomplete-read',
       level: 'problem',
-      title: `Only ${p.wordsFound} of ${p.wordsInScript} passage words found.`,
+      title: `Only ${p.wordsFound} of ${p.wordsInScript} words from the passage were found.`,
       fix: 'Read the whole passage at a steady pace.',
-      effect: 'Fewer vowels mean a wider uncertainty on the resonance scale.',
+      effect: 'With fewer words, the resonance number is less exact.',
     });
   }
   if (p.garbageFrac > L.maxGarbageFrac) {
     flags.push({
       id: 'unmatched-speech',
       level: 'problem',
-      title: 'Much of the recording did not match the text.',
-      fix: 'Read the text as written, without extra talking.',
+      title: 'Much of the recording did not match the passage.',
+      fix: 'Read the passage as written. Do not add extra words.',
       effect:
-        'Sounds that do not match the text are not used, which widens the uncertainty.',
+        'Sounds that do not match the passage are not used, so the result is less exact.',
     });
   }
   if (p.vowelTokens < L.minVowelTokens) {
     flags.push({
       id: 'few-vowels',
       level: 'problem',
-      title: `Only ${p.vowelTokens} vowel sounds long enough to measure.`,
+      title: `Only ${p.vowelTokens} sounds were long enough to measure.`,
       fix: 'Read the whole passage.',
-      effect: 'The resonance scale rests on few sounds and is less certain.',
+      effect:
+        'The resonance number uses only a few sounds, so it is less exact.',
     });
   }
   if ((p.creakFrac ?? 0) >= L.creakNoteFrac) {
     flags.push({
       id: 'creaky',
       level: 'note',
-      title: 'Some of your reading was creaky; it was left out of your pitch.',
+      title:
+        'Part of your reading had creaky voice. We left it out of the pitch.',
       fix: '',
       effect: '',
     });
@@ -213,10 +217,10 @@ export function assessPassage(p: PassageLike, checks: CheckReport): Flag[] {
     flags.push({
       id: 'unsure-alignment',
       level: 'problem',
-      title: 'Vowels were hard to locate.',
-      fix: 'Record somewhere quieter, closer to the microphone.',
+      title: 'The app could not find some sounds in your recording.',
+      fix: 'Record in a quieter place, closer to the microphone.',
       effect:
-        'Vowels measured in the wrong place give a less certain resonance scale.',
+        'If the sounds are found in the wrong place, the resonance number is less exact.',
     });
   }
   return flags;

@@ -138,7 +138,7 @@
   </div>
 {:else if missing}
   <p class="small muted" data-testid="no-recording">
-    No recording is stored for this session.
+    There is no saved recording for this session.
   </p>
 {/if}
 

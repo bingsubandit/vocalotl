@@ -59,7 +59,7 @@
 {:else}
   <div class="loading" data-testid="map-loading">
     <h1>Map</h1>
-    <p class="muted" role="status">Loading the reference voices…</p>
+    <p class="muted" role="status">Loading the voices…</p>
   </div>
 {/if}
 

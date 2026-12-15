@@ -57,8 +57,11 @@
   const HEAD = ['Stay quiet', 'Say “aaah”', 'Stay quiet again'];
   const left = $derived(phaseLeft(elapsed));
   const sub = $derived(
-    ['as quiet as you can', 'steady, comfortable', 'nearly done'][phase] +
-      `, ${left} more second${left === 1 ? '' : 's'}`,
+    [
+      'Stay as quiet as you can',
+      'Keep saying “aaah” at a steady volume',
+      'Nearly done',
+    ][phase] + `, ${left} more second${left === 1 ? '' : 's'}`,
   );
   // Quiet phases are meant to be quiet: the level is judged only while the vowel is held.
   const judged = $derived(phase === 1);
@@ -82,10 +85,25 @@
     return fs.length ? 'ok' : 'skipped';
   }
   const TEXT: Record<string, [string, string, string, string]> = {
-    level: ['Level good', 'Level too quiet', 'Level not checked', 'Level'],
-    clipping: ['No clipping', 'Clipping', 'Clipping not checked', 'Clipping'],
-    noise: ['Noise low', 'Too noisy', 'Noise not checked', 'Noise'],
-    mic: ['Mic clean', 'Mic issue', 'Mic not checked', 'Mic'],
+    level: ['Volume good', 'Volume too quiet', 'Volume not checked', 'Volume'],
+    clipping: [
+      'Not too loud',
+      'Too loud, sound is cut off',
+      'Loudness not checked',
+      'Loudness',
+    ],
+    noise: [
+      'Background noise low',
+      'Too much background noise',
+      'Background noise not checked',
+      'Background noise',
+    ],
+    mic: [
+      'Microphone fine',
+      'Microphone problem',
+      'Microphone not checked',
+      'Microphone',
+    ],
   };
   const GROUPS: Record<string, string[]> = {
     level: ['level'],
@@ -141,7 +159,10 @@
     <div class="hero">
       <IconBadge icon={Ear} name="ear" size={media.compact ? 88 : 112} />
       <h1 tabindex="-1" data-autofocus>Sound check</h1>
-      <p class="sub">9 seconds: stay quiet, say “aaah”, stay quiet.</p>
+      <p class="sub">
+        The check takes 9 seconds. Stay quiet, then say “aaah”, then stay quiet
+        again.
+      </p>
     </div>
     <div class="phases" aria-hidden="true">
       {#each PHASES as p, i (i)}
@@ -201,7 +222,7 @@
             {ZONE_LABEL[zone]}
           </span>
         {:else}
-          <span class="zone-badge">Listening</span>
+          <span class="zone-badge">Waiting for sound</span>
         {/if}
       </div>
       <LevelMeter level={pos} zone={zone ?? 'good'} />
@@ -227,7 +248,7 @@
         icon={RotateCcw}
         variant={blocked ? 'primary' : 'secondary'}
         onclick={onagain}
-        >Do the check again</Button
+        >Check again</Button
       >
       <Button
         icon={ArrowRight}
@@ -235,11 +256,13 @@
         onclick={oncontinue}
         data-testid="continue"
       >
-        {blocked ? 'Continue anyway' : 'Continue to the reading'}
+        {blocked ? 'Continue anyway' : 'Continue to the passage'}
       </Button>
     </div>
     {#if blocked}
-      <p class="small muted center">Results will carry these warnings.</p>
+      <p class="small muted center">
+        These warnings will be saved with your result.
+      </p>
     {/if}
   {/if}
 </div>

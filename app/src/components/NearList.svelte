@@ -39,7 +39,7 @@
   <section class="card" aria-labelledby="near-h">
     <h3 id="near-h">Voices near you</h3>
     <p class="small muted">
-      The five closest reference speakers in pitch and resonance.
+      The five voices closest to yours in pitch and resonance.
     </p>
     <ol class="near">
       {#each rows as r (r.i)}

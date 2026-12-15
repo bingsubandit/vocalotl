@@ -10,8 +10,8 @@
   <h1>Practice</h1>
   <Badge kind="accent">Soon</Badge>
   <p class="muted">
-    Guided exercises will live here. For now, record to see where your voice
-    sits.
+    Guided exercises are not available yet. For now, make a recording to see how
+    your voice compares.
   </p>
 </section>
 

@@ -90,7 +90,7 @@
   const breaks = $derived(methodBreaks(reson));
   const cards = $derived(summaryCards(oldest));
   const flagged = $derived(reson.filter((p) => p.flag).length);
-  const FLAG_NOTE = `Pitch more than ${F0_FLAG_ST} semitones above start: resonance reads slightly high.`;
+  const FLAG_NOTE = `Your pitch was more than ${F0_FLAG_ST} semitones higher than at the start. Resonance may read slightly high.`;
   const hasTarget = $derived(!!targets.pitch || !!targets.scale);
   const byId = $derived(new Map(oldest.map((s) => [s.id, s])));
 
@@ -180,7 +180,7 @@
           {#if cards.pitch.missing}
             <b>Pitch: not compared</b>
             <div class="sm muted">
-              Not measured in the first or the latest session.
+              Pitch could not be measured in the first or the latest session.
             </div>
           {:else}
             <b
@@ -193,8 +193,8 @@
             <div class="sm muted">
               {cards.pitch.from.toFixed(0)} → {cards.pitch.to.toFixed(0)} Hz ({
               signed(cards.pitch.st, 1)} semitones)<span class="hide-sm"
-                >. A plain difference: pitch has no measurement-noise check
-                yet</span
+                >. This is only the difference. There is no check yet for
+                whether it is a real change</span
               >.
             </div>
           {/if}
@@ -220,8 +220,8 @@
             <div class="sm muted">
               {cards.scale.from.toFixed(2)} → {cards.scale.to.toFixed(2)
               }<span class="hide-sm"
-                >. Your first and latest sessions were measured with different
-                versions of the method</span
+                >. The first and latest sessions were measured with different
+                versions of the app, so they cannot be compared</span
               >.
             </div>
           {:else if cards.scale.dir === 'none'}
@@ -229,7 +229,8 @@
             <div class="sm muted">
               {cards.scale.from.toFixed(2)} → {cards.scale.to.toFixed(2)
               }<span class="hide-sm"
-                >. Still within measurement noise; keep recording</span
+                >. The change may be measurement error. Keep recording to find
+                out</span
               >.
             </div>
           {:else}
@@ -239,7 +240,9 @@
             >
             <div class="sm muted">
               {cards.scale.from.toFixed(2)} → {cards.scale.to.toFixed(2)
-              }<span class="hide-sm">. More than measurement noise</span>.
+              }<span class="hide-sm"
+                >. The change is larger than the usual measurement error</span
+              >.
             </div>
           {/if}
         </div>
@@ -338,8 +341,8 @@
               stroke="var(--accent-data)"
               stroke-width="2"
             /></svg
-          >Pitch {F0_FLAG_ST}+ semitones above start: resonance reads slightly
-          high</span
+          >Your pitch was more than {F0_FLAG_ST} semitones higher than at the
+          start. Resonance may read slightly high.</span
         >
       {/if}
       {#if reference}
@@ -357,7 +360,7 @@
       </div>
       <p class="lead">Make a new recording on another day to see a trend</p>
       <p class="muted">
-        One session is your baseline; the charts start with the second.
+        You have one session so far. Charts appear after your second session.
       </p>
       <Button
         variant="secondary"
@@ -373,17 +376,17 @@
       <div class="ghostchart" aria-hidden="true">
         <Sparkline points={NO_POINTS} label="" />
       </div>
-      <p class="lead">Nothing to chart yet.</p>
+      <p class="lead">No sessions yet.</p>
       <p class="muted">
-        Record on two different days to see a trend. Each session is listed
-        here.
+        Record on two different days to see a trend. Your sessions will be
+        listed here.
       </p>
       <Button
         variant="secondary"
         icon={MicIcon}
         href="#/"
         data-testid="empty-record"
-        >Record</Button
+        >New recording</Button
       >
     </section>
   {/if}
@@ -392,7 +395,7 @@
       <section class="card" aria-labelledby="cal-h">
         <div class="card-head">
           <span class="ico"><Calendar size={18} aria-hidden="true" /></span>
-          <h2 id="cal-h">When you recorded</h2>
+          <h2 id="cal-h">Recording dates</h2>
         </div>
         <CalendarStrip
           times={sessions.map((s) => Date.parse(s.createdAt))}

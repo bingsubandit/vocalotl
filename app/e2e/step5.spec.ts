@@ -221,9 +221,9 @@ test.describe('desktop 1440', () => {
     expect(near.length).toBe(2);
     expect(near[1].x - near[0].x).toBeGreaterThan(8);
     await page.mouse.click(near[1].x, near[1].y);
-    await expect(page.getByRole('group', { name: /voices here/ })).toHaveCount(
-      0,
-    );
+    await expect(
+      page.getByRole('group', { name: /voices at this spot/ }),
+    ).toHaveCount(0);
     await expect(inspector(page)).toContainText('VCTK');
   });
 

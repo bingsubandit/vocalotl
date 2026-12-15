@@ -189,7 +189,7 @@
       {#if user && hasAudio && clip}
         <div class="swap">
           <Button variant="secondary" icon={Swap} onclick={meThenVoice}
-            >Me, then this voice</Button
+            >Play mine, then this voice</Button
           >
         </div>
       {/if}
@@ -297,7 +297,7 @@
   {:else}
     <p class="sm muted empty">
       Select a voice on the map to hear it, see its numbers and compare it with
-      you.
+      your voice.
     </p>
   {/if}
 </aside>

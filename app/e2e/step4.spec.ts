@@ -115,7 +115,7 @@ test('progress charts: points, F0 flag, target band, trend, tooltip, keyboard', 
     .evaluateAll((g) => g.map((x) => (x as SVGElement).dataset.flag));
   expect(flags).toEqual(['false', 'false', 'false', 'true', 'false', 'false']);
   await expect(page.getByTestId('flag-note')).toContainText(
-    'Pitch 2+ semitones above start',
+    'Your pitch was more than 2 semitones higher than at the start',
   );
   await expect(page.getByTestId('trend-scale')).toContainText(
     'Resonance: clear change',
@@ -149,7 +149,7 @@ test('progress charts: points, F0 flag, target band, trend, tooltip, keyboard', 
   // the card says what the point is; the hollow ring is explained by the legend and the chart's text label
   await expect(
     page.getByTestId('chart-scale').getByRole('group'),
-  ).toHaveAttribute('aria-label', /semitones above start/);
+  ).toHaveAttribute('aria-label', /semitones higher than at the start/);
   await expect(page.getByTestId('tip-scale')).toContainText('Open session');
   // the other chart shows the guide line only, not a second tooltip
   await expect(page.getByTestId('tip-pitch')).toHaveCount(0);
@@ -303,7 +303,9 @@ test('a fresh measurement keeps its recording; delete one, export with audio, de
   await page.getByRole('link', { name: 'Settings' }).click();
   await page.getByTestId('delete-recordings').click();
   await expect(
-    page.getByRole('status').filter({ hasText: 'No recordings are stored' }),
+    page
+      .getByRole('status')
+      .filter({ hasText: 'There are no recordings to delete' }),
   ).toBeVisible();
 });
 
@@ -318,11 +320,11 @@ test('a session on an older method is recomputed from its stored recording', asy
   ]);
   await page.goto('./#/progress');
   const notice = page.getByTestId('recompute-notice');
-  await expect(notice).toContainText('has been updated');
-  await expect(notice).toContainText('1 has no saved recording');
+  await expect(notice).toContainText('now measures differently');
+  await expect(notice).toContainText('1 session has no saved recording');
   await page.getByTestId('recompute').click();
   await expect(page.getByTestId('recompute-done')).toContainText(
-    'Recomputed 1 session',
+    'Measured 1 session again',
     {
       timeout: 90_000,
     },

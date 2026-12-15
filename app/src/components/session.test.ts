@@ -43,7 +43,7 @@ describe('SessionPage, from memory (a session the browser would not store)', () 
       onnew: noop,
     });
     expect(screen.getByTestId('session-title')).toHaveTextContent(
-      'Your voice today',
+      'Your result today',
     );
     expect(screen.queryByTestId('saved-badge')).toBeNull();
     expect(screen.getByTestId('pitch')).toHaveTextContent('200');
@@ -51,7 +51,7 @@ describe('SessionPage, from memory (a session the browser would not store)', () 
       '95% range 1.01–1.10',
     );
     expect(await screen.findByTestId('prediction')).toHaveTextContent(
-      /coming later/i,
+      /not available yet/i,
     );
     expect(screen.getByTestId('saved-note')).toHaveTextContent(
       'would not store',
@@ -60,9 +60,9 @@ describe('SessionPage, from memory (a session the browser would not store)', () 
     expect(chip).toHaveAttribute('aria-expanded', 'false');
     await fireEvent.click(chip);
     expect(chip).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByText(/provisional/)).toBeInTheDocument();
+    expect(screen.getByText(/still being tested/)).toBeInTheDocument();
     expect(
-      screen.getByText(/Use the built-in or a wired microphone/),
+      screen.getByText(/Use the built-in microphone or a wired one/),
     ).toBeInTheDocument();
     expect(screen.queryByRole('tab')).toBeNull();
     // nothing is stored: no player, no navigation, no menu
@@ -109,7 +109,7 @@ describe('SessionPage, a stored session', () => {
       '190 → 193 Hz · difference only',
     );
     expect(screen.getByTestId('compare-resonance')).toHaveTextContent(
-      'within measurement noise',
+      'small enough that it may be measurement error',
     );
     expect(await screen.findByTestId('waveform')).toBeInTheDocument();
     // the compare chip hides and shows the panel and keeps its state in aria-expanded
@@ -142,7 +142,7 @@ describe('SessionPage, a stored session', () => {
     await seed();
     render(SessionPage, { id: 'a', reference: null, onnew: noop });
     expect(await screen.findByTestId('no-recording')).toHaveTextContent(
-      'No recording kept.',
+      'No recording saved.',
     );
     expect(screen.queryByTestId('waveform')).toBeNull();
     expect(screen.getByTestId('pitch')).toHaveTextContent('186');
@@ -163,7 +163,7 @@ describe('SessionPage, a stored session', () => {
     await seed();
     render(SessionPage, { id: 'zzz', reference: null, onnew: noop });
     expect(await screen.findByTestId('session-missing')).toHaveTextContent(
-      'not here',
+      'not found',
     );
   });
 
@@ -205,10 +205,10 @@ describe('session view helpers', () => {
     const t = Object.fromEntries(checkTiles(s.result).map((x) => [x.id, x]));
     expect(t.level).toMatchObject({ status: 'ok', value: '−18 dB' });
     expect(t.clipping.value).toBe('none');
-    expect(t.noise.value).toBe('SNR 31 dB');
+    expect(t.noise.value).toBe('Voice 31 dB louder than noise');
     expect(t.gate.status).toBe('ok');
     expect(t.agc).toMatchObject({ status: 'skip', value: 'not checked' });
-    expect(t.band.value).toBe('full');
+    expect(t.band.value).toBe('present');
     expect(t.isolation.status).toBe('ok'); // the detector ran with the band check
     expect(t.creaky.status).toBe('ok');
   });

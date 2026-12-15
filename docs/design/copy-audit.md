@@ -6,7 +6,7 @@ Scope: every user-visible string under `app/src` (components, `lib` message stri
 
 Rules applied: "Writing style" in `docs/design/design-system.md` (section 9). Approved terms kept as they are: "New recording", "Resonance: no clear change yet", "In the typical female range", "Too quiet / A bit quiet / Good / A bit loud / Too loud", "Female" / "Male", "Pitch", "Resonance".
 
-Nothing here is applied yet. Each row is a proposal for owner approval. Line numbers are in the current `main`.
+Applied on Dec 15 after owner approval ("And yes rewording approved"), with the open questions resolved below. The tables keep the proposals as written; where the built text differs (for example a one-sentence line that tests require), the code is the source of truth. Line numbers are in the current `main`.
 
 ## Home (`components/Home.svelte`)
 
@@ -260,15 +260,25 @@ Nothing here is applied yet. Each row is a proposal for owner approval. Line num
 ## Open questions (meaning unclear, not guessed)
 
 - Q1 Home.svelte:157 "Early version": does it mean "the app is unfinished"? Proposed text left unchanged until confirmed.
+  - Resolved: left unchanged. "Early version" is plain English and Settings shows it with the version number (Settings.svelte:362), so it means the app is still being built.
 - Q2 Home.svelte:249: "How listeners are likely to hear your voice" is read here as a female/male perception guess, from SessionPage.svelte:770. Confirm.
+  - Resolved: confirmed. The prediction card is the female or male perception guess (SessionPage "How listeners may hear you"). Home card reads "A guess at whether listeners hear your voice as female or male."
 - Q3 SoundCheck.svelte:60: is the middle phase saying "aaah" at steady volume? Phase text "steady, comfortable" is read as that.
+  - Resolved: confirmed. Only the middle phase judges volume while the vowel is held (SoundCheck.svelte `judged = phase === 1`). Text: "Keep saying “aaah” at a steady volume".
 - Q4 "reference speakers" / "reference voices" / "comparison voices": the app uses the first two. Proposed "comparison voices" everywhere; owner to choose one name.
+  - Resolved by the lead: "comparison voices" everywhere user-visible (including Settings credits, aria-labels of the range strips and the map table).
 - Q5 quality.ts:77, :88: "weight" measures are not in the app now. Is the text for a future feature? Proposed text says so; may be better removed.
+  - Resolved: the messages ARE shown (Findings.svelte renders `effect`). "Weight" is a voice quality the app does not measure, so the text now says "voice weight (how heavy or light a voice sounds), which this app does not measure" and "voice weight and “s” sounds".
 - Q6 "1.00 = reference norm": is 1.00 the average of the comparison voices or a fixed norm? Proposed "average" is a guess.
+  - Resolved: 1.00 is NOT the average of the comparison voices. It is a fixed table of per-vowel norms (`arpa_norms_m1v2.json`, measured on LibriSpeech and VCTK), and the scale is the typical ratio of your vowel resonances to it. Copy says "1.00 is typical for the comparison voices" and "the typical value (1.00)".
 - Q7 "95% range": plain enough once explained; where is the one explanation (describe.ts:33 is the only one)?
+  - Resolved: the one explanation is the details text of the pitch card (describe.ts): "The 95% range shows how sure the number is." The resonance details also say "The true value is between A and B (95% likely)".
 - Q8 VoiceMap.svelte:223 "Find me": proposed "Show me" is not clearly better; may keep.
+  - Resolved: kept "Find me". The button zooms the map onto your own point (MapPlot `findMe`); "Show me" is not clearer.
 - Q9 MapInspector.svelte:299: extract was cut at the line end; confirm the full sentence.
+  - Resolved: the full sentence was "...compare it with you." Now "...compare it with your voice."
 - Q10 MapPlot.svelte:656 "log scale": proposed text is long for an axis label; shorter "Pitch (Hz)" may be enough.
+  - Resolved: axis label is now "Pitch (Hz)". The scale is logarithmic, but the ticks are labelled in Hz and an explanation does not fit an axis label.
 
 ## Count
 

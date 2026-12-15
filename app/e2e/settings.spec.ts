@@ -98,7 +98,7 @@ test('theme: Dark and Light apply at once, are remembered, System follows the de
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   await themeButton(page, 'System').click();
   await expect(page.locator('html')).not.toHaveAttribute('data-theme');
-  await expect(page.getByText('System follows your device')).toBeVisible();
+  await expect(page.getByText('Same as your device')).toBeVisible();
 });
 
 test('storage: counts and sizes come from the stored sessions, the browser estimate is shown', async ({ page }) => {
@@ -151,7 +151,7 @@ test('delete recordings only: asks first, a cancel changes nothing, the sessions
   await page.getByTestId('delete-recordings').click();
   const dlg = page.getByTestId('confirm-delete');
   await expect(dlg).toContainText('2 recordings');
-  await dlg.getByRole('button', { name: 'Keep them' }).click();
+  await dlg.getByRole('button', { name: 'Keep recordings' }).click();
   await expect(dlg).toBeHidden();
   await expect(summary(page)).toContainText('3 sessions · 2 recordings');
 

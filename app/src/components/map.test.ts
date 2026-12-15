@@ -60,19 +60,23 @@ describe('Map v2 component', () => {
     expect(screen.getByTestId('n-F')).toHaveTextContent('3');
     expect(screen.getByTestId('n-M')).toHaveTextContent('0');
     expect(screen.getByRole('table')).toHaveTextContent(
-      'No voices with these filters',
+      'No voices match these filters',
     );
   });
 
-  it('two voices 3 px apart open the "2 voices here" chooser, and choosing one selects it', async () => {
+  it('two voices 3 px apart open the "2 voices at this spot" chooser, and choosing one selects it', async () => {
     render(VoiceMap, { reference: ref, user });
     const plot = screen.getByTestId('plot');
     await click(plot, sc.x(150), sc.y(1));
-    const chooser = await screen.findByRole('group', { name: '2 voices here' });
+    const chooser = await screen.findByRole('group', {
+      name: '2 voices at this spot',
+    });
     const choices = within(chooser).getAllByRole('button', { name: /150 Hz/ });
     expect(choices).toHaveLength(2);
     await fireEvent.click(choices[0]);
-    expect(screen.queryByRole('group', { name: /voices here/ })).toBeNull();
+    expect(
+      screen.queryByRole('group', { name: /voices at this spot/ }),
+    ).toBeNull();
     const panel = screen.getByRole('complementary', { name: 'Selected voice' });
     expect(panel).toHaveTextContent('150 Hz');
     expect(panel).toHaveTextContent('VCTK');

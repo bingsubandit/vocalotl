@@ -73,7 +73,7 @@
       rows
         .map(
           (r) =>
-            `${r.name.toLowerCase()} reference speakers ${fmt(r.b!.p25)} to ${fmt(r.b!.p75)}`,
+            `${r.name.toLowerCase()} comparison voices ${fmt(r.b!.p25)} to ${fmt(r.b!.p75)}`,
         )
         .join(', ') +
       '.',

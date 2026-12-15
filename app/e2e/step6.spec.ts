@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 // Design v3 step 6, the Progress screen: the crosshair and card (hover and keyboard), the time range, every history row
 // and calendar day opening its session, the empty and one-session states, axe at three widths in both schemes, and the
-// Map's "Me, then this voice" in a real browser (carry-over from step 5).
+// Map's "Play mine, then this voice" in a real browser (carry-over from step 5).
 const DAY = 86_400_000;
 interface Seed {
   id: string;
@@ -206,7 +206,7 @@ for (const width of [390, 800, 1440]) {
   }
 }
 
-test('Map: "Me, then this voice" plays your recording, then the voice clip (fake audio)', async ({ page }) => {
+test('Map: "Play mine, then this voice" plays your recording, then the voice clip (fake audio)', async ({ page }) => {
   // every reference clip request gets a short WAV, so the test needs no clip files
   const wav = (() => {
     const n = 8000;
@@ -250,7 +250,9 @@ test('Map: "Me, then this voice" plays your recording, then the voice clip (fake
   await page.goto(`./#/map?voice=${encodeURIComponent(clip)}&session=me`);
   const inspector = page.getByTestId('inspector');
   await expect(inspector).toContainText(/(Female|Male) voice/);
-  await inspector.getByRole('button', { name: 'Me, then this voice' }).click();
+  await inspector
+    .getByRole('button', { name: 'Play mine, then this voice' })
+    .click();
   await expect
     .poll(
       () =>

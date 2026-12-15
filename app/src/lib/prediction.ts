@@ -20,11 +20,11 @@ export interface Predictor {
 
 export const placeholder: Predictor = {
   id: 'placeholder',
-  label: 'Prediction (coming soon)',
+  label: 'Prediction (not available yet)',
   async predict() {
     return {
       status: 'unavailable',
-      message: 'Coming soon.',
+      message: 'Not available yet.',
     };
   },
 };

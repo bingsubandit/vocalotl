@@ -78,7 +78,7 @@
           href={href(s)}
           onclick={top}
           data-testid="open-session"
-          aria-label="Open session, {day(s)} {s.source === 'file' ? 'from a file' : 'microphone'}"
+          aria-label="Open session, {day(s)}, {s.source === 'file' ? 'from a file' : 'recorded with microphone'}"
         >
           <span class="main-t sm">{day(s)}</span>
           <span class="xs muted"
@@ -101,11 +101,11 @@
         {#if s.audio}
           <span
             class="muted ic"
-            title="Recording kept"
+            title="Recording saved"
             data-testid="has-recording"
           >
             <FileAudio size={16} aria-hidden="true" />
-            <span class="sr-only">Recording kept</span>
+            <span class="sr-only">Recording saved</span>
           </span>
         {/if}
         {#if i === 0}
@@ -177,11 +177,11 @@
   }
   body={
     pending?.kind === 'session'
-      ? `${pending ? day(pending.s) : ''}: its numbers${pending?.s.audio ? ' and its recording' : ''} are removed from this browser. It cannot be undone.`
-      : `The recording of ${pending ? day(pending.s) : ''} is removed from this browser. Its numbers stay, but it can no longer be recomputed when the measuring method changes. It cannot be undone.`
+      ? `${pending ? day(pending.s) : ''}: its numbers${pending?.s.audio ? ' and its recording' : ''} are deleted from this browser. You cannot undo this.`
+      : `The recording of ${pending ? day(pending.s) : ''} is deleted from this browser. Its numbers are kept, but the session cannot be measured again when the app is updated. You cannot undo this.`
   }
   confirm={pending?.kind === 'session' ? 'Delete session' : 'Delete recording'}
-  cancel="Keep it"
+  cancel={pending?.kind === 'session' ? 'Keep session' : 'Keep recording'}
   onconfirm={() => void confirm()}
   testid="confirm-row"
 />

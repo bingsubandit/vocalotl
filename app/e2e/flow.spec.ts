@@ -23,7 +23,9 @@ async function expectResults(page: import('@playwright/test').Page) {
   await expect(page.getByTestId('resonance')).toContainText(
     /95% range \d\.\d\d–\d\.\d\d/,
   );
-  await expect(page.getByTestId('prediction')).toContainText(/coming later/i);
+  await expect(page.getByTestId('prediction')).toContainText(
+    /not available yet/i,
+  );
 }
 
 test('uploading a recording gives results, a map and a saved session', async ({ page }) => {
@@ -31,7 +33,7 @@ test('uploading a recording gives results, a map and a saved session', async ({ 
   await page.getByTestId('file-input').setInputFiles(fixture);
   await expectResults(page);
   await page.getByTestId('checks-chip').click();
-  await expect(page.getByText(/provisional/).first()).toBeVisible();
+  await expect(page.getByText(/still being tested/).first()).toBeVisible();
   // the page has a map preview; the interactive map is one click away, focused on this session
   await expect(
     page.getByRole('img', { name: /Pitch and resonance map/ }),
@@ -160,7 +162,7 @@ test('microphone flow: sound check, reading, results (fake device plays the fixt
   // The fixture is 16 kHz: above 8 kHz the capture is empty, which the band-limit check must report, and nothing else.
   await expect(page.getByTestId('problems').locator('li')).toHaveCount(1);
   await expect(page.getByTestId('problems')).toContainText(
-    'cuts off high sounds',
+    'does not pick up high sounds',
   );
   await page.getByTestId('continue').click();
   await expect(page.getByTestId('passage')).toContainText(

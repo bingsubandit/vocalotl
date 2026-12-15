@@ -77,7 +77,7 @@ describe('Progress page', () => {
       'false',
     ]);
     expect(screen.getByTestId('flag-note')).toHaveTextContent(
-      'Pitch 2+ semitones above start: resonance reads slightly high',
+      'Your pitch was more than 2 semitones higher than at the start. Resonance may read slightly high.',
     );
     expect(screen.getByTestId('target-scale')).toBeInTheDocument();
     expect(screen.queryByTestId('target-pitch')).toBeNull();
@@ -90,7 +90,7 @@ describe('Progress page', () => {
       'Pitch: +10 Hz since you started',
     );
     expect(screen.getByTestId('trend-pitch')).toHaveTextContent(
-      'pitch has no measurement-noise check yet',
+      'There is no check yet for whether it is a real change',
     );
     expect(screen.getAllByTestId('session-row')).toHaveLength(4);
     expect(screen.getByTestId('calendar')).toHaveTextContent(
@@ -107,7 +107,7 @@ describe('Progress page', () => {
       'Resonance: no clear change yet',
     );
     expect(screen.getByTestId('trend-scale')).toHaveTextContent(
-      'Still within measurement noise',
+      'The change may be measurement error',
     );
   });
 
@@ -249,8 +249,8 @@ describe('recompute notice', () => {
     const ondone = vi.fn();
     render(RecomputeNotice, { sessions: [a, b], current: 2, run, ondone });
     const n = screen.getByTestId('recompute-notice');
-    expect(n).toHaveTextContent('1 session was measured with the old method');
-    expect(n).toHaveTextContent('1 has no saved recording');
+    expect(n).toHaveTextContent('1 session was measured with the old version');
+    expect(n).toHaveTextContent('1 session has no saved recording');
     expect(screen.getByTestId('recompute')).toBeEnabled();
   });
 });
@@ -269,7 +269,7 @@ describe('recompute button', () => {
     render(RecomputeNotice, { sessions, current: 2, run, ondone });
     await fireEvent.click(screen.getByTestId('recompute'));
     expect(await screen.findByTestId('recompute-done')).toHaveTextContent(
-      'Recomputed 1 session.',
+      'Measured 1 session again.',
     );
     expect(run).toHaveBeenCalledTimes(1);
     const [s] = await listSessions();

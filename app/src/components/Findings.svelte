@@ -14,7 +14,7 @@
         <strong><span aria-hidden="true">⚠ </span>{f.title}</strong>
         <p>{f.fix}</p>
         <details class="small">
-          <summary>Effect on the numbers</summary>
+          <summary>How this affects your numbers</summary>
           {f.effect}
         </details>
       </li>
@@ -28,7 +28,7 @@
     {/each}
   </ul>
 {/if}
-<p class="small muted">Check limits are provisional.</p>
+<p class="small muted">These checks are still being tested and may change.</p>
 
 <style>
   .flags {

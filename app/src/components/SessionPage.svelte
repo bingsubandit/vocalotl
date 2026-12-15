@@ -384,9 +384,9 @@
   <p class="muted" role="status">Loading…</p>
 {:else if !session || !cues}
   <div class="stack" data-testid="session-missing">
-    <h1>This session is not here</h1>
+    <h1>This session was not found</h1>
     <p class="muted">
-      It may have been deleted, or it is stored in another browser.
+      It may have been deleted, or it was saved in a different browser.
     </p>
     <div class="row">
       <Button variant="secondary" icon={ArrowLeft} href="#/progress"
@@ -421,7 +421,7 @@
                 >
               {/if}
             </div>
-            <h1 data-testid="session-title">Your voice today</h1>
+            <h1 data-testid="session-title">Your result today</h1>
           {:else}
             <div class="sub">
               {#if transient}
@@ -511,7 +511,9 @@
             >
           {:else}
             <span><b>Pitch not compared</b></span>
-            <span class="muted">Not measured in both sessions.</span>
+            <span class="muted"
+              >Pitch could not be measured in one or both sessions.</span
+            >
           {/if}
         </div>
         <div class="m" data-testid="compare-resonance">
@@ -523,8 +525,8 @@
             >{cmpData.scale.a.toFixed(2)} → {cmpData.scale.b.toFixed(2)} ·
             {
               cmpReliable
-                ? 'more than measurement noise'
-                : 'within measurement noise'
+                ? 'larger than the usual measurement error'
+                : 'small enough that it may be measurement error'
             }</span
           >
         </div>
@@ -539,9 +541,9 @@
       <section class="card noaudio" data-testid="no-recording">
         <span class="i"><MicOff size={20} aria-hidden="true" /></span>
         <span
-          ><b>No recording kept.</b>
+          ><b>No recording saved.</b>
           <span class="muted"
-            >The audio was deleted; the results below stay.</span
+            >The recording was deleted. The results below are still saved.</span
           ></span
         >
       </section>
@@ -584,7 +586,7 @@
               95% range {cues.f0MedianCi[0].toFixed(0)}–{
               cues.f0MedianCi[1].toFixed(0)} Hz ·
             {/if}
-            upper range (p90) {cues.f0P90Hz.toFixed(0)} Hz
+            highest 10% above {cues.f0P90Hz.toFixed(0)} Hz
           </div>
           <div class="strip">
             <DistStrip
@@ -633,7 +635,7 @@
         </div>
         <div class="ci num">
           95% range {cues.scaleCi[0].toFixed(2)}–{cues.scaleCi[1].toFixed(2)} ·
-          1.00 = reference norm
+          1.00 is typical for the comparison voices
         </div>
         <div class="strip">
           <DistStrip
@@ -693,7 +695,10 @@
             <span class="ico"><Users size={18} aria-hidden="true" /></span>
             <h2>{fresh ? 'Voices near you' : 'Voices near this session'}</h2>
           </div>
-          <p class="muted">Needs a pitch number to find similar voices.</p>
+          <p class="muted">
+            Voices near yours cannot be shown because your pitch was not
+            measured.
+          </p>
         </section>
       {/if}
     </div>
@@ -754,7 +759,9 @@
             </div>
           </div>
         {/each}
-        <p class="small muted">Check limits are provisional.</p>
+        <p class="small muted">
+          These checks are still being tested and may change.
+        </p>
       </div>
     </details>
 
@@ -767,27 +774,28 @@
             <div class="small muted">
               {
                 prediction?.status === 'unavailable'
-                  ? 'Gender-perception prediction · coming later'
+                  ? 'Not available yet'
                   : prediction
                     ? prediction.explanation
-                    : 'Gender-perception prediction · coming later'
+                    : 'Not available yet'
               }
             </div>
           </div>
         </section>
         <Collapsible title="How are these measured?" icon={CircleHelp}>
           <p>
-            The app matches your reading to the known text to find every vowel,
-            measures its first three resonances (formants) and compares them
-            with the reference vowel norms. The resonance scale is the typical
-            ratio over all vowels. Pitch is tracked over the recording. All of
-            this runs in your browser; nothing is uploaded.
+            The app finds each vowel in your reading and measures how it
+            resonates. It compares this with typical values measured from the
+            comparison voices. The resonance number is the average ratio over
+            all vowels. Pitch is measured across the whole recording. Everything
+            is done in your browser. Nothing is uploaded.
           </p>
           <p>{describeQuality(session.result.passage)}</p>
           <p>
-            The reference speakers are {reference?.n ?? 0} voices from open
-            corpora (LibriSpeech, VCTK), shown by the label in the corpus
-            metadata, which may not match how each person describes themselves.
+            The comparison voices are {reference?.n ?? 0} recordings from two
+            public collections (LibriSpeech and VCTK). Female and Male are the
+            labels those collections give. A person may describe themselves
+            differently.
           </p>
           <p>
             Voice clips: LibriSpeech (Panayotov et al., 2015) and VCTK
@@ -847,11 +855,11 @@
   }
   body={
     confirm === 'session'
-      ? `${session ? dayOf(session.createdAt, true) : ''}: its numbers${session?.audio ? ' and its recording' : ''} are removed from this browser. It cannot be undone.`
-      : `The recording of ${session ? dayOf(session.createdAt, true) : ''} is removed from this browser. Its numbers stay, but it can no longer be recomputed when the measuring method changes. It cannot be undone.`
+      ? `${session ? dayOf(session.createdAt, true) : ''}: its numbers${session?.audio ? ' and its recording' : ''} are deleted from this browser. You cannot undo this.`
+      : `The recording of ${session ? dayOf(session.createdAt, true) : ''} is deleted from this browser. Its numbers are kept, but the session cannot be measured again when the app is updated. You cannot undo this.`
   }
   confirm={confirm === 'session' ? 'Delete session' : 'Delete recording'}
-  cancel="Keep it"
+  cancel={confirm === 'session' ? 'Keep session' : 'Keep recording'}
   onconfirm={doDelete}
   testid="confirm-session-delete"
 />

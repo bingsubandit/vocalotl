@@ -32,7 +32,7 @@ for (const width of [390, 1280]) {
       await expect(
         page.getByRole('heading', {
           level: 1,
-          name: 'See where your voice sits.',
+          name: 'See how your voice compares.',
         }),
       ).toBeVisible();
       await expect(page.getByTestId('start-mic')).toBeVisible();
@@ -74,7 +74,7 @@ test('the early-version notice is on the first-visit Home only', async ({ page }
   await page.goto('./');
   await expect(page.getByTestId('banner')).toContainText('Early version');
   await expect(page.getByTestId('banner')).toContainText(
-    'Stays in this browser',
+    'Saved only on this device',
   );
   await page.goto('./#/map');
   await expect(page.getByTestId('banner')).toHaveCount(0);

@@ -63,7 +63,8 @@
       <h2 id="near-h">{title}</h2>
       <span class="spacer"></span>
       <span class="xs muted"
-        >closest {rows.length} of {reference.n.toLocaleString('en')}</span
+        >{rows.length} closest voices of
+        {reference.n.toLocaleString('en')}</span
       >
     </div>
     <ol class="list">

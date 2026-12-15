@@ -136,7 +136,9 @@
     applyTheme(theme);
     void loadReference(`${base}data/reference.json`).then(
       (r) => (reference = r),
-      () => (error = 'The reference speakers could not be loaded.'),
+      () =>
+        (error =
+          'The comparison voices could not be loaded. Reload the page to try again.'),
     );
     void loadThresholds(`${base}data/thresholds.json`).then(
       (t) => (thr = t),
@@ -347,12 +349,12 @@
         justSaved.id = s.id;
         justSaved.note = saved.audioSaved
           ? ''
-          : 'Saved in this browser without the recording (there was no room). Delete old recordings in Settings to make space.';
+          : 'Your result is saved, but the recording is not. There was not enough space. Delete old recordings in Settings to free space.';
         unsaved = null;
       } catch {
         unsaved = s;
         unsavedNote =
-          'This browser would not store the session (private mode?). Your results are shown but not saved.';
+          'Your result could not be saved. This can happen in a private window. You can see it now, but it will be gone when you close the page.';
       }
       mic?.close();
       mic = null;
@@ -411,7 +413,7 @@
         type="button"
         class="brand"
         onclick={reset}
-        aria-label="vocalotl, back to start"
+        aria-label="Vocalotl, go to Home"
       >
         vocalotl
       </button>
@@ -528,7 +530,9 @@
       <div class="analysing">
         <IconBadge icon={AudioLines} name="audio-lines" pulse size={96} />
         <h1>Analysing</h1>
-        <p role="status" data-testid="analyzing">Measuring… a few seconds.</p>
+        <p role="status" data-testid="analyzing">
+          Measuring your recording. This takes a few seconds.
+        </p>
       </div>
     {:else if step === 'results' && unsaved}
       <SessionPage
@@ -569,8 +573,8 @@
 <ConfirmDialog
   bind:open={leaveOpen}
   title="Leave this recording?"
-  body="The take in progress is discarded. Your saved sessions are not affected."
-  confirm="Discard and leave"
+  body="This recording will be deleted. Your saved sessions are kept."
+  confirm="Delete and leave"
   cancel="Keep recording"
   onconfirm={leaveNow}
   testid="confirm-leave"

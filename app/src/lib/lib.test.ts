@@ -62,19 +62,19 @@ describe('describe', () => {
     const p = describePitch(cues);
     expect(p.headline).toBe('200 Hz (95% range 195 to 206)');
     expect(p.line.split('.').filter(Boolean)).toHaveLength(1);
-    expect(p.detail).toContain('half a second');
+    expect(p.detail).toContain('The 95% range shows how sure the number is');
     const d = describeScale(cues, ref);
     expect(d.headline).toBe('1.05 (95% range 1.01 to 1.10)');
     expect(d.line).toBe(
-      '1.00 is the reference norm; higher means higher vowel resonances.',
+      '1.00 is typical for the comparison voices, and a higher number means higher resonance.',
     );
     expect(d.detail).toContain('5% higher than');
     expect(d.detail).toContain('higher than about 50 out of 100');
-    expect(d.detail).toContain('95% sure');
+    expect(d.detail).toContain('(95% likely)');
   });
   it('shares', () => {
     expect(shareBelow([1, 2, 3, 4], 3)).toBe(0.5);
-    expect(describeShare(0)).toBe('lower than every reference speaker');
+    expect(describeShare(0)).toBe('lower than all comparison voices');
   });
 });
 
@@ -133,7 +133,7 @@ describe('creak and censored pitch', () => {
     expect(f).toHaveLength(1);
     expect(f[0].level).toBe('note');
     expect(f[0].title).toBe(
-      'Some of your reading was creaky; it was left out of your pitch.',
+      'Part of your reading had creaky voice. We left it out of the pitch.',
     );
   });
 });
@@ -205,10 +205,10 @@ describe('map hit testing and summary', () => {
 });
 
 describe('prediction placeholder', () => {
-  it('is clearly labelled as coming soon', async () => {
+  it('is clearly labelled as not available yet', async () => {
     const r = await placeholder.predict(cues);
     expect(r.status).toBe('unavailable');
-    expect(JSON.stringify(r)).toMatch(/coming soon/i);
+    expect(JSON.stringify(r)).toMatch(/not available yet/i);
   });
 });
 

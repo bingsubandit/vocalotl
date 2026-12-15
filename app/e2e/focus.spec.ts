@@ -49,8 +49,8 @@ test('focus flow: nav hidden, stepper, focus moves, keyboard start and stop', as
   // result: four check chips with verdicts; the 16 kHz fixture trips the microphone chip only
   const chips = page.getByTestId('check-chips').locator('li');
   await expect(chips).toHaveCount(4);
-  await expect(chips.filter({ hasText: 'Mic issue' })).toHaveCount(1);
-  await expect(chips.filter({ hasText: 'No clipping' })).toHaveCount(1);
+  await expect(chips.filter({ hasText: 'Microphone problem' })).toHaveCount(1);
+  await expect(chips.filter({ hasText: 'Not too loud' })).toHaveCount(1);
 
   // reading: the stepper moves on, the start button has focus; Enter starts, Enter stops
   await page.getByTestId('continue').click();
@@ -93,7 +93,7 @@ test('focus flow: leaving mid-take asks first, leaving at the intro does not', a
   await page.getByRole('button', { name: 'Keep recording' }).click();
   await expect(page.getByTestId('phase')).toBeVisible();
   await page.getByTestId('focus-close').click();
-  await page.getByRole('button', { name: 'Discard and leave' }).click();
+  await page.getByRole('button', { name: 'Delete and leave' }).click();
   await expect(page.getByTestId('start-mic')).toBeVisible();
 });
 
@@ -113,7 +113,7 @@ test('the level words agree with the audio check: a take that passes the level c
   ).toBeVisible({ timeout: 30_000 });
   // the check passed the level, so the meter never said it was too quiet
   await expect(
-    page.getByTestId('check-chips').locator('li', { hasText: 'Level good' }),
+    page.getByTestId('check-chips').locator('li', { hasText: 'Volume good' }),
   ).toHaveCount(1);
   expect([...seen]).not.toContain('Too quiet');
   expect([...seen].length).toBeGreaterThan(0);

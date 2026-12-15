@@ -285,7 +285,7 @@
         {#each breaks as b, i (b)}
           <line class="brk" x1={x(b)} x2={x(b)} y1="0" y2={PH} />
           {#if i === 0}
-            <text class="tick lab" x={x(b) + 4} y="11">Method updated</text>
+            <text class="tick lab" x={x(b) + 4} y="11">App updated</text>
           {/if}
         {/each}
         {#each [{ g: female, off: 0, c: 'female' }, { g: male, off: 12, c: 'male' }] as r (r.c)}
@@ -385,7 +385,7 @@
       </g>
     </svg>
     {#if pts.length === 0}
-      <p class="none muted small">No sessions in this time range.</p>
+      <p class="none muted small">No sessions in this period.</p>
     {/if}
     {#if sel && tipOn && card}
       <div

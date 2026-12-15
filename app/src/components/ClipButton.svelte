@@ -85,7 +85,7 @@
   {/if}
 </span>
 {#if failed}
-  <span class="small warn" role="alert">Clip unavailable.</span>
+  <span class="small warn" role="alert">This clip is not available.</span>
 {/if}
 
 <style>

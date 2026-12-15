@@ -61,9 +61,7 @@
     { id: 'dark', label: 'Dark', icon: Moon },
   ];
   const themeNote = $derived(
-    theme === 'auto'
-      ? 'System follows your device'
-      : `Always ${theme}, whatever your device says`,
+    theme === 'auto' ? 'Same as your device' : `Always ${theme}`,
   );
 
   let sessions = $state<Session[]>([]);
@@ -121,7 +119,11 @@
       );
       bumpSessions();
     } catch (err) {
-      onMessage(err instanceof Error ? err.message : 'Import failed.');
+      onMessage(
+        err instanceof Error
+          ? err.message
+          : 'Import failed. Choose a Vocalotl export file.',
+      );
     }
     input.value = '';
   }
@@ -135,7 +137,7 @@
   );
   function askRecordings() {
     if (!stats?.recordings) {
-      onMessage('No recordings are stored.');
+      onMessage('There are no recordings to delete.');
       return;
     }
     recOpen = true;
@@ -162,7 +164,7 @@
   async function askEverything() {
     owned = await ownedSummary();
     if (!stats?.sessions && !owned.localKeys.length && !owned.listening) {
-      onMessage('Nothing is stored.');
+      onMessage('There is no data to delete.');
       return;
     }
     allOpen = true;
@@ -193,8 +195,8 @@
     );
     busy = false;
     onMessage(
-      `Recomputed ${plural(r.done, 'session')}.` +
-        (r.failed ? ` ${r.failed} could not be recomputed.` : '') +
+      `Measured ${plural(r.done, 'session')} again.` +
+        (r.failed ? ` ${r.failed} could not be measured again.` : '') +
         (r.skipped
           ? ` ${r.skipped} without a recording keep their old numbers.`
           : ''),
@@ -226,7 +228,7 @@
     <div class="srow">
       <span class="ic"><Lock size={20} aria-hidden="true" /></span>
       <div class="t" data-testid="storage">
-        <b>Stored only in this browser</b>
+        <b>Saved only in this browser</b>
         {#if stats}
           <span data-testid="storage-summary">
             {plural(stats.sessions, 'session')} ·
@@ -242,24 +244,28 @@
           </ul>
           {#if stats.usage !== undefined && stats.quota}
             <span class="xs" data-testid="storage-browser"
-              >The browser counts {size(stats.usage)} for this site, of
-              {size(stats.quota)} it allows.{
+              >This site uses {size(stats.usage)} of the
+              {size(stats.quota)} your browser allows.{
 
                 stats.persisted === false
-                  ? ' It may clear it when the device is short on space; an export keeps a copy.'
+                  ? ' Your browser may delete it if the device runs out of space. Export your data to keep a copy.'
                   : ''
               }</span
             >
           {/if}
         {:else}
-          <span>This browser does not let the app store anything here.</span>
+          <span>This browser does not allow saving.</span>
         {/if}
       </div>
     </div>
     <div class="srow">
       <span class="ic"><Download size={20} aria-hidden="true" /></span>
       <div class="t">
-        <b>Export</b><span>A file to keep or to move to another device</span>
+        <b>Export</b
+        ><span
+          >Save your data as a file, to keep it or move it to another
+          device</span
+        >
       </div>
       <div class="ctl">
         <Switch bind:checked={withRecordings} label="With recordings" />
@@ -271,7 +277,7 @@
     <div class="srow">
       <span class="ic"><FileUp size={20} aria-hidden="true" /></span>
       <div class="t">
-        <b>Import</b><span>Adds sessions from an export file</span>
+        <b>Import</b><span>Add sessions from an exported file</span>
       </div>
       <Button
         icon={Upload}
@@ -283,7 +289,8 @@
     <div class="srow danger-row">
       <span class="ic"><MicOff size={20} aria-hidden="true" /></span>
       <div class="t">
-        <b>Delete all recordings</b><span>Keeps your results and charts</span>
+        <b>Delete all recordings</b
+        ><span>Your results and charts are kept</span>
       </div>
       <Button
         variant="danger-outline"
@@ -291,7 +298,7 @@
         aria-label="Delete all recordings…"
         onclick={askRecordings}
         data-testid="delete-recordings"
-        >Delete…</Button
+        >Delete recordings…</Button
       >
     </div>
     <div class="srow danger-row">
@@ -299,9 +306,8 @@
       <div class="t">
         <b>Delete everything</b
         ><span
-          >Removes everything Vocalotl keeps in this browser: sessions,
-          recordings, targets, listening ratings, theme and microphone
-          choice</span
+          >Deletes all Vocalotl data in this browser: sessions, recordings,
+          targets, listening ratings, theme and microphone choice</span
         >
       </div>
       <Button
@@ -310,7 +316,7 @@
         aria-label="Delete everything…"
         onclick={askEverything}
         data-testid="delete-everything"
-        >Delete…</Button
+        >Delete everything…</Button
       >
     </div>
   </section>
@@ -322,15 +328,16 @@
       <div class="t">
         <b>Measurement method {METHOD_VERSION}</b
         ><span
-          >Pitch: median of your voiced reading. Resonance: your first three
-          vowel resonances (formants) compared with reference vowel norms.</span
+          >Pitch: the middle value of your voice while you read. Resonance: how
+          your vowels resonate, compared with typical values from the comparison
+          voices.</span
         >
       </div>
       {#if old.recomputable.length || old.stuck.length}
         <div class="ctl" data-testid="method-outdated">
           <Badge kind="warn"
             >{plural(old.recomputable.length + old.stuck.length, 'session')} on
-            an older method</Badge
+            an older version</Badge
           >
           {#if old.recomputable.length}
             <Button
@@ -340,8 +347,8 @@
               data-testid="settings-recompute"
               >{
                 busy
-                  ? `Updating ${done} of ${old.recomputable.length}`
-                  : 'Recompute'
+                  ? `Measuring ${done} of ${old.recomputable.length}`
+                  : 'Measure again'
               }</Button
             >
           {/if}
@@ -361,8 +368,8 @@
       <div class="t">
         <b>Early version {version}</b
         ><span
-          >Measures pitch and resonance. Practice, shifted-voice demos and
-          perception prediction come later.</span
+          >Measures pitch and resonance. Practice, voice demos and a guess at
+          how others hear you are not available yet.</span
         >
       </div>
     </div>
@@ -373,7 +380,7 @@
         <div class="credits">
           <span class="muted">Vocalotl software</span>
           <span>MIT licence, © 2026 Vocalotl contributors</span>
-          <span class="muted">Reference voices</span>
+          <span class="muted">Comparison voices</span>
           <span
             >LibriSpeech (CC&nbsp;BY&nbsp;4.0), VCTK (CC&nbsp;BY&nbsp;4.0)</span
           >
@@ -394,10 +401,10 @@
           >
         </div>
         <span class="xs"
-          >Reference voices: LibriSpeech (Panayotov et al., 2015) and VCTK
+          >Comparison voices: LibriSpeech (Panayotov et al., 2015) and VCTK
           (Yamagishi et al., University of Edinburgh). Female and Male are the
-          labels in those corpora's metadata, which may not match how each
-          person describes themselves.</span
+          labels those collections give. A person may describe themselves
+          differently.</span
         >
       </div>
       <a
@@ -429,16 +436,16 @@
 <ConfirmDialog
   bind:open={recOpen}
   title="Delete all recordings?"
-  body="This removes {recInfo} from this browser. Your sessions and their numbers stay, but they can no longer be recomputed when the measuring method changes. It cannot be undone."
+  body="This deletes {recInfo} from this browser. Your sessions and their numbers are kept. They cannot be measured again when the app is updated. You cannot undo this."
   confirm="Delete recordings"
-  cancel="Keep them"
+  cancel="Keep recordings"
   onconfirm={deleteRecordings}
   testid="confirm-delete"
 />
 <ConfirmDialog
   bind:open={allOpen}
   title="Delete everything?"
-  body="This removes {allInfo} from this browser: your results, charts and recordings, plus your targets, listening ratings, theme and microphone choice. Other sites' data is not touched. Downloaded export files are not touched either. Export first if you want a copy. It cannot be undone."
+  body="This deletes {allInfo} from this browser: your results, charts and recordings, plus your targets, listening ratings, theme and microphone choice. Data from other sites is kept. Files you exported are kept. Export first if you want a copy. You cannot undo this."
   confirm="Delete everything"
   cancel="Keep my data"
   onconfirm={wipe}

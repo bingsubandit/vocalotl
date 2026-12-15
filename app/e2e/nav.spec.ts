@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 
 const fixture = resolve(import.meta.dirname, '../tests/fixtures/fixture.wav');
 const TITLES = {
-  '#/': /See where your voice sits/,
+  '#/': /See how your voice compares/,
   '#/progress': /^Progress$/,
   '#/map': /^Map$/,
   '#/practice': /^Practice$/,
@@ -165,7 +165,7 @@ test('reduced motion: no transition or animation over 120 ms, nothing moves', as
   // a toast (nothing is stored yet, so Delete everything only says so) is calm too
   await page.getByTestId('delete-everything').click();
   await expect(
-    page.getByRole('status').filter({ hasText: 'Nothing is stored' }),
+    page.getByRole('status').filter({ hasText: 'There is no data to delete' }),
   ).toBeVisible();
   expect(await longTransitions(page)).toEqual([]);
 });

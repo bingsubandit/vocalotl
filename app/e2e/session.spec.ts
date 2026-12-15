@@ -152,17 +152,17 @@ test('every session has a page: open one from Progress, step with the arrows, op
     '186 → 193 Hz · difference only',
   );
   await expect(page.getByTestId('compare-resonance')).toContainText(
-    'within measurement noise',
+    'small enough that it may be measurement error',
   );
   // no stored recording: one line, and the numbers stay
   await expect(page.getByTestId('no-recording')).toContainText(
-    'No recording kept.',
+    'No recording saved.',
   );
   await expect(page.getByTestId('pitch')).toContainText('186');
   // the checks chip opens the checks, with the problem and its fix
   await page.getByTestId('checks-chip').click();
   await expect(page.getByTestId('flag-bandlimit')).toContainText(
-    'cuts off high sounds',
+    'does not pick up high sounds',
   );
   // next goes to session 6, which has its recording
   await page.getByTestId('next-session').click();
@@ -198,7 +198,7 @@ test('every session has a page: open one from Progress, step with the arrows, op
 
 test('a session that does not exist says so', async ({ page }) => {
   await page.goto('./#/session/nope');
-  await expect(page.getByTestId('session-missing')).toContainText('not here');
+  await expect(page.getByTestId('session-missing')).toContainText('not found');
   await page.getByRole('link', { name: 'Back to Progress' }).click();
   await expect(page).toHaveURL(/#\/progress$/);
 });
@@ -211,7 +211,7 @@ test('delete: the menu asks first; Keep it changes nothing, Delete session remov
   await page.getByTestId('delete-this-session').click();
   const dialog = page.getByTestId('confirm-session-delete');
   await expect(dialog).toContainText('Delete this session?');
-  await dialog.getByRole('button', { name: 'Keep it' }).click();
+  await dialog.getByRole('button', { name: 'Keep session' }).click();
   await expect(dialog).toHaveCount(0);
   await expect(page).toHaveURL(/#\/session\/s6$/);
   await page.getByTestId('session-menu').click();
