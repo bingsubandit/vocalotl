@@ -4,9 +4,9 @@ LibriSpeech part (this script, seed 20261214): speakers of M3 dev fold 4 (data/s
 speakers already used to choose the measurement method (`touched`) and whose label is not disputed (`disputed`), with at least
 2 chapters of at least 3 minutes in the subset the roster lists them in (CHAPTERS.TXT of the OpenSLR LibriSpeech release).
 Per label (F, M) the eligible speakers are ordered by sha256("<seed>:librispeech:<speaker>") and the first 20 are taken (40 in all).
-Common Voice part (about 30 speakers, clips on at least 2 dates, fold 4 of the Common Voice split): `draw_commonvoice` below, the same rule.
-It is NOT run yet: Common Voice is not in the splits file. When it is, run this script with --cv-dates TABLE.tsv and the committed seed,
-and commit the output next to this one. Nothing is computed on any of these speakers here.
+Common Voice part (30 speakers, fold 4 of the Common Voice split, at least 2 sessions of at least 12 clips): `draw_commonvoice` below, same seed and hash order;
+sessions come from clip numbers (Amendment 6) and the draw is run by bench/real/cv_m3b_test.py (workflow cv-m3b-test), not by this script's command line.
+Nothing is computed on any of these speakers here.
 
   python3 -I draw_test_v3.py --splits ../../data/splits/m3_speakers.json --chapters CHAPTERS.TXT --out test_list_v3.json
   (without --chapters the file is read from the head of the OpenSLR dev-clean tarball; its sha256 is recorded in the output)"""
@@ -80,20 +80,33 @@ def draw_librispeech(splits, by):
     return out
 
 
-def draw_commonvoice(splits, dates, n=30):
-    """dates: {client_id: sorted list of clip dates}.  Fold 4 of the Common Voice split, at least 2 distinct dates, 15 per label by the same hash order."""
+def eligible_commonvoice(splits, sessions, exclude=(), min_clips=12):
+    """Candidates of the Common Voice draw (Amendment 6, item 2 of bench/PREREGISTRATION_v3.md): speakers of fold 4 of the Common Voice split labelled F or M, not
+    in `exclude` (exclusions and the R3 drop list), with at least 2 sessions of at least `min_clips` clips each.
+    sessions: {speaker: [clip count of each session]} from the session rule (bench/real/cv_m3b_test.py).  Returns {label: [(hash rank, split row)]}, hash order."""
+    exclude = set(exclude)
     out = {}
     for lab in ("F", "M"):
-        cand = sorted(
+        out[lab] = sorted(
             (rank("commonvoice", s["speaker"]), s)
             for s in splits["speakers"]
             if s["corpus"] == "commonvoice"
             and str(s["fold"]) == FOLD
             and s["label"] == lab
-            and len(set(dates.get(s["speaker"], []))) >= 2
+            and s["speaker"] not in exclude
+            and sum(1 for z in sessions.get(s["speaker"], []) if z >= min_clips) >= 2
         )
+    return out
+
+
+def draw_commonvoice(splits, sessions, n=30, exclude=(), min_clips=12):
+    """The first n/2 candidates per label in hash order (same seed and hash as LibriSpeech): {speaker: {label, subset, sessions: [clip counts]}}."""
+    out = {}
+    for lab, cand in eligible_commonvoice(splits, sessions, exclude, min_clips).items():
         for _, s in cand[: n // 2]:
-            out[s["speaker"]] = dict(label=lab, dates=sorted(set(dates[s["speaker"]])))
+            out[s["speaker"]] = dict(
+                label=lab, subset=s["subset"], sessions=list(sessions[s["speaker"]])
+            )
     return out
 
 
@@ -102,7 +115,6 @@ if __name__ == "__main__":
     ap.add_argument("--splits", required=True)
     ap.add_argument("--chapters")
     ap.add_argument("--out", required=True)
-    ap.add_argument("--cv-dates")
     a = ap.parse_args()
     splits = json.load(open(a.splits))
     raw, by = read_chapters(a.chapters)
@@ -112,13 +124,7 @@ if __name__ == "__main__":
         splits_sha256=hashlib.sha256(open(a.splits, "rb").read()).hexdigest(),
         chapters_txt_sha256=hashlib.sha256(raw).hexdigest(),
         librispeech=draw_librispeech(splits, by),
-        commonvoice="pending: Common Voice is not in data/splits/m3_speakers.json yet; run with --cv-dates",
+        commonvoice="drawn separately: bench/real/m3b_test_list_v3_commonvoice.json (bench/real/cv_m3b_test.py)",
     )
-    if a.cv_dates:
-        d = {}
-        for l in open(a.cv_dates):
-            c, dt = l.rstrip("\n").split("\t")[:2]
-            d.setdefault(c, []).append(dt)
-        res["commonvoice"] = draw_commonvoice(splits, d)
     json.dump(res, open(a.out, "w"), indent=1, sort_keys=True)
     print(len(res["librispeech"]), "LibriSpeech speakers written to", a.out)

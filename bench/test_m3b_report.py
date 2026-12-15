@@ -46,4 +46,27 @@ d2 = R.drop_excluded(
     pd.DataFrame(dict(id=["2074", "1", "2074"], kind=["full", "full", "var"])), ex
 )
 assert list(d2.id) == ["1"]
+d3 = R.drop_ids(pd.DataFrame(dict(id=["12345678e1234567", "b", "c"], kind=["full"] * 3)), ["b", 12345678])
+assert list(d3.id) == ["12345678e1234567", "c"]
+
+# real report on a list with only sex/vctk keys (Common Voice: one corpus, ICC within sex), hashed ids that look like numbers
+rng = np.random.default_rng(0)
+ids = ["1234567890123456", "12345678e1234567"] + [f"{i:016x}" for i in range(2, 22)]
+lst = dict(sex={i: "FM"[k % 2] for k, i in enumerate(ids)}, vctk=[], world=[])
+rows = []
+for i in ids:
+    t = rng.normal(0, 0.1)
+    for kind in ("full", "A", "B", "S1", "S2"):
+        rows.append(dict(kind=kind, id=i, variant="", **{c: t + rng.normal(0, 0.02) for c in R.CANDS}))
+tmp = os.path.join(os.path.dirname(os.path.abspath(__file__)), "_tmp_real.csv")
+pd.DataFrame(rows).to_csv(tmp, index=False)
+try:
+    df = pd.read_csv(tmp, dtype={"id": str})
+    assert (R.real_prep(df, lst).sex.notna()).all()
+    m = R.real_metrics(df, lst, "m0")
+    assert m["n"] == len(ids) and 0.5 < m["icc"] <= 1 and m["sdc"] > 0, m
+    sub = R.drop_ids(df, ids[:6])
+    assert R.real_metrics(sub, lst, "m0")["n"] == len(ids) - 6
+finally:
+    os.remove(tmp)
 print("ok")

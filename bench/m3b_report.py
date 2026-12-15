@@ -372,10 +372,10 @@ if __name__ == "__main__":
         arm = sys.argv[sys.argv.index("--arm") + 1] if "--arm" in sys.argv else "clean"
         report_syn(df, truth, arm)
     elif mode == "real":
-        report_real(
-            drop_excluded(pd.read_csv(sys.argv[2], dtype={"id": str}), load_exclusions()),  # ids are strings in the lists (LibriSpeech ids look numeric)
-            json.load(open(sys.argv[3])),
-        )
+        df = drop_excluded(pd.read_csv(sys.argv[2], dtype={"id": str}), load_exclusions())  # ids are strings in the lists (LibriSpeech ids look numeric)
+        if "--drop-ids" in sys.argv:  # e.g. the hum-flagged speakers (secondary analysis)
+            df = drop_ids(df, json.load(open(sys.argv[sys.argv.index("--drop-ids") + 1])))
+        report_real(df, json.load(open(sys.argv[3])))
     else:
         select(
             pd.read_csv(sys.argv[2]),

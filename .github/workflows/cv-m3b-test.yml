@@ -1,0 +1,203 @@
+# M3b test on Common Voice (bench/PREREGISTRATION_v3.md, Amendment 6).  Common Voice audio, clips, per-clip tokens and per-speaker hum flags live only in the private
+# release `m3b-cv-test` of vocalotl/vocalotl-data (GH_TOKEN = DATA_REPO_TOKEN); artifacts hold hashed ids and counts only.
+#   mode=draw    reads the tsv tables of the archives, applies the session rule and the draw; public artifact `m3b-cv-list` (the registration, commit it as
+#                bench/real/m3b_test_list_v3_commonvoice.json); the private selection (clip paths) goes to the release
+#   mode=tokens  needs the committed list; fetches the selected clips, vocalotl-tokens + R4 hum detection, uploads tokens and flags privately; public artifact `m3b-cv-counts`
+#   mode=score   the one scoring run (lead only): m3b apply + m3b_report.py on the private tokens; public artifact `m3b-cv-report` (aggregates); the CSV and flags stay private
+name: cv-m3b-test
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: draw, tokens or score (score is run once, by the lead)
+        type: choice
+        options: [draw, tokens, score]
+        default: draw
+      datasets:
+        description: Comma-separated slugs (release tags of the private data repo)
+        default: common-voice-scripted-speech-26-0-americ-079c33be,common-voice-scripted-speech-26-0-americ-34c3c133,common-voice-scripted-speech-26-0-britis-0fe481c3,common-voice-scripted-speech-26-0-south-9d6029b6,common-voice-scripted-speech-26-0-austra-c6a1c1a1,common-voice-scripted-speech-26-0-scotti-2e8071cc,common-voice-scripted-speech-26-0-irish-857fe3eb,common-voice-scripted-speech-26-0-malays-80cb1833,common-voice-scripted-speech-26-0-southe-d50b474b
+
+env:
+  DATA_REPO: vocalotl/vocalotl-data
+  TAG: m3b-cv-test
+
+jobs:
+  draw:
+    if: ${{ inputs.mode == 'draw' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - name: Token present
+        env:
+          DATA_REPO_TOKEN: ${{ secrets.DATA_REPO_TOKEN }}
+        run: |
+          if [ -z "$DATA_REPO_TOKEN" ]; then echo "DATA_REPO_TOKEN not set"; exit 1; fi
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Tools and unit tests
+        run: |
+          command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+          python3 -I bench/real/test_cv_m3b_test.py
+      - name: Draw (tables only)
+        timeout-minutes: 280
+        env:
+          GH_TOKEN: ${{ secrets.DATA_REPO_TOKEN }}
+        run: |
+          gh release view $TAG -R $DATA_REPO >/dev/null 2>&1 || gh release create $TAG -R $DATA_REPO --title $TAG --notes "M3b Common Voice test: private selection, tokens, hum flags (hashed ids)" >/dev/null
+          gh release download cv-r3 -R $DATA_REPO -p drop_clients.json -D . --clobber
+          python3 -I bench/real/cv_m3b_test.py draw --datasets "${{ inputs.datasets }}" --drop-clients drop_clients.json \
+            --out-list m3b_test_list_v3_commonvoice.json --out-private m3b_cv_selection.json --work work_draw | tee draw.log
+          gh release upload $TAG m3b_cv_selection.json -R $DATA_REPO --clobber
+          rm -f m3b_cv_selection.json drop_clients.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: m3b-cv-list
+          path: m3b_test_list_v3_commonvoice.json
+          retention-days: 90
+
+  plan:
+    if: ${{ inputs.mode == 'tokens' }}
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.m.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+      - id: m
+        env:
+          DATASETS: ${{ inputs.datasets }}
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, os
+          lst = json.load(open("bench/real/m3b_test_list_v3_commonvoice.json"))
+          subs = sorted(set(lst["subset"].values()))
+          slugs = [x for x in os.environ["DATASETS"].split(",") if any(x.endswith("-" + s) for s in subs)]
+          assert len(slugs) == len(subs), (slugs, subs)
+          print("matrix=" + json.dumps({"include": [dict(slug=x) for x in slugs]}))
+          PY
+
+  tokens:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - name: Token present
+        env:
+          DATA_REPO_TOKEN: ${{ secrets.DATA_REPO_TOKEN }}
+        run: |
+          if [ -z "$DATA_REPO_TOKEN" ]; then echo "DATA_REPO_TOKEN not set"; exit 1; fi
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Tools
+        run: |
+          command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+          python3 -m pip install --quiet numpy scipy soundfile
+      - name: Build vocalotl-tokens and vocalotl-dump
+        working-directory: crates/pipeline
+        env:
+          VOCALOTL_GIT_SHA: ${{ github.sha }}
+        run: cargo build --release --bin vocalotl-tokens --bin vocalotl-dump
+      - name: CMUdict (pinned by sha256)
+        run: |
+          curl -sSL --fail --retry 5 -o cmudict.dict https://raw.githubusercontent.com/cmusphinx/cmudict/master/cmudict.dict
+          echo "81917843c7f44ce2b094ac63873c2c7a4cf802040792c455ba3ca406891c3d22  cmudict.dict" | sha256sum -c -
+      - name: Fetch the selected clips (private)
+        timeout-minutes: 200
+        env:
+          GH_TOKEN: ${{ secrets.DATA_REPO_TOKEN }}
+        run: |
+          gh release download $TAG -R $DATA_REPO -p m3b_cv_selection.json -D . --clobber
+          python3 -I bench/real/cv_m3b_test.py fetch --slug "${{ matrix.slug }}" --selection m3b_cv_selection.json --work work
+          wc -l work/manifest.tsv
+      - name: Tokens and pause intervals
+        run: |
+          crates/pipeline/target/release/vocalotl-tokens --manifest work/manifest.tsv --cmudict cmudict.dict --out tokens.jsonl
+          crates/pipeline/target/release/vocalotl-dump --manifest work/manifest.tsv --cmudict cmudict.dict --out work/dump.jsonl
+      - name: R4 hum detection (hum.py, same code as cv-hum)
+        run: python3 data/validation/scripts/hum.py measure --work work --dump work/dump.jsonl --out hum.jsonl
+      - name: Private upload
+        env:
+          GH_TOKEN: ${{ secrets.DATA_REPO_TOKEN }}
+        run: |
+          gzip -c tokens.jsonl > "tokens_${{ matrix.slug }}.jsonl.gz"
+          mv hum.jsonl "hum_${{ matrix.slug }}.jsonl"
+          gh release upload $TAG "tokens_${{ matrix.slug }}.jsonl.gz" "hum_${{ matrix.slug }}.jsonl" -R $DATA_REPO --clobber
+
+  counts:
+    needs: tokens
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Counts (no token value is printed)
+        env:
+          GH_TOKEN: ${{ secrets.DATA_REPO_TOKEN }}
+        run: |
+          mkdir in
+          gh release download $TAG -R $DATA_REPO -p 'tokens_*.jsonl.gz' -p 'hum_*.jsonl' -D in --clobber
+          python3 -I bench/real/cv_m3b_test.py summary --out cv_counts.json --tokens in/tokens_*.jsonl.gz --hum in/hum_*.jsonl
+      - uses: actions/upload-artifact@v4
+        with:
+          name: m3b-cv-counts
+          path: cv_counts.json
+          retention-days: 90
+
+  score:
+    if: ${{ inputs.mode == 'score' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Token present
+        env:
+          DATA_REPO_TOKEN: ${{ secrets.DATA_REPO_TOKEN }}
+        run: |
+          if [ -z "$DATA_REPO_TOKEN" ]; then echo "DATA_REPO_TOKEN not set"; exit 1; fi
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python3 -m pip install --quiet numpy pandas
+      - name: Build m3b
+        working-directory: crates/dsp
+        run: cargo build --release --example m3b
+      - name: Score (frozen models, M3B_MIN_DUR=0.04)
+        env:
+          GH_TOKEN: ${{ secrets.DATA_REPO_TOKEN }}
+        run: |
+          mkdir in
+          gh release download $TAG -R $DATA_REPO -p 'tokens_*.jsonl.gz' -p 'hum_*.jsonl' -D in --clobber
+          gunzip in/tokens_*.jsonl.gz
+          TOK=$(ls in/tokens_*.jsonl | paste -sd, -)
+          LIST=bench/real/m3b_test_list_v3_commonvoice.json
+          python3 -I bench/real/cv_m3b_test.py hum-flagged hum_flagged.json in/hum_*.jsonl
+          M3B_MIN_DUR=0.04 crates/dsp/target/release/examples/m3b apply --models data/m3b/models_real_dev.json --domain real --tokens "$TOK" --out cv.csv
+          python3 -I bench/m3b_report.py real cv.csv $LIST | tee cv_primary.txt
+          python3 -I bench/m3b_report.py real cv.csv $LIST --drop-ids hum_flagged.json | tee cv_secondary.txt
+          gh release upload $TAG cv.csv hum_flagged.json -R $DATA_REPO --clobber
+          rm -f cv.csv hum_flagged.json
+          rm -rf in
+      - uses: actions/upload-artifact@v4
+        with:
+          name: m3b-cv-report
+          path: |
+            cv_primary.txt
+            cv_secondary.txt
+          retention-days: 90
