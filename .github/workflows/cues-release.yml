@@ -16,6 +16,12 @@ on:
       corpora:
         description: Corpora to merge
         default: "librispeech vctk"
+      drop:
+        description: "true = apply the Common Voice R3 drop list (needs DATA_REPO_TOKEN)"
+        default: "false"
+      verify:
+        description: "true = the merged speaker tables must equal the committed data/cues files"
+        default: "true"
 
 permissions:
   actions: read
@@ -28,18 +34,34 @@ jobs:
       - uses: actions/checkout@v4
         with:
           lfs: false
-      - name: Collect, merge, verify
+      - name: Collect
         env:
           GH_TOKEN: ${{ github.token }}
+        run: python3 -I data/cues/collect.py art --since "${{ inputs.since }}" --until "${{ inputs.until }}"
+      - name: R3 drop list of Common Voice (private release cv-r3; the list never leaves the runner)
+        if: ${{ inputs.drop == 'true' }}
+        env:
+          GH_TOKEN: ${{ secrets.DATA_REPO_TOKEN }}
+        run: gh release download cv-r3 -R bingsubandit/vocalotl-data -p drop_clients.json --clobber
+      - name: Merge, verify
         run: |
-          python3 -I data/cues/collect.py art --since "${{ inputs.since }}" --until "${{ inputs.until }}"
           for c in ${{ inputs.corpora }}; do
-            python3 -I data/cues/merge.py "$c" "art/$c" out "${{ inputs.version }}" --rosters data/splits/rosters.tsv > /dev/null
-            cmp "out/$c.speakers.${{ inputs.version }}.jsonl" "data/cues/$c.speakers.${{ inputs.version }}.jsonl"
+            D=""
+            if [ "$c" = "commonvoice" ] && [ "${{ inputs.drop }}" = "true" ]; then D="--drop drop_clients.json"; fi
+            python3 -I data/cues/merge.py "$c" "art/$c" out "${{ inputs.version }}" --rosters data/splits/rosters.tsv $D
+            if [ "${{ inputs.verify }}" = "true" ]; then cmp "out/$c.speakers.${{ inputs.version }}.jsonl" "data/cues/$c.speakers.${{ inputs.version }}.jsonl"; fi
           done
+      - name: Speaker tables and stats (derived numbers, hashed ids; no audio) as an artifact to commit
+        uses: actions/upload-artifact@v4
+        with:
+          name: cues-tables-${{ inputs.version }}
+          path: |
+            out/*.speakers.*.jsonl
+            out/*.stats.*.json
+          retention-days: 30
       - name: Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "cues-${{ inputs.version }}" out/*.utterances.*.jsonl.gz --title "Per-utterance cue tables ${{ inputs.version }}" \
-            --notes "Per-utterance JSONL (vocalotl-cues/1), gzip. Counts and sha256: data/cues/*.stats.${{ inputs.version }}.json. CC BY 4.0 source corpora (see data/cues/README.md)."
+            --notes "Per-utterance JSONL (vocalotl-cues/1), gzip. Counts and sha256: data/cues/*.stats.${{ inputs.version }}.json. Source corpora: see data/cues/README.md."
