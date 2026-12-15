@@ -42,6 +42,12 @@ jobs:
         run: |
           command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
           python3 -I bench/real/test_cv_m3b_test.py
+      - name: Probe the private data repo (names only)
+        env:
+          GH_TOKEN: ${{ secrets.DATA_REPO_TOKEN }}
+        run: |
+          gh api repos/$DATA_REPO --jq '[.full_name,.private,.permissions]|tostring' || echo "repo not reachable with this token"
+          gh api repos/$DATA_REPO/releases --jq '.[].tag_name' || echo "releases not listable"
       - name: Draw (tables only)
         timeout-minutes: 280
         env:
