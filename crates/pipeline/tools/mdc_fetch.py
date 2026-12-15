@@ -70,12 +70,28 @@ def complete():
         "-",
         check=False,
     )
-    parts = [
-        l.split()[1]
-        for l in d.stdout.splitlines()
-        if len(l.split()) >= 2 and l.split()[1] != "ALL"
-    ]
-    return bool(parts) and all(p in names for p in parts)
+    return sums_complete(d.stdout, names, published_size(sys.argv[1]))
+
+
+def published_size(slug):
+    meta = json.load(
+        urllib.request.urlopen(
+            urllib.request.Request(
+                f"{API}/datasets/{slug}", headers={"User-Agent": "vocalotl-extract"}
+            ),
+            timeout=120,
+        )
+    )
+    return int(meta["sizeBytes"])
+
+
+def sums_complete(text, names, size):
+    """SHA256SUMS text is complete: every listed part is a release asset and the ALL line's byte count is the dataset's published size
+    (a truncated archive that was uploaded 'successfully' has a smaller ALL)."""
+    rows = [l.split() for l in text.splitlines() if len(l.split()) >= 2]
+    parts = [r[1] for r in rows if r[1] != "ALL"]
+    alls = [int(r[2]) for r in rows if r[1] == "ALL" and len(r) >= 3]
+    return bool(parts) and all(p in names for p in parts) and alls == [size]
 
 
 def main():

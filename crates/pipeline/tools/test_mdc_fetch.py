@@ -51,6 +51,18 @@ class T(unittest.TestCase):
     def test_early_end(self):
         self.run_case(True)
 
+    def test_sums_complete(self):
+        txt = "aa  x.part-000\nbb  x.part-001\ncc  ALL 2226585600\n"
+        names = {"x.part-000", "x.part-001", "SHA256SUMS"}
+        self.assertFalse(
+            M.sums_complete(txt, names, 10394299015)
+        )  # the truncated American male archive
+        self.assertTrue(M.sums_complete(txt, names, 2226585600))
+        self.assertFalse(
+            M.sums_complete(txt, {"x.part-000"}, 2226585600)
+        )  # a part is missing
+        self.assertFalse(M.sums_complete("", names, 0))
+
 
 if __name__ == "__main__":
     unittest.main()
