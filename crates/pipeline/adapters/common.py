@@ -6,7 +6,7 @@ To add a corpus: write adapters/<name>.py with `main()` that (1) lists speakers,
 and (5) `Manifest.close()`. Then add the name to the `corpus` choices in .github/workflows/extract-cues.yml.
 """
 
-import argparse, collections, concurrent.futures, io, os, subprocess, sys, urllib.request
+import argparse, collections, concurrent.futures, io, os, subprocess, sys, time, urllib.request
 
 
 def add_common_args(ap):
@@ -135,12 +135,33 @@ class RangeFile(io.RawIOBase):
     BLOCK = 1 << 20
 
     def __init__(self, url):
-        r = urllib.request.Request(
-            url, headers={"Range": "bytes=0-0", "User-Agent": "vocalotl-extract"}
-        )
-        resp = urllib.request.urlopen(r, timeout=120)
-        self.url = resp.geturl()
-        self.size = int(resp.headers["Content-Range"].split("/")[1])
+        # The datashare server sometimes answers without Content-Range (throttling under many parallel jobs); retry with backoff, then fall back to
+        # the Content-Length of a plain request (never read, only the header).
+        self.url, self.size = url, None
+        for t in range(8):
+            try:
+                r = urllib.request.Request(
+                    url,
+                    headers={"Range": "bytes=0-0", "User-Agent": "vocalotl-extract"},
+                )
+                resp = urllib.request.urlopen(r, timeout=120)
+                self.url = resp.geturl()
+                cr = resp.headers.get("Content-Range")
+                if cr:
+                    self.size = int(cr.split("/")[1])
+                    break
+                cl = resp.headers.get("Content-Length")
+                if cl and resp.status == 200:  # the server ignored Range and sends the whole file: its length is the size
+                    self.size = int(cl)
+                    break
+            except Exception as e:
+                print(
+                    f"RangeFile open attempt {t + 1}: {type(e).__name__}",
+                    file=sys.stderr,
+                )
+            time.sleep(min(60, 2**t))
+        if self.size is None:
+            raise RuntimeError("no Content-Range or Content-Length after 8 tries")
         self.pos = 0
         self.cache = {}
 
@@ -169,13 +190,14 @@ class RangeFile(io.RawIOBase):
                     "User-Agent": "vocalotl-extract",
                 },
             )
-            for t in range(4):
+            for t in range(6):
                 try:
                     self.cache[b] = urllib.request.urlopen(req, timeout=120).read()
                     break
                 except Exception:
-                    if t == 3:
+                    if t == 5:
                         raise
+                    time.sleep(2**t)
         return self.cache[b]
 
     def read(self, n=-1):
