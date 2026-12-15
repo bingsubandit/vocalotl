@@ -5,16 +5,12 @@
 <body style="overflow:hidden">
 <iframe class="backdrop" id="bg" title="" aria-hidden="true" tabindex="-1"></iframe>
 <div class="scrim"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="t">
- <div class="dh"><span class="iconbadge" style="width:44px;height:44px" aria-hidden="true" data-i="hard-drive"></span><div><div class="xs muted">What is new</div><h2 id="t">Your saved recordings stay put</h2></div></div>
+ <div class="dh"><span class="iconbadge" style="width:44px;height:44px" aria-hidden="true" data-i="hard-drive"></span><div><div class="xs muted">What is new</div><h2 id="t">New recordings are no longer kept unless you choose to</h2></div></div>
  <ul class="facts">
-  <li><span class="fi" data-i="check" data-s="20"></span><div><b>Nothing was deleted or moved</b><span class="d">Your 7 sessions and 3 recordings (4.1 MB) are still in this browser.</span></div></li>
-  <li><span class="fi" data-i="hourglass" data-s="20"></span><div><b>New recordings are temporary by default</b><span class="d">After each take you choose to save it or let it go. Results still go to Progress.</span></div></li>
-  <li><span class="fi" data-i="cloud-off" data-s="20"></span><div><b>Cloud sync is off</b><span class="d">Nothing is uploaded unless you connect an account and say what to send, recordings included.</span></div></li>
+  <li><span class="fi" data-i="check" data-s="20"></span><div><b>Nothing was deleted</b><span class="d">Your 7 sessions and 3 recordings (4.1 MB) are still in this browser.</span></div></li>
+  <li><span class="fi" data-i="hourglass" data-s="20"></span><div><b>You choose where recordings go</b><span class="d">Choose once in Settings: not saved, this browser, or cloud storage. Your results are still saved to Progress.</span></div></li>
+  <li><span class="fi" data-i="cloud-off" data-s="20"></span><div><b>Cloud storage is off</b><span class="d">Nothing is uploaded unless you sign in to an account and choose it.</span></div></li>
  </ul>
- <fieldset class="choices" style="grid-template-columns:1fr" role="radiogroup" aria-label="New recordings"><legend>New recordings</legend>
-  <div class="choice" role="radio" aria-checked="true" tabindex="0"><span class="rd"></span><div><b><span data-i="hourglass" data-s="18"></span>Ask me after each take</b><span class="d">Temporary unless I save it. Recommended.</span></div></div>
-  <div class="choice" role="radio" aria-checked="false" tabindex="0"><span class="rd"></span><div><b><span data-i="hard-drive" data-s="18"></span>Keep saving them in this browser, as before</b><span class="d">Every new recording is saved here automatically.</span></div></div>
- </fieldset>
- <div class="foot"><a class="btn btn-ghost" href="#">Open settings</a><button class="btn btn-primary" data-i="check" data-s="18">Continue</button></div>
+ <div class="foot"><a class="btn btn-ghost" href="#">Open settings</a><button class="btn btn-secondary">Continue without keeping</button><button class="btn btn-primary" data-i="hard-drive" data-s="18">Keep recordings in this browser</button></div>
 </div></div>
 <script>document.getElementById('bg').src='home-returning.html'+location.search;</script></body></html>

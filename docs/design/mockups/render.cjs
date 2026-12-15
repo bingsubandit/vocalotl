@@ -17,14 +17,16 @@ const variants = [
 ];
 const dark = ['result', 'session', 'map', 'progress']; // session-dark = the 2 Dec session
 // Storage and sync round (2026-12-15). Variants are [page, query, output name, widths, only, themes].
-pages.push('first-use', 'upgrade-notice', 'settings-data', 'settings-sync', 'settings-recovery', 'settings-delete');
-dark.push('first-use', 'upgrade-notice', 'settings-data', 'settings-sync', 'settings-recovery', 'settings-delete');
+pages.push('first-use', 'upgrade-notice', 'settings-data', 'settings-sync', 'settings-delete');
+dark.push('first-use', 'upgrade-notice', 'settings-data', 'settings-sync', 'settings-delete');
 variants.push(
-  ['result-save', 's=temp', 'result-save-temp', [1440, 390], , ['light', 'dark']],
-  ['result-save', 's=temp&c=0', 'result-save-temp-nocloud', [1440, 390]],
-  ['result-save', 's=saved', 'result-save-saved', [1440, 390], , ['light', 'dark']],
-  ['result-save', 's=offline', 'result-save-offline', [1440, 390], , ['light', 'dark']],
-  ['result-save', 's=private', 'result-save-private', [1440, 390]],
+  ['result-status', 's=browser', 'result-status-browser', [1440, 390], , ['light', 'dark']],
+  ['result-status', 's=none', 'result-status-none', [1440, 390], , ['light', 'dark']],
+  ['result-status', 's=wait', 'result-status-wait', [1440, 390]],
+  ['result-status', 's=failed', 'result-status-failed', [1440, 390]],
+  ['result-status', 's=nosave', 'result-status-nosave', [1440, 390], , ['light', 'dark']],
+  ['soundcheck', 's=nosave', 'soundcheck-nosave', [1440, 390], , ['light', 'dark']],
+  ['first-use', 'c=drive', 'first-use-drive', [1440, 390]],
   ['settings-data', 'c=off', 'settings-data-off', [1440, 390], , ['light', 'dark']],
   ['session-audio', 's=none', 'session-audio-none', [1440, 390], , ['light', 'dark']],
   ['session-audio', 's=cloud', 'session-audio-cloud', [1440, 390]],

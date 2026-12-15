@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="../tokens.css"><link rel="stylesheet" href="assets/ui.css">
+<link rel="stylesheet" href="../tokens.css"><link rel="stylesheet" href="assets/ui.css"><link rel="stylesheet" href="assets/storage.css">
 <script src="assets/icons.js"></script><script src="assets/shell.js"></script><script src="assets/reference-sample.js"></script><script src="assets/charts.js"></script>
 <title>Sound check (vocalotl mockup)</title>
 <style>
@@ -16,6 +16,7 @@
 <header class="fhead"><button class="iconbtn" aria-label="Cancel and go back" data-i="x" data-s="22"></button>
  <nav class="stepper" aria-label="Steps"><span class="st cur" aria-current="step"><span class="n">1</span><span class="lbl">Sound check</span></span><span class="ln"></span><span class="st " ><span class="n">2</span><span class="lbl">Read</span></span><span class="ln"></span><span class="st " ><span class="n">3</span><span class="lbl">Result</span></span></nav><span class="badge" data-i="mic" data-s="14">MacBook mic<span data-i="chevron-down" data-s="12"></span></span></header>
 <main class="focusmain">
+ <section class="card sessctl" aria-label="This session" id="sc"></section>
  <div style="display:grid;place-items:center" id="m"></div>
  <div class="big"><h1 style="font-size:inherit">Say “aaah”</h1><div class="sm muted" style="font-family:var(--font-sans);font-weight:500;margin-top:var(--sp-2)">steady, comfortable, 2 more seconds</div></div>
  <div class="phase" aria-label="Sound check, 4 of 9 seconds">
@@ -23,14 +24,16 @@
   <div class="ph now" data-i="audio-lines" data-s="18"><span>“aaah”</span></div>
   <div class="ph" data-i="mic-off" data-s="18"><span>Quiet</span></div>
  </div>
- <section class="card meter" aria-label="Input level"><div class="row"><b class="sm">Level</b><span class="spacer"></span><span class="badge ok" data-i="check" data-s="12">Good</span></div>
+ <section class="card meter" aria-label="Input volume"><div class="row"><b class="sm">Volume</b><span class="spacer"></span><span class="badge ok" data-i="check" data-s="12">Good</span></div>
   <div class="bar"><div class="zone" style="left:52%;right:14%"></div><div class="lvl" style="width:68%"></div><div class="peak" style="left:76%"></div></div>
   <div class="scale"><span>Too quiet</span><span style="color:var(--ok);font-weight:600">Good</span><span style="text-align:right">Too loud</span></div></section>
  <div class="live">
   <span class="chk badge ok" data-i="circle-check" data-s="14">Background noise low</span>
-  <span class="chk badge ok" data-i="circle-check" data-s="14">No clipping</span>
+  <span class="chk badge ok" data-i="circle-check" data-s="14">Not too loud</span>
   <span class="chk badge" data-i="clock" data-s="14">Gating: checking</span>
   <span class="chk badge" data-i="clock" data-s="14">Processing: checking</span>
  </div>
 </main></div>
-<script>document.getElementById('m').innerHTML=iconBadge('ear',innerWidth<640?88:112,true);</script></body></html>
+<script>const NS=new URLSearchParams(location.search).get('s')==='nosave';
+document.getElementById('sc').innerHTML=`<span class="ico" data-i="${NS?'eye-off':'save'}" data-s="20" style="color:var(--text-muted)"></span><div class="t"><b id="sh">This session</b><span id="sd">${NS?'Nothing from this session is saved. It will not appear in Progress.':'Your results and recording are saved as set in Settings.'}</span></div><div class="seg" role="group" aria-labelledby="sh" aria-describedby="sd"><button aria-pressed="${!NS}" data-i="save" data-s="16">Save as usual</button><button aria-pressed="${NS}" data-i="eye-off" data-s="16">Don’t save anything</button></div>`;
+document.getElementById('m').innerHTML=iconBadge('ear',innerWidth<640?88:112,true);</script></body></html>
