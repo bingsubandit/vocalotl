@@ -1,0 +1,60 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="../tokens.css"><link rel="stylesheet" href="assets/ui.css"><link rel="stylesheet" href="assets/goals.css">
+<script src="assets/icons.js"></script><script src="assets/goals-icons.js"></script><script src="assets/shell.js"></script><script src="assets/reference-sample.js"></script><script src="assets/charts.js"></script><script src="assets/goals.js"></script>
+<title>Goal, edit (vocalotl mockup)</title>
+<style>
+.focusmain{max-width:1160px}
+.ge{display:flex;flex-direction:column;gap:var(--sp-5)}
+.ge h1{font-size:var(--fs-3xl)}
+.side{display:flex;flex-direction:column;gap:var(--sp-5);position:sticky;top:88px}
+.favs .li{gap:var(--sp-3)}
+@media (max-width:639px){.ge h1{font-size:var(--fs-2xl)}.cue{grid-template-columns:1fr;gap:var(--sp-3)}.obj [role="radio"]{padding:0 10px}.card{padding:var(--sp-4)}}
+</style></head>
+<body class="focus" data-page="home"><div class="app">
+<header class="fhead" id="fh"></header>
+<main class="focusmain" id="mn"></main>
+<div class="dock"><div class="in" id="dk"></div></div>
+<script>shell();
+const key=GQ.get('p')||'mix',P=PROFILES[key],NEW=GQ.get('new')==='1',FOC=GQ.get('focus')==='1',phone=innerWidth<640;
+const startName=P.start?START[P.start].name:'None';
+document.getElementById('fh').innerHTML=NEW?`<a class="btn btn-ghost" href="#" data-i="arrow-left" data-s="18">Back</a><nav class="stepper" aria-label="Steps"><span class="st done"><span class="n">${icon('check',14)}</span><span class="lbl">Starting point</span></span><span class="ln"></span><span class="st cur" aria-current="step"><span class="n">2</span><span class="lbl">Details</span></span></nav><span style="width:96px"></span>`
+ :`<a class="btn btn-ghost" href="#" data-i="x" data-s="18">Cancel</a><span class="spacer"></span><span class="sm muted desk-only">Changes apply to new sessions and to Progress. Saved sessions keep their numbers.</span>`;
+const favs=nearest(176,1.06,40,p=>p[3]==='L').filter((o,i)=>hasClip(o.i)).slice(0,3);
+const row=c=>{const ob=P.obj[c.id];let body='';
+ if(ob.o==='ignore')body=`<div class="what">Not part of this goal. Still measured and shown in your sessions.</div>`;
+ else if(ob.o==='keep')body=`<div class="what">Stay near your start: <b>${c.fmt(c.base)} ${c.unit}</b>. A change smaller than the measurement noise counts as kept.</div>${dirStrip(c,'keep')}`;
+ else if(ob.o==='raise'||ob.o==='lower')body=`<div class="what">${ob.o==='raise'?'Higher':'Lower'} than your start: <b>${c.fmt(c.base)}${c.unit==='scale'?'':' '+c.unit}</b>. No fixed end point.</div>${dirStrip(c,ob.o)}`;
+ else body=`<div class="what">Aim for a range. Now <b>${c.fmt(c.now)}</b>, start <b>${c.fmt(c.base)}</b>.</div>${bandEditor(c,ob.lo,ob.hi,FOC&&c.id==='sc'?'upper end':null)}`;
+ if(c.id==='sc'&&ob.o!=='ignore')body+=`<div class="rule"><span class="i">${icon('info',16)}</span><span>Resonance reads higher when pitch is higher. A session counts toward this part only when your pitch stayed within 2 semitones of your start.</span></div>`;
+ return `<div class="cue ${ob.o==='ignore'?'off':''}"><div class="nm"><span class="ic">${icon(c.ic,18)}</span><div><b>${c.name}</b><span class="xs muted">${c.help}</span></div></div><div class="ctl">${objSeg(c,ob.o,FOC&&c.id==='sc')}${body}</div></div>`;};
+const mig=key==='migrated'?`<div class="banner" role="status"><span class="i">${icon('history',20)}</span><div style="flex:1"><b>Your earlier targets are now this goal.</b><div class="sm muted">Pitch 185–215 Hz and resonance 1.05–1.15 came from the Targets you set on Progress. Nothing else was added. Rename it or change any part.</div></div></div>`:'';
+document.getElementById('mn').innerHTML=`<div class="ge">
+ <div class="col" style="gap:var(--sp-2)"><h1>${NEW?'Set the details':'Edit goal'}</h1><p class="lead">Choose what each part should do. Parts you ignore are still measured.</p></div>
+ ${mig}
+ <div class="twocol">
+  <div class="col" style="gap:var(--sp-5)">
+   <section class="card" aria-labelledby="hn"><div class="fieldrow"><div class="col" style="gap:4px;flex:1;min-width:240px"><label class="sm" id="hn" style="font-weight:600">Name</label><span class="textin" role="textbox" aria-labelledby="hn" tabindex="0">${P.name}</span></div>
+    <div class="col" style="gap:4px"><span class="sm" style="font-weight:600">Starting point</span><div class="row"><span class="objtag" style="height:32px;padding:0 var(--sp-3);font-size:var(--fs-sm)">${P.start?icon('check',14):''}${startName}</span><a href="#" class="sm" style="min-height:44px;display:inline-flex;align-items:center;padding:0 var(--sp-2)">Change</a></div></div></div></section>
+   <section class="card" aria-labelledby="ha" style="padding-block:var(--sp-3)"><div class="card-head" style="margin:var(--sp-2) 0 0"><span class="ico">${icon('target',18)}</span><h2 id="ha">What to aim for</h2></div>
+    <div class="cues">${CUES.map(row).join('')}</div>
+    <details class="disc" style="margin:var(--sp-2) 0 var(--sp-2)"><summary><span class="muted">${icon('hourglass',18)}</span>Being tested<span class="badge">${LATER.length}</span><span class="chev">${icon('chevron-down',18)}</span></summary></details>
+    <p class="xs muted" style="margin-bottom:var(--sp-2)">Vocal weight, brightness of “s” and vowel spread can be added once they are reliable.</p></section>
+  </div>
+  <div class="side">
+   <section class="card" aria-labelledby="hm"><div class="card-head"><span class="ico">${icon('map',18)}</span><h2 id="hm">On the map</h2></div><div class="chart" id="mm"></div>
+    <div class="legend xs" style="margin-top:var(--sp-2);font-size:var(--fs-xs)"><span><span class="mk you"></span>&nbsp;Now</span><span><svg width="12" height="12" aria-hidden="true"><path d="M6 1L11 6L6 11L1 6Z" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>Start</span>${key==='mix'||key==='migrated'?'<span><svg width="16" height="12" aria-hidden="true"><rect x="1" y="1" width="14" height="10" rx="2" fill="none" stroke="var(--accent-data)" stroke-width="1.5" stroke-dasharray="3 2"/></svg>Target</span>':''}${P.favs?'<span>'+icon('star',12)+'Favourite</span>':''}</div></section>
+   <section class="card" aria-labelledby="hb"><div class="card-head"><span class="ico">${icon('flag',18)}</span><h2 id="hb">Start point</h2></div>
+    <div class="row" style="gap:var(--sp-3)"><div style="flex:1"><b>${P.base}</b> <span class="sm muted">· first session</span><div class="sm muted" style="font-variant-numeric:tabular-nums">168 Hz · 0.94 scale</div></div><button class="btn btn-secondary" style="min-height:40px">Change</button></div>
+    <p class="xs muted" style="margin-top:var(--sp-2)">Keep, Raise and Lower are measured from this session.</p></section>
+   <section class="card favs" aria-labelledby="hf"><div class="card-head"><span class="ico">${icon('star',18)}</span><h2 id="hf">Favourite voices</h2><span class="spacer"></span><span class="xs muted">${P.favs} of 10</span></div>
+    ${P.favs?`<div class="list">${favs.map((o,i)=>`<div class="li">${ring(0,{label:'Play favourite voice '+(i+1)})}<div style="flex:1;min-width:0"><div class="main-t">${o.p[0].toFixed(0)} Hz · ${o.p[1].toFixed(2)}</div><div class="sub-t">LibriSpeech · ${clipLen(o.i)} s</div></div><button class="iconbtn fav" aria-pressed="true" aria-label="Remove from favourites">${icon('star',18)}</button></div>`).join('')}</div>`
+    :`<p class="sm muted">None yet. Star voices on the map or in a comparison.</p>`}
+    <a href="#" class="btn btn-ghost" style="margin-top:var(--sp-2);width:100%">${icon('git-compare-arrows',18)}Compare voices</a></section>
+  </div>
+ </div>
+</div>`;
+const g=P.obj.f0.o==='target'||P.obj.sc.o==='target'?{f0:P.obj.f0.o==='target'?[P.obj.f0.lo,P.obj.f0.hi]:null,sc:P.obj.sc.o==='target'?[P.obj.sc.lo,P.obj.sc.hi]:null}:null;
+freeMap(document.getElementById('mm'),{w:phone?340:300,h:phone?280:260,xd:[130,250],yd:[0.88,1.16],r:2.4,op:.22,xticks:[150,200,250],goal:g,base:{f0:168,sc:0.94},you:{f0:193,sc:0.99,f0ci:[183,204],scci:[0.95,1.28]},favs:P.favs?favs.map(o=>o.p):null,
+ aria:`Your goal on the map. ${g?'Target: pitch '+(g.f0?g.f0.join('–')+' Hz':'any')+', resonance '+(g.sc?g.sc.join('–'):'any')+'.':''} Start 168 Hz, 0.94. Now 193 Hz, 0.99.`});
+document.getElementById('dk').innerHTML=`<button class="btn btn-primary btn-lg" style="flex:1;max-width:420px;margin:0 auto">Save goal</button>`;
+</script></body></html>

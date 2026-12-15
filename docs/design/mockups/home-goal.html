@@ -1,0 +1,33 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="../tokens.css"><link rel="stylesheet" href="assets/ui.css"><link rel="stylesheet" href="assets/goals.css">
+<script src="assets/icons.js"></script><script src="assets/goals-icons.js"></script><script src="assets/shell.js"></script><script src="assets/reference-sample.js"></script><script src="assets/charts.js"></script><script src="assets/goals.js"></script>
+<title>Home with a goal (vocalotl mockup)</title>
+<style>
+.today{display:flex;align-items:center;gap:var(--sp-6);padding:var(--sp-6) var(--sp-8);background:color-mix(in srgb,var(--accent-soft) 55%,var(--surface))}
+.today h1{font-size:var(--fs-2xl);margin-bottom:var(--sp-1)}
+.lrow{display:grid;grid-template-columns:150px minmax(0,1fr);gap:var(--sp-4);align-items:center;padding:var(--sp-3) 0}.lrow+.lrow{border-top:1px solid var(--border)}
+.mini .val{font-size:var(--fs-3xl)}
+.goalcard .grow{grid-template-columns:24px 120px minmax(0,1fr)}.goalcard .grow .stc{grid-column:3}.goalcard .grow .v{grid-column:3}
+.goalcard .grow>div:nth-child(2){grid-row:span 2}
+@media (max-width:639px){.today{flex-direction:column;align-items:stretch;padding:var(--sp-5)}.today .btn{width:100%}.lrow{grid-template-columns:1fr;gap:var(--sp-1)}.goalcard .grow{grid-template-columns:24px minmax(0,1fr)}.goalcard .grow .v,.goalcard .grow .stc{grid-column:2}.goalcard .grow>div:nth-child(2){grid-row:auto}}
+</style></head>
+<body data-page="home"><div class="app"><main class="main"><div class="wrap" id="w"></div></main></div>
+<script>shell();window.STRIPW=innerWidth<640?300:320;
+const key=GQ.get('p')||'mix',P=PROFILES[key],EX=key==='explore';
+const strip=c=>{const ob=P.obj?P.obj[c.id]:null;return ob&&ob.o==='target'?bandEditor(c,ob.lo,ob.hi,null,true):ob&&ob.o!=='ignore'?dirStrip(c,ob.o):dirStrip(c,'none');};
+const mig=key==='migrated'?`<div class="banner" role="status"><span class="i">${icon('history',20)}</span><div style="flex:1"><b>Your targets are now a goal called “My goal”.</b><div class="sm muted">It keeps the pitch and resonance ranges you set, and all 7 sessions. Nothing else was added or guessed.</div></div><div class="row acts"><button class="btn btn-ghost">OK</button><button class="btn btn-secondary">Review goal</button></div></div>`:'';
+const goalHead=EX?`<span class="ico">${icon('compass',18)}</span><h2 id="gh">Exploring · no target</h2>`:`<span class="ico">${icon('target',18)}</span><h2 id="gh">Your goal · ${P.name}</h2>`;
+document.getElementById('w').innerHTML=`${mig}
+<section class="card today"><div style="flex:1"><div class="sub muted sm">Sun 13 Dec · last session yesterday</div><h1>Ready for today’s check&#8209;in?</h1><p class="muted">One minute of reading. Same passage, same spot, same mic works best.</p></div>
+ <div class="col" style="align-items:stretch;gap:var(--sp-2)"><button class="btn btn-secondary btn-lg" data-i="mic" title="Start a new session; earlier ones stay saved">New recording</button><button class="btn btn-ghost" data-i="upload" data-s="18">Use a file</button></div></section>
+<div class="grid2">
+ <section class="card link" aria-labelledby="lt" title="Open session"><div class="card-head"><span class="ico">${icon('history',18)}</span><h2 id="lt">Latest · Sat 12 Dec</h2><span class="spacer"></span><span class="badge ok">${icon('circle-check',12)}Checks fine</span><span class="muted">${icon('chevron-right',20)}</span></div>
+  ${['f0','sc'].map(id=>{const c=CUE[id];return `<div class="lrow"><div class="metric mini"><div class="label">${icon(c.ic,14)}${c.name}</div><div class="top"><span class="val">${c.fmt(c.now)}</span><span class="unit">${c.unit}</span></div><div class="xs muted">95% range ${c.fmt(c.ci[0])}–${c.fmt(c.ci[1])}</div></div>${strip(c)}</div>`;}).join('')}
+  <div class="legend" style="font-size:var(--fs-xs);padding-top:var(--sp-2)"><span><span class="mk you"></span>&nbsp;Now, 95% range</span><span><svg width="4" height="14" aria-hidden="true"><line x1="2" x2="2" y1="0" y2="14" stroke="currentColor" stroke-dasharray="3 2" stroke-width="1.5"/></svg>Start</span>${EX?'':`<span><svg width="16" height="12" aria-hidden="true"><rect x="1" y="1" width="14" height="10" rx="2" fill="var(--accent-soft)" stroke="var(--accent-data)" stroke-width="1.5"/></svg>Target</span>`}</div></section>
+ <section class="card goalcard" aria-labelledby="gh"><div class="card-head">${goalHead}<span class="spacer"></span><a href="#" class="row sm" style="min-height:44px">${EX?'Set a goal':'Edit'}${icon('chevron-right',16)}</a></div>
+  <div class="xs muted">Since your start · Sun 18 Oct</div>
+  ${goalRows(key,{short:true})}
+  ${EX?`<p class="xs muted" style="margin-top:var(--sp-2)">Exploring shows what changed. There is no score and no right direction.</p>`:''}</section>
+</div>
+<section class="card later row" style="gap:var(--sp-3)"><span class="muted">${icon('dumbbell',20)}</span><div style="flex:1"><b>Practice is not available yet</b><div class="sm muted">Live meters with target zones, to train between check-ins.</div></div></section>`;
+</script></body></html>

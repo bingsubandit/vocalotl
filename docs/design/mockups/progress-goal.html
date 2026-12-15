@@ -1,0 +1,36 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="../tokens.css"><link rel="stylesheet" href="assets/ui.css"><link rel="stylesheet" href="assets/goals.css">
+<script src="assets/icons.js"></script><script src="assets/goals-icons.js"></script><script src="assets/shell.js"></script><script src="assets/reference-sample.js"></script><script src="assets/charts.js"></script><script src="assets/goals.js"></script>
+<title>Progress with a goal (vocalotl mockup)</title>
+<style>
+.chartcard{position:relative;padding:var(--sp-4) var(--sp-5)}
+.chartcard .card-head{margin-bottom:var(--sp-1)}
+.sess .li{min-height:56px}
+.ghead{display:flex;align-items:center;gap:var(--sp-3);flex-wrap:wrap}
+@media (max-width:639px){.chartcard{padding:var(--sp-3)}.hide-sm{display:none}.sess .li{gap:var(--sp-2)}}
+</style></head>
+<body data-page="progress"><div class="app"><main class="main"><div class="wrap" id="w" style="gap:var(--sp-5)"></div></main></div>
+<script>shell();
+const key=GQ.get('p')||'mix',P=PROFILES[key],EX=key==='explore',phone=innerWidth<640;
+const tg=id=>P.obj&&P.obj[id].o==='target'?[P.obj[id].lo,P.obj[id].hi]:null;
+const R=[...SESSIONS].reverse();const fmt=d=>new Date(d+'T12:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
+const snap=i=>EX?(i<2?'Exploring':'My goal'):(i<2?P.name:'My goal');
+const off=EX?[]:CUES.filter(c=>P.obj[c.id].o==='ignore').map(c=>c.name);
+document.getElementById('w').innerHTML=`
+<div class="pagehead"><h1>Progress</h1><span class="sub">7 sessions since 18 Oct</span><span class="spacer"></span>
+ <div class="seg" role="group" aria-label="Time range"><button aria-pressed="false">1M</button><button aria-pressed="true">3M</button><button aria-pressed="false">All</button></div>
+ <button class="btn btn-secondary">${icon(EX?'compass':'target',18)}${EX?'Set a goal':'Edit goal'}</button></div>
+<section class="card" aria-labelledby="gh"><div class="ghead"><span class="muted">${icon(EX?'compass':'target',20)}</span><h2 id="gh" style="font-size:var(--fs-lg)">${EX?'Exploring · no target':P.name}</h2>${EX?'':`<span class="objtag">${icon('check',12)}${START[P.start].name}</span>`}<span class="spacer"></span><span class="xs muted">Compared with your start, Sun 18 Oct</span></div>
+ ${goalRows(key)}
+ ${off.length?`<p class="xs muted" style="margin-top:var(--sp-2)">Not in this goal, still measured: ${off.join(', ')}.</p>`:''}
+ ${EX?`<p class="xs muted" style="margin-top:var(--sp-2)">Exploring shows what changed and how sure the measurement is. There is no score.</p>`:''}</section>
+<section class="card chartcard" aria-labelledby="c1"><div class="card-head"><span class="ico">${icon('audio-lines',16)}</span><h2 id="c1">Pitch</h2><span class="xs muted">Hz, middle of each session</span></div><div class="chart" id="p1"></div></section>
+<section class="card chartcard" aria-labelledby="c2"><div class="card-head"><span class="ico">${icon('waves',16)}</span><h2 id="c2">Resonance</h2><span class="xs muted">scale</span></div><div class="chart" id="p2"></div>
+ ${EX?'':`<div class="rule" style="margin-top:var(--sp-3)"><span class="i">${icon('circle',16)}</span><span><b>Hollow points don’t count toward your resonance target.</b> In those sessions your pitch was more than 2 semitones above your start, which makes resonance read higher. Record at your start pitch to check resonance on its own.</span></div>`}</section>
+<div class="legend"><span><svg width="18" height="14" aria-hidden="true"><rect x="5" y="0" width="8" height="14" rx="4" fill="var(--accent-data)" fill-opacity=".28"/><circle cx="9" cy="7" r="4" fill="var(--accent-data)"/></svg>Session, 95% range</span><span><svg width="22" height="6" aria-hidden="true"><line x1="0" x2="22" y1="3" y2="3" stroke="var(--text-muted)" stroke-dasharray="6 4"/></svg>Start</span>${EX?'':'<span><svg width="18" height="12" aria-hidden="true"><rect width="18" height="12" rx="2" fill="var(--accent-soft)" stroke="var(--accent-data)" stroke-dasharray="2 2"/></svg>Target</span>'}<span><svg width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="none" stroke="var(--accent-data)" stroke-width="2"/></svg>Pitch 2+ semitones above start</span></div>
+<section class="card sess" aria-labelledby="sl" style="padding:var(--sp-3)"><div class="card-head" style="padding:var(--sp-2) var(--sp-3) 0"><span class="ico">${icon('list',18)}</span><h2 id="sl">Sessions</h2><span class="spacer"></span><span class="xs muted hide-sm">Each session keeps the goal it was recorded with</span></div>
+ <div class="list">${R.map((s,i)=>`<a class="li" href="#" aria-label="Open session, ${fmt(s.d)}, goal ${snap(i)}"><div style="width:${phone?84:110}px;flex:none"><div class="main-t sm">${fmt(s.d)}</div><div class="xs muted">${i==4?'from a file':'microphone'}</div></div><span class="pillval">${s.f0} Hz</span><span class="pillval">${s.sc.toFixed(2)}</span><span class="spacer"></span><span class="objtag hide-sm">${icon(snap(i)==='Exploring'?'compass':'target',12)}${snap(i)}</span>${i<2?`<span class="badge accent hide-sm">${i==0?'Latest':''}</span>`.replace('<span class="badge accent hide-sm"></span>',''):''}<span class="go">${icon('chevron-right',18)}</span></a>`).join('')}</div>
+ <p class="xs muted" style="padding:var(--sp-2) var(--sp-3) 0">“My goal” holds the targets you set before goals existed.</p></section>`;
+series(document.getElementById('p1'),{noGroups:true,metric:'f0',target:tg('f0'),h:phone?200:230,aria:'Pitch over 7 sessions'+(tg('f0')?', target 165 to 185 Hz':'')+'. Each point opens its session.'});
+series(document.getElementById('p2'),{noGroups:true,metric:'sc',target:tg('sc'),h:phone?200:230,aria:'Resonance over 7 sessions'+(tg('sc')?', target 1.02 to 1.08':'')+'. Hollow points: pitch 2 or more semitones above the start.'+' Each point opens its session.'});
+</script></body></html>

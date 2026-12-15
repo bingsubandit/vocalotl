@@ -65,7 +65,7 @@ window.series=function(el,o){const W=el.clientWidth||o.w||900,H=o.h||230,P={l:W<
  const tg=o.target;if(tg){const a=y(tg[1]),b=y(tg[0]);s+=`<rect x="${P.l}" y="${Math.max(P.t,a)}" width="${W-P.l-P.r}" height="${b-Math.max(P.t,a)}" fill="var(--accent-soft)"/><line x1="${P.l}" x2="${W-P.r}" y1="${Math.max(P.t,a)}" y2="${Math.max(P.t,a)}" stroke="var(--accent-data)" stroke-dasharray="2 3"/><line x1="${P.l}" x2="${W-P.r}" y1="${b}" y2="${b}" stroke="var(--accent-data)" stroke-dasharray="2 3"/>`;}
  const base=isF0?S[0].f0:S[0].sc;s+=`<line x1="${P.l}" x2="${W-P.r}" y1="${y(base)}" y2="${y(base)}" stroke="var(--text-muted)" stroke-dasharray="6 4"/>`;
  // right margin: group bands (IQR thick, 5-95 thin) + labels for baseline and target
- const R=window.REFSTATS,mx=W-P.r+14;for(const [g,off] of [['F',0],['M',12]]){const q=R[g][isF0?'f0':'scale'];const c=`var(--${g==='F'?'female':'male'})`;const cl=v=>Math.max(P.t,Math.min(H-P.b,y(v)));
+ const R=window.REFSTATS,mx=W-P.r+14;for(const [g,off] of (o.noGroups?[]:[['F',0],['M',12]])){const q=R[g][isF0?'f0':'scale'];const c=`var(--${g==='F'?'female':'male'})`;const cl=v=>Math.max(P.t,Math.min(H-P.b,y(v)));
    const below=q[3]<yd[0],above=q[1]>yd[1];
    if(below||above){const yy=below?H-P.b-4:P.t+4,d=below?1:-1;s+=`<path d="M${mx+off-5} ${yy-5*d}L${mx+off} ${yy}L${mx+off+5} ${yy-5*d}" fill="none" stroke="${c}" stroke-width="2.5" stroke-linecap="round"/>`;}
    else s+=`<line x1="${mx+off}" x2="${mx+off}" y1="${cl(q[0])}" y2="${cl(q[4])}" stroke="${c}" stroke-width="2" stroke-opacity=".5"/><line x1="${mx+off}" x2="${mx+off}" y1="${cl(q[1])}" y2="${cl(q[3])}" stroke="${c}" stroke-width="6" stroke-linecap="round"/>`;

@@ -1,0 +1,37 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="../tokens.css"><link rel="stylesheet" href="assets/ui.css"><link rel="stylesheet" href="assets/goals.css">
+<script src="assets/icons.js"></script><script src="assets/goals-icons.js"></script><script src="assets/shell.js"></script><script src="assets/reference-sample.js"></script><script src="assets/charts.js"></script><script src="assets/goals.js"></script>
+<title>Session with a goal (vocalotl mockup)</title>
+<style>
+.player{display:flex;align-items:center;gap:var(--sp-4);padding:var(--sp-4) var(--sp-5)}
+.player .wf{flex:1;min-width:0}.player .t{font-size:var(--fs-sm);color:var(--text-muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.sessnav{display:flex;gap:var(--sp-1);align-self:center}.sessnav .iconbtn{border:1px solid var(--border)}
+.near .li{gap:var(--sp-3)}.delta{font-size:var(--fs-xs);color:var(--text-muted);font-variant-numeric:tabular-nums;text-align:right}
+@media (max-width:639px){.player{padding:var(--sp-3)}.metric .val{font-size:var(--fs-3xl)}.pagehead .acts{width:100%}}
+</style></head>
+<body data-page="progress"><div class="app"><main class="main"><div class="wrap" id="w"></div></main></div>
+<script>shell();
+const key=GQ.get('p')||'mix',P=PROFILES[key],EX=key==='explore',phone=innerWidth<640;window.STRIPW=phone?300:440;
+const nav=`<div class="sessnav" role="group" aria-label="Sessions"><button class="iconbtn" aria-label="Previous session, Wed 2 Dec">${icon('chevron-left',20)}</button><button class="iconbtn" aria-label="Next session" aria-disabled="true" style="opacity:.45">${icon('chevron-right',20)}</button></div>`;
+const tile=id=>{const c=CUE[id],ob=P.obj?P.obj[id]:null;return `<section class="card metric" aria-labelledby="h${id}"><div class="label" id="h${id}">${icon(c.ic,16)}${c.name}<span class="spacer"></span><button class="iconbtn" aria-label="About ${c.name.toLowerCase()}" style="width:32px;height:32px;margin:-6px -8px">${icon('circle-help',18)}</button></div>
+ <div class="top"><span class="val">${c.fmt(c.now)}</span><span class="unit">${c.unit}</span>${id==='f0'?'<span class="pillval" title="Nearest note">G3</span>':''}</div>
+ <div class="ci">95% range ${c.fmt(c.ci[0])}–${c.fmt(c.ci[1])}${id==='f0'?' · highest 10% above 252 Hz':''}</div>
+ ${ob&&ob.o==='target'?bandEditor(c,ob.lo,ob.hi,null,true):dirStrip(c,ob?ob.o:'none')}</section>`;};
+const N=nearest(193,0.99,5,p=>p[3]==='L');window.NOCLIP=[N[3].i];
+document.getElementById('w').innerHTML=`
+<div class="pagehead"><div style="display:flex;align-items:flex-end;gap:var(--sp-4)"><div><div class="sub">Session 7 of 7 · 18:40 · Microphone</div><h1>Sat 12 Dec</h1></div><span class="desk-only">${nav}</span></div><span class="spacer"></span>
+ <div class="row acts" style="gap:var(--sp-2);flex-wrap:wrap"><button class="chip" aria-expanded="false" style="border-color:var(--ok)"><span style="color:var(--ok)">${icon('circle-check',16)}</span>8 of 8 checks fine</button><button class="chip" aria-pressed="false">${icon('git-compare-arrows',16)}Compare two takes</button></div></div>
+<section class="card player" aria-label="Recording of Sat 12 Dec"><span id="pl"></span><div class="wf" id="wf"></div><span class="t">0:00 / 0:49</span></section>
+<section class="card" aria-labelledby="gh"><div class="card-head"><span class="ico">${icon(EX?'compass':'target',18)}</span><h2 id="gh">${EX?'What changed since your start':'This session and your goal'}</h2><span class="spacer"></span><span class="objtag">${icon(EX?'compass':'target',12)}${EX?'Exploring':P.name}</span></div>
+ <div class="xs muted">Recorded with ${EX?'no target':'the goal “'+P.name+'”'}. Compared with your start, Sun 18 Oct.</div>
+ ${goalRows(key)}</section>
+<div class="grid2">${tile('f0')}${tile('sc')}</div>
+<div class="grid2">
+ <section class="card" aria-labelledby="hm"><div class="card-head"><span class="ico">${icon('map',18)}</span><h2 id="hm">Where this session is</h2><span class="spacer"></span><a href="#" class="row sm">Explore map${icon('arrow-up-right',16)}</a></div><div class="chart" id="mm"></div></section>
+ <section class="card near" aria-labelledby="hn"><div class="card-head"><span class="ico">${icon('users',18)}</span><h2 id="hn">Voices near this session</h2><span class="spacer"></span><span class="xs muted">5 closest of 2,023</span></div>
+  <div class="list">${N.map(o=>`<div class="li">${hasClip(o.i)?ring(0,{label:'Play voice, '+o.p[0].toFixed(0)+' Hz'}):`<span class="ring" style="opacity:.55" role="img" aria-label="No clip">${icon('volume-x',18)}</span>`}<div style="flex:1;min-width:0"><div class="main-t">${o.p[0].toFixed(0)} Hz · ${o.p[1].toFixed(2)}</div><div class="sub-t">${o.p[3]==='L'?'LibriSpeech':'VCTK'} · ${hasClip(o.i)?clipLen(o.i)+' s':'no clip'}</div></div><div class="delta">${fmtSt(stDiff(193,o.p[0]))} st<br>${fmt2(o.p[1]-0.99)}</div><button class="iconbtn fav" aria-pressed="false" aria-label="Add to favourites">${icon('star',18)}</button></div>`).join('')}</div></section>
+</div>`;
+document.getElementById('pl').innerHTML=ring(0,{lg:true,label:'Play the recording of Sat 12 Dec'});waveform(document.getElementById('wf'),{w:900,h:56,n:150,progress:0});
+const g=P.obj&&P.obj.f0.o==='target'?{f0:[P.obj.f0.lo,P.obj.f0.hi],sc:[P.obj.sc.lo,P.obj.sc.hi]}:null;
+freeMap(document.getElementById('mm'),{ar:phone?.9:.62,xd:[140,250],yd:[0.88,1.17],r:2.4,op:.22,xticks:[150,200,250],goal:g,base:{f0:168,sc:0.94},you:{f0:193,sc:0.99,f0ci:[183,204],scci:[0.95,1.28]},aria:'This session on the map: 193 Hz, 0.99, start 168 Hz, 0.94'+(g?', target pitch 165 to 185 Hz and resonance 1.02 to 1.08':'')});
+</script></body></html>
