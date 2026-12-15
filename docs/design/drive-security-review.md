@@ -444,6 +444,10 @@ All tests use synthetic audio and mocked Google endpoints only. No real Google a
 
 ## 8. Owner decisions
 
+**Answered 2026-12-15 (owner, verbatim): "Drive: yes to all. You can handle privacy policy."** So: (1) the token model is accepted; (2) hidden app-folder files are accepted; (3) no separate Disconnect button: Sign out drops the token, and access is revoked only by "Delete everything" (the privacy policy says how to remove access in the Google account); (4) brand verification later, launch showing the domain; (5) the lead drafts the privacy policy, which still goes through mockups and owner approval. The owner made the production OAuth client; its id is `649540462469-jja9onkioqa2cqa9qk4omqvpetltdve5.apps.googleusercontent.com` (public, not a secret). The dev project (section 5 step 10) is not confirmed.
+
+The questions as asked:
+
 1. **Accept the token model** although RFC 10017 says browser apps must not use implicit-style flows. The only compliant path with Google needs a server, which is excluded.
 2. **Accept hidden files** (`drive.appdata`): users see and delete them in Vocalotl or in Drive's Manage apps, not as files in Drive.
 3. **Sign out vs Disconnect:** a separate "Disconnect" (revoke) button, or revoke only as part of "Delete everything". Recommendation: no separate button; say in the privacy policy how to remove access in the Google account. Fewer buttons matches review round 2.
