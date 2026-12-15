@@ -59,8 +59,8 @@ fn f0_real_vs_praat() {
     assert!((s.p90_st - g("p90_st")).abs() < 1.0);
 }
 
-#[test]
-fn api_end_to_end_synthetic_speaker() {
+/// Group-1 synthetic speaker: (recording, interval JSON objects, norms JSON body, true scale).
+fn synth_speaker() -> (Vec<f32>, Vec<String>, String, f64) {
     let meta = parse(&std::fs::read_to_string(format!("{DIR}/synth.json")).unwrap()).unwrap();
     let audio = f32s(&format!("{DIR}/synth.f32"));
     let mut pcm: Vec<f32> = Vec::new();
@@ -94,10 +94,16 @@ fn api_end_to_end_synthetic_speaker() {
             );
         }
     }
+    (pcm, ivs, norms.trim_end_matches(',').to_string(), s_true)
+}
+
+#[test]
+fn api_end_to_end_synthetic_speaker() {
+    let (pcm, ivs, norms, s_true) = synth_speaker();
     let req = format!(
         "{{\"intervals\":[{}],\"norms\":{{{}}},\"method\":\"dap\",\"bootstrap\":200}}",
         ivs.join(","),
-        norms.trim_end_matches(',')
+        norms
     );
     let out = analyze_json(&pcm, 16000, &req);
     println!("{out}");
@@ -111,6 +117,98 @@ fn api_end_to_end_synthetic_speaker() {
     assert!(lo <= s && s <= hi);
     assert!(v.get("f0").unwrap().get("median_hz").unwrap().as_f64().unwrap() > 90.0);
     assert!(v.get("weight").unwrap().get("n_tokens").unwrap().as_f64().unwrap() > 0.0);
+}
+
+#[test]
+fn api_scale_method_2_is_fuse_and_matches_the_m3b_path() {
+    use vocalotl_dsp::m3b::Models;
+    use vocalotl_dsp::tokens::{extract_tokens, TokenIn};
+    let (pcm, ivs, _, s_true) = synth_speaker();
+    // fuse uses the frozen models' ARPA norms, not the request's, so the synthetic labels are renamed to ARPA and the request keeps the shipped ARPA norms. The synthetic
+    // vowel positions are not the real-speaker norms', hence fuse is compared with the m3b path and m0avg, not with s_true.
+    fn arpa(l: &str) -> &str {
+        match l {
+        "E" => "EH",
+        "a" => "AA",
+        "i" => "IY",
+        "o" => "AO",
+        "u" => "UW",
+        o => o,
+        }
+    }
+    let ivs: Vec<String> = ivs
+        .iter()
+        .map(|j| {
+            let v = parse(j).unwrap();
+            format!(
+                "{{\"label\":\"{}\",\"start\":{},\"end\":{}}}",
+                arpa(v.get("label").unwrap().as_str().unwrap()),
+                v.get("start").unwrap().as_f64().unwrap(),
+                v.get("end").unwrap().as_f64().unwrap()
+            )
+        })
+        .collect();
+    let body = |sm: &str| {
+        format!(
+            "{{\"intervals\":[{}],\"method\":\"dap\",\"bootstrap\":200,\"seed\":7{sm}}}",
+            ivs.join(",")
+        )
+    };
+    let m1 = parse(&analyze_json(&pcm, 16000, &body(""))).unwrap();
+    let m2 = parse(&analyze_json(&pcm, 16000, &body(",\"scale_method\":2"))).unwrap();
+    let (f1, f2) = (m1.get("formants").unwrap(), m2.get("formants").unwrap());
+    assert_eq!(f1.get("criterion").unwrap().as_str().unwrap(), "m0avg");
+    assert!(f1.get("scale_m0avg").is_none(), "method 1 output has no new fields");
+    assert_eq!(f2.get("criterion").unwrap().as_str().unwrap(), "fuse");
+    let s = f2.get("scale").unwrap().as_f64().unwrap();
+    let s0 = f2.get("scale_m0avg").unwrap().as_f64().unwrap();
+    assert!((s0 - f1.get("scale").unwrap().as_f64().unwrap()).abs() < 1e-9, "scale_m0avg is the old value");
+    let ci = f2.get("scale_ci95").unwrap().as_arr().unwrap();
+    let (lo, hi) = (ci[0].as_f64().unwrap(), ci[1].as_f64().unwrap());
+    println!("synthetic speaker: fuse {s:.5} [{lo:.5}, {hi:.5}], m0avg {s0:.5}, true {s_true:.5}");
+    assert!(lo <= s && s <= hi);
+
+    // The m3b path: the same models file, the same tokens (min duration 0.04 s), 100 draws, the request's seed.
+    let models = Models::from_json(
+        &std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/m3b/models_real_dev.json")).unwrap(),
+    )
+    .unwrap();
+    let tin: Vec<TokenIn> = ivs
+        .iter()
+        .map(|j| {
+            let v = parse(j).unwrap();
+            TokenIn {
+                label: v.get("label").unwrap().as_str().unwrap().to_string(),
+                start: v.get("start").unwrap().as_f64().unwrap(),
+                end: v.get("end").unwrap().as_f64().unwrap(),
+                stress: -1,
+                conf: f64::NAN,
+                prev: 0,
+                next: 0,
+                utt: 0,
+                sess: 0,
+                half: 0,
+            }
+        })
+        .collect();
+    let toks = extract_tokens(&pcm, 16000, &tin, 0.04);
+    let refs: Vec<_> = toks.iter().collect();
+    let r = models.full(&refs, 100, 7);
+    assert!((r.fuse.exp() - s).abs() < 1e-6, "analyze fuse {s} vs m3b {}", r.fuse.exp());
+}
+
+#[test]
+fn api_scale_method_2_falls_back_to_m0avg_without_usable_tokens() {
+    let (pcm, ivs, norms, _) = synth_speaker();
+    // one token only: HSTW/bootstrap cannot give a fuse reading
+    let req = format!(
+        "{{\"intervals\":[{}],\"norms\":{{{}}},\"scale_method\":2}}",
+        ivs[0], norms
+    );
+    let v = parse(&analyze_json(&pcm, 16000, &req)).unwrap();
+    let f = v.get("formants").unwrap();
+    assert_eq!(f.get("criterion").unwrap().as_str().unwrap(), "m0avg");
+    assert!(f.get("scale_m0avg").is_none());
 }
 
 #[test]

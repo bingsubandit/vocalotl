@@ -49,6 +49,10 @@ pub struct Request {
     pub hum: Option<crate::hum::HumReport>,
     /// Put the per-frame gated F0 (Hz, 0 = not voiced, censored or outside speech) in the result (`"f0_track": true`).
     pub f0_track: bool,
+    /// Resonance scale method (JSON key `scale_method`; the key `method` is the formant tracker): 1 = m0avg (default, the
+    /// first-version output, unchanged); 2 = fuse, the BLUE blend of m0avg and HSTW (`docs/method-v2.md`), with m0avg falling back
+    /// when fuse cannot be computed.
+    pub scale_method: u32,
 }
 
 impl Default for Request {
@@ -72,6 +76,7 @@ impl Default for Request {
             f0_pcm: None,
             hum: None,
             f0_track: false,
+            scale_method: 1,
         }
     }
 }
@@ -134,6 +139,12 @@ impl Request {
         }
         if let Some(Value::Bool(b)) = v.get("f0_track") {
             r.f0_track = *b;
+        }
+        if let Some(x) = v.get("scale_method").and_then(Value::as_f64) {
+            r.scale_method = match x as u32 {
+                m @ (1 | 2) => m,
+                _ => return Err("unknown scale_method (1 = m0avg, 2 = fuse)".into()),
+            };
         }
         let pairs = |k: &str| -> Option<Vec<(f64, f64)>> {
             Some(
@@ -204,6 +215,8 @@ pub struct TokenMeasure {
 }
 
 pub struct Analysis {
+    /// The m0avg scale (diagnostic) when `scale` holds the fuse reading (`scale_method` 2 and fuse computable); else None.
+    pub scale_m0avg: Option<f64>,
     pub tokens: Vec<TokenMeasure>,
     /// The F0 statistics of the request: gated to speech over the hum-free audio (`gate_f0`), or over all frames.
     pub f0: crate::f0::F0Summary,
@@ -246,6 +259,49 @@ pub struct Analysis {
     pub cpps_fit: Option<TrendFit>,
     pub n_samples: usize,
     pub sample_rate: u32,
+}
+
+const FUSE_MODELS: &str = include_str!("../../../data/m3b/models_real_dev.json");
+/// Minimum token duration of the frozen fuse models (s).
+const FUSE_MIN_DUR: f64 = 0.04;
+/// Bootstrap draws of the fuse reading.
+const FUSE_BOOT: usize = 100;
+
+/// fuse (unweighted BLUE blend of m0avg and HSTW) of the recording: (log-scale reading, scale, 95% interval of the scale).
+/// None when there are too few usable tokens, no HSTW fit or no finite bootstrap spread.
+pub fn fuse_reading(pcm: &[f32], fs: u32, req: &Request) -> Option<(crate::m3b::Reading, f64, (f64, f64))> {
+    let models = crate::m3b::Models::from_json(FUSE_MODELS).ok()?;
+    // Unweighted fuse uses only label, start and end; the covariates (stress, aligner confidence, neighbour classes, utterance,
+    // session, half) feed the weighted variant (fusew) only and stay at their unknown defaults.
+    let ivs: Vec<crate::tokens::TokenIn> = req
+        .intervals
+        .iter()
+        .map(|iv| crate::tokens::TokenIn {
+            label: iv.label.clone(),
+            start: iv.start,
+            end: iv.end,
+            stress: -1,
+            conf: f64::NAN,
+            prev: 0,
+            next: 0,
+            utt: 0,
+            sess: 0,
+            half: 0,
+        })
+        .collect();
+    let toks = crate::tokens::extract_tokens(pcm, fs, &ivs, FUSE_MIN_DUR);
+    if toks.is_empty() {
+        return None;
+    }
+    let refs: Vec<&crate::tokens::Token> = toks.iter().collect();
+    let r = models.full(&refs, FUSE_BOOT, req.seed);
+    let (l, a, b) = (r.lam, r.sd_m0, r.sd_hs);
+    let var = l * l * a * a + (1.0 - l) * (1.0 - l) * b * b + 2.0 * l * (1.0 - l) * r.corr * a * b;
+    if !(r.fuse.is_finite() && var.is_finite() && var >= 0.0) {
+        return None;
+    }
+    let sd = var.sqrt();
+    Some((r, r.fuse.exp(), ((r.fuse - 1.96 * sd).exp(), (r.fuse + 1.96 * sd).exp())))
 }
 
 pub fn analyze(pcm: &[f32], fs: u32, req: &Request, crit: &dyn CeilingCriterion) -> Analysis {
@@ -341,6 +397,20 @@ pub fn analyze(pcm: &[f32], fs: u32, req: &Request, crit: &dyn CeilingCriterion)
     let draws = bootstrap_draws(segs.len(), req.n_boot, req.seed);
     let scale = scale_with_ci(crit, &resid, &draws);
     let best = scale.estimate.best;
+    let mut scale = scale;
+    let mut criterion = crit.name();
+    let mut scale_m0avg = None;
+    if req.scale_method == 2 {
+        if let Some((_, s, ci)) = fuse_reading(pcm, fs, req) {
+            scale_m0avg = Some(scale.s);
+            // The fuse interval comes straight from the bootstrap, with no m0avg inflation (inflation 1, raw = reported).
+            scale.s = s;
+            scale.ci = ci;
+            scale.ci_raw = ci;
+            scale.inflation = 1.0;
+            criterion = "fuse";
+        }
+    }
     let mut c = Vec::new();
     let mut all_frames: Vec<FrameWeight> = Vec::new();
     let mut listed: Vec<(usize, f64, FrameWeight)> = Vec::new();
@@ -415,6 +485,7 @@ pub fn analyze(pcm: &[f32], fs: u32, req: &Request, crit: &dyn CeilingCriterion)
         None
     };
     Analysis {
+        scale_m0avg,
         tokens,
         f0: if req.gate_f0 { f0_gated_clean.clone() } else { f0_all.clone() },
         f0_all,
@@ -423,7 +494,7 @@ pub fn analyze(pcm: &[f32], fs: u32, req: &Request, crit: &dyn CeilingCriterion)
         hum,
         f0_track_hz,
         method: req.method,
-        criterion: crit.name(),
+        criterion,
         ceilings: req.ceilings.clone(),
         scores: scale.estimate.scores.clone(),
         chosen_ceiling: req.ceilings.get(best).copied().unwrap_or(f64::NAN),
@@ -487,7 +558,7 @@ impl Analysis {
                 "{{\"duration_s\":{},\"sample_rate\":{},",
                 "\"f0\":{},\"f0_variants\":{{\"all_raw\":{},\"gated_raw\":{},\"gated_clean\":{}}},\"hum\":{},",
                 "\"formants\":{{\"method\":{},\"criterion\":{},\"ceilings\":[{}],\"scores\":[{}],\"ceiling\":{},",
-                "\"scale\":{},\"scale_ci95\":[{},{}],\"scale_ci95_raw\":[{},{}],\"ci_inflation\":{},\"ceiling_weights\":[{}],\"n_eff_ceilings\":{},\"norms\":{},\"tokens_used\":{},\"tokens_skipped\":{},\"frames_tracked\":{},\"n_values\":{}}},",
+                "\"scale\":{},{}\"scale_ci95\":[{},{}],\"scale_ci95_raw\":[{},{}],\"ci_inflation\":{},\"ceiling_weights\":[{}],\"n_eff_ceilings\":{},\"norms\":{},\"tokens_used\":{},\"tokens_skipped\":{},\"frames_tracked\":{},\"n_values\":{}}},",
                 "\"weight\":{{\"h1h2_db_uncorrected\":{},\"cpps_db\":{},\"n_tokens\":{},",
                 "\"h1h2_star_db\":{},\"h2h4_star_db\":{},\"h1a3_star_db\":{},\"h2h4_db_uncorrected\":{},",
                 "\"n_frames\":{},\"n_frames_corrected\":{},\"formant_ceiling_hz\":{},\"correction\":{},",
@@ -506,6 +577,10 @@ impl Analysis {
             self.scores.iter().map(|v| num(*v)).collect::<Vec<_>>().join(","),
             num(self.chosen_ceiling),
             num(self.scale.s),
+            match self.scale_m0avg {
+                Some(v) => format!("\"scale_m0avg\":{},", num(v)),
+                None => String::new(),
+            },
             num(self.scale.ci.0),
             num(self.scale.ci.1),
             num(self.scale.ci_raw.0),
