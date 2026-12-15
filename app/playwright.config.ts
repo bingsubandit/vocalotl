@@ -21,13 +21,13 @@ export default defineConfig({
       ],
     },
   },
-  // "prod": the built site (vite preview, or E2E_BASE_URL). "dev": only the gallery spec, on the dev server, because
-  // the component gallery is not part of the production build.
+  // "prod": the built site (vite preview, or E2E_BASE_URL). "dev": only the gallery and listening specs, on the dev server, because
+  // the component gallery and the listening audit are not part of the production build.
   projects: [
-    { name: 'prod', testIgnore: /gallery\.spec\.ts/ },
+    { name: 'prod', testIgnore: /(gallery|listen)\.spec\.ts/ },
     {
       name: 'dev',
-      testMatch: /gallery\.spec\.ts/,
+      testMatch: /(gallery|listen)\.spec\.ts/,
       use: { baseURL: 'http://localhost:5174/' },
     },
   ],

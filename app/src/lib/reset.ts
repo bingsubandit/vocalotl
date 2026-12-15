@@ -2,10 +2,12 @@
 // names listed here are removed. When a new key or database is added anywhere in the app, add it to OWNED_STORAGE
 // (reset.test.ts fails if the app code uses a vocalotl-* name that is not listed).
 import { THEME_KEY } from '../design/theme';
-import { LISTEN_DB } from './listen';
 import { MIC_KEY } from './micpref';
 import { TARGETS_KEY } from './progress';
 import { listSessions } from './storage';
+
+/// Name of the listening-audit database (the dev-only #/listen page, lib/listen.ts); kept here so a reset still empties ratings of an earlier session without shipping the page.
+export const LISTEN_DB = 'vocalotl-listening';
 
 export const OWNED_STORAGE = {
   /// localStorage keys: pitch and resonance targets, theme, chosen microphone id.

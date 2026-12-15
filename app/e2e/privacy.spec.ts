@@ -280,3 +280,17 @@ test('the production build has no component gallery (a development tool)', async
   await expect(page.getByTestId('start-mic')).toBeVisible();
   await expect(page.getByText('Components and states')).toHaveCount(0);
 });
+
+test('the production build has no listening audit (#/listen) and fetches no listening audio', async ({ page }) => {
+  const seen: string[] = [];
+  page.on('request', (r) => seen.push(r.url()));
+  await page.goto('./#/listen');
+  await expect(page.getByTestId('start-mic')).toBeVisible();
+  await expect(page.getByTestId('progress-text')).toHaveCount(0);
+  expect(seen.filter((u) => /\/listening\//.test(u))).toEqual([]);
+  expect(
+    (await page.request.get('./listening/listening.json')).headers()[
+      'content-type'
+    ] ?? '',
+  ).not.toContain('json');
+});

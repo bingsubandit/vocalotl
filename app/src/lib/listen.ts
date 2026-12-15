@@ -1,5 +1,6 @@
 // Blinded listening audit (data/validation/listening/README.md): the scale, the per-session order, the stored progress and the export.
 // Internal research tool at `#/listen`. Nothing here knows a speaker, a label or a corpus: items are hashes.
+import { LISTEN_DB } from './reset';
 import { openDB, type IDBPDatabase } from 'idb';
 
 export type Rating = number | 'unsure' | 'multi';
@@ -13,7 +14,7 @@ export interface Stored {
   ratings: Record<string, { rating: Rating; at: string }>;
 }
 
-export const LISTEN_DB = 'vocalotl-listening';
+export { LISTEN_DB };
 export const EXPORT_FORMAT = 'vocalotl-listening-ratings/1';
 
 /// The seven answers, LibriTTS-P's graded words (data/validation/listening/README.md): -3 very masculine to +3 very feminine, 0 the midpoint.

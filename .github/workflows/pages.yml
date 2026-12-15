@@ -10,7 +10,6 @@ on:
         "data/cues/**",
         "data/splits/**",
         "data/clips/**",
-        "data/validation/listening/**",
         ".github/workflows/pages.yml"
       ]
   workflow_dispatch:
@@ -50,17 +49,6 @@ jobs:
           tar -xf "$RUNNER_TEMP/clips/clips-webm.tar" -C app/public/clips/webm
           tar -xf "$RUNNER_TEMP/clips/clips-m4a.tar" -C app/public/clips/m4a
           du -sh app/public/clips/webm app/public/clips/m4a
-      - name: Listening audit clips (release listening-v1, built by listening.yml; never committed)
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -e
-          mkdir -p app/public/listening/webm app/public/listening/m4a
-          gh release download listening-v1 --pattern 'listening*' --dir "$RUNNER_TEMP/listening"
-          tar -xf "$RUNNER_TEMP/listening/listening-webm.tar" -C app/public/listening/webm
-          tar -xf "$RUNNER_TEMP/listening/listening-m4a.tar" -C app/public/listening/m4a
-          cp "$RUNNER_TEMP/listening/listening.json" app/public/listening/listening.json
-          du -sh app/public/listening
       - name: Install, check, unit tests, build
         working-directory: app
         run: |

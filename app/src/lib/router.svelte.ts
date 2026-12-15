@@ -1,5 +1,5 @@
 import { justSaved } from './sessionsStore.svelte';
-// Hash router: `#/` Home, `#/progress` Progress, `#/map` Map, `#/practice` (placeholder, "Soon"), `#/gallery` (component gallery, not in the navigation), `#/listen` (blinded listening audit, internal, not in the navigation), `#/settings`, `#/session/<id>` (the details page of one saved session, also the result right after a recording; not in the navigation). An unknown hash is Home. Static hosting needs no server rules.
+// Hash router: `#/` Home, `#/progress` Progress, `#/map` Map, `#/practice` (placeholder, "Soon"), `#/gallery` (component gallery, not in the navigation), `#/listen` (blinded listening audit, dev and test builds only like the gallery, not in the navigation), `#/settings`, `#/session/<id>` (the details page of one saved session, also the result right after a recording; not in the navigation). An unknown hash is Home. Static hosting needs no server rules.
 export type Route =
   | 'home'
   | 'progress'
@@ -60,8 +60,10 @@ export function parseHash(hash: string): Route {
   const path = pathOf(hash);
   if (sessionIdOf(hash) !== null) return 'session';
   const id = ROUTES.find((r) => r.hash === `#/${path}`)?.id ?? 'home';
-  // the component gallery is a development tool: dev and test builds only, Home in the production build
-  return id === 'gallery' && !import.meta.env.DEV ? 'home' : id;
+  // the component gallery and the listening audit are development tools: dev and test builds only, Home in the production build
+  return (id === 'gallery' || id === 'listen') && !import.meta.env.DEV
+    ? 'home'
+    : id;
 }
 
 export const router = $state<{ route: Route; id: string | null }>({
