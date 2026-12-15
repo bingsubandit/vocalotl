@@ -18,7 +18,7 @@
 @media (max-width:639px){.toastwrap{left:var(--sp-4);right:var(--sp-4);bottom:calc(var(--tabbar-h) + var(--sp-3))}.player{padding:var(--sp-3)}.metric .val{font-size:var(--fs-3xl)}}
 </style></head>
 <body data-page="home"><div class="app"><main class="main"><div class="wrap">
-<div class="pagehead"><div><div class="sub row" style="gap:var(--sp-2);flex-wrap:wrap"><span>Sat 12 Dec · 21:40 · Microphone</span><span id="hb" role="status"></span></div><h1>Your voice today</h1></div><span class="spacer"></span>
+<div class="pagehead"><div><div class="sub row" style="gap:var(--sp-2);flex-wrap:wrap"><span>Sat 12 Dec · 21:40 · Microphone</span><span id="hb" role="status"></span></div><h1>Your result today</h1></div><span class="spacer"></span>
  <button class="chip" aria-expanded="false" style="border-color:var(--ok)"><span data-i="circle-check" data-s="16" style="color:var(--ok)"></span>7 of 8 checks fine<span data-i="chevron-down" data-s="16" class="muted"></span></button>
  <button class="btn btn-secondary desk-only" data-i="mic" title="Start a new session; this one stays saved">New recording</button></div>
 
@@ -29,38 +29,38 @@
  <section class="card metric" aria-labelledby="hp">
   <div class="label" id="hp"><span data-i="audio-lines" data-s="16"></span>Pitch<span class="spacer"></span><button class="iconbtn" aria-label="About pitch" style="width:32px;height:32px;margin:-6px -8px" data-i="circle-help" data-s="18"></button></div>
   <div class="top"><span class="val">193</span><span class="unit">Hz</span><span class="pillval" title="Nearest note">G3</span><span class="spacer"></span><span class="verdict f"><span class="mk f"></span>In the typical female range</span></div>
-  <div class="ci">95% range 183–204 Hz · upper range (p90) 263 Hz</div>
+  <div class="ci">95% range 183–204 Hz · highest 10% above 263 Hz</div>
   <div class="strip" id="s1"></div>
  </section>
  <section class="card metric" aria-labelledby="hr">
   <div class="label" id="hr"><span data-i="waves" data-s="16"></span>Resonance<span class="spacer"></span><button class="iconbtn" aria-label="About resonance" style="width:32px;height:32px;margin:-6px -8px" data-i="circle-help" data-s="18"></button></div>
   <div class="top"><span class="val">0.99</span><span class="unit">scale</span><span class="spacer"></span><span class="verdict" style="color:var(--text-muted)"><span class="mk f"></span><span class="mk m"></span>Between the two ranges</span></div>
-  <div class="ci">95% range 0.95–1.28 · 1.00 = reference norm</div>
+  <div class="ci">95% range 0.95–1.28 · 1.00 is typical for the comparison voices</div>
   <div class="strip" id="s2"></div>
  </section>
 </div>
 
 <div class="grid2">
- <section class="card" aria-labelledby="hm"><div class="card-head"><span class="ico" data-i="map" data-s="18"></span><h2 id="hm">Where you sit</h2><span class="spacer"></span><a href="#" class="row sm">Explore map<span data-i="arrow-up-right" data-s="16"></span></a></div>
+ <section class="card" aria-labelledby="hm"><div class="card-head"><span class="ico" data-i="map" data-s="18"></span><h2 id="hm">Where you are</h2><span class="spacer"></span><a href="#" class="row sm">Explore map<span data-i="arrow-up-right" data-s="16"></span></a></div>
   <div class="chart" id="mm"></div>
   <div class="legend" style="margin-top:var(--sp-2)"><span><span class="mk f"></span>Female</span><span><span class="mk m"></span>Male</span><span><span class="mk you"></span>&nbsp;You, 95% range</span></div>
  </section>
- <section class="card near" aria-labelledby="hn"><div class="card-head"><span class="ico" data-i="users" data-s="18"></span><h2 id="hn">Voices near you</h2><span class="spacer"></span><span class="xs muted">closest 5 of 2,023</span></div>
+ <section class="card near" aria-labelledby="hn"><div class="card-head"><span class="ico" data-i="users" data-s="18"></span><h2 id="hn">Voices near you</h2><span class="spacer"></span><span class="xs muted">5 closest voices of 2,023</span></div>
   <div class="list" id="near"></div></section>
 </div>
 
 <details class="disc" open><summary><span data-i="circle-check" style="color:var(--ok)"></span>Recording checks<span class="badge ok">7 fine</span><span class="badge warn">1 note</span><span class="chev" data-i="chevron-down"></span></summary>
  <div class="body"><div class="checks">
   <div class="chk ok"><span data-i="volume-2" data-s="16"></span>Volume<span class="s">−18 dB</span><span data-i="check" data-s="16"></span></div>
-  <div class="chk ok"><span data-i="activity" data-s="16"></span>Clipping<span class="s">none</span><span data-i="check" data-s="16"></span></div>
-  <div class="chk ok"><span data-i="audio-waveform" data-s="16"></span>Noise<span class="s">SNR 31 dB</span><span data-i="check" data-s="16"></span></div>
-  <div class="chk ok"><span data-i="mic-off" data-s="16"></span>Gating<span class="s">off</span><span data-i="check" data-s="16"></span></div>
-  <div class="chk ok"><span data-i="sliders-vertical" data-s="16"></span>Auto-gain<span class="s">off</span><span data-i="check" data-s="16"></span></div>
-  <div class="chk ok"><span data-i="waves" data-s="16"></span>Band<span class="s">full</span><span data-i="check" data-s="16"></span></div>
+  <div class="chk ok"><span data-i="activity" data-s="16"></span>Too loud<span class="s">no</span><span data-i="check" data-s="16"></span></div>
+  <div class="chk ok"><span data-i="audio-waveform" data-s="16"></span>Background noise<span class="s">low</span><span data-i="check" data-s="16"></span></div>
+  <div class="chk ok"><span data-i="mic-off" data-s="16"></span>Quiet sound cut off<span class="s">no</span><span data-i="check" data-s="16"></span></div>
+  <div class="chk ok"><span data-i="sliders-vertical" data-s="16"></span>Automatic volume<span class="s">off</span><span data-i="check" data-s="16"></span></div>
+  <div class="chk ok"><span data-i="waves" data-s="16"></span>High sounds<span class="s">present</span><span data-i="check" data-s="16"></span></div>
   <div class="chk ok"><span data-i="smartphone" data-s="16"></span>Voice Isolation<span class="s">off</span><span data-i="check" data-s="16"></span></div>
   <div class="chk warn"><span data-i="triangle-alert" data-s="16"></span>Creaky voice<span class="s">6%</span></div>
  </div>
- <div class="fix"><span data-i="info" data-s="18" style="color:var(--warn)"></span><div><b>Some reading was creaky; it was left out of your pitch.</b> <span class="muted">Fine to keep. To avoid it: take a breath before each sentence and don’t trail off at the ends.</span></div></div>
+ <div class="fix"><span data-i="info" data-s="18" style="color:var(--warn)"></span><div><b>Part of your reading had creaky voice. We left it out of the pitch.</b> <span class="muted">Fine to keep. To avoid it: take a breath before each sentence and don’t trail off at the ends.</span></div></div>
  </div></details>
 
 <div class="grid2">
@@ -78,20 +78,22 @@ scatter(document.getElementById('mm'),{ar:.62,regions:true,op:.22,r:2.2,xticks:[
 const N=[[191,0.99,'F','LibriSpeech',5.9],[191,0.99,'F','VCTK',3.1],[194,0.98,'F','LibriSpeech',5.4],[197,0.99,'F','LibriSpeech',4.7],[188,1.00,'F','LibriSpeech',6.2]];
 document.getElementById('near').innerHTML=N.map((n,i)=>`<div class="li ${i==1?'is-hover':''}">${ring(i==0?0.62:0,{label:'Play voice'})}<span class="mk ${n[2]=='F'?'f':'m'}"></span><div style="flex:1;min-width:0"><div class="main-t">${n[0]} Hz · ${n[1].toFixed(2)}</div><div class="sub-t">${n[3]} · ${n[4]} s</div></div><span class="delta">${(12*Math.log2(n[0]/193)).toFixed(1).replace('-','−')} st</span><button class="iconbtn desk-only" aria-label="Show on map" data-i="locate-fixed" data-s="18"></button></div>`).join('');
 
-const Q=new URLSearchParams(location.search),S=Q.get('s')||'browser';
-const PLACE='Google Drive'; // the destination's display name; every string below uses it as a variable
-const B=(c,i,t)=>`<span class="badge ${c}" data-i="${i}" data-s="12">${t}</span>`;
-const tog=(t,d)=>`<button class="btn btn-secondary" ${d?`aria-describedby="tgd"`:''}>${t}</button>`;
-const SESSION_OFF=tog('Don’t save this session',1)+'<span id="tgd" class="sr">Deletes this session’s results and recording. You can undo this until you leave the page.</span>';
+const Q=new URLSearchParams(location.search),S=Q.get('s')||'res';
+const PLACE='Google Drive'; // destination display name, a variable in every status line
+const DEL='<button class="btn btn-danger-o" aria-label="Delete this session">Delete</button>';
+// States follow the two settings (Keep recordings, Keep progress) and the Where to store choice.
 const V={
- browser:{hb:B('ok','check','Results saved'),i:'hard-drive',t:'Recording saved to this browser',b:SESSION_OFF,m:'from this browser'},
- drive:{hb:B('ok','check','Results saved'),i:'cloud-check',t:`Recording saved to ${PLACE}`,b:SESSION_OFF,m:'temporary copy'},
- wait:{hb:B('ok','check','Results saved'),i:'cloud-upload',t:`Waiting to upload to ${PLACE}`,b:SESSION_OFF,m:'temporary copy',c:'warn'},
- failed:{hb:B('ok','check','Results saved'),i:'cloud-off',t:`Upload to ${PLACE} failed`,b:'<button class="btn btn-primary" data-i="refresh-cw" data-s="16">Retry</button>',m:'from this browser',c:'warn'},
- none:{hb:B('ok','check','Results saved'),i:'hourglass',t:'Recording not saved. Change this in <a href="#">Settings</a>',b:SESSION_OFF,m:'temporary copy'},
- nosave:{hb:B('','eye-off','Not saved'),i:'eye-off',t:'Nothing from this session is saved',b:tog('Save this session'),m:'temporary copy'}};
-const v=V[S]||V.browser;document.getElementById('hb').innerHTML=v.hb;
+ res:{i:'hard-drive',t:'Results saved to this browser.',b:DEL,m:'temporary copy'},
+ rec:{i:'hard-drive',t:'Recording and results saved to this browser.',b:DEL,m:'from this browser'},
+ drive:{i:'cloud-check',t:`Recording and results saved to ${PLACE}.`,b:DEL,m:'from this device'},
+ wait:{i:'cloud-upload',t:`Waiting to upload to ${PLACE}.`,b:DEL,c:'warn',m:'from this device'},
+ failed:{i:'cloud-off',t:`Upload to ${PLACE} failed.`,b:'<button class="btn btn-primary" data-i="refresh-cw" data-s="16">Retry</button>',c:'warn',m:'from this device'},
+ none:{i:'eye-off',t:'Nothing from this session is saved.',b:'',m:'temporary copy'},
+ deleted:{i:'eye-off',t:'Nothing from this session is saved.',b:'',m:'temporary copy',toast:1}};
+const v=V[S]||V.res;
+document.getElementById('hb').innerHTML='';
 document.getElementById('sv').className='card statusline '+(v.c||'');
 document.getElementById('sv').innerHTML=`<span class="t" role="status"><span data-i="${v.i}" data-s="20"></span><span>${v.t}</span></span>${v.b}`;
 document.getElementById('tm').innerHTML='0:19 / 0:44<br class="phone-only"><span class="xs"> · '+v.m+'</span>';
+if(v.toast)document.body.insertAdjacentHTML('beforeend','<div class="toastwrap"><div class="toast" role="status">Session deleted<a href="#" class="btn btn-ghost" style="color:inherit;text-decoration:none;font-weight:600">Undo</a></div></div>');
 </script></body></html>

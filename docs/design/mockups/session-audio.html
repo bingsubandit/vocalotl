@@ -36,7 +36,7 @@ const Q=new URLSearchParams(location.search),NOA=true,AU=Q.get('s')||'none',MENU
 const D=NOA?{date:'Sun 22 Nov',n:5,time:'10:05',src:'Microphone',f0:186,f0ci:[179,193],p90:241,note:'F#3',sc:0.97,scci:[0.94,1.01],prev:'Fri 13 Nov',next:'Wed 2 Dec',dst:'+0.6',dsc:'+2%',checks:phone?'7 of 8 fine':'7 of 8 checks fine',warn:true}
  :{date:'Wed 2 Dec',n:6,time:'19:12',src:'Microphone',f0:190,f0ci:[183,198],p90:248,note:'F#3',sc:0.98,scci:[0.94,1.03],prev:'Sun 22 Nov',next:'Sat 12 Dec',dst:'+0.3',dsc:'+1%',checks:phone?'8 of 8 fine':'8 of 8 checks fine'};
 const fmt=v=>v.toFixed(2);
-const menu=`<div class="smenu" role="menu"><button role="menuitem" ${NOA?'aria-disabled="true"':''} data-i="download" data-s="16">Download recording (WAV)</button><hr><button role="menuitem" class="${NOA?'':'d'}" ${NOA?'aria-disabled="true"':''} data-i="mic-off" data-s="16">Delete recording only…</button><button role="menuitem" class="d" data-i="trash-2" data-s="16">Delete session…</button></div>`;
+const menu=`<div class="smenu" role="menu"><button role="menuitem" ${NOA?'aria-disabled="true"':''} data-i="download" data-s="16">Download</button><hr><button role="menuitem" class="${NOA?'':'d'}" ${NOA?'aria-disabled="true"':''} data-i="mic-off" data-s="16">Delete recording</button><button role="menuitem" class="d" data-i="trash-2" data-s="16">Delete session</button></div>`;
 const nav=`<div class="sessnav" role="group" aria-label="Sessions"><button class="iconbtn" aria-label="Previous session, ${D.prev}" title="Previous session, ${D.prev}" data-i="chevron-left"></button><button class="iconbtn" aria-label="Next session, ${D.next}" title="Next session, ${D.next}" data-i="chevron-right"></button></div>`;
 const more=`<span style="position:relative;display:inline-block"><button class="iconbtn" aria-label="Session actions" aria-haspopup="menu" aria-expanded="${MENU}" data-i="ellipsis"></button>${MENU?menu:''}</span>`;
 document.getElementById('w').innerHTML=`
@@ -56,36 +56,33 @@ document.getElementById('w').innerHTML=`
  <div class="m"><span data-i="waves" data-s="16" class="ic"></span><span>Resonance <b>${D.dsc}</b></span><span class="muted">${fmt(D.sc)} → 0.99 · within measurement noise</span></div>
 </section>
 <section class="card savep" aria-labelledby="rh">
- <div class="hd"><h2 id="rh">Recording</h2>${AU==='cloud'?'<span class="dest on" data-i="cloud" data-s="16">In your Google Drive</span>':'<span class="dest temp" data-i="mic-off" data-s="16">Not saved</span>'}</div>
- <div class="row" style="gap:var(--sp-4)">${AU==='cloud'?`<span class="ring lg" role="button" aria-disabled="true" aria-label="Replay will start when the recording has loaded" style="opacity:.5;cursor:progress"><span data-i="play" data-s="22"></span></span>
+ <div class="hd"><h2 id="rh">Recording</h2>${AU==='cloud'?'<span class="dest on" data-i="cloud" data-s="16">Google Drive</span>':'<span class="dest temp" data-i="mic-off" data-s="16">Not saved</span>'}</div>
+ <div class="row" style="gap:var(--sp-4)">${AU==='cloud'?`<span class="ring lg" role="button" aria-disabled="true" aria-label="Replay starts when the recording has loaded" style="opacity:.5;cursor:progress"><span data-i="play" data-s="22"></span></span>
   <div style="flex:1;min-width:0;height:56px;display:grid;align-items:center"><div style="height:6px;border-radius:3px;background:var(--surface-2);overflow:hidden"><div style="width:45%;height:100%;background:var(--accent)"></div></div></div><span class="sm muted" style="white-space:nowrap" role="status">Loading from Google Drive…</span>`
-  :`<span class="ring lg" role="button" aria-disabled="true" aria-label="Replay is not available: this recording was not saved" style="opacity:.5;cursor:not-allowed"><span data-i="play" data-s="22"></span></span>
+  :`<span class="ring lg" role="button" aria-disabled="true" aria-label="Replay is not available: no recording" style="opacity:.5;cursor:not-allowed"><span data-i="play" data-s="22"></span></span>
   <div style="flex:1;min-width:0;height:56px;display:grid;align-items:center"><div style="height:2px;background:repeating-linear-gradient(90deg,var(--border-strong) 0 8px,transparent 8px 14px)"></div></div><span class="sm muted" style="white-space:nowrap">–:– / –:–</span>`}</div>
- ${AU==='cloud'?`<p class="lead">The recording is in your Google Drive, not on this device. It loads when you open this page.</p>`
- :`<p class="lead">This recording was not saved, so it was deleted when the session ended. Your results are saved.</p>`}
- <div class="copy"><span data-i="refresh-cw" data-s="20" class="muted"></span><div class="t"><b>${AU==='cloud'?'Update to a new measuring method':'Can’t update to the new method'}</b><span id="ud">${AU==='cloud'?'Measures this recording again with the new method. Available once it has loaded.':'This needs the recording, and it was not saved. These numbers stay as measured with method 1.'}</span></div><button class="btn btn-secondary" aria-disabled="true" aria-describedby="ud" style="opacity:.45;cursor:not-allowed">Update this session</button></div>
- <div class="row sm" style="gap:var(--sp-2)"><span data-i="info" data-s="16" class="muted"></span><span class="muted">To save recordings next time, change Where recordings go in</span><a href="#">Settings</a></div>
+ <div class="copy"><div class="t"><b>New measuring method</b><span id="ud">${AU==='cloud'?'Available once the recording has loaded.':'Needs the recording.'}</span></div><button class="btn btn-secondary" aria-disabled="true" aria-describedby="ud" style="opacity:.45;cursor:not-allowed">Update</button></div>
 </section>
 <div class="grid2">
  <section class="card metric" aria-labelledby="hp">
   <div class="label" id="hp"><span data-i="audio-lines" data-s="16"></span>Pitch<span class="spacer"></span><button class="iconbtn" aria-label="About pitch" style="width:32px;height:32px;margin:-6px -8px" data-i="circle-help" data-s="18"></button></div>
   <div class="top"><span class="val">${D.f0}</span><span class="unit">Hz</span><span class="pillval" title="Nearest note">${D.note}</span><span class="spacer"></span><span class="verdict f"><span class="mk f"></span>In the typical female range</span></div>
-  <div class="ci">95% range ${D.f0ci[0]}–${D.f0ci[1]} Hz · upper range (p90) ${D.p90} Hz</div>
+  <div class="ci">95% range ${D.f0ci[0]}–${D.f0ci[1]} Hz · highest 10% above ${D.p90} Hz</div>
   <div class="strip" id="s1"></div>
  </section>
  <section class="card metric" aria-labelledby="hr">
   <div class="label" id="hr"><span data-i="waves" data-s="16"></span>Resonance<span class="spacer"></span><button class="iconbtn" aria-label="About resonance" style="width:32px;height:32px;margin:-6px -8px" data-i="circle-help" data-s="18"></button></div>
   <div class="top"><span class="val">${fmt(D.sc)}</span><span class="unit">scale</span><span class="spacer"></span><span class="verdict" style="color:var(--text-muted)"><span class="mk f"></span><span class="mk m"></span>Between the two ranges</span></div>
-  <div class="ci">95% range ${fmt(D.scci[0])}–${fmt(D.scci[1])} · 1.00 = reference norm</div>
+  <div class="ci">95% range ${fmt(D.scci[0])}–${fmt(D.scci[1])} · 1.00 is typical for the comparison voices</div>
   <div class="strip" id="s2"></div>
  </section>
 </div>
 <div class="grid2">
- <section class="card" aria-labelledby="hm"><div class="card-head"><span class="ico" data-i="map" data-s="18"></span><h2 id="hm">Where this session sits</h2><span class="spacer"></span><a href="#" class="row sm">Explore map<span data-i="arrow-up-right" data-s="16"></span></a></div>
+ <section class="card" aria-labelledby="hm"><div class="card-head"><span class="ico" data-i="map" data-s="18"></span><h2 id="hm">Where this session is</h2><span class="spacer"></span><a href="#" class="row sm">Explore map<span data-i="arrow-up-right" data-s="16"></span></a></div>
   <div class="chart" id="mm"></div>
   <div class="legend" style="margin-top:var(--sp-2)"><span><span class="mk f"></span>Female</span><span><span class="mk m"></span>Male</span><span><span class="mk you"></span>&nbsp;${D.date.slice(4)}, 95% range</span></div>
  </section>
- <section class="card near" aria-labelledby="hn"><div class="card-head"><span class="ico" data-i="users" data-s="18"></span><h2 id="hn">Voices near this session</h2><span class="spacer"></span><span class="xs muted">closest 5 of 2,023</span></div>
+ <section class="card near" aria-labelledby="hn"><div class="card-head"><span class="ico" data-i="users" data-s="18"></span><h2 id="hn">Voices near this session</h2><span class="spacer"></span><span class="xs muted">5 closest voices of 2,023</span></div>
   <div class="list" id="near"></div></section>
 </div>
 <details class="disc"><summary><span data-i="${D.warn?'triangle-alert':'circle-check'}" style="color:var(--${D.warn?'warn':'ok'})"></span>Recording checks<span class="badge ok">${D.warn?'7 fine':'8 fine'}</span>${D.warn?'<span class="badge warn">1 note</span>':''}<span class="chev" data-i="chevron-down"></span></summary></details>

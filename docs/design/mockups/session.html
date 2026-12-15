@@ -61,22 +61,22 @@ ${NOA?`<section class="card noaudio"><span class="i" data-i="mic-off" data-s="20
  <section class="card metric" aria-labelledby="hp">
   <div class="label" id="hp"><span data-i="audio-lines" data-s="16"></span>Pitch<span class="spacer"></span><button class="iconbtn" aria-label="About pitch" style="width:32px;height:32px;margin:-6px -8px" data-i="circle-help" data-s="18"></button></div>
   <div class="top"><span class="val">${D.f0}</span><span class="unit">Hz</span><span class="pillval" title="Nearest note">${D.note}</span><span class="spacer"></span><span class="verdict f"><span class="mk f"></span>In the typical female range</span></div>
-  <div class="ci">95% range ${D.f0ci[0]}–${D.f0ci[1]} Hz · upper range (p90) ${D.p90} Hz</div>
+  <div class="ci">95% range ${D.f0ci[0]}–${D.f0ci[1]} Hz · highest 10% above ${D.p90} Hz</div>
   <div class="strip" id="s1"></div>
  </section>
  <section class="card metric" aria-labelledby="hr">
   <div class="label" id="hr"><span data-i="waves" data-s="16"></span>Resonance<span class="spacer"></span><button class="iconbtn" aria-label="About resonance" style="width:32px;height:32px;margin:-6px -8px" data-i="circle-help" data-s="18"></button></div>
   <div class="top"><span class="val">${fmt(D.sc)}</span><span class="unit">scale</span><span class="spacer"></span><span class="verdict" style="color:var(--text-muted)"><span class="mk f"></span><span class="mk m"></span>Between the two ranges</span></div>
-  <div class="ci">95% range ${fmt(D.scci[0])}–${fmt(D.scci[1])} · 1.00 = reference norm</div>
+  <div class="ci">95% range ${fmt(D.scci[0])}–${fmt(D.scci[1])} · 1.00 is typical for the comparison voices</div>
   <div class="strip" id="s2"></div>
  </section>
 </div>
 <div class="grid2">
- <section class="card" aria-labelledby="hm"><div class="card-head"><span class="ico" data-i="map" data-s="18"></span><h2 id="hm">Where this session sits</h2><span class="spacer"></span><a href="#" class="row sm">Explore map<span data-i="arrow-up-right" data-s="16"></span></a></div>
+ <section class="card" aria-labelledby="hm"><div class="card-head"><span class="ico" data-i="map" data-s="18"></span><h2 id="hm">Where this session is</h2><span class="spacer"></span><a href="#" class="row sm">Explore map<span data-i="arrow-up-right" data-s="16"></span></a></div>
   <div class="chart" id="mm"></div>
   <div class="legend" style="margin-top:var(--sp-2)"><span><span class="mk f"></span>Female</span><span><span class="mk m"></span>Male</span><span><span class="mk you"></span>&nbsp;${D.date.slice(4)}, 95% range</span></div>
  </section>
- <section class="card near" aria-labelledby="hn"><div class="card-head"><span class="ico" data-i="users" data-s="18"></span><h2 id="hn">Voices near this session</h2><span class="spacer"></span><span class="xs muted">closest 5 of 2,023</span></div>
+ <section class="card near" aria-labelledby="hn"><div class="card-head"><span class="ico" data-i="users" data-s="18"></span><h2 id="hn">Voices near this session</h2><span class="spacer"></span><span class="xs muted">5 closest voices of 2,023</span></div>
   <div class="list" id="near"></div></section>
 </div>
 <details class="disc"><summary><span data-i="${D.warn?'triangle-alert':'circle-check'}" style="color:var(--${D.warn?'warn':'ok'})"></span>Recording checks<span class="badge ok">${D.warn?'7 fine':'8 fine'}</span>${D.warn?'<span class="badge warn">1 note</span>':''}<span class="chev" data-i="chevron-down"></span></summary></details>
