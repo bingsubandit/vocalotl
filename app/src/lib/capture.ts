@@ -6,8 +6,6 @@ export const REQUESTED = {
   autoGainControl: false,
 } as const;
 
-const WORKLET = `class R extends AudioWorkletProcessor{process(i){const c=i[0][0];if(c)this.port.postMessage(c.slice(0));return true}}registerProcessor('vl-rec',R);`;
-
 export interface Recorder {
   /// Stop and return everything recorded since start.
   stop(): Float32Array;
@@ -28,7 +26,7 @@ export async function openMic(
   onFallback?: () => void,
   fullScale = 0.999,
 ): Promise<Mic> {
-  if (!navigator.mediaDevices?.getUserMedia) throw new Error('unsupported');
+  if (!navigator.mediaDevices?.getUserMedia) throw new Error("unsupported");
   const supported = navigator.mediaDevices.getSupportedConstraints() as Record<
     string,
     boolean
@@ -46,7 +44,7 @@ export async function openMic(
     const gone =
       deviceId &&
       e instanceof DOMException &&
-      (e.name === 'OverconstrainedError' || e.name === 'NotFoundError');
+      (e.name === "OverconstrainedError" || e.name === "NotFoundError");
     if (!gone) throw e;
     onFallback?.();
     stream = await navigator.mediaDevices.getUserMedia({
@@ -56,12 +54,11 @@ export async function openMic(
   const track = stream.getAudioTracks()[0];
   const ctx = new AudioContext();
   await ctx.resume();
-  const url = URL.createObjectURL(
-    new Blob([WORKLET], { type: 'text/javascript' }),
+  await ctx.audioWorklet.addModule(
+    new URL(`${import.meta.env.BASE_URL}recorder-worklet.js`, document.baseURI)
+      .href,
   );
-  await ctx.audioWorklet.addModule(url);
-  URL.revokeObjectURL(url);
-  const node = new AudioWorkletNode(ctx, 'vl-rec', { numberOfOutputs: 0 });
+  const node = new AudioWorkletNode(ctx, "vl-rec", { numberOfOutputs: 0 });
   ctx.createMediaStreamSource(stream).connect(node);
   const sinks = new Set<(c: Float32Array) => void>();
   node.port.onmessage = (e: MessageEvent<Float32Array>) =>

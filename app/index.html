@@ -2,6 +2,20 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <!-- Content-Security-Policy as a meta tag: GitHub Pages cannot set headers, so frame-ancestors, report-uri and sandbox
+         are not available. Keep it directly after <meta charset>. docs/design/drive-security-review.md section 3.1.
+         - 'wasm-unsafe-eval': the DSP and aligner WebAssembly modules.
+         - blob: in media-src only: playback of recorded audio (no images are used); never in script-src or worker-src
+           (the AudioWorklet is the static file public/recorder-worklet.js, the Worker a Vite chunk).
+         - style-src-attr 'unsafe-inline': Svelte components write style="left:..;top:.." attributes (MapPlot, MapInspector).
+           Style attributes cannot run script. style-src itself stays 'self' (no inline style blocks).
+         - When Google Drive ships (FEATURES.cloudStorage), add: script-src https://accounts.google.com/gsi/client;
+           connect-src https://www.googleapis.com https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/;
+           style-src https://accounts.google.com/gsi/style. Nothing else. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self'; media-src 'self' blob:; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'"
+    />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
     <title>vocalotl: voice pitch and resonance</title>
