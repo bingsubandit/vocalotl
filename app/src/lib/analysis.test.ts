@@ -107,8 +107,8 @@ describe('mains hum', () => {
     expect(f?.status).toBe('suspect');
     expect(f?.value).toBe(60);
     const flag = hum.flags.find((f) => f.id === 'hum');
-    expect(flag?.title).toBe("There's a hum in the background.");
-    expect(flag?.fix).toBe('Unplug a nearby charger or move away from it.');
+    expect(flag?.title).toBe('There is a steady hum in the background.');
+    expect(flag?.fix).toBe('Unplug nearby chargers or move away from them.');
     expect(Math.abs(hum.cues.f0MedianHz - clean.cues.f0MedianHz)).toBeLessThan(
       3,
     );
