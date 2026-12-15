@@ -494,6 +494,8 @@ The milestones are internal checkpoints; Release 1 is the first public build. Wo
 
 ### M6 Privacy, storage and sync (rescoped; was "progress history and sync")
 
+Design after owner review round 1 (one-time destination setting, one per-session choice, extendible destinations): `docs/design/storage-review-1.md`. Build the destinations to the interface in `docs/design/storage-architecture.md`. Where item 1 below says "per take", the reviewed design replaces it with the one-time setting.
+
 1. Storage modes: temporary take (default; memory only, released on discard or session end, never cached, logged or queued); local history with or without audio; save audio in this browser (explicit opt-in, per take or for future takes); cloud audio only by explicit choice. The active destination is shown before saving, on the result and in Settings. Microphone permission is presented as capture only.
 2. Upgrade: existing local data is kept and explained; the app asks before saving any new audio or syncing old data.
 3. Full reset clears every Vocalotl-owned key (sessions, audio, targets, preferences, interrupted work) after an inventory of keys; audio-only deletion stays separate; other sites' data untouched.

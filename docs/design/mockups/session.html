@@ -60,13 +60,13 @@ ${NOA?`<section class="card noaudio"><span class="i" data-i="mic-off" data-s="20
 <div class="grid2">
  <section class="card metric" aria-labelledby="hp">
   <div class="label" id="hp"><span data-i="audio-lines" data-s="16"></span>Pitch<span class="spacer"></span><button class="iconbtn" aria-label="About pitch" style="width:32px;height:32px;margin:-6px -8px" data-i="circle-help" data-s="18"></button></div>
-  <div class="top"><span class="val">${D.f0}</span><span class="unit">Hz</span><span class="pillval" title="Nearest note">${D.note}</span><span class="spacer"></span><span class="verdict f"><span class="mk f"></span>Female range</span></div>
+  <div class="top"><span class="val">${D.f0}</span><span class="unit">Hz</span><span class="pillval" title="Nearest note">${D.note}</span><span class="spacer"></span><span class="verdict f"><span class="mk f"></span>In the typical female range</span></div>
   <div class="ci">95% range ${D.f0ci[0]}–${D.f0ci[1]} Hz · upper range (p90) ${D.p90} Hz</div>
   <div class="strip" id="s1"></div>
  </section>
  <section class="card metric" aria-labelledby="hr">
   <div class="label" id="hr"><span data-i="waves" data-s="16"></span>Resonance<span class="spacer"></span><button class="iconbtn" aria-label="About resonance" style="width:32px;height:32px;margin:-6px -8px" data-i="circle-help" data-s="18"></button></div>
-  <div class="top"><span class="val">${fmt(D.sc)}</span><span class="unit">scale</span><span class="spacer"></span><span class="verdict" style="color:var(--text-muted)"><span class="mk f"></span><span class="mk m"></span>Between groups</span></div>
+  <div class="top"><span class="val">${fmt(D.sc)}</span><span class="unit">scale</span><span class="spacer"></span><span class="verdict" style="color:var(--text-muted)"><span class="mk f"></span><span class="mk m"></span>Between the two ranges</span></div>
   <div class="ci">95% range ${fmt(D.scci[0])}–${fmt(D.scci[1])} · 1.00 = reference norm</div>
   <div class="strip" id="s2"></div>
  </section>

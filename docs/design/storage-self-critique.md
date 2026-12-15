@@ -1,5 +1,7 @@
 # Self-critique: saving, syncing and the "Your data" screens
 
+> Superseded by owner review round 1: see `storage-review-1.md` (one-time destination, one per-session choice, no recovery secret, new wording). The notes below describe the first round (ba7ebb1) and are kept as history.
+
 Design round 4, 2026-12-15. Phase 1 (design only, no app code). For owner review. Source: owner decisions of 2026-12-15 (recordings temporary by default; opt-in local and cloud saving; history separate; private session; one-take save; sync off; research absent).
 
 Screens (all at 1440 and 390 px; dark where marked; `png/`, sources `mockups/`):

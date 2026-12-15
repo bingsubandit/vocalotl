@@ -13,18 +13,26 @@
 <body class="focus" data-page="home"><div class="app">
 <header class="fhead"><a class="btn btn-ghost" href="#" data-i="arrow-left" data-s="18">Back</a>
  <nav class="stepper" aria-label="Steps"><span class="st cur" aria-current="step"><span class="n">1</span><span class="lbl">Before you start</span></span><span class="ln"></span><span class="st"><span class="n">2</span><span class="lbl">Sound check</span></span><span class="ln"></span><span class="st"><span class="n">3</span><span class="lbl">Read</span></span></nav><span style="width:80px"></span></header>
-<main class="focusmain"><div class="fu">
- <div class="row" style="gap:var(--sp-3);flex-wrap:wrap"><span class="dest temp" data-i="hourglass" data-s="16">New recordings: temporary</span><span class="dest on" data-i="history" data-s="16">Results: kept in this browser</span></div>
- <h1>Your voice stays on this device</h1>
+<main class="focusmain" id="mn"></main>
+<div class="dock"><div class="in" id="dk"></div></div>
+<script>shell();
+const C=new URLSearchParams(location.search).get('c')||'none';
+const place={name:'Google Drive',icon:'cloud'}; // the only cloud destination today; a row per destination, same pattern
+const row=(id,ic,t,d,extra)=>`<div class="choice" role="radio" aria-checked="${C===id}" tabindex="0"><span class="rd"></span><div><b><span data-i="${ic}" data-s="18"></span>${t}</b><span class="d">${d}</span>${C===id&&extra?extra:''}</div></div>`;
+document.getElementById('mn').innerHTML=`<div class="fu">
+ <h1>Before you record</h1>
  <ul class="facts" aria-label="What happens to your recording">
-  <li><span class="fi" data-i="shield-check" data-s="22"></span><div><b>Analysed here</b><span class="d">Recording and analysis run in your browser. Vocalotl keeps no server copy.</span></div></li>
-  <li><span class="fi" data-i="hourglass" data-s="22"></span><div><b>Temporary by default</b><span class="d">The recording is released when you finish, unless you choose to save it.</span></div></li>
-  <li><span class="fi" data-i="save" data-s="22"></span><div><b>You choose where it goes</b><span class="d">This browser, your own cloud account (encrypted on your device), or both. You can save a single take without turning anything on.</span></div></li>
-  <li><span class="fi" data-i="mic" data-s="22"></span><div><b>Microphone access is only listening</b><span class="d">Allowing the microphone does not save anything.</span></div></li>
+  <li><span class="fi" data-i="shield-check" data-s="22"></span><div><b>Analysis happens on this device</b><span class="d">Your recording is analysed in this browser. It is not sent to Vocalotl.</span></div></li>
+  <li><span class="fi" data-i="mic" data-s="22"></span><div><b>We only use the microphone while you record</b><span class="d">Allowing the microphone does not save anything.</span></div></li>
  </ul>
- <div class="privrow"><span class="switch" role="switch" aria-checked="false" aria-labelledby="pv" aria-describedby="pvd" tabindex="0"></span><div class="t"><b id="pv">Private session</b><span id="pvd">Keep nothing: no recording and no results. This session leaves no trace in Progress.</span></div></div>
- <p class="sm muted">Your results (numbers, not audio) are kept in Progress, in this browser only. Change both in <a href="#">Settings, Your data</a>.</p>
-</div></main>
-<div class="dock"><div class="in"><button class="btn btn-primary btn-lg" data-i="ear" style="flex:1;max-width:420px;margin:0 auto" aria-label="Continue to the sound check">Continue to sound check</button></div></div>
-</div>
-<script>shell();</script></body></html>
+ <fieldset class="choices one" role="radiogroup" aria-label="Where your recordings go"><legend>Where should your recordings go?</legend>
+  ${row('none','hourglass','Don’t keep recordings<span class="badge accent">Default</span>','Your results are saved. The recording is deleted when you leave the page.')}
+  ${row('browser','hard-drive','This browser','Recordings stay on this device so you can play them again. Anyone who uses this browser can play them. The browser may delete them if it runs low on space.')}
+  <div class="grouplabel" id="cl">Cloud storage</div>
+  ${row('drive',place.icon,'Your '+place.name,'Recordings are saved to your '+place.name+' and deleted from this device once they upload. Sign in on any device to play them.','<div class="notice info" style="margin-top:var(--sp-2)"><span data-i="info" data-s="18"></span><div><b>Next, you sign in with Google.</b> Until you sign in, new recordings are not saved. You can sign in later in Settings.</div></div>')}
+ </fieldset>
+ <div class="privrow"><span class="switch on" role="switch" aria-checked="true" aria-labelledby="hs" aria-describedby="hsd" tabindex="0"></span><div class="t"><b id="hs">Save my results</b><span id="hsd">Pitch and resonance for each session, shown in Progress. Saved only in this browser.${C==='drive'?' Also saved to '+place.name+'.':''}</span></div></div>
+ <p class="sm muted">You can change this any time in <a href="#">Settings</a>. To skip saving for one session, choose that on the next screen.</p>
+</div>`;
+document.getElementById('dk').innerHTML=C==='drive'?`<button class="btn btn-secondary btn-lg" style="flex:1;max-width:260px">Sign in later</button><button class="btn btn-primary btn-lg" data-i="cloud" style="flex:1;max-width:340px">Sign in with Google</button>`:`<button class="btn btn-primary btn-lg" data-i="ear" style="flex:1;max-width:420px;margin:0 auto" aria-label="Continue to the sound check">Continue to sound check</button>`;
+</script></body></html>

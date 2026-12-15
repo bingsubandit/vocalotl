@@ -75,3 +75,17 @@
 .sto{display:inline-flex;align-items:center;gap:6px;color:var(--text-muted);font-size:var(--fs-xs);font-weight:var(--fw-medium);white-space:nowrap}
 .sto.none{color:var(--text-muted)}
 .sto .both{display:inline-flex;gap:2px}
+
+/* one-time destination list: a repeating row pattern; cloud destinations repeat under one label */
+.choices.one{grid-template-columns:1fr}
+.grouplabel{font-size:var(--fs-sm);font-weight:var(--fw-semibold);color:var(--text-muted);padding-top:var(--sp-1)}
+/* quiet status line on the result */
+.statusline{display:flex;align-items:center;gap:var(--sp-3);flex-wrap:wrap;padding:var(--sp-3) var(--sp-5)}
+.statusline .t{flex:1;min-width:200px;font-weight:var(--fw-medium);display:flex;align-items:center;gap:var(--sp-2)}
+.statusline .t .i{color:var(--text-muted);flex:none}
+.statusline.warn .t .i{color:var(--warn)} .statusline.bad .t .i{color:var(--danger)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* per-session choice, on the sound check: one control */
+.sessctl{display:flex;align-items:center;gap:var(--sp-3);flex-wrap:wrap;padding:var(--sp-3) var(--sp-4)}
+.sessctl .t{flex:1;min-width:200px}.sessctl .t b{display:block}.sessctl .t span{font-size:var(--fs-sm);color:var(--text-muted)}
+.statusline a{text-decoration:underline}
