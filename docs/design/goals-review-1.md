@@ -44,3 +44,7 @@ Phase 1 mockups, 2026-12-15. No app code. Critique and accessibility pass: `goal
 6. Explore shows numbers only, no "within measurement noise".
 - "Edit your voice": not found by that wording in the mockups; asked the owner which element.
 - Gender measurement and more axes: see the answer in the session; round 2 makes the goal model a list of parts so new measures (perceived gender after M3, weight) slot in as new parts without a redesign.
+
+> NO people have used the site so far so we don't need to worry about that
+
+Round 2: no migration of old Targets at all. Drop the banner, the "My goal" name and the "moved targets" variants (goal-edit `p=migrated`, home-goal `p=migrated`).
