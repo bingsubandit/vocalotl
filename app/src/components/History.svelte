@@ -78,7 +78,7 @@
           href={href(s)}
           onclick={top}
           data-testid="open-session"
-          aria-label="Open session, {day(s)}, {s.source === 'file' ? 'from a file' : 'recorded with microphone'}"
+          aria-label="Open session, {day(s)} {s.source === 'file' ? 'from a file' : 'microphone'}"
         >
           <span class="main-t sm">{day(s)}</span>
           <span class="xs muted"

@@ -163,7 +163,7 @@ test('core use works with the network cut off and makes no request: record, anal
   );
   await page.getByTestId('stop-reading').click();
   await expect(page.getByTestId('session-title')).toHaveText(
-    'Your voice today',
+    'Your result today',
     { timeout: 90_000 },
   );
   await expect(page.getByTestId('saved-badge')).toContainText(

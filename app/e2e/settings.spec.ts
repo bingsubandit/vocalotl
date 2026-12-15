@@ -106,7 +106,7 @@ test('storage: counts and sizes come from the stored sessions, the browser estim
   await expect(summary(page)).toContainText('3 sessions · 2 recordings');
   await expect(page.getByText(/^Recordings 6\d KB$/)).toBeVisible(); // 2 x 32 000 bytes
   await expect(page.getByTestId('storage-browser')).toContainText(
-    'The browser counts',
+    'This site uses',
   );
   await expect(page.getByTestId('method-ok')).toBeVisible();
 });
@@ -221,7 +221,7 @@ test('measurement: an older session is flagged here, with a way to update it', a
   });
   await page.reload();
   await expect(page.getByTestId('method-outdated')).toContainText(
-    '1 session on an older method',
+    '1 session on an older version',
   );
   await expect(page.getByTestId('settings-recompute')).toBeVisible();
 });

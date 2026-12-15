@@ -164,7 +164,7 @@ test('time range: 1M leaves the older sessions out of the charts, not out of the
 test('empty and one-session states', async ({ page }) => {
   await page.goto('./#/progress');
   await expect(page.getByTestId('no-sessions')).toContainText(
-    'Nothing to chart yet',
+    'No sessions yet',
   );
   await expect(page.getByTestId('empty-record')).toBeVisible();
   await expect(page.getByTestId('charts')).toHaveCount(0);
