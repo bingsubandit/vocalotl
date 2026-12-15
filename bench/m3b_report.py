@@ -1,6 +1,6 @@
 """M3b dev report: metrics of every candidate from the readings CSV of `crates/dsp/examples/m3b.rs`.
    python3 -I m3b_report.py syn READINGS.csv TRUTH.json [--arm clean|stress]
-   python3 -I m3b_report.py real READINGS.csv DEV_LIST.json
+   python3 -I m3b_report.py real READINGS.csv DEV_LIST.json [--drop-ids IDS.json]   (--drop-ids: JSON list of speaker ids left out, e.g. the hum-flagged speakers of the secondary analysis)
    python3 -I m3b_report.py select SYN_READINGS.csv TRUTH.json REAL_READINGS.csv DEV_LIST.json      (selection rule of docs/plan.md, M3b)
 Candidates (CSV columns): m0 = m0avg (baseline), hs = HSTW, fuse = BLUE fusion of m0 and hs, m0w / hsw / fusew = the same with token weights, mf = multi-frame DAP.
 Synthetic: slope of log s_hat on log s_true, RMSE, F0 slope (mean over speakers of the slope on log F0 centre across bands), within-band ICC of the two token halves,
@@ -191,6 +191,7 @@ def sess_sdc(df, c):
 def world(df, c):
     full = df[df.kind == "full"].set_index("id")[c]
     v = df[df.kind == "var"].copy()
+    v["variant"] = v["variant"].fillna("").astype(str)  # test sets have no WORLD copies
     v["orig"] = v.id.map(full)
     v["shift"] = v[c] - v.orig
     out = {}
@@ -269,6 +270,11 @@ def load_exclusions(path=None):
     if not os.path.exists(path):
         return set()
     return {k.split("/", 1)[1] for k in json.load(open(path))["speakers"]}
+
+
+def drop_ids(df, ids):
+    """Rows of the listed speakers (ids as strings) are dropped; used for the hum secondary analysis (Amendment 3)."""
+    return df[~df.id.astype(str).isin({str(i) for i in ids})]
 
 
 def drop_excluded(df, excl):
@@ -367,7 +373,7 @@ if __name__ == "__main__":
         report_syn(df, truth, arm)
     elif mode == "real":
         report_real(
-            drop_excluded(pd.read_csv(sys.argv[2]), load_exclusions()),
+            drop_excluded(pd.read_csv(sys.argv[2], dtype={"id": str}), load_exclusions()),  # ids are strings in the lists (LibriSpeech ids look numeric)
             json.load(open(sys.argv[3])),
         )
     else:

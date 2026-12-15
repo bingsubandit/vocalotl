@@ -1,0 +1,46 @@
+== synthetic dev, 5-fold CV by speaker, arm clean: 600 readings
+m0      slope 0.894 rmse 0.0346 bias +0.0070 f0slope +0.043 icc 0.949 sdc 3.93% sdc/slope 4.39% n 600
+hs      slope 0.897 rmse 0.0159 bias +0.0026 f0slope +0.001 icc 0.996 sdc 0.98% sdc/slope 1.09% n 600
+fuse    slope 0.899 rmse 0.0158 bias +0.0028 f0slope +0.004 icc 0.997 sdc 0.97% sdc/slope 1.08% n 600
+m0w     slope 0.894 rmse 0.0345 bias +0.0070 f0slope +0.043 icc 0.950 sdc 3.91% sdc/slope 4.37% n 600
+hsw     slope 0.897 rmse 0.0159 bias +0.0026 f0slope +0.001 icc 0.996 sdc 0.98% sdc/slope 1.10% n 600
+fusew   slope 0.899 rmse 0.0158 bias +0.0028 f0slope +0.004 icc 0.996 sdc 0.97% sdc/slope 1.08% n 600
+mf      slope 0.887 rmse 0.0301 bias +0.0058 f0slope +0.024 icc 0.917 sdc 5.06% sdc/slope 5.71% n 600
+-- RMSE by F0 band centre (rows) per candidate
+                m0      hs    fuse     m0w     hsw   fusew      mf
+bnd                                                               
+(0, 150]    0.0358  0.0160  0.0151  0.0355  0.0159  0.0151  0.0297
+(150, 200]  0.0315  0.0143  0.0137  0.0314  0.0143  0.0138  0.0283
+(200, 250]  0.0286  0.0142  0.0139  0.0286  0.0142  0.0139  0.0269
+(250, 300]  0.0348  0.0164  0.0168  0.0348  0.0165  0.0169  0.0319
+(300, 400]  0.0411  0.0182  0.0186  0.0411  0.0182  0.0186  0.0333
+-- RMSE difference to m0 (paired speaker bootstrap 95%)
+hs      (-0.020920885373405588, -0.016628366459860273)
+fuse    (-0.021023821696859835, -0.016791137655015397)
+m0w     (-0.00022076578572053848, 9.049254425526928e-05)
+hsw     (-0.02092245221427795, -0.016629760592408713)
+fusew   (-0.021003956420405864, -0.016787238668744296)
+mf      (-0.00618878750623936, -0.0028664244959588376)
+== synthetic dev, 5-fold CV by speaker, arm stress: 600 readings
+m0      slope -0.050 rmse 0.1080 bias -0.0199 f0slope +0.010 icc nan sdc nan% sdc/slope nan% n 600
+hs      slope 0.819 rmse 0.0288 bias +0.0147 f0slope +0.021 icc nan sdc nan% sdc/slope nan% n 600
+fuse    slope 0.661 rmse 0.0425 bias +0.0091 f0slope +0.026 icc nan sdc nan% sdc/slope nan% n 600
+m0w     slope -0.051 rmse 0.1083 bias -0.0201 f0slope +0.010 icc nan sdc nan% sdc/slope nan% n 600
+hsw     slope 0.817 rmse 0.0288 bias +0.0145 f0slope +0.022 icc nan sdc nan% sdc/slope nan% n 600
+fusew   slope 0.659 rmse 0.0426 bias +0.0090 f0slope +0.026 icc nan sdc nan% sdc/slope nan% n 600
+mf      slope 0.105 rmse 0.1154 bias +0.0096 f0slope +0.108 icc nan sdc nan% sdc/slope nan% n 600
+-- RMSE by F0 band centre (rows) per candidate
+                m0      hs    fuse     m0w     hsw   fusew      mf
+bnd                                                               
+(0, 150]    0.1164  0.0334  0.0563  0.1167  0.0336  0.0565  0.1336
+(150, 200]  0.1137  0.0252  0.0457  0.1141  0.0252  0.0459  0.1441
+(200, 250]  0.1091  0.0274  0.0370  0.1094  0.0274  0.0371  0.1110
+(250, 300]  0.1038  0.0266  0.0347  0.1037  0.0266  0.0346  0.0933
+(300, 400]  0.0960  0.0304  0.0348  0.0961  0.0305  0.0348  0.0834
+-- RMSE difference to m0 (paired speaker bootstrap 95%)
+hs      (-0.09070756592964087, -0.06761935998484621)
+fuse    (-0.07419121947926925, -0.057247163361953936)
+m0w     (5.482636348449963e-05, 0.00040888860004065306)
+hsw     (-0.09061437874939036, -0.06758229291744954)
+fusew   (-0.07404077328352575, -0.05716045733002797)
+mf      (0.001357323083096423, 0.013324200387707421)

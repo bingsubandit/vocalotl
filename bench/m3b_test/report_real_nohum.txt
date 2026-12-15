@@ -1,0 +1,15 @@
+== real dev, 5-fold CV by speaker: 7 speakers with a full reading
+m0      icc 0.840 sdc 3.64% | cross-session sdc 2.03% (n 7) | warp slope nan 
+hs      icc 0.949 sdc 1.88% | cross-session sdc 1.91% (n 7) | warp slope nan 
+fuse    icc 0.895 sdc 1.87% | cross-session sdc 1.32% (n 7) | warp slope nan 
+m0w     icc 0.840 sdc 3.51% | cross-session sdc 2.52% (n 7) | warp slope nan 
+hsw     icc 0.922 sdc 2.17% | cross-session sdc 1.99% (n 7) | warp slope nan 
+fusew   icc 0.887 sdc 2.23% | cross-session sdc 1.55% (n 7) | warp slope nan 
+mf      icc 0.729 sdc 2.30% | cross-session sdc 2.99% (n 7) | warp slope nan 
+-- paired speaker bootstrap of the difference to m0 (ICC, SDC in points)
+hs      dICC [-0.243,+1.983] dSDC [-2.73,+0.05]
+fuse    dICC [-0.106,+1.978] dSDC [-2.77,+0.01]
+m0w     dICC [-0.958,+0.321] dSDC [-0.78,+0.76]
+hsw     dICC [-0.036,+1.962] dSDC [-2.33,+0.23]
+fusew   dICC [-0.065,+1.944] dSDC [-2.47,+0.35]
+mf      dICC [-1.278,+1.835] dSDC [-2.83,+1.36]
