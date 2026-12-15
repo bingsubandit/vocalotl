@@ -1,57 +1,65 @@
 # vocalotl: project plan
 
-Status: agreed with the owner on 2026-12-11. Nothing is built yet.
+Status: first agreed with the owner on 2026-12-11; product scope, licence and privacy updated by the owner on 2026-12-13 (section "Owner decisions"). The measurement core, aligner, recording flow and the main app screens are built; the gender-perception model is not (M3).
 
 ## Goal
 
-A free, public voice-training web app for feminization and masculinization. It does four things:
+Vocalotl is a free, open-source voice training and analysis project, built by trans people (naming any contributor stays voluntary) for anyone exploring their voice. Users choose the sound they want, hear relevant examples, measure what changes and see how much confidence each result deserves. Any goal is supported: feminine, masculine, androgynous, a custom mix, or no target at all. Training never requires a gender label.
 
-- measures pitch, resonance and weight more accurately than existing apps, with an uncertainty for every reading;
-- predicts perceived voice gender with a transparent, validated model;
-- places the user on a map among real reference voices;
-- gives guidance that says what to change next.
+Trust comes from inspectable software, analysis on the user's device, plainly stated limits, and a free core with no paywalls, ads or tracking.
 
-Recordings stay on the user's device.
+## What exists, what is experimental, what is planned
 
-## Why existing apps fall short (survey, Dec 2026)
+Each capability is in exactly one column; a release note links its source revision, method version and validation report.
 
-Existing apps fall into three families:
+| Available now                                                                                                     | Experimental (built, not validated for users)                                                                                              | Planned                                                                        |
+| ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------ |
+| Fixed-passage check-in (Rainbow Passage) with a recording check (level, clipping, noise, gating, band limit, hum) | Weight measures in `crates/dsp` (H1\*-H2\*, H2\*-H4\*, H1\*-A3\*); not shown in the app; error 4-10 dB at 150-300 Hz with tracked formants | Perceived-gender estimate (M3 model; qualitative display, section "Release 1") |
+| Pitch: median, upper range, variability, with intervals; pitch statistics gated to speech                         | CPPS (two implementations; off in the browser)                                                                                             | Live practice and guided drills                                                |
+| Resonance scale `s` with interval (method 1, m0avg)                                                               | /s/ spectral peak and vowel-space cues (`crates/dsp/src/cues.rs`); not in the app                                                          | Editable goal profiles, label-free view, take comparison                       |
+| Map of reference voices, nearest voices with playback                                                             | Method 2 candidates (fuse, HSTW), pending the M3b test                                                                                     | Optional encrypted sync to the user's own cloud account                        |
+| Session history, targets per cue, export/import, method-aware recomputation                                       |                                                                                                                                            | Shifted own-voice previews, blind A/B, several profiles (after Release 1)      |
 
-- **Pitch only:** Voice Tools, Voice Pitch Analyzer, Vocal Pitch Monitor, EVA.
-- **Hand-built resonance scores:** Acoustic Gender, Simple Voice Tool, TruVox, Braat, InFormant.
-  - All use LPC formant tracking with one fixed order and ceiling, then compare against cis male/female vowel norms.
-  - Acoustic Gender uses a 5000 Hz ceiling for everyone (Praat's value for male voices).
-  - Its weights were tuned on the same data they are scored on: F1 0.73, F2 0.27, F3 0.
-- **Black-box machine-learning gender scores:** Genderfluent, TransVoice.App, Voice Whiz.
-  - These are binary classifiers trained on cis-labelled data, with no published evaluation on trans voices.
+The app makes no claim that its measures beat any other tool. Comparisons with other tools are not published.
 
-Shared failures:
+## Owner decisions (2026-12-13)
 
-- LPC formant estimates are pulled towards harmonics at high F0 (Shadle et al. 2016; Alku et al. 2013), so raising pitch can change the resonance reading by itself.
-- Vowel choice gets mixed up with vocal-tract size.
-- Nothing corrects for the device or the room.
-- No reading shows its uncertainty.
-- TruVox's own authors report that their F2 readout is unstable (Interspeech 2025).
+- **Licence:** original software under MIT (root `LICENSE`, OSI text verbatim, "Copyright (c) 2026 Vocalotl contributors", confirmed by the owner). Third-party data, model weights, fonts, fixtures and clips keep their own licences, listed in `ATTRIBUTION.md`; models trained on non-commercial data stay in separately licensed files.
+- **Priorities:** privacy, measurement accuracy, breadth of measures, support for every voice goal including androgyny.
+- **Storage:** analysis runs on the device. Recordings are temporary by default (mockups for the storage screens are in progress) unless the user chooses to save one and chooses where (this browser, their own cloud account, or both). Measurement history is a separate, visible choice. Vocalotl keeps no server copy.
+- **Sync:** optional, off by default, at Release 1. Data goes encrypted on the device, directly from the browser to the user's own cloud account; Google Drive's application data folder first. The app stays fully usable without an account.
+- **Research participation:** voluntary, separate from storage and sync, and a future invitation only. Microphone access, local saving and sync never authorise research use.
+- **Release 1 scope:** check-in, comparison, progress, live practice, a first set of guided drills, and an optional perceived-gender estimate with a visible disclaimer (section "Release 1"). A new listener study is not a launch dependency.
+- **Hosting:** GitHub Pages; no domain purchase.
+- **Comparisons with other tools** stay internal; no public leaderboard or superiority claims.
 
-## Scope of v1
+## Scope of Release 1
 
-- English only, read speech. The user records a fixed passage (the Rainbow Passage) plus a few vowels.
-- Feminization and masculinization share the same measures and map; the exercises and targets point in opposite directions.
-- No server. The app is a static site on GitHub Pages.
-  - Recordings and history live in IndexedDB, with file export and import.
-  - Optional sync to Google Drive, Dropbox or similar, signed in from the browser (OAuth in the browser, Drive app-data folder).
-- No collection of listener ratings and no user-contributed voices in v1.
+- English read speech with a known passage (the Rainbow Passage) is the validated task for precision measurement; every goal type works within it.
+- No server. A static site on GitHub Pages. History in IndexedDB with export and import; optional encrypted sync (above).
+- No collection of listener ratings and no user-contributed voices.
+
+## Known pitfalls in voice measurement (why the method looks the way it does)
+
+- LPC formant estimates are pulled towards harmonics at high F0 (Shadle et al. 2016; Alku et al. 2013), so raising pitch can change a resonance reading by itself.
+- A single fixed formant ceiling, or one chosen from an assumed gender, biases the scale estimate (M1 results below).
+- Vowel choice gets mixed up with vocal-tract size unless vowel identity is known.
+- Devices and rooms shift measures, voice-quality measures most (Jannetts et al. 2019; Penney et al. 2021).
+- A reading without an uncertainty cannot say whether a change is real.
+- Classifiers trained on binary corpus labels extrapolate unpredictably on trans voices (Netzorg et al. 2024; Doukhan et al. 2023).
 
 ## 1. Measurement core
 
 Every measure carries an uncertainty.
 
 ### Pitch (F0)
+
 - Tracker from the YIN/pYIN family, or a small neural tracker.
 - Reported: median, upper range (90th percentile, in semitones) and variability.
 - Reason: Gelfer & Schofield 2000 found the upper F0 limit predicted femininity ratings.
 
 ### Resonance
+
 - One speaker-level vocal-tract scale `s`, pooled over every aligned vowel of the passage.
 - Model: `log F_ijv = log s + log mu_i(v) + e`, fitted over F1 to F3, where `mu_i(v)` is the norm for formant `i` in vowel `v`.
   - Robust (Huber) weights come from the per-frame variances of a Kalman tracker (KARMA, Mehta et al. 2012).
@@ -64,44 +72,52 @@ Every measure carries an uncertainty.
 - Pooling across intonation means the harmonics sample the vocal-tract envelope at different frequencies, which reduces the high-F0 bias.
 
 ### Weight
+
 - Measures: H1\*–H2\* (with Iseli/Alwan corrections), CPPS and H1–A3.
 - Shown only as change against the user's own baseline on the same device. Phones bias these measures (Jannetts et al. 2019), and a fixed device response cancels in a difference.
 
 ### Articulation and intonation cues
+
 - Spectral peak of /s/, vowel-space spread, and the pitch range and variability above.
 
 ### Input quality
+
 - Ask the browser for unprocessed audio: `getUserMedia` with echoCancellation, noiseSuppression and autoGainControl all set to false.
 - Estimate signal-to-noise ratio and reverberation from pauses and sound decay.
 - Flag poor input or refuse it; never report a confident number from bad audio.
 
 ### Live mode
+
 - Downsample to about 11 kHz; LPC of order 12–14; 25 ms frames with a 10 ms hop; processing in an AudioWorklet with WASM.
 - Live displays: F0 and per-vowel F2. Speaker-level scores come from each finished utterance.
+- Candidate design; gated by M4c's live validation.
 
 ## 2. Gender prediction (the most important part)
 
 The design was chosen with the owner on 2026-12-11. It uses no listener-rated data of our own.
 
 ### Core model: Bayesian ideal listener
+
 - Fit the joint distribution of the cues for each self-reported gender, on thousands of speakers from open read-speech datasets (LibriSpeech, VCTK, Common Voice), measured with our own pipeline.
 - Cues: F0 median, upper range and variability; `s`; normalised F2; the /s/ spectral peak; vowel-space spread.
   - Voice quality (weight, breathiness, creak) is left out of the v1 posterior (`docs/research/voice-quality.md`). Two reasons:
     - Its perceptual effect is weak: in Zhang et al. 2022, the F0 coefficient was 0.753 against 0.114 for H1–H2.
     - Devices distort it in ways a same-device baseline does not cancel.
   - Voice quality enters the posterior only if a pre-registered ablation lowers held-out log loss without hurting calibration.
-- Prediction: the posterior P(female | cues) and P(male | cues), with an uncertainty range.
+- Prediction: the posterior P(female | cues) and P(male | cues), with an uncertainty range. Shown to users only as described in M3c.
 - The model also reports how typical the voice is (its density under each gender's distribution). If a voice is unusual for both genders, it shows "less certain" instead of a confident number.
 - Why this method:
   - Studies suggest listeners judge a voice against learned population statistics, so the pitch × resonance interaction they found should come out of the model without being added by hand. Pernet & Belin 2012 found formants matter most when F0 is ambiguous; Gelfer & Bennett 2013 located that ambiguous zone at 145 to 165 Hz.
   - Every input is a cue the user can train, and the map can draw the same distributions the model uses.
 
 ### Challenger: neural model
+
 - A neural model trained on the same data and labels, using speaker embeddings or a small fine-tuned wav2vec-class model.
 - It can capture cues the core leaves out, but it risks learning cues that are imperceptible, untrainable or tied to one dataset. It also extrapolates unpredictably on trans voices (Netzorg et al. 2024; Doukhan et al. 2023).
 - It ships only if it clearly beats the core on the tests below. Even then the core's cues still drive the feedback.
 
 ### Evaluation (honest: never score on data used to fit or select)
+
 1. **Holdout of the training data.**
    - Speakers are disjoint from training, and one whole dataset is held out, which also tests a change of device and room.
    - Metrics: calibration (reliability, interval coverage), log loss and per-group error.
@@ -116,6 +132,7 @@ The design was chosen with the owner on 2026-12-11. It uses no listener-rated da
    - Only the core model can be scored here, since the papers give measures, not audio. Their measurement methods differ from ours, so this is noted as a caveat.
 
 Rules:
+
 - Model choices and settings are made on the development split only. Tests 2 and 3 are never used for tuning.
 - Every test is scored once per model change and reported as it comes out.
 - The test expectations are written down (pre-registered) before the tests are run.
@@ -123,6 +140,7 @@ Rules:
 The full texts of these studies have not been retrieved yet. Extracting their tables is part of milestone M3.
 
 ### Datasets and splits (decided 2026-12-12)
+
 Source: `docs/research/datasets.md`.
 
 - **Fit pool** (5 speaker-disjoint dev folds, plus one locked 15% test fold per corpus):
@@ -146,18 +164,20 @@ Source: `docs/research/datasets.md`.
 ## 3. Map and reference voices
 
 - A 2D map (pitch × resonance scale) showing the user, the predicted perception range, and reference voices from the open datasets (self-reported gender, licences checked).
-- "Voices similar to yours" are the user's nearest neighbours on the map, and can be played.
+- "Voices similar to yours" are the user's nearest neighbours on the map, and can be played. Common Voice speakers are never playable (Mozilla Data Collective terms, `data/clips/README.md`); reference clips are LibriSpeech and VCTK (EARS after its test).
 - The map can show each gender's distribution as the core model sees it.
 
 ## 4. Guidance
 
-- **Hear-it-shifted demos:** the user's own recording with pitch only, resonance only, or both shifted, using a vocoder (WORLD or similar, compiled to WASM).
-- **Next-step suggestion:** comes from the model: which cue moves the prediction most for the least change ("pitch is in range; resonance is the gap"). Each suggestion links to an exercise.
-- **Exercise library:** pitch glides, F2/resonance vowel drills and weight drills, with live meters and targets the user sets. Exercises are mirrored for masculinization.
+- **Hear-it-shifted demos (after Release 1):** the user's own recording with pitch only, resonance only, or both shifted, using a vocoder (WORLD or similar, compiled to WASM).
+- **Next-step suggestion (after Release 1; opt-in):** applies only to users who chose a direction and ranks cues by how much each moves the prediction for the least change, never by distance from a label. Each suggestion links to an exercise.
+- **Exercise library:** pitch glides, F2/resonance vowel drills and weight drills, with live meters and targets the user sets. Exercises work for every goal type (M4b).
 - **Progress history:** sessions on the same device, compared with the user's own baseline.
 
 ### Targets and progress: what training can achieve
+
 Source: `docs/research/resonance-trainability.md`.
+
 - **Realistic magnitudes:**
   - The adult male/female gap in formant spacing is 15–18%.
   - Untrained voluntary shifts are 2–5% in each direction.
@@ -181,9 +201,11 @@ Source: `docs/research/resonance-trainability.md`.
 - **Strain:** warn when raised-larynx effort is sustained. A high larynx is associated with muscle tension dysphonia; this is an association only, with no injury data.
 
 ### Voice quality: weight, falsetto, roughness
+
 Source: `docs/research/voice-quality.md`.
 
 **Measures**
+
 - **Weight:**
   - Main measure: H1\*–H2\* with the Iseli–Alwan correction.
   - Second tilt measure: H2\*–H4\*.
@@ -211,6 +233,7 @@ Source: `docs/research/voice-quality.md`.
   - CPPS, the subharmonic-to-harmonic ratio and F0 irregularity replace jitter and shimmer.
 
 **Status of the weight measures (2026-12-12, `crates/dsp`, commit 8b66802)**
+
 - The Iseli–Alwan correction is accurate with true formants: worst error 0.18 dB, against 24 dB uncorrected.
 - With the crate's own formant tracker it meets 1 dB only at F0 100 Hz. Worst errors are 4–10 dB at 150–300 Hz, from spurious wide poles and biased LP bandwidths.
 - Decision:
@@ -223,11 +246,13 @@ Source: `docs/research/voice-quality.md`.
   - Comparisons with published clinical CPPS values need the slow fit (`cpps_fit: "slow"`).
 
 **Comparisons**
+
 - Each measure is compared only against the user's own baseline, at matched F0 and loudness.
 - Device differences are mostly signal-dependent slopes (Penney et al. 2021), so a same-device baseline alone does not cancel them.
 - Fit a per-session regression of each measure on F0, level and vowel, and compare at matched F0. This remedy still needs validating.
 
 **In the app**
+
 - Live meters:
   - F0;
   - weight at matched F0;
@@ -239,6 +264,7 @@ Source: `docs/research/voice-quality.md`.
   - Changes that persist for 4 weeks lead to "see a voice professional" (AAO-HNS guideline, Stachler 2018). The app never diagnoses.
 
 **Data**
+
 - Training and development: VocalSet and the Saarbrücken Voice Database (both CC BY 4.0).
 - Locked test: PVQD (CC BY 4.0, clinician ratings).
 - GTSinger (falsetto labels; CC BY-NC-SA) is approved by the owner (2026-12-12) because vocalotl will not be commercialised.
@@ -250,7 +276,7 @@ Source: `docs/research/voice-quality.md`.
 
 - **Synthetic vowels:** vowels with known vocal-tract length, generated with an articulatory synthesiser (VocalTractLab), with F0 from 100 to 350 Hz. Estimator error and bias are measured per F0 band.
 - **Hand-labelled data:** the VTR-Formants database, plus a small hand-labelled set of high-F0 voices.
-- **Baselines:** Praat defaults and Acoustic Gender's method, run on the same inputs.
+- **Baselines:** Praat defaults and a fixed-ceiling LPC baseline, run on the same inputs.
 - **Device tests:** the same speech recorded on several phones and laptops, to measure how far readings shift between devices.
 
 ## Milestones
@@ -301,7 +327,7 @@ Source: `docs/research/voice-quality.md`.
     - Synthetic test (VocalTractLab, 120 speakers):
       - slope 0.92 (ideal 1), RMSE 0.037 in log scale;
       - inflated 95% interval coverage 0.94.
-      - Fixed ceilings, as in Praat and Acoustic Gender: slope 0.11–0.37, RMSE 0.076–0.098.
+      - Fixed ceilings (Praat default): slope 0.11–0.37, RMSE 0.076–0.098.
     - Real test (LibriSpeech test-other, 30 speakers): within-sex ICC 0.96.
     - WORLD envelope warps are recovered (0.90 reads as 0.913, 1.10 as 1.099). F0 shifts move the estimate by at most 1.8%.
     - **Product constraint:**
@@ -431,7 +457,7 @@ Source: `docs/research/voice-quality.md`.
     - Why: small bundle and cheap reactivity for live meters on phones; the custom pieces (map, meters, audio checks) gain little from a pre-styled kit.
   - **Design v3 approved by the owner (2026-12-13):**
     - The mockups and design system in `docs/design/` are approved.
-    - Owner answers: lagoon cyan replaces violet as the accent; the Practice tab shows "Soon"; the result labels "Female range / Between groups / Male range" are kept.
+    - Owner answers: lagoon cyan replaces violet as the accent; the Practice tab shows "Soon" (an accepted exception until M4c ships); the result labels "Female range / Between groups / Male range" are kept.
     - "New recording" replaces "Record again". No AI art.
     - Build order, one screen at a time against the mockups, each checked side by side, with critique and accessibility checks, before the next:
       1. foundation;
@@ -441,12 +467,89 @@ Source: `docs/research/voice-quality.md`.
       5. map;
       6. Progress;
       7. Settings.
-- **M5:** shifted demos and next-step suggestions.
-- **M6:** progress history and sync.
+- **M5:** shifted demos and next-step suggestions (definition in "After Release 1").
+- **M6:** privacy, storage and sync (rescoped; see "M6 Privacy, storage and sync").
+
+## Release 1 (owner scope 2026-12-13)
+
+The milestones are internal checkpoints; Release 1 is the first public build. Work runs in this order (4 runs in parallel with 2 and 3):
+
+| Step                      | Milestone     | Exit condition                                                                                                                                                                                                                                                                                                                        |
+| ------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1 Trust                   | M7            | Licence and credits in place (aligner weights' licence checked); every shipped asset inventoried with source, version, licence and redistribution status; public claims match the table above; the hosting origin reviewed; internal routes and study assets out of the public build; a clean checkout builds from documented inputs. |
+| 2 Privacy and sync        | M6 (rescoped) | Temporary takes by default; separate controls for history, local audio and cloud audio; a no-save (private) session; a complete reset; optional encrypted sync; the privacy tests below pass on the production build.                                                                                                                 |
+| 3 Goals                   | M4b           | Approved mockups, then editable goal profiles (feminine, masculine, androgynous, custom, explore); a label-free map view; comparing two takes needs no gender verdict.                                                                                                                                                                |
+| 4 Measurement integration | M1b           | Each measure traced from Rust through WASM, the worker, the stored session and the screen, with native/browser parity tests; method and quality metadata saved; experimental measures shown only where the reading supports them.                                                                                                     |
+| 5 Practice and perception | M4c, M3c      | Live pitch with user targets; first guided drills; the optional perception estimate; all tested offline and with goal-neutral use.                                                                                                                                                                                                    |
+| 6 Pilot                   | M8            | The whole workflow exercised on phones and desktop, including denied permission, noisy input, goal switches, deletion, migration and model failure.                                                                                                                                                                                   |
+
+### M7 Trust and release engineering (new)
+
+1. Root `LICENSE` (MIT, "Copyright (c) 2026 Vocalotl contributors"); `app/package.json` licence field; README, self-hosting guide and the in-app credits agree.
+2. Asset inventory reconciling `ATTRIBUTION.md`, `crates/align/DATA_LICENCES.md` and what `pages.yml` actually deploys; training inputs listed apart from distributed files; the alignment label source and the passage text checked separately. An asset with unclear status is replaced before any claim is made about it.
+3. README and this plan's opening state available, experimental and planned capabilities separately.
+4. Hosting origin: list every site served from the same origin (other project sites of the same account share browser storage with this one). If isolation is needed, move to a separate free Pages origin before sync is registered with a provider (OAuth origins are bound to it), with an export/import migration path.
+5. Non-commercial dataset terms versus MIT: weights or clips derived from non-commercial sources ship as separately licensed files, never under the MIT grant; the aligner weights need a licence check (open item).
+6. The listening audit (`#/listen`) and its clips leave the public build and get their own build; the gallery route too.
+
+### M6 Privacy, storage and sync (rescoped; was "progress history and sync")
+
+1. Storage modes: temporary take (default; memory only, released on discard or session end, never cached, logged or queued); local history with or without audio; save audio in this browser (explicit opt-in, per take or for future takes); cloud audio only by explicit choice. The active destination is shown before saving, on the result and in Settings. Microphone permission is presented as capture only.
+2. Upgrade: existing local data is kept and explained; the app asks before saving any new audio or syncing old data.
+3. Full reset clears every Vocalotl-owned key (sessions, audio, targets, preferences, interrupted work) after an inventory of keys; audio-only deletion stays separate; other sites' data untouched.
+4. Export: measurements-only by default, audio by separate opt-in, with a warning that the file is readable; old exports round-trip; malformed files never overwrite history.
+5. Sync: browser-direct to the user's own Google Drive application data folder (`drive.appdata` scope), loaded only when requested; on-device authenticated encryption with a user-held recovery secret; explicit "Sync now" with pending, failed, last-success and reconnect states; stable ids, revisions, deletion markers and conflict handling; disconnect clears credentials. In-app inspection, restore, export and deletion of the hidden folder. Independent security review of key handling before launch. Self-hosters get setup instructions.
+6. Method versioning (M3b decision) assumed that recordings stay on the device. With temporary takes most sessions have no audio, so a method upgrade shows a method break for them (no recompute; accepted by the owner); the trend display must make that break clear.
+
+Privacy acceptance tests (production build, CI with mock endpoints and synthetic audio only): fresh visit request log (no analytics, third-party scripts or user data); offline core use after assets load; reference playback only after an explicit action, with no session id or measurement in the request; retention and deletion across reload and a second tab; the consent matrix (fresh install, upgrade, private session, all four local/cloud audio combinations); sync and recovery (second device, wrong key, corrupted ciphertext, expired authorisation, quota, account switch, concurrent edits, delete then reconnect); portability.
+
+Wording after the tests pass: "Your voice is analysed on this device. If you enable sync, selected data goes encrypted directly to your own cloud account. Vocalotl stores no server copy. Loading the site and playing reference clips contacts the host. You control what you save and export." No claim of anonymous browsing.
+
+### M4b Goals and comparison (new; extends M4, needs approved mockups first)
+
+- Versioned goal profile (stable id, name, optional preset, an objective per cue: band, keep baseline, raise, lower or ignore; baseline session; favourite references). Sessions record the profile and a snapshot of its goals. Legacy sessions and bands migrate into a default profile without guessing a gender.
+- Home, Map, Session and Progress updated together: corpus labels optional and sourced ("self-reported in the corpus"), a label-free view, descriptive axis labels, a keyboard and list alternative to the plot, per-axis distance with uncertainty, audio availability shown.
+- Androgynous goals: compare references at similar pitch with different resonance and the reverse; no universal midpoint. A pitch change alone never counts as progress on a resonance goal. Explore shows descriptive change with no success score.
+
+### M1b Measurement integration (new; extends M1 and section 5)
+
+- Trace and test every measure end to end before commissioning new estimators. Weight first (same speaker, matched pitch, level and vowel, same device); CPPS implementation chosen by mobile cost and Praat parity, and named in saved results; /s/ and vowel-space cues only after alignment coverage and browser parity are checked; creak detector per R5 (Amendment 2) before any live indicator; speaking rate as a candidate only.
+- Each result is either measured (units, conditions, usable count, uncertainty or a stated limit), interpreted (only where listener evidence links it to perception) or actionable (only where it responds reliably to the intended change). Unusable values are suppressed with a retry hint.
+- First integration test: two matched takes give the same measures natively and in the browser; changing microphone, missing pitch overlap, too few corrected frames or missing historical fields cannot produce a progress claim.
+
+### Progress claims (extends "Targets and progress")
+
+- The deployed rule (`app/src/lib/change.ts`) needs a resonance change above both the combined reading uncertainty and the 5.65% cross-session SDC of method 1 (dev). There is no calibrated cross-session pitch threshold, so no pitch change is called reliable. The 3.0% figure (M1) is within one recording (sentence halves); 4.27% (fuse) is a dev figure. Neither lowers the deployed threshold before a frozen candidate passes a locked test.
+- Before any new threshold: pre-register same-device different-day repeats and known shifts; report sensitivity, rejection rate and false alarms with intervals; test switched devices separately; test detection of sustained 2-3% changes across averaged sessions at a pre-specified false-alert rate, accounting for repeated and correlated comparisons. Pitch SDC and multi-session alert rules are derived on dev (Common Voice speakers with at least 2 dates, not in the v3 draw), then scored once on a locked set; a false-alert rate of at most 5% is the target, pre-registered with that work. Thresholds are derived on dev speakers only.
+- Where evidence is weak, show the numeric difference and its limit; never "no improvement".
+
+### M4c Live practice and guided drills (new; extends M4 "live exercises" and section 4)
+
+- Live pitch first: low latency, user targets, a voiced-input indicator, uncertain readings flagged, octave errors and silence handled; tested on ordinary phones. Live resonance only after a pre-registered check against the saved-take scale on fresh recordings; forced passage alignment is not reused as a live estimator. A live drill never replaces a check-in in history.
+- First drills: pitch, resonance, and both in speech, each with a listening example or cue, a short attempt, replay and a next step; every quality can be raised, lowered, kept or explored independently, including steady pitch while exploring resonance.
+- The Practice destination ships with real content or not at all. Accepted exception to "avoid placeholder routes": the approved mockups' Practice "Soon" tab stays until M4c ships (owner: either is fine; removing it needs a mockup round).
+
+### M3c Perception estimate in the app (new; display of the M3 model, which is unchanged)
+
+- Optional, hideable for good (hiding leaves every other feature usable), and available without a gender goal.
+- Shows which cues moved the estimate, the input limits and the evidence used to validate this model version.
+- Qualitative until listener probabilities are calibrated: no percentages, no androgyny threshold. The mapping from the M3 posterior and typicality to wording is fixed on dev data and pre-registered before the locked M3 tests are scored; display stays qualitative until listener probabilities are calibrated. Too short, noisy or out-of-range recordings get an explanation and a retake suggestion.
+- Next to the result: "This is a model's estimate of how this recording may sound to listeners. People may hear it differently. It can't determine your gender." While only corpus labels support the model, add: "This version uses labelled reference voices. Its agreement with human listeners is still being tested."
+- Training success is never scored as distance from a binary label, and an estimate never overrides the user's stated preference. A posterior near 0.5 is not evidence of an androgynous percept. The owner listening audit is a development label check, not validation.
+
+### M8 Release pilot (new)
+
+Internal QA on iOS Safari, Android Chrome and desktop across the whole workflow, then a small consented formative round with people across goals (including no-label and switching users) before any training-outcome claim. Research sessions stay separate from the product, which has no telemetry.
+
+### After Release 1
+
+M5 (shifted own-voice previews, labelled synthetic and approximate, validated for artefacts and cue leakage), blind A/B of two takes, several profiles, next-step suggestions (opt-in, only for users who chose a direction, directional goals only; they may rank cues by how far each moves the prediction, but success is never scored as distance from a binary label), a broader curriculum, voluntary research studies (each with its own consent, recipient, fields, retention and withdrawal terms; raw audio needs separate permission; a voice can identify someone, so anonymity is never promised).
 
 ## Open items
 
-- Licences of LibriSpeech, VCTK and Common Voice for redistributing audio clips (as opposed to only extracting measures from them).
+- Open for the owner: (a) a separate Pages origin before OAuth origins are registered; (b) who does the independent security review of sync key handling; (c) whether the formative pilot gates launch.
+- Aligner weights: licence check (M7).
+- Licences of LibriSpeech and VCTK for redistributing audio clips (as opposed to only extracting measures from them); Common Voice clips are never playable.
 - Full texts and per-speaker tables of the published studies.
 - Whether the authors of Liebig et al. 2022 or Doukhan et al. 2023 would share audio for testing only (optional, later).
 - Validated acoustic definition of "vocal weight" (the evidence is thin).
