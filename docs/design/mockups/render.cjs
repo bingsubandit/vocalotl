@@ -43,13 +43,11 @@ pages.push(...goalPages);
 dark.push(...goalPages);
 variants.push(
   ['goal-edit', 'p=higher', 'goal-edit-higher', [1440, 390]],
-  ['goal-edit', 'p=migrated', 'goal-edit-migrated', [1440, 390]],
   ['goal-edit', 'focus=1', 'goal-edit-focus', [1440]],
   ['map-free', 'v=list', 'map-free-list', [1440, 390], , ['light', 'dark']],
-  ['map-free', 'labels=1', 'map-free-labels', [1440, 390]],
-  ['map-free', 'v=list&labels=1', 'map-free-list-labels', [1440]],
+  ['map-free', 'labels=0', 'map-free-nolabels', [1440, 390]],
+  ['map-free', 'v=list&labels=0', 'map-free-list-nolabels', [1440]],
   ['home-goal', 'p=explore', 'home-goal-explore', [1440, 390], , ['light', 'dark']],
-  ['home-goal', 'p=migrated', 'home-goal-migrated', [1440, 390]],
   ['home-goal', 'p=higher', 'home-goal-higher', [1440, 390]],
   ['session-goal', 'p=explore', 'session-goal-explore', [1440, 390]],
   ['progress-goal', 'p=explore', 'progress-goal-explore', [1440, 390], , ['light', 'dark']],

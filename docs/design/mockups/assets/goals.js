@@ -31,9 +31,8 @@ window.START=Object.fromEntries(STARTS.map(s=>[s.id,s]));
 window.PROFILES={
  mix:{name:'My mix',start:'mix',obj:START.mix.obj,base:'Sun 18 Oct',favs:3},
  higher:{name:'Higher and brighter',start:'higher',obj:START.higher.obj,base:'Sun 18 Oct',favs:0},
- explore:{name:'Exploring',start:'explore',obj:null,base:'Sun 18 Oct',favs:2},
- // Legacy targets (Progress "Targets" editor) moved into a default profile. No starting point, no gender guessed.
- migrated:{name:'My goal',start:null,obj:{f0:{o:'target',lo:185,hi:215},p90:{o:'ignore'},var:{o:'ignore'},sc:{o:'target',lo:1.05,hi:1.15}},base:'Sun 18 Oct',favs:0}};
+ explore:{name:'Exploring',start:'explore',obj:null,base:'Sun 18 Oct',favs:2}
+};
 
 const OBJ=[['ignore','Ignore'],['keep','Keep'],['raise','Raise'],['lower','Lower'],['target','Target']];
 window.OBJNAME={ignore:'Ignore',keep:'Keep',raise:'Raise',lower:'Lower',target:'Target'};
@@ -123,19 +122,18 @@ window.clipLen=i=>(3+((i*37)%40)/10).toFixed(1);
 
 // One line per cue for Home, Progress and Session. Returns HTML rows.
 // Status words follow change.ts: resonance gets a verdict, pitch measures only a difference. Distance to a target is a position, not a grade.
-window.goalRows=function(key,opt){opt=opt||{};const P=PROFILES[key],out=[];const pitchRise=st(CUE.f0.base,CUE.f0.now);
+window.goalRows=function(key,opt){opt=opt||{};const P=PROFILES[key],out=[];
  for(const c of CUES){const ob=P.obj?P.obj[c.id]:{o:'none'};if(ob.o==='ignore')continue;
   const from=`${c.fmt(c.base)} → ${c.fmt(c.now)}${c.unit==='scale'?'':' '+c.unit}`;let tag='',stt='',sub='';
   if(ob.o==='target'){tag=`<span class="objtag t">${icon('target',12)}Target ${c.fmt(ob.lo)}–${c.fmt(ob.hi)}</span>`;
    if(c.now>ob.hi){stt=`<span class="state n">${icon('arrow-up',16)}Above target</span>`;sub=`${c.fmt(c.now-ob.hi)}${c.unit==='scale'?'':' '+c.unit} above · 95% range ${c.fmt(c.ci[0])}–${c.fmt(c.ci[1])} reaches it`;}
    else if(c.now<ob.lo){stt=`<span class="state n">${icon('arrow-down',16)}Below target</span>`;sub=`${c.fmt(ob.lo-c.now)}${c.unit==='scale'?'':' '+c.unit} below · 95% range ${c.fmt(c.ci[0])}–${c.fmt(c.ci[1])} reaches it`;}
    else{stt=`<span class="state ok">${icon('circle-check',16)}In target</span>`;sub=`95% range ${c.fmt(c.ci[0])}–${c.fmt(c.ci[1])}`;}}
-  else if(ob.o==='none'){sub=c.id==='sc'?'within measurement noise':'difference only';}
+  else if(ob.o==='none'){sub=`95% range ${c.fmt(c.ci[0])}–${c.fmt(c.ci[1])}`;} // Explore: numbers only (owner, review 1 Q6)
   else{tag=`<span class="objtag">${icon(ob.o==='raise'?'arrow-up':ob.o==='lower'?'arrow-down':'equal',12)}${OBJNAME[ob.o]}</span>`;
    if(c.id==='sc'){stt=`<span class="state n">${icon('equal',16)}No clear change yet</span>`;sub='within measurement noise';}
    else{stt=`<span class="state n">${icon('move-up-right',16)}${c.unit==='Hz'?fmtSt(st(c.base,c.now))+' st':fmtSt(c.now-c.base)+' st'}</span>`;sub=opt.short?'difference only':'difference only; pitch has no measurement-noise check yet';}}
   if(ob.o==='none'){stt=`<span class="state n">${c.unit==='Hz'?fmtSt(st(c.base,c.now))+' st':c.unit==='st'?fmtSt(c.now-c.base)+' st':fmt2(c.now-c.base)}</span>`;}
-  const flag=c.id==='sc'&&pitchRise>2&&ob.o!=='none'?`<div class="rule warn" style="grid-column:2/-1;margin-top:var(--sp-1)"><span class="i">${icon('triangle-alert',16)}</span><span><b>This reading doesn’t count toward resonance.</b> Your pitch rose ${pitchRise.toFixed(1)} semitones since your start, and resonance reads higher when pitch is higher.${opt.short?'':' Record at your start pitch to check resonance on its own.'}</span></div>`:'';
-  out.push(`<div class="grow" role="listitem"><span class="ic">${icon(c.ic,20)}</span><div><div class="n">${c.name}</div>${tag?`<div style="margin-top:4px">${tag}</div>`:''}</div><div class="v"><b>${from}</b><span class="sm muted">${sub}</span></div><div class="stc">${stt}</div>${flag}</div>`);}
+  out.push(`<div class="grow" role="listitem"><span class="ic">${icon(c.ic,20)}</span><div><div class="n">${c.name}</div>${tag?`<div style="margin-top:4px">${tag}</div>`:''}</div><div class="v"><b>${from}</b><span class="sm muted">${sub}</span></div><div class="stc">${stt}</div></div>`);}
  return `<div class="gsum" role="list">${out.join('')}</div>`;};
 })();

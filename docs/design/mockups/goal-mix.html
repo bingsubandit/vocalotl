@@ -34,7 +34,7 @@ document.getElementById('w').innerHTML=`
 <section class="card" aria-labelledby="hs"><div class="card-head"><span class="ico">${icon('star',18)}</span><h2 id="hs">From your favourites</h2></div>
  <div class="dist"><span>Pitch</span>${axisPick([120,230],[165,185],[[C.p[0],'C'],[G.p[0],'G']],v=>v.toFixed(0),true)}<span class="r"><b>165–185 Hz</b><span class="xs muted">around C and G</span></span></div>
  <div class="dist"><span>Resonance</span>${axisPick([0.88,1.16],[1.02,1.08],[[C.p[1],'C'],[G.p[1],'G']],v=>v.toFixed(2))}<span class="r"><b>1.02–1.08</b><span class="xs muted">around C and G</span></span></div>
- <p class="sm muted" style="margin-top:var(--sp-3)">“Set my target” uses these ranges. You can change them on the goal page. Only resonance sessions recorded near your start pitch count toward the resonance part.</p></section>`;
+ <p class="sm muted" style="margin-top:var(--sp-3)">“Set my target” uses these ranges. You can change them on the goal page.</p></section>`;
 freeMap(document.getElementById('mm'),{h:phone?300:340,ar:.4,xd:[115,250],yd:[0.86,1.18],r:phone?2.4:3,op:.22,xticks:[120,150,180,210,240],strips:{f0:[170,180],sc:[1.02,1.05]},goal:{f0:[165,185],sc:[1.02,1.10]},you:{f0:193,sc:0.99,f0ci:[183,204],scci:[0.95,1.28]},
  picks:[...A.map((o,i)=>({f0:o.p[0],sc:o.p[1],l:L1[i]})),...B.map((o,i)=>({f0:o.p[0],sc:o.p[1],l:L2[i]}))],aria:'Map with two sets of voices: A to D at about 175 Hz with resonance from 0.92 to 1.12, and E to H at about 1.03 with pitch from 130 to 210 Hz.'});
 </script></body></html>

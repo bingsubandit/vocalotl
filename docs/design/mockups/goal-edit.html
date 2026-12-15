@@ -25,12 +25,9 @@ const row=c=>{const ob=P.obj[c.id];let body='';
  else if(ob.o==='keep')body=`<div class="what">Stay near your start: <b>${c.fmt(c.base)} ${c.unit}</b>. A change smaller than the measurement noise counts as kept.</div>${dirStrip(c,'keep')}`;
  else if(ob.o==='raise'||ob.o==='lower')body=`<div class="what">${ob.o==='raise'?'Higher':'Lower'} than your start: <b>${c.fmt(c.base)}${c.unit==='scale'?'':' '+c.unit}</b>. No fixed end point.</div>${dirStrip(c,ob.o)}`;
  else body=`<div class="what">Aim for a range. Now <b>${c.fmt(c.now)}</b>, start <b>${c.fmt(c.base)}</b>.</div>${bandEditor(c,ob.lo,ob.hi,FOC&&c.id==='sc'?'upper end':null)}`;
- if(c.id==='sc'&&ob.o!=='ignore')body+=`<div class="rule"><span class="i">${icon('info',16)}</span><span>Resonance reads higher when pitch is higher. A session counts toward this part only when your pitch stayed within 2 semitones of your start.</span></div>`;
  return `<div class="cue ${ob.o==='ignore'?'off':''}"><div class="nm"><span class="ic">${icon(c.ic,18)}</span><div><b>${c.name}</b><span class="xs muted">${c.help}</span></div></div><div class="ctl">${objSeg(c,ob.o,FOC&&c.id==='sc')}${body}</div></div>`;};
-const mig=key==='migrated'?`<div class="banner" role="status"><span class="i">${icon('history',20)}</span><div style="flex:1"><b>Your earlier targets are now this goal.</b><div class="sm muted">Pitch 185–215 Hz and resonance 1.05–1.15 came from the Targets you set on Progress. Nothing else was added. Rename it or change any part.</div></div></div>`:'';
 document.getElementById('mn').innerHTML=`<div class="ge">
  <div class="col" style="gap:var(--sp-2)"><h1>${NEW?'Set the details':'Edit goal'}</h1><p class="lead">Choose what each part should do. Parts you ignore are still measured.</p></div>
- ${mig}
  <div class="twocol">
   <div class="col" style="gap:var(--sp-5)">
    <section class="card" aria-labelledby="hn"><div class="fieldrow"><div class="col" style="gap:4px;flex:1;min-width:240px"><label class="sm" id="hn" style="font-weight:600">Name</label><span class="textin" role="textbox" aria-labelledby="hn" tabindex="0">${P.name}</span></div>

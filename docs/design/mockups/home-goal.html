@@ -15,9 +15,8 @@
 <script>shell();window.STRIPW=innerWidth<640?300:320;
 const key=GQ.get('p')||'mix',P=PROFILES[key],EX=key==='explore';
 const strip=c=>{const ob=P.obj?P.obj[c.id]:null;return ob&&ob.o==='target'?bandEditor(c,ob.lo,ob.hi,null,true):ob&&ob.o!=='ignore'?dirStrip(c,ob.o):dirStrip(c,'none');};
-const mig=key==='migrated'?`<div class="banner" role="status"><span class="i">${icon('history',20)}</span><div style="flex:1"><b>Your targets are now a goal called “My goal”.</b><div class="sm muted">It keeps the pitch and resonance ranges you set, and all 7 sessions. Nothing else was added or guessed.</div></div><div class="row acts"><button class="btn btn-ghost">OK</button><button class="btn btn-secondary">Review goal</button></div></div>`:'';
 const goalHead=EX?`<span class="ico">${icon('compass',18)}</span><h2 id="gh">Exploring · no target</h2>`:`<span class="ico">${icon('target',18)}</span><h2 id="gh">Your goal · ${P.name}</h2>`;
-document.getElementById('w').innerHTML=`${mig}
+document.getElementById('w').innerHTML=`
 <section class="card today"><div style="flex:1"><div class="sub muted sm">Sun 13 Dec · last session yesterday</div><h1>Ready for today’s check&#8209;in?</h1><p class="muted">One minute of reading. Same passage, same spot, same mic works best.</p></div>
  <div class="col" style="align-items:stretch;gap:var(--sp-2)"><button class="btn btn-secondary btn-lg" data-i="mic" title="Start a new session; earlier ones stay saved">New recording</button><button class="btn btn-ghost" data-i="upload" data-s="18">Use a file</button></div></section>
 <div class="grid2">

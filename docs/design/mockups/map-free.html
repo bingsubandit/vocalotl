@@ -23,7 +23,7 @@
 <aside class="inspector" aria-label="Selected voice" id="insp"></aside></div>
 <section class="sheet phone-only" id="sheet" aria-label="Selected voice"></section>
 <script>shell();
-const LIST=GQ.get('v')==='list',LAB=GQ.get('labels')==='1',phone=innerWidth<640;
+const LIST=GQ.get('v')==='list',LAB=GQ.get('labels')!=='0',phone=innerWidth<640;
 const you={f0:193,sc:0.99,f0ci:[183,204],scci:[0.95,1.28]};
 const sel=nearest(178,1.05,1,p=>p[3]==='L')[0];const sp=sel.p;
 const dst=v=>[stDiff(193,v),stDiff(204,v),stDiff(183,v)],dsc=v=>[v-0.99,v-1.28,v-0.95];
