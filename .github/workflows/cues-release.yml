@@ -42,7 +42,7 @@ jobs:
         if: ${{ inputs.drop == 'true' }}
         env:
           GH_TOKEN: ${{ secrets.DATA_REPO_TOKEN }}
-        run: gh release download cv-r3 -R bingsubandit/vocalotl-data -p drop_clients.json --clobber
+        run: gh release download cv-r3 -R vocalotl/vocalotl-data -p drop_clients.json --clobber
       - name: Merge, verify
         run: |
           for c in ${{ inputs.corpora }}; do

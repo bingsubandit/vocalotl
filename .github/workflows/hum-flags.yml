@@ -141,8 +141,8 @@ jobs:
           mkdir -p out
           python3 data/validation/scripts/hum.py measure --work work --dump work/dump.jsonl --out "out/hum_${{ matrix.slug }}.jsonl"
           python3 data/validation/scripts/hum.py merge --no-rows "out/counts_${{ matrix.slug }}.json" "out/hum_${{ matrix.slug }}.jsonl"
-          gh release view cv-hum -R bingsubandit/vocalotl-data >/dev/null 2>&1 || gh release create cv-hum -R bingsubandit/vocalotl-data --title cv-hum --notes "Common Voice hum flags (hashed ids), private" >/dev/null 2>&1 || true
-          gh release upload cv-hum "out/hum_${{ matrix.slug }}.jsonl" -R bingsubandit/vocalotl-data --clobber
+          gh release view cv-hum -R vocalotl/vocalotl-data >/dev/null 2>&1 || gh release create cv-hum -R vocalotl/vocalotl-data --title cv-hum --notes "Common Voice hum flags (hashed ids), private" >/dev/null 2>&1 || true
+          gh release upload cv-hum "out/hum_${{ matrix.slug }}.jsonl" -R vocalotl/vocalotl-data --clobber
           rm -f "out/hum_${{ matrix.slug }}.jsonl"
       - uses: actions/upload-artifact@v4
         with:

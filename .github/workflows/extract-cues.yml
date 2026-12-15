@@ -24,7 +24,7 @@ on:
         description: "LibriSpeech source: hf (Hugging Face parquet shards, each job downloads only its files; shard k of n = k-th group of files) or tar (OpenSLR tarball streamed whole by every shard)"
         default: hf
       datasets:
-        description: "Common Voice: comma-separated Mozilla Data Collective dataset ids or slugs (priority order). Slugs = release tags of the private repo bingsubandit/vocalotl-data (fetched once by cv-fetch.yml); needs DATA_REPO_TOKEN"
+        description: "Common Voice: comma-separated Mozilla Data Collective dataset ids or slugs (priority order). Slugs = release tags of the private repo vocalotl/vocalotl-data (fetched once by cv-fetch.yml); needs DATA_REPO_TOKEN"
         default: ""
       drop_clients:
         description: "Common Voice: apply rule R3 (set to true; downloads drop_clients.json of release cv-r3 of the private data repo, made by cv-r3.yml)"
@@ -71,7 +71,7 @@ jobs:
           EXTRA: ${{ inputs.corpus == 'librispeech' && format('--source {0}', inputs.source) || (inputs.corpus == 'commonvoice' && format('--datasets {0}', inputs.datasets) || '') }}
         run: |
           if [ "${{ inputs.drop_clients }}" = "true" ]; then
-            gh release download cv-r3 -R bingsubandit/vocalotl-data -p drop_clients.json --clobber
+            gh release download cv-r3 -R vocalotl/vocalotl-data -p drop_clients.json --clobber
             EXTRA="$EXTRA --drop-clients drop_clients.json"
           fi
           python3 -I crates/pipeline/adapters/${{ inputs.corpus }}.py --subset "${{ inputs.subset }}" \

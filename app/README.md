@@ -2,7 +2,7 @@
 
 A static in-browser app: record the Rainbow Passage, check the audio, measure pitch and resonance, and see yourself on a
 pitch x resonance map among reference speakers. No server; recordings and sessions stay in the browser (IndexedDB).
-Live: https://bingsubandit.github.io/vocalotl/ (GitHub Pages, deployed from `main` by `.github/workflows/pages.yml`).
+Live: https://vocalotl.github.io/vocalotl/ (GitHub Pages, deployed from `main` by `.github/workflows/pages.yml`).
 
 ## What it does
 

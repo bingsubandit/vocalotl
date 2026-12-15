@@ -95,7 +95,7 @@ americ-34c3c133 (American, male only), britis-0fe481c3, south-9d6029b6 (South As
 
 - **Two steps, MDC is touched once per dataset.** (1) `cv-fetch.yml` (input: slug; secrets `MDC_API_KEY`, `DATA_REPO_TOKEN`, each checked first with a plain
   "... not set" failure, neither ever printed) streams the one MDC download into parts of 2000 MiB, uploads each to the release tagged `<slug>` of the private repo
-  `bingsubandit/vocalotl-data` and deletes it (about 2 GiB of runner disk), then uploads `SHA256SUMS` (sha256 of every part and `ALL` = sha256 and size of the whole archive).
+  `vocalotl/vocalotl-data` and deletes it (about 2 GiB of runner disk), then uploads `SHA256SUMS` (sha256 of every part and `ALL` = sha256 and size of the whole archive).
   A release without `SHA256SUMS` is incomplete. **Quota guard:** before any MDC call the job exits if the release already has a SHA256SUMS whose parts all exist; a
   per-slug concurrency group stops two parallel fetches of one slug. (2) `extract-cues.yml` with `corpus=commonvoice`, `datasets=<slug>`, any `shards` (hash of the speaker id mod
   shards) reads the archive from the release part by part (`gh release download`, each part verified against SHA256SUMS, read, deleted), never from MDC.

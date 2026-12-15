@@ -95,7 +95,7 @@ def main():
     ap.add_argument("--per-speaker", type=int, default=4)
     ap.add_argument("--limit-speakers", type=int, default=0)
     ap.add_argument("--work", default="cvval-work")
-    ap.add_argument("--release-repo", default="bingsubandit/vocalotl-data")
+    ap.add_argument("--release-repo", default="vocalotl/vocalotl-data")
     a = ap.parse_args()
     a.conflicts = {}
     import torch

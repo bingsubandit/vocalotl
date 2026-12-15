@@ -1,6 +1,6 @@
-# ONE Mozilla Data Collective download per Common Voice dataset, stored as a release of the private repo bingsubandit/vocalotl-data (parts < 2 GiB + SHA256SUMS).
+# ONE Mozilla Data Collective download per Common Voice dataset, stored as a release of the private repo vocalotl/vocalotl-data (parts < 2 GiB + SHA256SUMS).
 # The MDC Free plan allows 7 downloads a day: the job skips the download when the release already exists and is complete. Never dispatch a slug twice in parallel.
-# Common Voice audio never goes to an artifact, cache or this (public) repo. Example: gh api -X POST repos/bingsubandit/vocalotl/actions/workflows/cv-fetch.yml/dispatches -f ref=main -f inputs[slug]=common-voice-scripted-speech-26-0-americ-079c33be
+# Common Voice audio never goes to an artifact, cache or this (public) repo. Example: gh api -X POST repos/vocalotl/vocalotl/actions/workflows/cv-fetch.yml/dispatches -f ref=main -f inputs[slug]=common-voice-scripted-speech-26-0-americ-079c33be
 name: cv-fetch
 on:
   workflow_dispatch:

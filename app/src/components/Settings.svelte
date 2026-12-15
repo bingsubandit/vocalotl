@@ -393,7 +393,7 @@
       </div>
       <a
         class="src"
-        href="https://github.com/bingsubandit/vocalotl"
+        href="https://github.com/vocalotl/vocalotl"
         target="_blank"
         rel="noreferrer"
         >Source<ArrowUpRight size={14} aria-hidden="true" /><span

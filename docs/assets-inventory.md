@@ -93,6 +93,8 @@ What the host sees: loading the site and playing a clip contacts GitHub Pages (I
 
 ## 6. Hosting review: other code on the same origin
 
+**Resolved 2026-12-15:** the repository moved to the organisation `vocalotl`; the site is now https://vocalotl.github.io/vocalotl/ on its own origin `https://vocalotl.github.io` (the organisation root answers 404: no other site there). The old address answers 404. The text below is the review as written before the move.
+
 Site: `https://bingsubandit.github.io/vocalotl/`. The browser's storage boundary is the origin, `https://bingsubandit.github.io`, not the path: every Pages site of the account `bingsubandit` shares localStorage and IndexedDB with this one, and any script on those sites can read `vocalotl`, `vocalotl-listening` and the three localStorage keys, including recordings.
 
 Found 2026-12-15 by requesting the origin (the account's repository list is not reachable from the agent session): `https://bingsubandit.github.io/p3c-recolor/` answers 200, so a second project (the owner's colour-mixing tool) is served from the same origin. `https://bingsubandit.github.io/` itself answers 404 (no user site). Other repositories with Pages cannot be listed from here: **the owner must list them** (GitHub, Settings, Pages of each repository, or the account's repositories).

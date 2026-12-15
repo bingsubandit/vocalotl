@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""ONE Mozilla Data Collective download of a dataset, stored as a release of the private repo bingsubandit/vocalotl-data (workflow cv-fetch.yml).
+"""ONE Mozilla Data Collective download of a dataset, stored as a release of the private repo vocalotl/vocalotl-data (workflow cv-fetch.yml).
 Usage: mdc_fetch.py SLUG WORKDIR     env: MDC_API_KEY (never printed), GH_TOKEN (the DATA_REPO_TOKEN secret, never printed).
 The archive is streamed from the MDC download URL into parts of PART_BYTES (< 2 GiB, the release asset limit), each part is uploaded to the release
 tagged SLUG as soon as it is complete and deleted (about 2 GiB of disk), and SHA256SUMS (sha256 of every part plus `ALL` = sha256 of the whole archive and
@@ -8,7 +8,7 @@ all exist: the quota guard (7 downloads a day on the Free plan). Audio never goe
 
 import hashlib, json, os, subprocess, sys, time, urllib.error, urllib.request
 
-REPO = "bingsubandit/vocalotl-data"
+REPO = "vocalotl/vocalotl-data"
 API = "https://mozilladatacollective.com/api"
 PART_BYTES = 2000 * 1024 * 1024
 

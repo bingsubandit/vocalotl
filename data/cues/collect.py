@@ -17,7 +17,7 @@ def main():
     while True:
         d = json.loads(
             gh(
-                f"repos/bingsubandit/vocalotl/actions/artifacts?per_page=100&page={page}"
+                f"repos/vocalotl/vocalotl/actions/artifacts?per_page=100&page={page}"
             )
         )
         for a in d["artifacts"]:
@@ -47,7 +47,7 @@ def main():
                 z = zipfile.ZipFile(
                     io.BytesIO(
                         gh(
-                            f"repos/bingsubandit/vocalotl/actions/artifacts/{a['id']}/zip"
+                            f"repos/vocalotl/vocalotl/actions/artifacts/{a['id']}/zip"
                         )
                     )
                 )

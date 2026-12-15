@@ -8,7 +8,7 @@ Speaker ids are the first 16 hex digits of sha256(client_id) (the raw client_id 
 
 Two sources (needs ffmpeg):
   --root DIR   an extracted release folder (validated.tsv, clip_durations.tsv, clips/); how the mock tests run.
-  (default)    the dataset's archive from the release (tag = slug) of the private repo --release-repo (default bingsubandit/vocalotl-data), read part by
+  (default)    the dataset's archive from the release (tag = slug) of the private repo --release-repo (default vocalotl/vocalotl-data), read part by
                part with `gh` (env GH_TOKEN = the DATA_REPO_TOKEN secret) and verified against SHA256SUMS; never from MDC (tools/mdc_fetch.py, workflow
                cv-fetch.yml, does the one MDC download). The archive is streamed (r|gz) and only this shard's speakers are kept. Common Voice audio is
                never put in an artifact or cache.
@@ -370,7 +370,7 @@ def main():
         default=60,
         help="most clips per speaker (about 5 min of speech)",
     )
-    ap.add_argument("--release-repo", default="bingsubandit/vocalotl-data")
+    ap.add_argument("--release-repo", default="vocalotl/vocalotl-data")
     ap.add_argument(
         "--drop-clients",
         default="",

@@ -12,7 +12,7 @@ What the official site does is in `.github/workflows/pages.yml`; this page is th
 ## Build
 
 ```sh
-git clone https://github.com/bingsubandit/vocalotl && cd vocalotl || exit
+git clone https://github.com/vocalotl/vocalotl && cd vocalotl || exit
 git lfs install && git lfs pull        # if the clone reported LFS pointers
 
 # 1. the measurement core as WASM
@@ -21,7 +21,7 @@ cargo build --release --target wasm32-unknown-unknown --manifest-path crates/dsp
 
 # 2. reference clips (optional, see below): release clips-v2 of the project repository
 mkdir -p app/public/clips/webm app/public/clips/m4a
-gh release download clips-v2 -R bingsubandit/vocalotl --pattern 'clips-*.tar' --dir /tmp/clips
+gh release download clips-v2 -R vocalotl/vocalotl --pattern 'clips-*.tar' --dir /tmp/clips
 tar -xf /tmp/clips/clips-webm.tar -C app/public/clips/webm
 tar -xf /tmp/clips/clips-m4a.tar -C app/public/clips/m4a
 

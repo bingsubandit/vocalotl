@@ -7,7 +7,7 @@
 set -e
 D=${1:?dir}
 mkdir -p "$D" && cd "$D"
-B=https://github.com/bingsubandit/vocalotl/releases/download/m3b-test-v3  # public; `gh release download` needs GraphQL, which agent sessions lack
+B=https://github.com/vocalotl/vocalotl/releases/download/m3b-test-v3  # public; `gh release download` needs GraphQL, which agent sessions lack
 curl -sSL -O $B/SHA256SUMS
 for f in $(awk '{print $2}' SHA256SUMS); do curl -sSL --fail --retry 3 -O $B/$f; done
 sha256sum -c SHA256SUMS

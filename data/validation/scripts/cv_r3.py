@@ -91,7 +91,7 @@ def main():
     ap.add_argument("--datasets", required=True)
     ap.add_argument("--filtered", default=",".join(AMERICAN))
     ap.add_argument("--drop-out", default="")
-    ap.add_argument("--release-repo", default="bingsubandit/vocalotl-data")
+    ap.add_argument("--release-repo", default="vocalotl/vocalotl-data")
     ap.add_argument("--work", default="work_r3")
     ap.add_argument("--upload-tag", default="")
     a = ap.parse_args()

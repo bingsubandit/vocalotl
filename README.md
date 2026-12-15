@@ -2,7 +2,7 @@
 
 A free, open-source voice analysis project, built by trans people with the team's consent, for anyone exploring their voice. It measures pitch and resonance from a read passage, shows how sure each reading is, and places you among reference voices. Everything is analysed in your browser; recordings stay on your device unless you export them. There is no account, no tracking and no server copy.
 
-Live site: https://bingsubandit.github.io/vocalotl/ (early version 0.1.0). Contributors may choose whether to disclose their identity; this is voluntary.
+Live site: https://vocalotl.github.io/vocalotl/ (early version 0.1.0). Contributors may choose whether to disclose their identity; this is voluntary.
 
 ## What works today
 
