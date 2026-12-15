@@ -51,3 +51,9 @@ The owner asked the lead to write the text ("You can handle privacy policy", 202
 1. Contact: the page lists m.coox@outlook.com as well as GitHub issues (done in the mockup).
 2. Age: nothing about age.
 3. Open: the account-name row is settled by the live test.
+
+## Approval, 2026-12-15 (verbatim)
+
+> Privacy mockup is good.
+
+Approved for build as `app/public/privacy.html`.
