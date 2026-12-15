@@ -116,3 +116,5 @@ fs.writeFileSync(
 console.log(
   `reference.json: ${f0.length} dev-fold speakers (${nTest} locked-test or unlisted speakers left out)`,
 );
+
+await import('./notices.mjs');

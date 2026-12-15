@@ -381,6 +381,17 @@
           <span>Lucide (ISC)</span>
           <span class="muted">Display font</span>
           <span>Outfit (SIL&nbsp;OFL&nbsp;1.1)</span>
+          <span class="muted">Licence texts</span>
+          <span
+            ><a
+              href="./THIRD-PARTY-NOTICES.txt"
+              target="_blank"
+              rel="noreferrer"
+              >Third-party notices<span class="sr-only">
+                (opens in a new tab)</span
+              ></a
+            ></span
+          >
         </div>
         <span class="xs"
           >Reference voices: LibriSpeech (Panayotov et al., 2015) and VCTK
