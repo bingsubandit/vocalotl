@@ -106,3 +106,11 @@ Sensitivity fits: ε at the cue-supported 1%; age post-stratification; hum-flagg
 5. Published trans-voice studies: the owner is asked for the full texts. If no per-speaker tables exist, that test becomes a check of correlation direction only, as the draft says.
 6. VCTK locked fold (4 speakers): reported as a count only, as proposed.
 7. LibriSpeech test-fold band limits: run the label-free band check on test audio before scoring, as proposed. It reads no labels and no model output.
+
+## Dev notes on v21 (development only; bench/m3/results/dev_v21.txt, commit 340a9c2)
+Core model, 5-fold CV on 7,468 dev speakers: AUC 0.986, class-balanced log loss 0.129, ECE 0.023. Common Voice is weakest (AUC 0.973, log loss 0.176), as are the 145-165 Hz band (AUC 0.93) and teens (ECE 0.12), as plan line 110 expects. These are v21 numbers (m0avg resonance); the registration uses v3.
+
+Lead decisions from the dev run:
+1. **Prior.** The model keeps P(F) = P(M) = 0.5. It estimates how a voice may be heard, not the sex mix of a corpus. Calibration (ECE, reliability, Brier) is computed after reweighting each corpus to a 50/50 class balance, and unweighted values are reported beside them. In Common Voice the predicted 0.64 bin observed 0.28 F unweighted, about 0.55 after reweighting (24% F base rate). The remaining gap is a dev finding to study, not to tune away on test.
+2. **Intervals.** The bootstrap interval leaves out label noise and misspecification, and bin-level coverage was 0.5. Before registration, either widen it on dev (for example a dev-fitted inflation factor, as the resonance CI uses) or drop the interval-coverage criterion. Decided in the amendment.
+3. **Freeze.** `freeze` runs only on the v3 tables, after the dev amendment. It was never run on v21.
