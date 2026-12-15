@@ -16,6 +16,23 @@ const variants = [
   ['map', 'trail=1', 'map-trail-hover', [1440], 'viewport'],
 ];
 const dark = ['result', 'session', 'map', 'progress']; // session-dark = the 2 Dec session
+// Storage and sync round (2026-12-15). Variants are [page, query, output name, widths, only, themes].
+pages.push('first-use', 'upgrade-notice', 'settings-data', 'settings-sync', 'settings-recovery', 'settings-delete');
+dark.push('first-use', 'upgrade-notice', 'settings-data', 'settings-sync', 'settings-recovery', 'settings-delete');
+variants.push(
+  ['result-save', 's=temp', 'result-save-temp', [1440, 390], , ['light', 'dark']],
+  ['result-save', 's=temp&c=0', 'result-save-temp-nocloud', [1440, 390]],
+  ['result-save', 's=saved', 'result-save-saved', [1440, 390], , ['light', 'dark']],
+  ['result-save', 's=offline', 'result-save-offline', [1440, 390], , ['light', 'dark']],
+  ['result-save', 's=private', 'result-save-private', [1440, 390]],
+  ['settings-data', 'c=off', 'settings-data-off', [1440, 390], , ['light', 'dark']],
+  ['session-audio', 's=none', 'session-audio-none', [1440, 390], , ['light', 'dark']],
+  ['session-audio', 's=cloud', 'session-audio-cloud', [1440, 390]],
+  ['progress-audio', '', 'progress-audio', [1440, 390], , ['light', 'dark']],
+  ['progress-audio', 'menu=1', 'progress-audio-menu', [1440], 'viewport'],
+);
+const onlyAt = process.argv.indexOf('--only'); // --only first-use,result-save : render just those output names (prefix match)
+const onlyList = onlyAt > 0 ? process.argv[onlyAt + 1].split(',') : null;
 const axeAt = process.argv.indexOf('--axe');
 (async () => {
   const b = await chromium.launch();
@@ -23,12 +40,14 @@ const axeAt = process.argv.indexOf('--axe');
   for (const n of pages) for (const w of [1440, 390]) jobs.push([n, w, '']);
   for (const n of dark) for (const w of [1440, 390]) jobs.push([n, w, 'dark']);
   jobs.push(['components', 1440, '']);
-  for (const [n, q, name, ws, only] of variants) for (const w of ws) jobs.push([n, w, '', q, name, only]);
-  for (const [n, w, theme, q, name, only] of jobs) {
+  for (const [n, q, name, ws, vp, themes] of variants) for (const w of ws) for (const t of themes || ['light']) jobs.push([n, w, t === 'dark' ? 'dark' : '', q, name, vp]);
+  for (const [n, w, theme, q, name, vp] of jobs) {
+    const only = vp; // 'viewport' = no full-page capture
+    if (onlyList && !onlyList.some((o) => (name || n).startsWith(o))) continue;
     const h = w === 1440 ? 900 : 844;
     const p = await b.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: 2 });
     p.on('pageerror', (e) => console.error('page error in', n, e.message));
-    await p.goto('file://' + path.join(here, n + '.html') + (theme ? '?theme=' + theme : q ? '?' + q : ''));
+    await p.goto('file://' + path.join(here, n + '.html') + (theme || q ? '?' + [theme && 'theme=' + theme, q].filter(Boolean).join('&') : ''));
     await p.waitForTimeout(400);
     const base = path.join(out, (name || n) + (theme ? '-' + theme : '') + '-' + w);
     await p.screenshot({ path: base + '.png' });

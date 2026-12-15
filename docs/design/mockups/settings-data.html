@@ -1,0 +1,78 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="../tokens.css"><link rel="stylesheet" href="assets/ui.css"><link rel="stylesheet" href="assets/storage.css">
+<script src="assets/icons.js"></script><script src="assets/shell.js"></script><script src="assets/storage.js"></script>
+<title>Settings, Your data (vocalotl mockup)</title>
+<style>
+.set{max-width:760px;width:100%;margin:0 auto;display:flex;flex-direction:column;gap:var(--sp-5)}
+.group{padding:0;overflow:hidden}
+.group h2{font-size:var(--fs-sm);font-family:var(--font-sans);text-transform:uppercase;letter-spacing:.06em;color:var(--text-muted);padding:var(--sp-4) var(--sp-5) var(--sp-2)}
+.srow{display:flex;align-items:center;gap:var(--sp-4);padding:var(--sp-3) var(--sp-5);min-height:64px}
+.srow+.srow,.srow+.sub-h,.sstate+.srow{border-top:1px solid var(--border)}
+.sub-h{border-top:1px solid var(--border);padding-bottom:var(--sp-1)}
+.srow .ic{display:grid;place-items:center;width:36px;height:36px;border-radius:var(--r-sm);background:var(--surface-2);color:var(--text-muted);flex:none}
+.srow .t{flex:1;min-width:0}.srow .t b{display:block}.srow .t span.d{display:block;font-size:var(--fs-sm);color:var(--text-muted)}
+.stor{height:10px;border-radius:var(--r-full);background:var(--surface-2);display:flex;overflow:hidden;margin-top:var(--sp-2)}
+.stor i{display:block;height:100%}
+.danger-row .ic{background:var(--danger-soft);color:var(--danger)}
+.glance{display:grid;grid-template-columns:auto 1fr;gap:var(--sp-3) var(--sp-4);align-items:center;padding:var(--sp-3) var(--sp-5) var(--sp-5)}
+.glance .k{font-size:var(--fs-sm);color:var(--text-muted)}
+.dis .t b{color:var(--text-muted)}
+@media (max-width:639px){.srow{flex-wrap:wrap;align-items:flex-start;padding:var(--sp-3) var(--sp-4)}.srow>label,.srow>.switch{margin-left:52px}.srow .t{min-width:60%}.srow>.btn,.srow>.badge{margin-left:52px}.glance{grid-template-columns:1fr;gap:var(--sp-1);padding:var(--sp-3) var(--sp-4) var(--sp-4)}.glance .k{margin-top:var(--sp-2)}.sstate{padding:var(--sp-3) var(--sp-4)}.sub-h{padding-left:var(--sp-4)}}
+</style></head>
+<body data-page="settings"><div class="app"><main class="main"><div class="set" id="w"></div></main></div>
+<script>shell();
+const Q=new URLSearchParams(location.search),OFF=Q.get('c')==='off',SY=Q.get('sync')||'ok';
+const sw=(on,id,dis)=>`<span class="switch ${on?'on':''}" role="switch" aria-checked="${on}" aria-labelledby="${id}" ${dis?'aria-disabled="true"':'tabindex="0"'}></span>`;
+const sc=(...a)=>`<span class="scope">${a.map(([i,t])=>`<span class="badge" data-i="${i}" data-s="12">${t}</span>`).join('')}</span>`;
+const DEV=['hard-drive','This device'],CLD=['cloud','Google Drive'];
+const glance=`<div class="glance">
+ <span class="k">New recordings</span><span><span class="dest ${OFF?'temp':'on'}" data-i="${OFF?'hourglass':'hard-drive'}" data-s="16">${OFF?'Temporary: not saved':'Saved in this browser'}</span></span>
+ <span class="k">Results history</span><span><span class="dest on" data-i="history" data-s="16">Kept in this browser</span></span>
+ <span class="k">Cloud</span><span><span class="dest ${OFF?'temp':'on'}" data-i="${OFF?'cloud-off':'cloud'}" data-s="16">${OFF?'Not connected':'Google Drive: results only'}</span></span></div>`;
+const cloudOff=`
+ <div class="srow stack"><span class="ic" data-i="cloud"></span><div class="t"><b>Google Drive</b><span class="d">Keep a copy of your results, and recordings only if you choose, in a private app folder in your own Google Drive. Encrypted on this device before it leaves. Off until you connect.</span></div><button class="btn btn-secondary" data-i="cloud" data-s="18">Connect Google Drive</button></div>
+ <div class="srow"><span class="ic" data-i="shield-check"></span><div class="t"><b>No Vocalotl server in between</b><span class="d">Your browser talks to Google directly. Vocalotl never sees your data, sign-in or keys.</span></div></div>
+ <div class="srow"><span class="ic" data-i="key-round"></span><div class="t"><b>You hold the recovery secret</b><span class="d">You will make one when you connect. It is the only way to read your cloud data on a new device.</span></div></div>`;
+const cloudOn=`
+ <div class="srow"><span class="acct" aria-hidden="true">N</span><div class="t"><b>Google Drive · name@example.com</b><span class="d">Hidden app folder: only Vocalotl can see it, and it is not in your normal Drive.</span></div><span class="badge ok" data-i="circle-check" data-s="12">Connected</span></div>
+ <div class="sstate"><div class="t"><div class="sync"><span class="st">${syncStatus(SY)}</span></div><span class="d">${SYNC[SY].d}</span></div><div class="row" style="gap:var(--sp-2);flex-wrap:wrap">${syncButtons(SY)}</div></div>
+ <div class="sub-h" id="what">What syncs</div>
+ <div class="srow"><span class="ic" data-i="history"></span><div class="t"><b id="s1">Results history</b><span class="d">Pitch, resonance and checks for each session. No audio.</span></div>${sw(true,'s1')}</div>
+ <div class="srow"><span class="ic" data-i="file-audio"></span><div class="t"><b id="s2">Recordings</b><span class="d">Audio is never included unless you turn this on.</span></div>${sw(false,'s2')}</div>
+ <div class="srow dis" aria-disabled="true"><span class="ic" data-i="cloud-upload"></span><div class="t"><b id="s3">Upload new recordings automatically</b><span class="d">Available after you turn on Recordings. Without it, you choose per take.</span></div>${sw(false,'s3',true)}</div>
+ <div class="srow dis" aria-disabled="true"><span class="ic" data-i="hard-drive-download"></span><div class="t"><b>Upload the 3 recordings already on this device</b><span class="d">Asked separately. Nothing earlier is uploaded without this step.</span></div><button class="btn btn-secondary" disabled>Choose…</button></div>
+ <div class="sub-h">Recovery secret</div>
+ <div class="srow"><span class="ic" data-i="key-round"></span><div class="t"><b>Set on 12 Dec</b><span class="d">Needed to read your cloud data on a new device or after clearing this browser. Nobody can reset it for you.</span></div><button class="btn btn-secondary" data-i="refresh-cw" data-s="16">Replace…</button></div>
+ <div class="sub-h">In your Drive</div>
+ <div class="srow"><span class="ic" data-i="folder-lock"></span><div class="t"><b>See what is stored</b><span class="d">The app folder is hidden in Drive, so check it here. Restore to this device or export from the list.</span></div><button class="btn btn-secondary">Open list</button></div>`;
+document.getElementById('w').innerHTML=`
+<div class="pagehead"><h1>Settings</h1></div>
+<section class="card group" aria-labelledby="g1"><h2 id="g1">Appearance</h2>
+ <div class="srow"><span class="ic" data-i="sun-moon"></span><div class="t"><b>Theme</b><span class="d">System follows your device</span></div>
+  <div class="seg" role="group" aria-label="Theme"><button aria-pressed="true" data-i="monitor" data-s="16">System</button><button aria-pressed="false" data-i="sun" data-s="16">Light</button><button aria-pressed="false" data-i="moon" data-s="16">Dark</button></div></div></section>
+<section class="card group" aria-labelledby="g2"><h2 id="g2">Your data: where it goes now</h2>${glance}</section>
+<section class="card group" aria-labelledby="g3"><h2 id="g3">Results history</h2>
+ <div class="srow"><span class="ic" data-i="history"></span><div class="t"><b id="h1">Keep my results in this browser</b><span class="d">Numbers for each session, not audio. Shown in Progress. Off means new sessions are not kept.</span></div>${sw(true,'h1')}</div>
+ <div class="srow"><span class="ic" data-i="eye-off"></span><div class="t"><b>Private session</b><span class="d">Keeps neither results nor recording. Choose it on the screen before recording; it ends when you leave.</span></div><button class="btn btn-secondary" data-i="eye-off" data-s="16">Start private session</button></div>
+</section>
+<section class="card group" aria-labelledby="g4"><h2 id="g4">Recordings in this browser</h2>
+ <div class="srow"><span class="ic" data-i="hard-drive"></span><div class="t"><b id="r1">Save every new recording in this browser</b><span class="d">${OFF?'Off: each take is temporary. You can still save a single take from its result.':'On: new recordings are saved here as soon as you finish. A single take can always be saved or discarded from its result.'}</span></div>${sw(!OFF,'r1')}</div>
+ <div class="srow"><span class="ic" data-i="triangle-alert" style="color:var(--warn)"></span><div class="t"><b>Saved recordings can be lost or seen</b><span class="d">The browser may clear them when storage runs low or you clear site data. Anyone who uses this browser profile can play them.</span></div></div>
+ <div class="srow"><span class="ic" data-i="file-audio"></span><div class="t"><b>3 recordings on this device · 3.9 MB</b><div class="stor" aria-hidden="true"><i style="width:8%;background:var(--accent-data)"></i><i style="width:30%;background:var(--accent-data);opacity:.45"></i></div><span class="d" style="margin-top:var(--sp-1)">Sessions 0.2 MB · Recordings 3.9 MB</span></div></div>
+</section>
+<section class="card group" aria-labelledby="g5"><h2 id="g5">Cloud sync</h2>${OFF?cloudOff:cloudOn}</section>
+<section class="card group" id="del" aria-labelledby="g6"><h2 id="g6">Delete and disconnect</h2>
+ <div class="srow stack"><span class="ic" data-i="hard-drive"></span><div class="t"><b>Delete recordings on this device</b><span class="d">3 recordings, 3.9 MB. Your results ${OFF?'stay.':'and the Google Drive copies stay.'}</span>${sc(DEV)}</div><button class="btn btn-dout" data-i="trash-2" data-s="16">Delete…</button></div>
+ <div class="srow stack ${OFF?'dis':''}"><span class="ic" data-i="cloud"></span><div class="t"><b>Delete recordings in Google Drive</b><span class="d">${OFF?'Needs a connected account.':'Copies on this device stay.'}</span>${sc(CLD)}</div><button class="btn btn-dout" data-i="trash-2" data-s="16" ${OFF?'disabled':''}>Delete…</button></div>
+ <div class="srow stack ${OFF?'dis':''}"><span class="ic" data-i="save-off"></span><div class="t"><b>Stop saving new recordings</b><span class="d">${OFF?'Already off: new recordings are temporary.':'Makes new recordings temporary again. What is already saved stays.'}</span>${sc(['hourglass','Future recordings'])}</div><button class="btn btn-secondary" ${OFF?'disabled':''}>Stop saving</button></div>
+ <div class="srow stack ${OFF?'dis':''}"><span class="ic" data-i="unplug"></span><div class="t"><b>Disconnect Google Drive</b><span class="d">${OFF?'Needs a connected account.':'Stops syncing and removes this browser’s access. Copies in your Drive and on this device stay; delete them first if you want them gone.'}</span>${sc(CLD,['monitor','This browser’s access'])}</div><button class="btn btn-secondary" data-i="unplug" data-s="16" ${OFF?'disabled':''}>Disconnect…</button></div>
+ <div class="srow stack danger-row"><span class="ic" data-i="trash-2"></span><div class="t"><b>Delete everywhere</b><span class="d">Removes results and recordings from this device${OFF?'':' and from Google Drive, then disconnects'}. Files you exported are not touched.</span>${sc(DEV,...(OFF?[]:[CLD]))}</div><button class="btn btn-danger" data-i="trash-2" data-s="16">Delete everywhere…</button></div>
+</section>
+<section class="card group" aria-labelledby="g7"><h2 id="g7">Export and import</h2>
+ <div class="srow stack"><span class="ic" data-i="download"></span><div class="t"><b>Export</b><span class="d">Results only, as a file you keep or move to another device.</span></div>
+  <label class="row sm" style="gap:var(--sp-2)"><span class="switch" role="switch" aria-checked="false" aria-labelledby="wr" tabindex="0"></span><span id="wr">Include recordings</span></label><button class="btn btn-secondary" data-i="download" data-s="16">Export</button></div>
+ <div class="srow"><span class="ic" data-i="triangle-alert" style="color:var(--warn)"></span><div class="t"><span class="d">With recordings on, the file holds readable audio. Anyone who opens it can play it. Deleting data here does not change files you already exported.</span></div></div>
+ <div class="srow"><span class="ic" data-i="file-up"></span><div class="t"><b>Import</b><span class="d">Adds sessions from an export file. Recordings in it are saved here only if you say so.</span></div><button class="btn btn-secondary" data-i="upload" data-s="16">Import</button></div>
+</section>
+<p class="sm muted" style="text-align:center">Measurement method and About stay as in the current Settings.</p>`;
+</script></body></html>

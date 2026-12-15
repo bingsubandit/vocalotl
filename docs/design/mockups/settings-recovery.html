@@ -1,0 +1,18 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="../tokens.css"><link rel="stylesheet" href="assets/ui.css"><link rel="stylesheet" href="assets/storage.css">
+<script src="assets/icons.js"></script><script src="assets/shell.js"></script>
+<title>Recovery secret setup (vocalotl mockup)</title></head>
+<body style="overflow:hidden">
+<iframe class="backdrop" id="bg" title="" aria-hidden="true" tabindex="-1"></iframe>
+<div class="scrim"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="t">
+ <div class="dh"><span class="iconbadge" style="width:44px;height:44px" aria-hidden="true" data-i="key-round"></span><div><div class="xs muted">Connecting Google Drive · step 2 of 2</div><h2 id="t">Save your recovery secret</h2></div></div>
+ <p class="sm">Your cloud data is encrypted on this device with a key made from this secret. Without it, nobody can read what is in your Drive, including you and Vocalotl.</p>
+ <div class="secret" role="group" aria-label="Your recovery secret, four groups of four characters"><span>K7QM</span><span>2XDP</span><span>9HWC</span><span>T4RB</span></div>
+ <div class="row" style="gap:var(--sp-2);flex-wrap:wrap"><button class="btn btn-secondary" data-i="copy" data-s="16">Copy</button><button class="btn btn-secondary" data-i="download" data-s="16">Save as file</button><button class="btn btn-secondary" data-i="printer" data-s="16">Print</button></div>
+ <div class="notice"><span data-i="triangle-alert" data-s="18"></span><div><b>If you lose it, the cloud copy is gone for good.</b> There is no reset and no backup of it anywhere. Keep it in a password manager or on paper, not only on this device. You will need it on every new device.</div></div>
+ <div class="field"><label for="c">Type the last group to confirm you have it</label><div class="in" id="c">T4RB</div></div>
+ <div class="chkrow"><span class="cb on" data-i="check" data-s="14" role="checkbox" aria-checked="true" aria-labelledby="k1" tabindex="0"></span><span id="k1">I understand that Vocalotl cannot recover this secret.</span></div>
+ <div class="notice info"><span data-i="info" data-s="18"></span><div>Turning on sync sends <b>results only</b>. Recordings stay out unless you choose them later.</div></div>
+ <div class="foot"><button class="btn btn-ghost">Cancel</button><button class="btn btn-primary" data-i="cloud" data-s="18">Turn on sync</button></div>
+</div></div>
+<script>document.getElementById('bg').src='settings-data.html'+location.search;</script></body></html>

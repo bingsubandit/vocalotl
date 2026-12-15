@@ -1,0 +1,61 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="../tokens.css"><link rel="stylesheet" href="assets/ui.css"><link rel="stylesheet" href="assets/storage.css">
+<script src="assets/icons.js"></script><script src="assets/shell.js"></script><script src="assets/reference-sample.js"></script><script src="assets/charts.js"></script><script src="assets/storage.js"></script>
+<title>Progress, recording status (vocalotl mockup)</title>
+<style>
+.trends{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-4)}
+.tcard{display:flex;gap:var(--sp-3);align-items:flex-start}
+.tcard .ic{display:grid;place-items:center;width:44px;height:44px;border-radius:var(--r-md);flex:none}
+.ic.up{background:var(--accent-soft);color:var(--accent-link,var(--accent))} .ic.flat{background:var(--surface-2);color:var(--text-muted)}
+.chartcard{position:relative;padding:var(--sp-4) var(--sp-5)}
+.chartcard .card-head{margin-bottom:var(--sp-1)}
+.sess .li{min-height:60px;position:relative}
+.sess .li .open::after{content:"";position:absolute;inset:0;border-radius:inherit}
+.sess .li .open{color:inherit;text-decoration:none}
+.sess .li .iconbtn{position:relative;z-index:1}
+.sess .li .open:focus-visible{outline:none}.sess .li:has(.open:focus-visible){outline:2px solid var(--focus-ring);outline-offset:-2px}
+.calwrap{position:relative;display:inline-block}
+.lower{display:grid;grid-template-columns:auto 1fr;gap:var(--sp-5);align-items:start}
+@media (max-width:899px){.lower{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:639px){.sess .li{gap:var(--sp-2)}.sess .li>div:first-child{width:84px!important}.sess .badge{display:none}}
+.menu{position:absolute;right:var(--sp-4);top:150px;z-index:var(--z-tooltip);background:var(--surface);border:1px solid var(--border);border-radius:var(--r-md);box-shadow:var(--elev-3);padding:var(--sp-1);min-width:220px}
+.menu button{display:flex;align-items:center;gap:var(--sp-3);width:100%;height:40px;padding:0 var(--sp-3);border:0;background:none;border-radius:var(--r-sm);font:inherit;font-size:var(--fs-sm);color:var(--text);text-align:left}
+.menu button:first-child{background:var(--surface-2)} .menu .d{color:var(--danger)} .menu hr{border:0;border-top:1px solid var(--border);margin:var(--sp-1) 0}
+@media (max-width:899px){.trends{grid-template-columns:1fr}}
+@media (max-width:639px){.chartcard{padding:var(--sp-3)}.hide-sm{display:none}.tcard{padding:var(--sp-3)}.tcard .ic{width:36px;height:36px}.trends{gap:var(--sp-2)}}
+</style></head>
+<body data-page="progress"><div class="app"><main class="main"><div class="wrap" style="gap:var(--sp-5)">
+<div class="pagehead"><h1>Progress</h1><span class="sub">7 sessions since 18 Oct</span><span class="spacer"></span>
+ <div class="seg" role="group" aria-label="Time range"><button aria-pressed="false">1M</button><button aria-pressed="true">3M</button><button aria-pressed="false">All</button></div>
+ <button class="btn btn-secondary" data-i="target" data-s="18">Targets</button></div>
+<div class="trends">
+ <div class="card tcard"><span class="ic flat" data-i="move-up-right"></span><div><b>Pitch: +25 Hz since you started</b><div class="sm muted">168 → 193 Hz (+2.4 semitones)<span class="hide-sm">. A plain difference: pitch has no measurement-noise check yet</span>.</div></div></div>
+ <div class="card tcard"><span class="ic flat" data-i="equal"></span><div><b>Resonance: no clear change yet</b><div class="sm muted">0.94 → 0.99<span class="hide-sm">. Still within measurement noise; keep recording</span>.</div></div></div>
+</div>
+<section class="card chartcard" aria-labelledby="c1"><div class="card-head"><span class="ico" data-i="audio-lines" data-s="16"></span><h2 id="c1">Pitch</h2><span class="xs muted">Hz, median per session</span></div><div class="chart" id="p1"></div>
+ <div class="ctip" id="tip" style="display:none"></div></section>
+<section class="card chartcard" aria-labelledby="c2"><div class="card-head"><span class="ico" data-i="waves" data-s="16"></span><h2 id="c2">Resonance</h2><span class="xs muted">scale</span></div><div class="chart" id="p2"></div></section>
+<div class="legend"><span><svg width="18" height="14"><rect x="5" y="0" width="8" height="14" rx="4" fill="var(--accent-data)" fill-opacity=".28"/><circle cx="9" cy="7" r="4" fill="var(--accent-data)"/></svg>Session, 95% range</span><span><svg width="22" height="6"><line x1="0" x2="22" y1="3" y2="3" stroke="var(--text-muted)" stroke-dasharray="6 4"/></svg>Start</span><span><svg width="18" height="12"><rect width="18" height="12" rx="2" fill="var(--accent-soft)" stroke="var(--accent-data)" stroke-dasharray="2 2"/></svg>Target</span><span><svg width="14" height="14"><circle cx="7" cy="7" r="5" fill="none" stroke="var(--accent-data)" stroke-width="2"/></svg>Pitch 2+ semitones above start: resonance reads slightly high</span><span><span class="mk f"></span><span class="mk m"></span>&nbsp;Typical female / male range</span></div>
+<div class="lower">
+ <section class="card" aria-labelledby="cal"><div class="card-head"><span class="ico" data-i="calendar" data-s="18"></span><h2 id="cal">When you recorded</h2></div><div class="calwrap"><div id="calg"></div></div></section>
+ <section class="card sess" aria-labelledby="sl" style="position:relative;padding:var(--sp-3) var(--sp-3)"><div class="card-head" style="padding:var(--sp-2) var(--sp-3) 0"><span class="ico" data-i="list" data-s="18"></span><h2 id="sl">Sessions</h2></div><div class="legend" style="padding:0 var(--sp-3) var(--sp-2)"><span><span data-i="hard-drive" data-s="14"></span>Device</span><span><span data-i="cloud" data-s="14"></span>Cloud</span><span><span data-i="mic-off" data-s="14"></span>No recording</span></div><div class="list" id="rows"></div>
+  <div class="menu desk-only" role="menu" id="menu" style="display:none"><button role="menuitem" data-i="chevron-right" data-s="16">Open session</button><button role="menuitem" aria-disabled="true" style="color:var(--text-muted)" data-i="download" data-s="16">Download recording<span class="xs" style="margin-left:auto">no recording</span></button><hr><button role="menuitem" aria-disabled="true" style="color:var(--text-muted)" data-i="mic-off" data-s="16">Delete recording only<span class="xs" style="margin-left:auto">no recording</span></button><button role="menuitem" class="d" data-i="trash-2" data-s="16">Delete session…</button></div></section>
+</div>
+</div></main></div>
+<script>shell();
+const Q=new URLSearchParams(location.search),HOV=Q.get('hover')==='1',desk=innerWidth>=640;
+
+const a=series(document.getElementById('p1'),{metric:'f0',target:[185,215],hoverIdx:HOV?5:null,h:innerWidth<640?200:230,aria:'Pitch over 7 sessions. Each point opens its session.'});
+series(document.getElementById('p2'),{metric:'sc',target:[1.05,1.15],hoverIdx:HOV?5:null,h:innerWidth<640?200:230,aria:'Resonance over 7 sessions. Each point opens its session.'});
+if(HOV&&desk){const p=a.pts[5],t=document.getElementById('tip');t.style.display='block';const card=t.parentElement.getBoundingClientRect(),sv=document.querySelector('#p1 svg').getBoundingClientRect(),py=sv.top-card.top+a.y(p.v);t.style.left=(sv.left-card.left+p.cx-250)+'px';t.style.top=(py+18)+'px';
+ t.innerHTML='<div class="xs muted">Wed 2 Dec · microphone</div><div class="row" style="gap:var(--sp-4)"><div><div class="xs muted">Pitch</div><b>190 Hz</b> <span class="xs muted">183–198</span></div><div><div class="xs muted">Resonance</div><b>0.98</b> <span class="xs muted">0.94–1.03</span></div></div><div class="open">'+icon('chevron-right',14)+'Open session<kbd>click or Enter</kbd></div>';}
+const cp=calendar(document.getElementById('calg'),{weeks:12,hoverIso:null});
+if(false){const [cx,cy]=cp['2026-12-02'];document.querySelector('.calwrap').insertAdjacentHTML('beforeend',`<span class="tip" style="left:${cx}px;top:${cy-8}px;transform:translate(-50%,-100%)">Wed 2 Dec · Open session</span>`);}
+const K={dev:['hard-drive','On this device'],cld:['cloud','In Google Drive only'],both:['hard-drive','On this device and in Google Drive'],none:['mic-off','No recording']};
+const sto=k=>{const [ic,l]=K[k];return `<span class="sto ${k==='none'?'none':''}" title="${l}" role="img" aria-label="${l}">${k==='both'?icon('hard-drive',16)+icon('cloud',16):icon(ic,16)}<span class="desk-only">${{dev:'Device',cld:'Cloud',both:'Device + cloud',none:'No recording'}[k]}</span></span>`};
+const STO=['both','dev','none','none','cld','none','dev'].map(sto);
+const R=[...SESSIONS].reverse();const fmt=d=>new Date(d+'T12:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
+window.__r=1;document.getElementById('rows').innerHTML=R.map((s,i)=>`<div class="li ${i==2?'is-hover':''}" ><a class="open" href="#" style="width:96px;flex:none" aria-label="Open session, ${fmt(s.d)}"><div class="main-t sm">${fmt(s.d)}</div><div class="xs muted">${i==4?'from a file':'microphone'}</div></a><span class="pillval">${s.f0} Hz</span><span class="pillval">${s.sc.toFixed(2)}</span><span class="spacer"></span>${STO[i]}${i==0?'<span class="badge accent">Latest</span>':''}<button class="iconbtn desk-only" aria-label="Actions for ${fmt(s.d)}" data-i="ellipsis"></button><span class="go" data-i="chevron-right" data-s="18"></span></div>`).join('');
+
+if(Q.get('menu')==='1'){const m=document.getElementById('menu'),card=m.parentElement,b=card.querySelectorAll('.li')[2].querySelector('.iconbtn');m.style.display='block';const cr=card.getBoundingClientRect(),br=b.getBoundingClientRect();m.style.top=(br.bottom-cr.top+4)+'px';m.style.right=(cr.right-br.right)+'px';window.scrollTo(0,card.offsetTop-24);}
+</script></body></html>

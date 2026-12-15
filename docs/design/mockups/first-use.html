@@ -1,0 +1,30 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="../tokens.css"><link rel="stylesheet" href="assets/ui.css"><link rel="stylesheet" href="assets/storage.css">
+<script src="assets/icons.js"></script><script src="assets/shell.js"></script>
+<title>Before you record, first use (vocalotl mockup)</title>
+<style>
+.fu{display:flex;flex-direction:column;gap:var(--sp-5)}
+.fu h1{font-size:var(--fs-3xl)}
+.sect{display:flex;flex-direction:column;gap:var(--sp-3)}
+.privrow{display:flex;gap:var(--sp-3);align-items:center;padding:var(--sp-4);border:1px solid var(--border);border-radius:var(--r-lg);background:var(--surface)}
+.privrow .t{flex:1;min-width:0}.privrow .t span{display:block;font-size:var(--fs-sm);color:var(--text-muted)}
+@media (max-width:639px){.fu h1{font-size:var(--fs-2xl)}}
+</style></head>
+<body class="focus" data-page="home"><div class="app">
+<header class="fhead"><a class="btn btn-ghost" href="#" data-i="arrow-left" data-s="18">Back</a>
+ <nav class="stepper" aria-label="Steps"><span class="st cur" aria-current="step"><span class="n">1</span><span class="lbl">Before you start</span></span><span class="ln"></span><span class="st"><span class="n">2</span><span class="lbl">Sound check</span></span><span class="ln"></span><span class="st"><span class="n">3</span><span class="lbl">Read</span></span></nav><span style="width:80px"></span></header>
+<main class="focusmain"><div class="fu">
+ <div class="row" style="gap:var(--sp-3);flex-wrap:wrap"><span class="dest temp" data-i="hourglass" data-s="16">New recordings: temporary</span><span class="dest on" data-i="history" data-s="16">Results: kept in this browser</span></div>
+ <h1>Your voice stays on this device</h1>
+ <ul class="facts" aria-label="What happens to your recording">
+  <li><span class="fi" data-i="shield-check" data-s="22"></span><div><b>Analysed here</b><span class="d">Recording and analysis run in your browser. Vocalotl keeps no server copy.</span></div></li>
+  <li><span class="fi" data-i="hourglass" data-s="22"></span><div><b>Temporary by default</b><span class="d">The recording is released when you finish, unless you choose to save it.</span></div></li>
+  <li><span class="fi" data-i="save" data-s="22"></span><div><b>You choose where it goes</b><span class="d">This browser, your own cloud account (encrypted on your device), or both. You can save a single take without turning anything on.</span></div></li>
+  <li><span class="fi" data-i="mic" data-s="22"></span><div><b>Microphone access is only listening</b><span class="d">Allowing the microphone does not save anything.</span></div></li>
+ </ul>
+ <div class="privrow"><span class="switch" role="switch" aria-checked="false" aria-labelledby="pv" aria-describedby="pvd" tabindex="0"></span><div class="t"><b id="pv">Private session</b><span id="pvd">Keep nothing: no recording and no results. This session leaves no trace in Progress.</span></div></div>
+ <p class="sm muted">Your results (numbers, not audio) are kept in Progress, in this browser only. Change both in <a href="#">Settings, Your data</a>.</p>
+</div></main>
+<div class="dock"><div class="in"><button class="btn btn-primary btn-lg" data-i="ear" style="flex:1;max-width:420px;margin:0 auto" aria-label="Continue to the sound check">Continue to sound check</button></div></div>
+</div>
+<script>shell();</script></body></html>
