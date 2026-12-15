@@ -3,6 +3,7 @@ name = "vocalotl-align"
 version = "0.2.0"
 edition = "2021"
 description = "Forced aligner for read passages: log-mel CNN phone classifier plus word-graph Viterbi (skips, repeats, garbage) with per-phone confidence. No dependencies."
+license = "MIT"
 publish = false
 
 [lib]

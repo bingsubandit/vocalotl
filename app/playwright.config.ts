@@ -21,11 +21,30 @@ export default defineConfig({
       ],
     },
   },
-  webServer: external
-    ? undefined
-    : {
-        command: 'npx vite preview --port 4173 --strictPort',
-        url: 'http://localhost:4173/',
-        reuseExistingServer: true,
-      },
+  // "prod": the built site (vite preview, or E2E_BASE_URL). "dev": only the gallery spec, on the dev server, because
+  // the component gallery is not part of the production build.
+  projects: [
+    { name: 'prod', testIgnore: /gallery\.spec\.ts/ },
+    {
+      name: 'dev',
+      testMatch: /gallery\.spec\.ts/,
+      use: { baseURL: 'http://localhost:5174/' },
+    },
+  ],
+  webServer: [
+    ...(external
+      ? []
+      : [
+          {
+            command: 'npx vite preview --port 4173 --strictPort',
+            url: 'http://localhost:4173/',
+            reuseExistingServer: true,
+          },
+        ]),
+    {
+      command: 'npx vite --port 5174 --strictPort',
+      url: 'http://localhost:5174/',
+      reuseExistingServer: true,
+    },
+  ],
 });

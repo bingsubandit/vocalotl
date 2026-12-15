@@ -1,17 +1,17 @@
 // The chosen microphone is remembered in this browser (localStorage, like the theme). A device that is gone falls back
 // to the default one (openMic).
-const KEY = 'vocalotl-mic';
+export const MIC_KEY = 'vocalotl-mic';
 export function savedMic(): string | undefined {
   try {
-    return localStorage.getItem(KEY) ?? undefined;
+    return localStorage.getItem(MIC_KEY) ?? undefined;
   } catch {
     return undefined;
   }
 }
 export function rememberMic(id: string | undefined) {
   try {
-    if (id) localStorage.setItem(KEY, id);
-    else localStorage.removeItem(KEY);
+    if (id) localStorage.setItem(MIC_KEY, id);
+    else localStorage.removeItem(MIC_KEY);
   } catch {
     /* private mode: the choice is just not remembered */
   }

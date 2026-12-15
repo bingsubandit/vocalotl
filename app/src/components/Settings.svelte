@@ -31,10 +31,10 @@
   import { METHOD_VERSION } from '../lib/method';
   import { formatBytes } from '../lib/pcm';
   import { outdated, recomputeAll } from '../lib/recompute';
+  import { deleteAllVocalotlData, ownedSummary } from '../lib/reset';
   import { bumpSessions, sessionsRev } from '../lib/sessionsStore.svelte';
   import {
     deleteAllAudio,
-    deleteEverything,
     importSessions,
     listSessions,
     parseExportFull,
@@ -151,24 +151,27 @@
     bumpSessions();
   }
 
-  // delete everything
+  // delete everything: a full reset of all Vocalotl data in this browser (lib/reset.ts lists what that is)
   let allOpen = $state(false);
+  let owned = $state<Awaited<ReturnType<typeof ownedSummary>> | null>(null);
   const allInfo = $derived(
     stats
       ? `${plural(stats.sessions, 'session')} and ${plural(stats.recordings, 'recording')} (${size(total)})`
       : '',
   );
-  function askEverything() {
-    if (!stats?.sessions) {
+  async function askEverything() {
+    owned = await ownedSummary();
+    if (!stats?.sessions && !owned.localKeys.length && !owned.listening) {
       onMessage('Nothing is stored.');
       return;
     }
     allOpen = true;
   }
   async function wipe() {
-    const n = await deleteEverything();
+    const n = await deleteAllVocalotlData();
     for (const s of sessions) localPlayer.forget(s.id);
     localPlayer.stop();
+    onTheme('auto');
     allOpen = false;
     onMessage(`Deleted ${plural(n, 'session')} and all recordings.`);
     bumpSessions();
@@ -295,7 +298,11 @@
       <span class="ic"><Eraser size={20} aria-hidden="true" /></span>
       <div class="t">
         <b>Delete everything</b
-        ><span>Removes every session and recording from this browser</span>
+        ><span
+          >Removes everything Vocalotl keeps in this browser: sessions,
+          recordings, targets, listening ratings, theme and microphone
+          choice</span
+        >
       </div>
       <Button
         variant="danger-outline"
@@ -364,6 +371,8 @@
       <div class="t">
         <b>Credits</b>
         <div class="credits">
+          <span class="muted">Vocalotl software</span>
+          <span>MIT licence, © 2026 Vocalotl contributors</span>
           <span class="muted">Reference voices</span>
           <span
             >LibriSpeech (CC&nbsp;BY&nbsp;4.0), VCTK (CC&nbsp;BY&nbsp;4.0)</span
@@ -418,7 +427,7 @@
 <ConfirmDialog
   bind:open={allOpen}
   title="Delete everything?"
-  body="This removes {allInfo} from this browser: your results, charts and recordings. Your theme and microphone choice stay. Export first if you want a copy. It cannot be undone."
+  body="This removes {allInfo} from this browser: your results, charts and recordings, plus your targets, listening ratings, theme and microphone choice. Other sites' data is not touched. Downloaded export files are not touched either. Export first if you want a copy. It cannot be undone."
   confirm="Delete everything"
   cancel="Keep my data"
   onconfirm={wipe}

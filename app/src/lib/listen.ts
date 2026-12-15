@@ -13,6 +13,7 @@ export interface Stored {
   ratings: Record<string, { rating: Rating; at: string }>;
 }
 
+export const LISTEN_DB = 'vocalotl-listening';
 export const EXPORT_FORMAT = 'vocalotl-listening-ratings/1';
 
 /// The seven answers, LibriTTS-P's graded words (data/validation/listening/README.md): -3 very masculine to +3 very feminine, 0 the midpoint.
@@ -67,7 +68,7 @@ export function order(items: Item[], seed: number, gap = 5): Item[] {
 
 let dbp: Promise<IDBPDatabase> | null = null;
 function db() {
-  dbp ??= openDB('vocalotl-listening', 1, {
+  dbp ??= openDB(LISTEN_DB, 1, {
     upgrade(d) {
       d.createObjectStore('state');
     },

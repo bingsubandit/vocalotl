@@ -130,19 +130,6 @@ export async function deleteAllAudio(): Promise<number> {
   return n;
 }
 
-/// Delete every session and every recording (settings, "Delete everything"). Returns how many sessions were removed.
-export async function deleteEverything(): Promise<number> {
-  const d = await db();
-  const tx = d.transaction(['sessions', 'audio'], 'readwrite');
-  const n = await tx.objectStore('sessions').count();
-  await Promise.all([
-    tx.objectStore('sessions').clear(),
-    tx.objectStore('audio').clear(),
-    tx.done,
-  ]);
-  return n;
-}
-
 /// What this browser holds: counts and sizes from IndexedDB, and the browser's own estimate for the whole site
 /// (`navigator.storage.estimate`, absent in some browsers).
 export interface StorageStats {

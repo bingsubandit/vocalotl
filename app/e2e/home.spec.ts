@@ -181,19 +181,3 @@ test('returning: Update recomputes the older sessions from their recordings', as
     timeout: 60_000,
   });
 });
-
-test('the sidebar background spans the whole page on a long page', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 500 });
-  await page.goto('./#/gallery');
-  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-  const nav = await page.locator('.sidebar').boundingBox();
-  expect(nav!.y).toBeCloseTo(0, 0);
-  expect(nav!.height).toBeCloseTo(500, 0);
-  const cell = await page.evaluate(() => {
-    const app = document.querySelector('.app')!;
-    const s = getComputedStyle(app, '::before');
-    return { bg: s.backgroundColor, h: app.getBoundingClientRect().height };
-  });
-  expect(cell.bg).not.toBe('rgba(0, 0, 0, 0)');
-  expect(cell.h).toBeGreaterThan(900);
-});

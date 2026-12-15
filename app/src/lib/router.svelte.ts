@@ -59,7 +59,9 @@ export function mapHref(voice: string, session?: string): string {
 export function parseHash(hash: string): Route {
   const path = pathOf(hash);
   if (sessionIdOf(hash) !== null) return 'session';
-  return ROUTES.find((r) => r.hash === `#/${path}`)?.id ?? 'home';
+  const id = ROUTES.find((r) => r.hash === `#/${path}`)?.id ?? 'home';
+  // the component gallery is a development tool: dev and test builds only, Home in the production build
+  return id === 'gallery' && !import.meta.env.DEV ? 'home' : id;
 }
 
 export const router = $state<{ route: Route; id: string | null }>({

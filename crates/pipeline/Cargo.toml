@@ -3,6 +3,7 @@ name = "vocalotl-pipeline"
 version = "0.1.0"
 edition = "2021"
 description = "Batch cue extraction: recording + transcript -> aligner (crates/align) -> measurement core (crates/dsp) -> one JSON line per utterance and speaker"
+license = "MIT"
 publish = false
 
 [lib]

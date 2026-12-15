@@ -184,7 +184,7 @@ test('without reduced motion the motion tokens apply (150 ms card lift)', async 
 import AxeBuilder from '@axe-core/playwright';
 for (const width of [390, 800, 1440]) {
   for (const scheme of ['light', 'dark'] as const) {
-    test(`axe: no WCAG A/AA violations on Home, Progress, Map, Practice, Settings, Gallery at ${width} px, ${scheme}`, async ({ page }) => {
+    test(`axe: no WCAG A/AA violations on Home, Progress, Map, Practice, Settings at ${width} px, ${scheme}`, async ({ page }) => {
       await page.setViewportSize({ width, height: 800 });
       await page.emulateMedia({ colorScheme: scheme });
       for (const hash of [
@@ -193,7 +193,6 @@ for (const width of [390, 800, 1440]) {
         '#/map',
         '#/practice',
         '#/settings',
-        '#/gallery',
       ]) {
         await page.goto(`./${hash}`);
         await expect(page.getByRole('heading', { level: 1 })).toBeVisible();

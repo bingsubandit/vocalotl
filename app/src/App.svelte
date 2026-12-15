@@ -41,7 +41,6 @@
   import ConfirmDialog from './design/ConfirmDialog.svelte';
   import { media, startMedia } from './lib/media.svelte';
   import Practice from './components/Practice.svelte';
-  import Gallery from './components/Gallery.svelte';
   import SettingsPage from './components/Settings.svelte';
   import SettingsIcon from '@lucide/svelte/icons/settings';
   import Findings from './components/Findings.svelte';
@@ -473,8 +472,10 @@
         onMessage={(m) => (message = m)}
         version={VERSION}
       />
-    {:else if router.route === 'gallery'}
-      <Gallery />
+    {:else if router.route === 'gallery' && import.meta.env.DEV}
+      {#await import('./components/Gallery.svelte') then m}
+        <m.default />
+      {/await}
     {:else if router.route === 'listen'}
       <ListenPage />
     {:else if router.route === 'session' && router.id}

@@ -274,3 +274,119 @@ for (const width of [390, 800, 1440]) {
     });
   }
 }
+
+test("delete everything is a full reset: targets, theme, microphone, listening ratings and sessions go, another site's data stays, a second open tab agrees", async ({ page, context }) => {
+  await seedThree(page);
+  // the rest of what Vocalotl keeps: targets, theme, microphone, listening ratings; and data that is not ours
+  await page.evaluate(async () => {
+    localStorage.setItem(
+      'vocalotl-targets',
+      '{"pitch":[160,220],"scale":null}',
+    );
+    localStorage.setItem('vocalotl-theme', 'dark');
+    localStorage.setItem('vocalotl-mic', 'some-device');
+    localStorage.setItem('other-site-key', 'keep');
+    await new Promise<void>((ok, fail) => {
+      const open = indexedDB.open('vocalotl-listening', 1);
+      open.onupgradeneeded = () => open.result.createObjectStore('state');
+      open.onsuccess = () => {
+        const tx = open.result.transaction('state', 'readwrite');
+        tx.objectStore('state').put(
+          { seed: 1, startedAt: 'x', ratings: {} },
+          'v1',
+        );
+        tx.oncomplete = () => {
+          open.result.close();
+          ok();
+        };
+      };
+      open.onerror = () => fail();
+    });
+    await new Promise<void>((ok, fail) => {
+      const open = indexedDB.open('other-app', 1);
+      open.onupgradeneeded = () => open.result.createObjectStore('kv');
+      open.onsuccess = () => {
+        const tx = open.result.transaction('kv', 'readwrite');
+        tx.objectStore('kv').put('keep', 'k');
+        tx.oncomplete = () => {
+          open.result.close();
+          ok();
+        };
+      };
+      open.onerror = () => fail();
+    });
+  });
+  const second = await context.newPage();
+  await second.goto('./#/progress');
+  await expect(second.getByTestId('session-row')).toHaveCount(3);
+
+  await page.getByTestId('delete-everything').click();
+  await expect(page.getByTestId('confirm-wipe')).toContainText(
+    'targets, listening ratings, theme and microphone choice',
+  );
+  await page.getByTestId('confirm-wipe-yes').click();
+  await expect(toast(page, 'Deleted 3 sessions')).toBeVisible();
+
+  const left = () =>
+    page.evaluate(async () => ({
+      keys: Object.keys(localStorage).sort(),
+      listening: await new Promise<number>((ok) => {
+        const open = indexedDB.open('vocalotl-listening');
+        open.onsuccess = () => {
+          const c = open.result
+            .transaction('state')
+            .objectStore('state')
+            .count();
+          c.onsuccess = () => {
+            open.result.close();
+            ok(c.result);
+          };
+        };
+      }),
+      sessions: await new Promise<number>((ok) => {
+        const open = indexedDB.open('vocalotl');
+        open.onsuccess = () => {
+          const t = open.result.transaction(['sessions', 'audio']);
+          const a = t.objectStore('sessions').count();
+          const b = t.objectStore('audio').count();
+          t.oncomplete = () => {
+            open.result.close();
+            ok(a.result + b.result);
+          };
+        };
+      }),
+      other: await new Promise<unknown>((ok) => {
+        const open = indexedDB.open('other-app');
+        open.onsuccess = () => {
+          const g = open.result.transaction('kv').objectStore('kv').get('k');
+          g.onsuccess = () => {
+            open.result.close();
+            ok(g.result);
+          };
+        };
+      }),
+    }));
+  expect(await left()).toEqual({
+    keys: ['other-site-key'],
+    listening: 0,
+    sessions: 0,
+    other: 'keep',
+  });
+  await expect(page.locator('html')).not.toHaveAttribute('data-theme', 'dark');
+
+  // after a reload, and in the tab that was open all along
+  await page.reload();
+  expect(await left()).toEqual({
+    keys: ['other-site-key'],
+    listening: 0,
+    sessions: 0,
+    other: 'keep',
+  });
+  await second.reload();
+  await expect(second.getByTestId('no-sessions')).toBeVisible();
+  await expect(second.locator('html')).not.toHaveAttribute(
+    'data-theme',
+    'dark',
+  );
+  await second.close();
+});
