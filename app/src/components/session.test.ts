@@ -46,6 +46,9 @@ describe('SessionPage, from memory (a session the browser would not store)', () 
       'Your result today',
     );
     expect(screen.queryByTestId('saved-badge')).toBeNull();
+    expect(screen.getByTestId('storage-status')).toHaveTextContent(
+      'Nothing from this session is saved.',
+    ); // a result that could not be stored says so
     expect(screen.getByTestId('pitch')).toHaveTextContent('200');
     expect(screen.getByTestId('resonance')).toHaveTextContent(
       '95% range 1.01–1.10',
@@ -148,12 +151,18 @@ describe('SessionPage, a stored session', () => {
     expect(screen.getByTestId('pitch')).toHaveTextContent('186');
   });
 
-  it('the result right after a recording has the saved badge and New recording', async () => {
+  it('the result right after a recording has the status line and New recording', async () => {
     await seed();
     const onnew = vi.fn();
-    render(SessionPage, { id: 'c', reference: null, fresh: true, onnew });
-    expect(await screen.findByTestId('saved-badge')).toHaveTextContent(
-      'Saved to Progress',
+    render(SessionPage, {
+      id: 'c',
+      reference: null,
+      fresh: true,
+      status: 'results',
+      onnew,
+    });
+    expect(await screen.findByTestId('storage-status')).toHaveTextContent(
+      'Results saved to this browser.',
     );
     await fireEvent.click(screen.getByTestId('new-recording'));
     expect(onnew).toHaveBeenCalledTimes(1);

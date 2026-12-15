@@ -162,9 +162,7 @@ test('reduced motion: no transition or animation over 120 ms, nothing moves', as
   await page.goto('./#/settings');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Settings');
   expect(await longTransitions(page)).toEqual([]);
-  // a toast (nothing is stored yet, so Delete everything only says so) is calm too; the storage settings every spec
-  // starts with (playwright.config.ts) count as stored, so they go first
-  await page.evaluate(() => localStorage.removeItem('vocalotl-storage'));
+  // a toast (nothing is stored yet, so Delete everything only says so; the storage settings alone are not data) is calm too
   await page.getByTestId('delete-everything').click();
   await expect(
     page.getByRole('status').filter({ hasText: 'There is no data to delete' }),

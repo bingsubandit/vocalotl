@@ -18,8 +18,11 @@
     deleteAudio,
     deleteSession,
     listSessions,
+    memoryAudio,
     type Session,
   } from '../lib/storage';
+  import type { TakeStatus } from '../lib/sessionsStore.svelte';
+  import StatusLine from './StatusLine.svelte';
   import Badge from '../design/Badge.svelte';
   import Button from '../design/Button.svelte';
   import Collapsible from '../design/Collapsible.svelte';
@@ -62,6 +65,9 @@
     fresh = false,
     note = '',
     transient,
+    status = 'none',
+    place = 'this browser',
+    ondelete,
     onnew,
   }: {
     id: string;
@@ -72,6 +78,12 @@
     note?: string;
     /** A session that could not be stored (private mode): shown, but with no list, navigation or menu. */
     transient?: Session;
+    /** The result of the recording that just ended: what is stored of it (the status line under the player). */
+    status?: TakeStatus;
+    /** The destination as written in a sentence. */
+    place?: string;
+    /** Delete pressed on the status line (the page then shows the session from memory until the delete is carried out). */
+    ondelete?: (s: Session) => void;
     onnew: () => void;
   } = $props();
 
@@ -415,11 +427,6 @@
                 >{dayOf(session.createdAt)} · {timeOf(session.createdAt)} ·
                 {source}</span
               >
-              {#if !transient}
-                <span data-testid="saved-badge"
-                  ><Badge kind="ok" icon={Check}>Saved to Progress</Badge></span
-                >
-              {/if}
             </div>
             <h1 data-testid="session-title">Your result today</h1>
           {:else}
@@ -533,10 +540,19 @@
       </section>
     {/if}
 
-    {#if transient}
-      <!-- nothing is stored, so there is no recording to play -->
-    {:else if session.audio}
-      <Waveform id={session.id} />
+    {#if session.audio || memoryAudio.has(session.id)}
+      <Waveform
+        id={session.id}
+        where={
+          fresh
+            ? status === 'both' || status === 'recording'
+              ? `from ${place}`
+              : 'temporary copy'
+            : undefined
+        }
+      />
+    {:else if transient}
+      <!-- nothing is stored and the recording was not kept in memory: no player -->
     {:else}
       <section class="card noaudio" data-testid="no-recording">
         <span class="i"><MicOff size={20} aria-hidden="true" /></span>
@@ -547,6 +563,14 @@
           ></span
         >
       </section>
+    {/if}
+
+    {#if fresh}
+      <StatusLine
+        {status}
+        {place}
+        ondelete={() => session && ondelete?.(session)}
+      />
     {/if}
 
     <div class="grid2">

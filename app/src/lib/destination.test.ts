@@ -3,6 +3,7 @@ import {
   activeDestination,
   blobId,
   browserDestination,
+  placeName,
   registeredDestinations,
   saveTake,
   type BlobMeta,
@@ -10,9 +11,13 @@ import {
 } from './destination';
 import {
   deleteAllAudio,
+  deleteAudio,
   deleteSession,
   listAudio,
+  listRecordingOnly,
   listSessions,
+  loadAudio,
+  memoryAudio,
   resetDb,
 } from './storage';
 import { mkSession } from './testkit';
@@ -86,6 +91,81 @@ describe('registry', () => {
   });
 });
 
+describe('a recording kept without its results', () => {
+  const opts = {
+    keepRecordings: true,
+    keepProgress: false,
+    destinationId: 'browser',
+  };
+
+  it('is a minimal row: listed apart from the sessions, with its audio and no measurements', async () => {
+    const out = await saveTake(opts, s(), pcm());
+    expect(out).toMatchObject({
+      progressSaved: false,
+      recordingSaved: true,
+      recordingOnly: true,
+    });
+    expect(await listSessions()).toEqual([]);
+    const rows = await listRecordingOnly();
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      id: 't1',
+      recordingOnly: true,
+      durationS: 800 / 16000,
+    });
+    expect(rows[0].audio.samples).toBe(800);
+    expect('result' in rows[0]).toBe(false);
+    expect(await listAudio()).toHaveLength(1);
+  });
+
+  it('is deleted whole by deleteSession, by deleteAudio and by deleteAllAudio', async () => {
+    for (const del of [
+      () => deleteSession('t1'),
+      () => deleteAudio('t1'),
+      () => deleteAllAudio(),
+    ]) {
+      await saveTake(opts, s(), pcm());
+      await del();
+      expect(await listRecordingOnly()).toEqual([]);
+      expect(await listAudio()).toEqual([]);
+    }
+  });
+
+  it('is not made when the recording itself is refused', async () => {
+    const d = {
+      ...browserDestination,
+      put: async () => {
+        throw new Error('full');
+      },
+    };
+    const out = await saveTake(opts, s(), pcm(), d);
+    expect(out).toMatchObject({
+      recordingSaved: false,
+      recordingOnly: false,
+      recordingFailed: true,
+    });
+  });
+});
+
+describe('memory audio', () => {
+  it('is played in place of the stored copy, and only while it is held', async () => {
+    expect(await loadAudio('m1')).toBeNull();
+    memoryAudio.set('m1', { id: 'm1', rate: 16000, pcm: pcm() });
+    expect((await loadAudio('m1'))?.pcm.length).toBe(800);
+    memoryAudio.clear();
+    expect(await loadAudio('m1')).toBeNull();
+  });
+});
+
+describe('place names', () => {
+  it('reads "this browser" in a sentence and a provider by its own name', () => {
+    expect(placeName(browserDestination)).toBe('this browser');
+    expect(placeName({ kind: 'cloud', displayName: 'Google Drive' })).toBe(
+      'Google Drive',
+    );
+  });
+});
+
 describe('saveTake follows the settings', () => {
   const cases = [
     { keepRecordings: false, keepProgress: false },
@@ -103,10 +183,14 @@ describe('saveTake follows the settings', () => {
       expect(out).toEqual({
         progressSaved: c.keepProgress,
         recordingSaved: c.keepRecordings,
+        recordingOnly: c.keepRecordings && !c.keepProgress,
         recordingFailed: false,
       });
       const sessions = await listSessions();
       const audio = await listAudio();
+      expect(await listRecordingOnly()).toHaveLength(
+        c.keepRecordings && !c.keepProgress ? 1 : 0,
+      );
       expect(sessions).toHaveLength(c.keepProgress ? 1 : 0);
       expect(audio).toHaveLength(c.keepRecordings ? 1 : 0);
       if (c.keepProgress)
@@ -150,6 +234,7 @@ describe('saveTake follows the settings', () => {
     expect(out).toEqual({
       progressSaved: true,
       recordingSaved: false,
+      recordingOnly: false,
       recordingFailed: true,
     });
     expect(d.log).toEqual(['put progress/t1']);

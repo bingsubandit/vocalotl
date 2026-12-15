@@ -90,7 +90,9 @@ describe('storage migration and audio', () => {
     const list = await d.getAllFromIndex('sessions', 'by-date');
     expect(list.map((x) => x.id)).toEqual(['old']);
     expect(list[0].audio).toBeUndefined();
-    expect(list[0].methodVersion).toBeUndefined(); // read as method 1
+    expect(
+      (list[0] as { methodVersion?: number }).methodVersion,
+    ).toBeUndefined(); // read as method 1
     expect(await d.get('audio', 'old')).toBeUndefined();
     d.close();
     resetDb();

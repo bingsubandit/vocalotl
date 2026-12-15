@@ -253,9 +253,9 @@ test('a fresh measurement keeps its recording; delete one, export with audio, de
   await page.goto('./');
   await page.getByTestId('file-input').setInputFiles(fixture);
   await expect(page.getByTestId('waveform')).toBeVisible({ timeout: 90_000 });
-  // saved with its recording: the page's badge says so, and no "without the recording" note appears
-  await expect(page.getByTestId('saved-badge')).toContainText(
-    'Saved to Progress',
+  // saved with its recording: the page's status line says so, and no "without the recording" note appears
+  await expect(page.getByTestId('storage-status')).toContainText(
+    'Recording and results saved to this browser.',
   );
   await expect(page.getByTestId('saved-note')).toHaveCount(0);
   await page.getByRole('link', { name: 'Progress' }).first().click();

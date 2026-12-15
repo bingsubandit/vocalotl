@@ -11,7 +11,14 @@
     id,
     source = localPlayer,
     bins = 120,
-  }: { id: string; source?: LocalPlayer; bins?: number } = $props();
+    where,
+  }: {
+    id: string;
+    source?: LocalPlayer;
+    bins?: number;
+    /** Where the copy being played lives, shown after the time ("temporary copy", "from this browser"). */
+    where?: string;
+  } = $props();
 
   let pk = $state<number[] | null>(null);
   let dur = $state(0);
@@ -133,8 +140,11 @@
       </div>
     </div>
     <span class="num small muted times" data-testid="wave-time"
-      >{fmt(pos * dur)} / {fmt(dur)}</span
-    >
+      >{fmt(pos * dur)} / {fmt(dur)}
+      {#if where}
+        <span class="where"> · {where}</span>
+      {/if}
+    </span>
   </div>
 {:else if missing}
   <p class="small muted" data-testid="no-recording">

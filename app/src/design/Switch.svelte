@@ -53,6 +53,10 @@
     cursor: pointer;
     transition: background-color var(--dur-base) var(--ease-standard);
   }
+  :global(.switch[data-disabled]) {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
   :global(.switch[data-state="checked"]) {
     background: var(--accent);
   }

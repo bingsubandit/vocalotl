@@ -27,6 +27,24 @@ export interface Session {
   audio?: { rate: number; samples: number; bytes: number };
 }
 
+/// A recording kept without its results (Keep recordings on, Keep progress off): a minimal row in the `sessions`
+/// store so the recording can be listed and deleted. It has no measurements; `listSessions` leaves it out, so no
+/// list, chart or export ever meets a session without a result. `listRecordingOnly` lists these rows.
+export interface RecordingOnlyRow {
+  id: string;
+  createdAt: string;
+  source: 'microphone' | 'file';
+  fileName?: string;
+  device: Session['device'];
+  appVersion: string;
+  recordingOnly: true;
+  durationS: number;
+  audio: { rate: number; samples: number; bytes: number };
+}
+export type StoredRow = Session | RecordingOnlyRow;
+export const isRecordingOnly = (r: StoredRow): r is RecordingOnlyRow =>
+  'recordingOnly' in r && r.recordingOnly === true;
+
 /// The stored recording: mono 16 kHz Int16 (`pcm.ts`).
 export interface AudioRecord {
   id: string;
@@ -35,7 +53,7 @@ export interface AudioRecord {
 }
 
 interface Schema extends DBSchema {
-  sessions: { key: string; value: Session; indexes: { 'by-date': string } };
+  sessions: { key: string; value: StoredRow; indexes: { 'by-date': string } };
   audio: { key: string; value: AudioRecord };
 }
 
@@ -59,12 +77,23 @@ export function resetDb() {
   dbp = null;
 }
 
-export async function saveSession(s: Session) {
+export async function saveSession(s: StoredRow) {
   await (await db()).put('sessions', s);
 }
-export async function listSessions(): Promise<Session[]> {
+async function allRows(): Promise<StoredRow[]> {
   return (await (await db()).getAllFromIndex('sessions', 'by-date')).reverse();
 }
+/// Every measured session, newest first (recordings kept without results are not sessions: `listRecordingOnly`).
+export async function listSessions(): Promise<Session[]> {
+  return (await allRows()).filter((r): r is Session => !isRecordingOnly(r));
+}
+export async function listRecordingOnly(): Promise<RecordingOnlyRow[]> {
+  return (await allRows()).filter(isRecordingOnly);
+}
+
+/// The recording of the take on screen when it is not stored (Keep recordings off, or Delete just pressed): memory only,
+/// gone when the page closes. `loadAudio` looks here first, so the player works the same.
+export const memoryAudio = new Map<string, AudioRecord>();
 export async function deleteSession(id: string) {
   const d = await db();
   const tx = d.transaction(['sessions', 'audio'], 'readwrite');
@@ -105,6 +134,8 @@ export async function saveSessionWithAudio(
 }
 
 export async function loadAudio(id: string): Promise<AudioRecord | null> {
+  const m = memoryAudio.get(id);
+  if (m) return m;
   return (await (await db()).get('audio', id)) ?? null;
 }
 
@@ -113,7 +144,9 @@ export async function deleteAudio(id: string) {
   const d = await db();
   const tx = d.transaction(['sessions', 'audio'], 'readwrite');
   const s = await tx.objectStore('sessions').get(id);
-  if (s?.audio)
+  if (s && isRecordingOnly(s))
+    await tx.objectStore('sessions').delete(id); // nothing else is left of it
+  else if (s?.audio)
     await tx.objectStore('sessions').put({ ...s, audio: undefined });
   await Promise.all([tx.objectStore('audio').delete(id), tx.done]);
 }
@@ -125,7 +158,8 @@ export async function deleteAllAudio(): Promise<number> {
   const n = await tx.objectStore('audio').count();
   const store = tx.objectStore('sessions');
   for (const s of await store.getAll())
-    if (s.audio) await store.put({ ...s, audio: undefined });
+    if (isRecordingOnly(s)) await store.delete(s.id);
+    else if (s.audio) await store.put({ ...s, audio: undefined });
   await Promise.all([tx.objectStore('audio').clear(), tx.done]);
   return n;
 }

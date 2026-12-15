@@ -280,8 +280,8 @@ test('the result right after a fake-microphone recording is its session page, an
   );
   await expect(page).toHaveURL(/#\/session\/.+/);
   const url = page.url();
-  await expect(page.getByTestId('saved-badge')).toContainText(
-    'Saved to Progress',
+  await expect(page.getByTestId('storage-status')).toContainText(
+    'Recording and results saved to this browser.',
   );
   await expect(page.getByTestId('waveform')).toBeVisible();
   await expect(page.getByTestId('compare')).toContainText(
@@ -291,13 +291,13 @@ test('the result right after a fake-microphone recording is its session page, an
   await expect(
     page.getByRole('navigation').getByRole('link', { name: 'Home' }),
   ).toHaveAttribute('aria-current', 'page');
-  // leaving and coming back: the same page, now with its date as the title (no "Saved" badge)
+  // leaving and coming back: the same page, now with its date as the title (no storage status line)
   await page.getByRole('link', { name: 'Progress' }).first().click();
   await expect(page).toHaveURL(/#\/progress$/);
   await expect(page.getByTestId('sessions')).toBeVisible(); // Progress has rendered
   await page.goto(url);
   await expect(page.getByText('Session 3 of 3')).toBeVisible();
-  await expect(page.getByTestId('saved-badge')).toHaveCount(0);
+  await expect(page.getByTestId('storage-status')).toHaveCount(0);
   await expect(page.getByTestId('session-title')).not.toHaveText(
     'Your result today',
   );
@@ -348,7 +348,7 @@ for (const width of [390, 800, 1440]) {
 test('the result header belongs to the just-recorded session and ends at the first navigation away, even a quick there-and-back', async ({ page }) => {
   await page.goto('./');
   await page.getByTestId('file-input').setInputFiles(fixture);
-  await expect(page.getByTestId('saved-badge')).toBeVisible({
+  await expect(page.getByTestId('storage-status')).toBeVisible({
     timeout: 90_000,
   });
   const hash = await page.evaluate(() => location.hash);
@@ -364,6 +364,6 @@ test('the result header belongs to the just-recorded session and ends at the fir
   await expect(page.getByTestId('session-title')).not.toHaveText(
     'Your result today',
   );
-  await expect(page.getByTestId('saved-badge')).toHaveCount(0);
+  await expect(page.getByTestId('storage-status')).toHaveCount(0);
   await expect(page.getByText(/Session 1 of 1/)).toBeVisible();
 });

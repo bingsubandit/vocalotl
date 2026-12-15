@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { THEME_KEY } from '../design/theme';
 import { LISTEN_DB, saveStored, loadStored } from './listen';
 import { MIC_KEY } from './micpref';
+import { STORAGE_SETTINGS_KEY } from './storageSettings';
 import { TARGETS_KEY } from './progress';
 import { deleteAllVocalotlData, OWNED_STORAGE, ownedSummary } from './reset';
 import {
@@ -29,6 +30,7 @@ async function seed() {
   localStorage.setItem(TARGETS_KEY, '{"pitch":[160,220],"scale":null}');
   localStorage.setItem(THEME_KEY, 'dark');
   localStorage.setItem(MIC_KEY, 'dev-1');
+  localStorage.setItem(STORAGE_SETTINGS_KEY, '{"keepRecordings":true}');
   localStorage.setItem('someone-else', 'keep');
   const other = await openDB('other-app', 1, {
     upgrade: (d) => void d.createObjectStore('kv'),
@@ -75,6 +77,17 @@ describe('delete everything (full reset)', () => {
       localKeys: [],
       listening: false,
     });
+  });
+
+  it('does not count the storage settings alone as data, but removes them with everything else', async () => {
+    localStorage.setItem(STORAGE_SETTINGS_KEY, '{"introduced":true}');
+    expect(await ownedSummary()).toEqual({
+      sessions: 0,
+      localKeys: [],
+      listening: false,
+    });
+    await deleteAllVocalotlData();
+    expect(localStorage.getItem(STORAGE_SETTINGS_KEY)).toBeNull();
   });
 
   it('is not blocked by a second connection (another open tab)', async () => {

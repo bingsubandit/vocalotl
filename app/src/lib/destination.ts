@@ -10,6 +10,7 @@ import {
   loadAudio,
   requestPersistence,
   saveSession,
+  type RecordingOnlyRow,
   type Session,
 } from './storage';
 
@@ -69,7 +70,9 @@ export const browserDestination: StorageDestination = {
     if (kind !== meta.kind || id !== meta.id)
       throw new Error('The blob id does not match its metadata.');
     if (kind === 'progress') {
-      await saveSession(JSON.parse(dec.decode(bytes)) as Session);
+      await saveSession(
+        JSON.parse(dec.decode(bytes)) as Session | RecordingOnlyRow,
+      );
       return;
     }
     const pcm = new Int16Array(
@@ -146,6 +149,8 @@ export interface TakeOutcome {
   progressSaved: boolean;
   /// The recording is stored.
   recordingSaved: boolean;
+  /// The recording is stored without results: a minimal row stands for it (`RecordingOnlyRow`).
+  recordingOnly: boolean;
   /// The recording was meant to be stored but the destination refused it (for example no space).
   recordingFailed: boolean;
 }
@@ -166,6 +171,7 @@ export async function saveTake(
   const out: TakeOutcome = {
     progressSaved: false,
     recordingSaved: false,
+    recordingOnly: false,
     recordingFailed: false,
   };
   if (plan.recording && pcm) {
@@ -178,6 +184,32 @@ export async function saveTake(
       out.recordingSaved = true;
     } catch {
       out.recordingFailed = true; // quota or a blocked store: the numbers can still be kept
+    }
+  }
+  if (!plan.progress && out.recordingSaved) {
+    // a recording kept without results: a minimal row, so it can be listed and deleted
+    const row: RecordingOnlyRow = {
+      id: session.id,
+      createdAt: session.createdAt,
+      source: session.source,
+      fileName: session.fileName,
+      device: session.device,
+      appVersion: session.appVersion,
+      recordingOnly: true,
+      durationS: pcm!.length / STORE_RATE,
+      audio: { rate: STORE_RATE, samples: pcm!.length, bytes: pcm!.byteLength },
+    };
+    try {
+      await dest.put(
+        blobId('progress', session.id),
+        enc.encode(JSON.stringify(row)),
+        { kind: 'progress', id: session.id },
+      );
+      out.recordingOnly = true;
+    } catch (e) {
+      await dest.delete(blobId('recording', session.id)).catch(() => {});
+      out.recordingSaved = false;
+      throw e;
     }
   }
   if (plan.progress) {
@@ -206,3 +238,8 @@ export async function saveTake(
   }
   return out;
 }
+
+/// How a destination is named in a sentence: "this browser", or the provider's name ("Google Drive").
+export const placeName = (
+  d: Pick<StorageDestination, 'kind' | 'displayName'>,
+) => (d.kind === 'local' ? d.displayName.toLowerCase() : d.displayName);

@@ -1,4 +1,5 @@
 import { justSaved } from './sessionsStore.svelte';
+import { memoryAudio } from './storage';
 // Hash router: `#/` Home, `#/progress` Progress, `#/map` Map, `#/practice` (placeholder, "Soon"), `#/gallery` (component gallery, not in the navigation), `#/listen` (blinded listening audit, dev and test builds only like the gallery, not in the navigation), `#/settings`, `#/session/<id>` (the details page of one saved session, also the result right after a recording; not in the navigation). An unknown hash is Home. Static hosting needs no server rules.
 export type Route =
   | 'home'
@@ -83,6 +84,7 @@ export function startRouter(): () => void {
     if (justSaved.id !== null && router.id !== justSaved.id) {
       justSaved.id = null;
       justSaved.note = '';
+      memoryAudio.clear(); // the recording of a take that was not stored is gone once its result is left
     }
   };
   on();

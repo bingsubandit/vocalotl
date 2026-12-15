@@ -15,9 +15,23 @@
     type Flag,
   } from './lib/quality';
   import { loadReference, type Reference } from './lib/reference';
-  import { listSessions, newId, type Session } from './lib/storage';
-  import { saveTake } from './lib/destination';
-  import { savePlan } from './lib/storageSettings';
+  import {
+    listSessions,
+    memoryAudio,
+    newId,
+    type Session,
+  } from './lib/storage';
+  import { STORE_RATE } from './lib/pcm';
+  import {
+    commitDelete,
+    endDelete,
+    pendingDelete,
+    requestDelete,
+    undoDelete,
+  } from './lib/deferredDelete.svelte';
+  import type { TakeStatus } from './lib/sessionsStore.svelte';
+  import { activeDestination, placeName, saveTake } from './lib/destination';
+  import { placeDisabled, savePlan } from './lib/storageSettings';
   import { storageSettings, updateSettings } from './lib/settingsStore.svelte';
   import FirstUse from './components/FirstUse.svelte';
   import UpgradeNotice from './components/UpgradeNotice.svelte';
@@ -89,6 +103,20 @@
   // A session the browser would not store (private mode): its result page is shown from memory.
   let unsaved = $state<Session | null>(null);
   let unsavedNote = $state('');
+  let unsavedStatus = $state<TakeStatus>('none');
+  // This session only: off, and nothing of the take is written. On at every new recording.
+  let saveThis = $state(true);
+  const locked = $derived(placeDisabled(storageSettings));
+  const place = $derived(placeName(activeDestination(storageSettings)));
+  // What is stored of the take on this result page (the status line); a pending Delete shows "nothing".
+  const statusOf = (id: string): TakeStatus =>
+    pendingDelete.session?.id === id
+      ? 'none'
+      : justSaved.id === id
+        ? justSaved.status
+        : unsaved?.id === id
+          ? unsavedStatus
+          : 'none';
   let message = $state('');
   let mainEl: HTMLElement | undefined = $state();
   let timer: ReturnType<typeof setInterval> | undefined;
@@ -138,12 +166,33 @@
   }
   async function firstUseDone() {
     updateSettings({ introduced: true });
-    await startMic();
+    const f = pendingFile;
+    pendingFile = null;
+    if (f) await processFile(f);
+    else await startMic();
   }
   let leaveOpen = $state(false);
   const recording = $derived(step === 'recording');
   const clock = $derived(fmtClock(elapsed));
   const expectedS = $derived(expectedReadingS(passageText));
+
+  // Delete on the result page waits for its Undo toast; leaving the result, or closing the page, carries it out.
+  $effect(() => {
+    const r = router.route;
+    const id = router.id;
+    const st = step;
+    const p = pendingDelete.session;
+    if (!p) return;
+    const here =
+      (r === 'session' && id === p.id) ||
+      (r === 'home' && st === 'results' && unsaved?.id === p.id);
+    if (!here) untrack(() => void endDelete());
+  });
+  onMount(() => {
+    const onHide = () => void commitDelete();
+    window.addEventListener('pagehide', onHide);
+    return () => window.removeEventListener('pagehide', onHide);
+  });
 
   // After a route change, move focus to the page so keyboard and screen-reader users start at its top.
   let lastRoute = router.route;
@@ -197,6 +246,8 @@
   }
 
   function reset() {
+    pendingFile = null;
+    memoryAudio.clear();
     mic?.close();
     mic = null;
     clearInterval(timer);
@@ -241,6 +292,7 @@
   }
   async function startMic() {
     error = '';
+    saveThis = true;
     // The first recording starts with "Before you record"; the microphone is asked for after it.
     if (!storageSettings.introduced) {
       await upgradeCheck;
@@ -377,40 +429,69 @@
         appVersion: VERSION,
         methodVersion: METHOD_VERSION,
       };
+      memoryAudio.clear();
+      let pcm: Int16Array | null = null;
       try {
-        // What is stored follows the storage settings (lib/storageSettings.ts, savePlan): the recording only with
-        // Keep recordings, the result only with Keep progress. The rest stays in memory until the page closes.
-        const settings = $state.snapshot(storageSettings);
-        let pcm: Int16Array | null = null;
-        if (savePlan(settings).recording) {
-          // The recording is kept at 16 kHz mono (lib/pcm.ts) so a later method can recompute the session.
-          try {
-            pcm = toInt16(
-              rate === RATE ? audio : await resample16k(audio, rate),
-            );
-          } catch {
-            pcm = null;
-          }
+        // The recording is kept at 16 kHz mono (lib/pcm.ts) so a later method can recompute the session. It is always
+        // made: a take that is not stored still plays from memory until the page closes.
+        try {
+          pcm = toInt16(rate === RATE ? audio : await resample16k(audio, rate));
+        } catch {
+          pcm = null;
         }
-        const saved = await saveTake(
-          settings,
-          $state.snapshot(s) as Session,
-          pcm,
-        );
+        // What is stored follows the storage settings (lib/storageSettings.ts, savePlan) and this session's switch:
+        // the recording only with Keep recordings, the result only with Keep progress.
+        const eff = {
+          ...$state.snapshot(storageSettings),
+          keepRecordings: storageSettings.keepRecordings && saveThis,
+          keepProgress: storageSettings.keepProgress && saveThis,
+        };
+        const saved = await saveTake(eff, $state.snapshot(s) as Session, pcm);
+        const status: TakeStatus = saved.progressSaved
+          ? saved.recordingSaved
+            ? 'both'
+            : 'results'
+          : saved.recordingOnly
+            ? 'recording'
+            : 'none';
+        if (pcm && !saved.recordingSaved && !saved.recordingOnly)
+          memoryAudio.set(s.id, { id: s.id, rate: STORE_RATE, pcm });
         if (saved.progressSaved) {
           bumpSessions();
           justSaved.id = s.id;
+          justSaved.status = status;
           justSaved.note = saved.recordingFailed
             ? 'Your result is saved, but the recording is not. There was not enough space. Delete old recordings in Settings to free space.'
             : '';
           unsaved = null;
         } else {
-          unsaved = s;
-          unsavedNote =
-            'This result is not saved. You can see it now, but it will be gone when you close the page.';
+          // shown from memory; a recording kept alone is stored and the status line says so
+          unsaved = pcm
+            ? {
+                ...s,
+                audio: {
+                  rate: STORE_RATE,
+                  samples: pcm.length,
+                  bytes: pcm.byteLength,
+                },
+              }
+            : s;
+          unsavedStatus = status;
+          unsavedNote = '';
         }
       } catch {
-        unsaved = s;
+        if (pcm) memoryAudio.set(s.id, { id: s.id, rate: STORE_RATE, pcm });
+        unsaved = pcm
+          ? {
+              ...s,
+              audio: {
+                rate: STORE_RATE,
+                samples: pcm.length,
+                bytes: pcm.byteLength,
+              },
+            }
+          : s;
+        unsavedStatus = 'none';
         unsavedNote =
           'Your result could not be saved. This can happen in a private window. You can see it now, but it will be gone when you close the page.';
       }
@@ -427,10 +508,26 @@
     }
   }
 
+  // A file chosen before "Before you record" was shown waits for it, like the first microphone recording.
+  let pendingFile: File | null = null;
   async function onFile(e: Event) {
-    const f = (e.target as HTMLInputElement).files?.[0];
+    const input = e.target as HTMLInputElement;
+    const f = input.files?.[0];
+    input.value = ''; // the same file can be chosen again
     if (!f) return;
+    if (!storageSettings.introduced) {
+      await upgradeCheck;
+      if (!upgrade) {
+        pendingFile = f;
+        step = 'first-use';
+      }
+      return;
+    }
+    await processFile(f);
+  }
+  async function processFile(f: File) {
     step = 'analyzing';
+    saveThis = true; // a file has no sound check, so no switch: the settings decide
     try {
       const pcm = await decodeFile(f);
       sessionCheck = null;
@@ -547,6 +644,14 @@
         {reference}
         fresh={justSaved.id === router.id}
         note={justSaved.id === router.id ? justSaved.note : ''}
+        transient={
+          pendingDelete.session?.id === router.id
+            ? pendingDelete.session
+            : undefined
+        }
+        status={statusOf(router.id)}
+        {place}
+        ondelete={(x) => void requestDelete(x)}
         onnew={record}
       />
     {:else if step === 'start'}
@@ -573,6 +678,8 @@
         flags={checkFlags}
         {blocked}
         report={sessionCheck}
+        bind:saveSession={saveThis}
+        {locked}
         onstart={runCheck}
         onagain={runCheck}
         oncontinue={() => (step = 'passage')}
@@ -604,6 +711,9 @@
         fresh
         note={unsavedNote}
         transient={unsaved}
+        status={statusOf(unsaved.id)}
+        {place}
+        ondelete={(x) => void requestDelete(x)}
         onnew={record}
       />
     {/if}
@@ -631,6 +741,17 @@
       />
     </div>
   {/key}
+{/if}
+
+{#if pendingDelete.session && !pendingDelete.committed}
+  <div class="toasts" class:high={media.compact && !focus}>
+    <Toast
+      message="Session deleted"
+      action="Undo"
+      onaction={undoDelete}
+      onclose={() => void commitDelete()}
+    />
+  </div>
 {/if}
 
 {#if upgrade && router.route === 'home' && step === 'start'}

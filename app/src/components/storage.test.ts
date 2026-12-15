@@ -2,6 +2,8 @@ import { fireEvent, render, screen } from '@testing-library/svelte';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import FirstUse from './FirstUse.svelte';
 import UpgradeNotice from './UpgradeNotice.svelte';
+import StatusLine from './StatusLine.svelte';
+import SoundCheck from './SoundCheck.svelte';
 import {
   browserDestination,
   type StorageDestination,
@@ -165,5 +167,63 @@ describe('Upgrade notice', () => {
     expect(onclose).not.toHaveBeenCalled();
     await fireEvent.click(screen.getByRole('button', { name: 'Not now' }));
     expect(onclose).toHaveBeenCalledOnce();
+  });
+});
+
+describe('status line on the result', () => {
+  const cases = [
+    ['results', 'Results saved to this browser.', true],
+    ['both', 'Recording and results saved to this browser.', true],
+    ['recording', 'Recording saved to this browser.', true],
+    ['none', 'Nothing from this session is saved.', false],
+  ] as const;
+  for (const [status, text, del] of cases)
+    it(`${status}: says "${text}"${del ? ', with a Delete button' : ', with no button'}`, async () => {
+      const ondelete = vi.fn();
+      render(StatusLine, { status, place: 'this browser', ondelete });
+      expect(screen.getByText(text)).toBeInTheDocument();
+      const b = screen.queryByRole('button', { name: 'Delete this session' });
+      if (!del) return expect(b).toBeNull();
+      expect(b).toHaveTextContent('Delete');
+      await fireEvent.click(b!);
+      expect(ondelete).toHaveBeenCalledOnce();
+    });
+
+  it('names a cloud place by its own name', () => {
+    render(StatusLine, {
+      status: 'both',
+      place: 'Google Drive',
+      ondelete: () => {},
+    });
+    expect(
+      screen.getByText('Recording and results saved to Google Drive.'),
+    ).toBeInTheDocument();
+  });
+});
+
+describe('Save this session on the sound check', () => {
+  const props = {
+    stage: 'intro' as const,
+    onstart: () => {},
+    onagain: () => {},
+    oncontinue: () => {},
+  };
+
+  it('is on by default and can be switched off', async () => {
+    render(SoundCheck, { ...props });
+    const sw = screen.getByRole('switch', { name: 'Save this session' });
+    expect(sw).toHaveAttribute('aria-checked', 'true');
+    await fireEvent.click(sw);
+    expect(sw).toHaveAttribute('aria-checked', 'false');
+  });
+
+  it('is off and disabled, with the reason, when both settings are off', () => {
+    render(SoundCheck, { ...props, locked: true });
+    const sw = screen.getByRole('switch', { name: 'Save this session' });
+    expect(sw).toBeDisabled();
+    expect(sw).toHaveAttribute('aria-checked', 'false');
+    expect(sw).toHaveAccessibleDescription(
+      'Turn on Keep recordings or Keep progress in Settings.',
+    );
   });
 });

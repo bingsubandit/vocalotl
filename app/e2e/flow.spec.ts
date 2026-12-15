@@ -6,14 +6,14 @@ const fixture = resolve(import.meta.dirname, '../tests/fixtures/fixture.wav');
 const fixtureSeconds = (readFileSync(fixture).length - 44) / 32000; // 16 kHz, 16 bit, mono
 
 async function expectResults(page: import('@playwright/test').Page) {
-  // the recording is saved and its page is the result: "Your result today" with the "Saved to Progress" badge
+  // the recording is saved and its page is the result: "Your result today" with its storage status line
   await expect(page.getByTestId('pitch')).toBeVisible({ timeout: 90_000 });
   await expect(page).toHaveURL(/#\/session\//);
   await expect(page.getByTestId('session-title')).toHaveText(
     'Your result today',
   );
-  await expect(page.getByTestId('saved-badge')).toContainText(
-    'Saved to Progress',
+  await expect(page.getByTestId('storage-status')).toContainText(
+    'Recording and results saved to this browser.',
   );
   const hz = Number(
     await page.getByTestId('pitch').locator('.val').textContent(),

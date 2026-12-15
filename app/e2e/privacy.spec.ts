@@ -166,8 +166,8 @@ test('core use works with the network cut off and makes no request: record, anal
     'Your result today',
     { timeout: 90_000 },
   );
-  await expect(page.getByTestId('saved-badge')).toContainText(
-    'Saved to Progress',
+  await expect(page.getByTestId('storage-status')).toContainText(
+    'Recording and results saved to this browser.',
   );
   expect(await sessionCount(page)).toBe(2);
 

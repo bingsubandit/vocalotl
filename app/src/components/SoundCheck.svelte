@@ -14,6 +14,7 @@
   import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
   import ArrowRight from '@lucide/svelte/icons/arrow-right';
   import Button from '../design/Button.svelte';
+  import Switch from '../design/Switch.svelte';
   import IconBadge from '../design/IconBadge.svelte';
   import LevelMeter from '../design/LevelMeter.svelte';
   import Findings from './Findings.svelte';
@@ -37,6 +38,8 @@
     flags = [],
     blocked = false,
     report = null,
+    saveSession = $bindable(true),
+    locked = false,
     onstart,
     onagain,
     oncontinue,
@@ -48,6 +51,10 @@
     flags?: Flag[];
     blocked?: boolean;
     report?: CheckReport | null;
+    /** This session is stored as the settings say (on), or nothing of it is written (off). */
+    saveSession?: boolean;
+    /** Both Keep recordings and Keep progress are off: there is nothing to save. */
+    locked?: boolean;
     onstart: () => void;
     onagain: () => void;
     oncontinue: () => void;
@@ -155,6 +162,24 @@
 {/snippet}
 
 <div class="sc">
+  <section class="card sessctl" aria-label="Session storage">
+    <div class="t">
+      <b id="sc-save">Save this session</b>
+      {#if locked}
+        <span id="sc-why"
+          >Turn on Keep recordings or Keep progress in Settings.</span
+        >
+      {/if}
+    </div>
+    <Switch
+      checked={locked ? false : saveSession}
+      onCheckedChange={(v: boolean) => (saveSession = v)}
+      labelledby="sc-save"
+      disabled={locked}
+      aria-describedby={locked ? 'sc-why' : undefined}
+      data-testid="save-session"
+    />
+  </section>
   {#if stage === 'intro'}
     <div class="hero">
       <IconBadge icon={Ear} name="ear" size={media.compact ? 88 : 112} />
@@ -268,6 +293,28 @@
 </div>
 
 <style>
+  .sessctl {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-3);
+    flex-wrap: wrap;
+    padding: var(--sp-3) var(--sp-4);
+  }
+  .sessctl:hover {
+    transform: none;
+    box-shadow: var(--elev-1);
+  }
+  .sessctl .t {
+    flex: 1;
+    min-width: 200px;
+  }
+  .sessctl .t b {
+    display: block;
+  }
+  .sessctl .t span {
+    font-size: var(--fs-sm);
+    color: var(--text-muted);
+  }
   .sc {
     display: flex;
     flex-direction: column;
