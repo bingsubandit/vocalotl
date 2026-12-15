@@ -20,13 +20,17 @@ const dark = ['result', 'session', 'map', 'progress']; // session-dark = the 2 D
 pages.push('first-use', 'upgrade-notice', 'settings-data', 'settings-sync', 'settings-delete');
 dark.push('first-use', 'upgrade-notice', 'settings-data', 'settings-sync', 'settings-delete');
 variants.push(
-  ['result-status', 's=browser', 'result-status-browser', [1440, 390], , ['light', 'dark']],
-  ['result-status', 's=none', 'result-status-none', [1440, 390], , ['light', 'dark']],
+  ['result-status', 's=res', 'result-status-res', [1440, 390], , ['light', 'dark']],
+  ['result-status', 's=rec', 'result-status-rec', [1440, 390]],
+  ['result-status', 's=drive', 'result-status-drive', [1440, 390]],
   ['result-status', 's=wait', 'result-status-wait', [1440, 390]],
   ['result-status', 's=failed', 'result-status-failed', [1440, 390]],
-  ['result-status', 's=nosave', 'result-status-nosave', [1440, 390], , ['light', 'dark']],
-  ['soundcheck', 's=nosave', 'soundcheck-nosave', [1440, 390], , ['light', 'dark']],
-  ['first-use', 'c=drive', 'first-use-drive', [1440, 390]],
+  ['result-status', 's=none', 'result-status-none', [1440, 390]],
+  ['result-status', 's=deleted', 'result-status-deleted', [1440, 390], , ['light', 'dark']],
+  ['soundcheck', 's=off', 'soundcheck-off', [1440, 390], , ['light', 'dark']],
+  ['soundcheck', 's=locked', 'soundcheck-locked', [1440, 390]],
+  ['first-use', 'd=drive', 'first-use-drive', [1440, 390]],
+  ['first-use', 'rec=0&prog=0', 'first-use-off', [1440, 390]],
   ['settings-data', 'c=off', 'settings-data-off', [1440, 390], , ['light', 'dark']],
   ['session-audio', 's=none', 'session-audio-none', [1440, 390], , ['light', 'dark']],
   ['session-audio', 's=cloud', 'session-audio-cloud', [1440, 390]],

@@ -295,7 +295,7 @@
       <Button
         variant="danger-outline"
         icon={Trash2}
-        aria-label="Delete all recordings…"
+        aria-label="Delete recordings…"
         onclick={askRecordings}
         data-testid="delete-recordings"
         >Delete recordings…</Button

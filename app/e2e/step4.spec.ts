@@ -330,7 +330,7 @@ test('a session on an older method is recomputed from its stored recording', asy
     },
   );
   await expect(page.getByTestId('recompute-done')).toContainText(
-    '1 has no recording',
+    '1 session has no recording',
   );
   // the old numbers are gone: the fixture's real ones replaced 111 Hz / 0.5
   await expect(page.getByTestId('session-row').first()).not.toContainText(

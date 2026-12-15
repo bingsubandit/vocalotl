@@ -9,15 +9,8 @@
 @media (max-width:639px){.sstate{padding:var(--sp-3) var(--sp-4)}}
 </style></head>
 <body data-page="settings"><div class="app"><main class="main"><div class="set">
-<div class="pagehead"><div><div class="sub">Settings · Cloud sync</div><h1>Sync status, every state</h1></div></div>
-<p class="muted sm">The status row sits under the account in Settings. Vocalotl works without it. Each cloud storage option gets this same row.</p>
+<div class="pagehead"><div><div class="sub">Settings · Cloud sync</div><h1>Sync states</h1></div></div>
 <section class="card group" aria-labelledby="g1"><h2 id="g1">Status row</h2><div id="rows"></div></section>
-<section class="card" aria-labelledby="g2"><div class="card-head"><span class="ico" data-i="info" data-s="18"></span><h2 id="g2">How the states behave</h2></div>
- <ul class="facts">
-  <li><span class="fi" data-i="refresh-cw" data-s="22"></span><div><b>Sign-in can expire</b><span class="d">Google can ask you to sign in again after a few days. Sync stays paused until you do.</span></div></li>
-  <li><span class="fi" data-i="hard-drive" data-s="22"></span><div><b>Vocalotl works without a connection</b><span class="d">You can record, see results and play recordings in every state.</span></div></li>
-  <li><span class="fi" data-i="eye-off" data-s="22"></span><div><b>Recordings follow one setting</b><span class="d">Only Where recordings go sends audio. The results switch never sends audio.</span></div></li>
- </ul></section>
 </div></main></div>
 <script>shell();
 document.getElementById('rows').innerHTML=['ok','pending','failed','reconnect','offline'].map(k=>`<div class="sstate"><span data-i="${SYNC[k].i}" data-s="22" style="color:var(--text-muted)"></span><div class="t"><div class="sync"><span class="st">${syncStatus(k)}</span></div><span class="d">${SYNC[k].d}</span></div><div class="row" style="gap:var(--sp-2);flex-wrap:wrap">${syncButtons(k)}</div></div>`).join('');

@@ -73,7 +73,7 @@ function session(s: Seed) {
             {
               id: 'bandlimit',
               level: 'problem',
-              title: 'This microphone cuts off high sounds.',
+              title: 'This microphone does not pick up high sounds.',
               fix: 'Use the built-in or a wired microphone.',
               effect: 'The effect on resonance is not known yet.',
             },
@@ -169,7 +169,7 @@ test('every session has a page: open one from Progress, step with the arrows, op
   await expect(page).toHaveURL(/#\/session\/s6$/);
   await expect(page.getByTestId('waveform')).toBeVisible();
   await expect(page.getByTestId('session-title')).not.toHaveText(
-    'Your voice today',
+    'Your result today',
   );
   await page.getByTestId('prev-session').click();
   await expect(page.getByText('Session 5 of 7')).toBeVisible();
@@ -275,7 +275,7 @@ test('the result right after a fake-microphone recording is its session page, an
   );
   await page.getByTestId('stop-reading').click();
   await expect(page.getByTestId('session-title')).toHaveText(
-    'Your voice today',
+    'Your result today',
     { timeout: 90_000 },
   );
   await expect(page).toHaveURL(/#\/session\/.+/);
@@ -299,7 +299,7 @@ test('the result right after a fake-microphone recording is its session page, an
   await expect(page.getByText('Session 3 of 3')).toBeVisible();
   await expect(page.getByTestId('saved-badge')).toHaveCount(0);
   await expect(page.getByTestId('session-title')).not.toHaveText(
-    'Your voice today',
+    'Your result today',
   );
 });
 
@@ -353,7 +353,7 @@ test('the result header belongs to the just-recorded session and ends at the fir
   });
   const hash = await page.evaluate(() => location.hash);
   await expect(page.getByTestId('session-title')).toHaveText(
-    'Your voice today',
+    'Your result today',
   );
   // away and straight back in one task: both hashchange events run, the first one ends the result state
   await page.evaluate((h) => {
@@ -362,7 +362,7 @@ test('the result header belongs to the just-recorded session and ends at the fir
   }, hash);
   await expect(page).toHaveURL(new RegExp(`${hash.replace(/[/#]/g, '\\$&')}$`));
   await expect(page.getByTestId('session-title')).not.toHaveText(
-    'Your voice today',
+    'Your result today',
   );
   await expect(page.getByTestId('saved-badge')).toHaveCount(0);
   await expect(page.getByText(/Session 1 of 1/)).toBeVisible();
