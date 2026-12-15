@@ -1,0 +1,379 @@
+{
+ "also_in_other_subsets": 0,
+ "chosen": {
+  "06b422226ddcbff5": [
+   1,
+   2
+  ],
+  "09d129e07097245c": [
+   0,
+   1
+  ],
+  "0ce9e5ce96f68d47": [
+   6,
+   0
+  ],
+  "10ce066813bee08b": [
+   0,
+   2
+  ],
+  "271976c5c41fb73d": [
+   0,
+   1
+  ],
+  "29820ee9dfda761b": [
+   0,
+   1
+  ],
+  "37fdacd0e4ae661e": [
+   0,
+   1
+  ],
+  "3911a26da2f99d2d": [
+   0,
+   1
+  ],
+  "53d87f84726db89d": [
+   0,
+   1
+  ],
+  "74459e224fc7a208": [
+   0,
+   1
+  ],
+  "86c7029f94657e80": [
+   2,
+   0
+  ],
+  "89c69363217a23e9": [
+   0,
+   1
+  ],
+  "8be9335291a14719": [
+   1,
+   0
+  ],
+  "8d2fb984356e80c6": [
+   1,
+   0
+  ],
+  "8f4380ab7a64f545": [
+   0,
+   2
+  ],
+  "98f6e5e9a74b503e": [
+   0,
+   1
+  ],
+  "9fb04ff8e6a00ba2": [
+   0,
+   1
+  ],
+  "ad0bd764e13754e1": [
+   0,
+   3
+  ],
+  "afdb84b57b78fb2c": [
+   4,
+   0
+  ],
+  "c8c9f32ae299a471": [
+   1,
+   0
+  ],
+  "cde068005adf38eb": [
+   0,
+   3
+  ],
+  "d4d1d084c9d4913c": [
+   0,
+   2
+  ],
+  "d68203c22443825a": [
+   1,
+   2
+  ],
+  "d9101e5b1fd4c1b4": [
+   0,
+   2
+  ],
+  "d9615c30f1a4d78e": [
+   0,
+   2
+  ],
+  "e8ca0651f5a67847": [
+   0,
+   1
+  ],
+  "ed054f8549ea8669": [
+   0,
+   1
+  ],
+  "f352790df8391873": [
+   0,
+   1
+  ],
+  "fbe5cae2d87b4fce": [
+   1,
+   0
+  ],
+  "fed2027843641235": [
+   2,
+   0
+  ]
+ },
+ "eligible": {
+  "F": 23,
+  "M": 82
+ },
+ "exclusions_sha256": "434316f55ec177ffb65a6abbfb4fc3e25bd3136e0d73b89e4e0102f09f0fdc6b",
+ "fold": "4",
+ "libri": {},
+ "private_selection_sha256": "2ca56abe860197aa02b24ab08025079f037711da301993405233e565fc1fd331",
+ "r3_drop_list_sha256": "2c6664b1c6adeb094493cfcc1cc9d3f7820facc2aeaef0c315b5abc0cf5ec0eb",
+ "rule": "Candidates: speakers of fold 4 of data/splits/m3_speakers_commonvoice.json labelled F or M, not in data/validation/exclusions_commonvoice.json or the R3 drop list, with at least 2 sessions of at least 12 clips (session: clips sorted by the number N of common_voice_<locale>_<N>.mp3, a new session where consecutive numbers differ by more than 50000). Per label, candidates are ordered by sha256(\"20261214:commonvoice:<speaker>\") and the first 15 are taken. The two largest sessions (ties to the earlier) are fetched, at most 24 clips each, lowest N first; S1 is the larger. Amendment 6 of bench/PREREGISTRATION_v3.md.",
+ "seed": 20261214,
+ "sessions": {
+  "06b422226ddcbff5": [
+   3,
+   21,
+   14
+  ],
+  "09d129e07097245c": [
+   60,
+   20
+  ],
+  "0ce9e5ce96f68d47": [
+   150,
+   100,
+   8,
+   3,
+   111,
+   87,
+   214,
+   43
+  ],
+  "10ce066813bee08b": [
+   569,
+   116,
+   142,
+   24,
+   6,
+   2
+  ],
+  "271976c5c41fb73d": [
+   24,
+   20,
+   14,
+   14,
+   4,
+   10
+  ],
+  "29820ee9dfda761b": [
+   23,
+   15
+  ],
+  "37fdacd0e4ae661e": [
+   35,
+   24
+  ],
+  "3911a26da2f99d2d": [
+   132,
+   14
+  ],
+  "53d87f84726db89d": [
+   15,
+   15
+  ],
+  "74459e224fc7a208": [
+   120,
+   15,
+   15,
+   5
+  ],
+  "86c7029f94657e80": [
+   25,
+   24,
+   102,
+   15
+  ],
+  "89c69363217a23e9": [
+   286,
+   50
+  ],
+  "8be9335291a14719": [
+   14,
+   16
+  ],
+  "8d2fb984356e80c6": [
+   13,
+   25,
+   10
+  ],
+  "8f4380ab7a64f545": [
+   867,
+   15,
+   153,
+   106,
+   24,
+   15,
+   39,
+   19,
+   7,
+   30
+  ],
+  "98f6e5e9a74b503e": [
+   112,
+   28
+  ],
+  "9fb04ff8e6a00ba2": [
+   36,
+   20
+  ],
+  "ad0bd764e13754e1": [
+   577,
+   16,
+   18,
+   24
+  ],
+  "afdb84b57b78fb2c": [
+   157,
+   49,
+   93,
+   113,
+   432,
+   22
+  ],
+  "c8c9f32ae299a471": [
+   49,
+   661
+  ],
+  "cde068005adf38eb": [
+   64,
+   4,
+   4,
+   20,
+   5,
+   7,
+   8,
+   10,
+   3
+  ],
+  "d4d1d084c9d4913c": [
+   77,
+   9,
+   27
+  ],
+  "d68203c22443825a": [
+   5,
+   93,
+   53
+  ],
+  "d9101e5b1fd4c1b4": [
+   50,
+   3,
+   48,
+   4,
+   9,
+   24,
+   10,
+   1,
+   1
+  ],
+  "d9615c30f1a4d78e": [
+   54,
+   19,
+   20
+  ],
+  "e8ca0651f5a67847": [
+   350,
+   143
+  ],
+  "ed054f8549ea8669": [
+   83,
+   15
+  ],
+  "f352790df8391873": [
+   82,
+   35,
+   34
+  ],
+  "fbe5cae2d87b4fce": [
+   54,
+   57
+  ],
+  "fed2027843641235": [
+   58,
+   49,
+   67,
+   15
+  ]
+ },
+ "sex": {
+  "06b422226ddcbff5": "M",
+  "09d129e07097245c": "F",
+  "0ce9e5ce96f68d47": "F",
+  "10ce066813bee08b": "M",
+  "271976c5c41fb73d": "F",
+  "29820ee9dfda761b": "M",
+  "37fdacd0e4ae661e": "M",
+  "3911a26da2f99d2d": "M",
+  "53d87f84726db89d": "F",
+  "74459e224fc7a208": "M",
+  "86c7029f94657e80": "M",
+  "89c69363217a23e9": "F",
+  "8be9335291a14719": "M",
+  "8d2fb984356e80c6": "M",
+  "8f4380ab7a64f545": "F",
+  "98f6e5e9a74b503e": "F",
+  "9fb04ff8e6a00ba2": "F",
+  "ad0bd764e13754e1": "F",
+  "afdb84b57b78fb2c": "F",
+  "c8c9f32ae299a471": "M",
+  "cde068005adf38eb": "M",
+  "d4d1d084c9d4913c": "M",
+  "d68203c22443825a": "F",
+  "d9101e5b1fd4c1b4": "F",
+  "d9615c30f1a4d78e": "M",
+  "e8ca0651f5a67847": "M",
+  "ed054f8549ea8669": "F",
+  "f352790df8391873": "F",
+  "fbe5cae2d87b4fce": "F",
+  "fed2027843641235": "M"
+ },
+ "splits_sha256": "dfc0c3bf7400ea38dd5f5c5171e1ec5e8f50a829ecbf0b8714436e2f723b35b9",
+ "subset": {
+  "06b422226ddcbff5": "britis-0fe481c3",
+  "09d129e07097245c": "americ-079c33be",
+  "0ce9e5ce96f68d47": "americ-079c33be",
+  "10ce066813bee08b": "south-9d6029b6",
+  "271976c5c41fb73d": "south-9d6029b6",
+  "29820ee9dfda761b": "americ-34c3c133",
+  "37fdacd0e4ae661e": "americ-34c3c133",
+  "3911a26da2f99d2d": "americ-34c3c133",
+  "53d87f84726db89d": "austra-c6a1c1a1",
+  "74459e224fc7a208": "britis-0fe481c3",
+  "86c7029f94657e80": "americ-34c3c133",
+  "89c69363217a23e9": "americ-079c33be",
+  "8be9335291a14719": "south-9d6029b6",
+  "8d2fb984356e80c6": "americ-34c3c133",
+  "8f4380ab7a64f545": "americ-079c33be",
+  "98f6e5e9a74b503e": "americ-079c33be",
+  "9fb04ff8e6a00ba2": "britis-0fe481c3",
+  "ad0bd764e13754e1": "americ-079c33be",
+  "afdb84b57b78fb2c": "americ-079c33be",
+  "c8c9f32ae299a471": "americ-34c3c133",
+  "cde068005adf38eb": "americ-34c3c133",
+  "d4d1d084c9d4913c": "britis-0fe481c3",
+  "d68203c22443825a": "americ-079c33be",
+  "d9101e5b1fd4c1b4": "americ-079c33be",
+  "d9615c30f1a4d78e": "americ-34c3c133",
+  "e8ca0651f5a67847": "americ-34c3c133",
+  "ed054f8549ea8669": "americ-079c33be",
+  "f352790df8391873": "americ-079c33be",
+  "fbe5cae2d87b4fce": "americ-079c33be",
+  "fed2027843641235": "britis-0fe481c3"
+ },
+ "vctk": [],
+ "world": []
+}
