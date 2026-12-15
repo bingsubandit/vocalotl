@@ -488,7 +488,7 @@ The milestones are internal checkpoints; Release 1 is the first public build. Wo
 1. Root `LICENSE` (MIT, "Copyright (c) 2026 Vocalotl contributors"); `app/package.json` licence field; README, self-hosting guide and the in-app credits agree.
 2. Asset inventory reconciling `ATTRIBUTION.md`, `crates/align/DATA_LICENCES.md` and what `pages.yml` actually deploys; training inputs listed apart from distributed files; the alignment label source and the passage text checked separately. An asset with unclear status is replaced before any claim is made about it.
 3. README and this plan's opening state available, experimental and planned capabilities separately.
-4. Hosting origin: list every site served from the same origin (other project sites of the same account share browser storage with this one). If isolation is needed, move to a separate free Pages origin before sync is registered with a provider (OAuth origins are bound to it), with an export/import migration path.
+4. Hosting origin: list every site served from the same origin (other project sites of the same account share browser storage with this one). Owner decision (2026-12-15): the owner creates a GitHub organisation and the repo moves there, so the site gets its own origin (orgname.github.io) before any OAuth origin is registered (OAuth origins are bound to it). Migration is by export/import. Timing: after the running extraction and the owner's listening session finish.
 5. Non-commercial dataset terms versus MIT: weights or clips derived from non-commercial sources ship as separately licensed files, never under the MIT grant; the aligner weights need a licence check (open item).
 6. The listening audit (`#/listen`) and its clips leave the public build and get their own build; the gallery route too.
 
@@ -498,7 +498,7 @@ The milestones are internal checkpoints; Release 1 is the first public build. Wo
 2. Upgrade: existing local data is kept and explained; the app asks before saving any new audio or syncing old data.
 3. Full reset clears every Vocalotl-owned key (sessions, audio, targets, preferences, interrupted work) after an inventory of keys; audio-only deletion stays separate; other sites' data untouched.
 4. Export: measurements-only by default, audio by separate opt-in, with a warning that the file is readable; old exports round-trip; malformed files never overwrite history.
-5. Sync: browser-direct to the user's own Google Drive application data folder (`drive.appdata` scope), loaded only when requested; on-device authenticated encryption with a user-held recovery secret; explicit "Sync now" with pending, failed, last-success and reconnect states; stable ids, revisions, deletion markers and conflict handling; disconnect clears credentials. In-app inspection, restore, export and deletion of the hidden folder. Independent security review of key handling before launch. Self-hosters get setup instructions.
+5. Sync: browser-direct to the user's own Google Drive application data folder (`drive.appdata` scope), loaded only when requested; on-device authenticated encryption with a user-held recovery secret; explicit "Sync now" with pending, failed, last-success and reconnect states; stable ids, revisions, deletion markers and conflict handling; disconnect clears credentials. In-app inspection, restore, export and deletion of the hidden folder. Security review before launch, done by an AI security-review agent (owner decision, 2026-12-15; not an independent human review), scoped to key derivation and storage, AEAD use, token handling, origin and CSP, and logging. Self-hosters get setup instructions.
 6. Method versioning (M3b decision) assumed that recordings stay on the device. With temporary takes most sessions have no audio, so a method upgrade shows a method break for them (no recompute; accepted by the owner); the trend display must make that break clear.
 
 Privacy acceptance tests (production build, CI with mock endpoints and synthetic audio only): fresh visit request log (no analytics, third-party scripts or user data); offline core use after assets load; reference playback only after an explicit action, with no session id or measurement in the request; retention and deletion across reload and a second tab; the consent matrix (fresh install, upgrade, private session, all four local/cloud audio combinations); sync and recovery (second device, wrong key, corrupted ciphertext, expired authorisation, quota, account switch, concurrent edits, delete then reconnect); portability.
@@ -539,7 +539,7 @@ Wording after the tests pass: "Your voice is analysed on this device. If you ena
 
 ### M8 Release pilot (new)
 
-Internal QA on iOS Safari, Android Chrome and desktop across the whole workflow, then a small consented formative round with people across goals (including no-label and switching users) before any training-outcome claim. Research sessions stay separate from the product, which has no telemetry.
+Internal QA on iOS Safari, Android Chrome and desktop across the whole workflow, then a small consented formative round with people across goals (including no-label and switching users) The pilot does not gate launch (owner, 2026-12-15); it gates only training-outcome claims. Internal QA still gates launch. Research sessions stay separate from the product, which has no telemetry.
 
 ### After Release 1
 
@@ -547,7 +547,6 @@ M5 (shifted own-voice previews, labelled synthetic and approximate, validated fo
 
 ## Open items
 
-- Open for the owner: (a) a separate Pages origin before OAuth origins are registered; (b) who does the independent security review of sync key handling; (c) whether the formative pilot gates launch.
 - Aligner weights: licence check (M7).
 - Licences of LibriSpeech and VCTK for redistributing audio clips (as opposed to only extracting measures from them); Common Voice clips are never playable.
 - Full texts and per-speaker tables of the published studies.
