@@ -15,7 +15,12 @@
     type Flag,
   } from './lib/quality';
   import { loadReference, type Reference } from './lib/reference';
-  import { newId, saveSessionWithAudio, type Session } from './lib/storage';
+  import { listSessions, newId, type Session } from './lib/storage';
+  import { saveTake } from './lib/destination';
+  import { savePlan } from './lib/storageSettings';
+  import { storageSettings, updateSettings } from './lib/settingsStore.svelte';
+  import FirstUse from './components/FirstUse.svelte';
+  import UpgradeNotice from './components/UpgradeNotice.svelte';
   import { bumpSessions, justSaved } from './lib/sessionsStore.svelte';
   import { applyTheme, loadTheme, type Theme } from './design/theme';
   import IconBadge from './design/IconBadge.svelte';
@@ -53,6 +58,7 @@
   const VERSION = '0.1.0';
   type Step =
     | 'start'
+    | 'first-use'
     | 'check-intro'
     | 'checking'
     | 'check-result'
@@ -90,6 +96,7 @@
 
   // Focus mode (sound check, reading): navigation is hidden, a stepper and a close button take its place.
   const FOCUS_STEPS: Step[] = [
+    'first-use',
     'check-intro',
     'checking',
     'check-result',
@@ -100,7 +107,39 @@
   const stepIndex = $derived(
     step === 'passage' || step === 'recording' ? 1 : 0,
   );
-  const STEPS = ['Sound check', 'Read', 'Result'];
+  // "Before you record" is a step of the first recording only; it names itself in the stepper, as in its mockup.
+  const STEPS = $derived(
+    step === 'first-use'
+      ? ['Before you start', 'Sound check', 'Read']
+      : ['Sound check', 'Read', 'Result'],
+  );
+
+  // People with data from before the storage settings get a one-time notice on Home (nothing is moved or deleted).
+  let upgrade = $state<{ sessions: number; recordings: number } | null>(null);
+  let upgradeCheck: Promise<void> = Promise.resolve();
+  onMount(() => {
+    if (storageSettings.introduced) return;
+    upgradeCheck = listSessions().then(
+      (all) => {
+        if (all.length > 0 && !storageSettings.introduced)
+          upgrade = {
+            sessions: all.length,
+            recordings: all.filter((x) => x.audio).length,
+          };
+      },
+      () => {},
+    );
+  });
+  function closeUpgrade(keep: boolean) {
+    updateSettings(
+      keep ? { introduced: true, keepRecordings: true } : { introduced: true },
+    );
+    upgrade = null;
+  }
+  async function firstUseDone() {
+    updateSettings({ introduced: true });
+    await startMic();
+  }
   let leaveOpen = $state(false);
   const recording = $derived(step === 'recording');
   const clock = $derived(fmtClock(elapsed));
@@ -202,6 +241,12 @@
   }
   async function startMic() {
     error = '';
+    // The first recording starts with "Before you record"; the microphone is asked for after it.
+    if (!storageSettings.introduced) {
+      await upgradeCheck;
+      if (!upgrade) step = 'first-use'; // otherwise the upgrade notice is up and answers first
+      return;
+    }
     try {
       await openChosen(savedMic());
       step = 'check-intro';
@@ -333,23 +378,37 @@
         methodVersion: METHOD_VERSION,
       };
       try {
-        // The recording is kept at 16 kHz mono (lib/pcm.ts) so a later method can recompute the session.
+        // What is stored follows the storage settings (lib/storageSettings.ts, savePlan): the recording only with
+        // Keep recordings, the result only with Keep progress. The rest stays in memory until the page closes.
+        const settings = $state.snapshot(storageSettings);
         let pcm: Int16Array | null = null;
-        try {
-          pcm = toInt16(rate === RATE ? audio : await resample16k(audio, rate));
-        } catch {
-          pcm = null;
+        if (savePlan(settings).recording) {
+          // The recording is kept at 16 kHz mono (lib/pcm.ts) so a later method can recompute the session.
+          try {
+            pcm = toInt16(
+              rate === RATE ? audio : await resample16k(audio, rate),
+            );
+          } catch {
+            pcm = null;
+          }
         }
-        const saved = await saveSessionWithAudio(
+        const saved = await saveTake(
+          settings,
           $state.snapshot(s) as Session,
           pcm,
         );
-        bumpSessions();
-        justSaved.id = s.id;
-        justSaved.note = saved.audioSaved
-          ? ''
-          : 'Your result is saved, but the recording is not. There was not enough space. Delete old recordings in Settings to free space.';
-        unsaved = null;
+        if (saved.progressSaved) {
+          bumpSessions();
+          justSaved.id = s.id;
+          justSaved.note = saved.recordingFailed
+            ? 'Your result is saved, but the recording is not. There was not enough space. Delete old recordings in Settings to free space.'
+            : '';
+          unsaved = null;
+        } else {
+          unsaved = s;
+          unsavedNote =
+            'This result is not saved. You can see it now, but it will be gone when you close the page.';
+        }
       } catch {
         unsaved = s;
         unsavedNote =
@@ -399,6 +458,7 @@
       steps={STEPS}
       current={stepIndex}
       onclose={leave}
+      closeLabel={step === 'first-use' ? 'Back' : undefined}
       mic={micLabel}
       {mics}
       {micId}
@@ -496,6 +556,8 @@
         onfile={onFile}
         onopen={openSession}
       />
+    {:else if step === 'first-use'}
+      <FirstUse oncontinue={() => void firstUseDone()} />
     {:else if step === 'check-intro' || step === 'checking' || step === 'check-result'}
       <SoundCheck
         stage={
@@ -569,6 +631,15 @@
       />
     </div>
   {/key}
+{/if}
+
+{#if upgrade && router.route === 'home' && step === 'start'}
+  <UpgradeNotice
+    sessions={upgrade.sessions}
+    recordings={upgrade.recordings}
+    onkeep={() => closeUpgrade(true)}
+    onclose={() => closeUpgrade(false)}
+  />
 {/if}
 
 <ConfirmDialog

@@ -2,6 +2,8 @@
   // Focus mode (sound check, reading): navigation is hidden; this bar carries a close button and the stepper
   // (Sound check, Read, Result). `current` is the 0-based step in progress.
   import X from '@lucide/svelte/icons/x';
+  import ArrowLeft from '@lucide/svelte/icons/arrow-left';
+  import Button from './Button.svelte';
   import Check from '@lucide/svelte/icons/check';
   import IconButton from './IconButton.svelte';
   import MicPicker from './MicPicker.svelte';
@@ -10,6 +12,7 @@
     steps,
     current,
     onclose,
+    closeLabel,
     mic,
     mics = [],
     micId,
@@ -20,6 +23,8 @@
     steps: string[];
     current: number;
     onclose: () => void;
+    /** Set: the leading control is a text button with an arrow ("Back") instead of the close icon. */
+    closeLabel?: string;
     /** Name of the microphone in use, shown top right as a picker. */
     mic?: string;
     mics?: MicInfo[];
@@ -33,12 +38,22 @@
 </script>
 
 <header class="fhead">
-  <IconButton
-    icon={X}
-    label="Close"
-    onclick={onclose}
-    data-testid="focus-close"
-  />
+  {#if closeLabel}
+    <Button
+      variant="ghost"
+      icon={ArrowLeft}
+      onclick={onclose}
+      data-testid="focus-close"
+      >{closeLabel}</Button
+    >
+  {:else}
+    <IconButton
+      icon={X}
+      label="Close"
+      onclick={onclose}
+      data-testid="focus-close"
+    />
+  {/if}
   <ol class="stepper" aria-label="Steps">
     {#each steps as s, i (s)}
       {#if i > 0}
@@ -95,7 +110,8 @@
     backdrop-filter: blur(12px);
     border-bottom: 1px solid var(--border);
   }
-  .fhead :global(.iconbtn) {
+  .fhead > :global(.iconbtn),
+  .fhead > :global(.btn) {
     justify-self: start;
   }
   .end {

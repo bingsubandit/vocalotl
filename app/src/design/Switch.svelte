@@ -4,16 +4,31 @@
   let {
     checked = $bindable(false),
     label,
+    labelledby,
     ...rest
-  }: { checked?: boolean; label: string; [k: string]: unknown } = $props();
+  }: {
+    checked?: boolean;
+    /** Visible label, shown beside the switch. */
+    label?: string;
+    /** Instead of `label`: the id of a heading elsewhere that names this switch. */
+    labelledby?: string;
+    [k: string]: unknown;
+  } = $props();
   const uid = $props.id();
 </script>
 
 <span class="swrow">
-  <Switch.Root bind:checked class="switch" aria-labelledby="{uid}-l" {...rest}>
+  <Switch.Root
+    bind:checked
+    class="switch"
+    aria-labelledby={labelledby ?? `${uid}-l`}
+    {...rest}
+  >
     <Switch.Thumb class="thumb" />
   </Switch.Root>
-  <span id="{uid}-l" class="swlabel">{label}</span>
+  {#if label}
+    <span id="{uid}-l" class="swlabel">{label}</span>
+  {/if}
 </span>
 
 <style>

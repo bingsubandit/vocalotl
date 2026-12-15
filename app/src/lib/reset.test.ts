@@ -109,12 +109,13 @@ describe('storage inventory', () => {
       .map((f) => f.slice(root.length + 1))
       .sort();
 
-  it('localStorage is used only by theme, micpref, progress (targets) and reset', () => {
+  it('localStorage is used only by theme, micpref, progress (targets), the storage settings and reset', () => {
     expect(users(/\blocalStorage\b/)).toEqual([
       'design/theme.ts',
       'lib/micpref.ts',
       'lib/progress.ts',
       'lib/reset.ts',
+      'lib/storageSettings.ts',
     ]);
   });
   it('IndexedDB is opened only by storage, listen and reset', () => {

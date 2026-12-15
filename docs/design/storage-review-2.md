@@ -1,5 +1,13 @@
 # Owner review round 2: storage and sync mockups
 
+## Approval
+
+Owner (2026-12-15), verbatim:
+
+> "Much better designs approved"
+
+Build step 1 (settings model, "Before you record", upgrade notice; local storage only) follows these mockups.
+
 Quotes verbatim.
 
 > "Designs are still a little confusing. Like buttons with lots of words in them instead of standard colors and naming. For example having a "don't use this rocording" instead of a normal delete. And it doesn't clearly separate the three decisions: should we store your voice? should we store your progress? where do we store it?"
@@ -17,34 +25,34 @@ Quotes verbatim.
 
 ## Words on screen, 1440 px, before (commit c5e7701) and after
 
-| Screen | Before | After |
-|---|---|---|
-| Before you record (first use) | 155 | 72 |
-| Sound check (whole page; storage part 20 to 3) | 47 | 32 |
-| Result status line | 24 | 6 |
-| Settings, Your data to Export (signed in) | 491 | 135 |
-| Settings, same, signed out | not counted | 102 |
-| Upgrade notice | 79 | 27 |
-| Delete everything dialog | 62 | 23 |
+| Screen                                         | Before      | After |
+| ---------------------------------------------- | ----------- | ----- |
+| Before you record (first use)                  | 155         | 72    |
+| Sound check (whole page; storage part 20 to 3) | 47          | 32    |
+| Result status line                             | 24          | 6     |
+| Settings, Your data to Export (signed in)      | 491         | 135   |
+| Settings, same, signed out                     | not counted | 102   |
+| Upgrade notice                                 | 79          | 27    |
+| Delete everything dialog                       | 62          | 23    |
 
 Settings is at 27 percent of before; first use 46 percent. The sound check is mostly the existing meter and chips, which keep their approved wording.
 
 ## Before and after: buttons and labels
 
-| Where | Before | After |
-|---|---|---|
-| Result | Don't save this session / Save this session (toggle) | Delete (red), then Undo toast |
-| Sound check | Save as usual / Don't save anything (segmented) | Save this session (switch) |
-| Settings | Move 3 recordings / Keep them here | Move / Keep here |
-| Settings | Sign out… / Delete…, Delete everywhere… | Sign out / Delete / Delete everything |
-| Settings | Open list | View |
-| Settings | Stop saving (button row) | Removed: it is the Keep recordings switch |
-| Settings | Where recordings go (radio of 3 with Don't keep) | Keep recordings, Keep progress, Where to store |
-| Upgrade notice | Open settings / Continue without keeping / Keep recordings in this browser | Not now / Keep recordings |
-| Delete dialog | Keep my data / Delete everywhere | Cancel / Delete everything |
-| Session page | Update this session; Delete recording only…; Download recording (WAV); Delete session… | Update; Delete recording; Download; Delete session |
-| Sync states | Try again | Retry |
-| Sound check | Gating: checking / Processing: checking | Microphone: checking |
+| Where          | Before                                                                                 | After                                              |
+| -------------- | -------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| Result         | Don't save this session / Save this session (toggle)                                   | Delete (red), then Undo toast                      |
+| Sound check    | Save as usual / Don't save anything (segmented)                                        | Save this session (switch)                         |
+| Settings       | Move 3 recordings / Keep them here                                                     | Move / Keep here                                   |
+| Settings       | Sign out… / Delete…, Delete everywhere…                                                | Sign out / Delete / Delete everything              |
+| Settings       | Open list                                                                              | View                                               |
+| Settings       | Stop saving (button row)                                                               | Removed: it is the Keep recordings switch          |
+| Settings       | Where recordings go (radio of 3 with Don't keep)                                       | Keep recordings, Keep progress, Where to store     |
+| Upgrade notice | Open settings / Continue without keeping / Keep recordings in this browser             | Not now / Keep recordings                          |
+| Delete dialog  | Keep my data / Delete everywhere                                                       | Cancel / Delete everything                         |
+| Session page   | Update this session; Delete recording only…; Download recording (WAV); Delete session… | Update; Delete recording; Download; Delete session |
+| Sync states    | Try again                                                                              | Retry                                              |
+| Sound check    | Gating: checking / Processing: checking                                                | Microphone: checking                               |
 
 ## Pass 5: ux-copy and design critique
 
