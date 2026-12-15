@@ -1,0 +1,7 @@
+body { font: 16px/1.5 system-ui, sans-serif; margin: 0; padding: 1rem; color: #111; background: #fff; }
+main { max-width: 40rem; margin: 0 auto; }
+.buttons { display: flex; flex-direction: column; gap: 0.5rem; }
+button { min-height: 44px; font: inherit; padding: 0.5rem 1rem; text-align: left; cursor: pointer; }
+button:focus-visible { outline: 3px solid #0b57d0; outline-offset: 2px; }
+#results { padding-left: 1.5rem; word-break: break-word; }
+#results li { margin-bottom: 0.25rem; }
