@@ -133,10 +133,7 @@ def main():
         )
     except Exception as e:
         raise SystemExit(f"MDC API download request failed: {type(e).__name__}")
-    resp = urllib.request.urlopen(
-        urllib.request.Request(url, headers={"User-Agent": "vocalotl-extract"}),
-        timeout=300,
-    )
+    resp = ResumableStream(url, size)
     allh, sums, k, total = hashlib.sha256(), [], 0, 0
     done = False
     while not done:

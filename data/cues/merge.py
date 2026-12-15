@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Merges the shard JSONLs of one corpus into a versioned table. Standard library only.
-Usage: merge.py CORPUS IN_DIR OUT_DIR VERSION [--rosters ../splits/rosters.tsv]
+Usage: merge.py CORPUS IN_DIR OUT_DIR VERSION [--rosters ../splits/rosters.tsv] [--drop DROP_CLIENTS.json]
 Writes OUT_DIR/<corpus>.speakers.<version>.jsonl (speaker lines, committed), OUT_DIR/<corpus>.utterances.<version>.jsonl.gz (release asset, not committed)
 and OUT_DIR/<corpus>.stats.<version>.json (counts, hours, failures by reason, pipeline versions, sha256 of both tables).
 A speaker present twice (Common Voice: the same client in two accent subsets) is kept once: the line with more usable utterances (ties: first by file name).
-Speaker lines get libritts_p_sum and libritts_p_majority from the roster file when it has them (LibriSpeech; no relabelling, `meta.sex` stays the corpus label)."""
+--drop: the R3 list of hashed Common Voice client ids (private, from the release cv-r3): their speaker and utterance lines are removed (counted in stats `dropped_r3`), so one list applies to shards
+extracted with an older list too. Speaker lines get libritts_p_sum and libritts_p_majority from the roster file when it has them (LibriSpeech; no relabelling, `meta.sex` stays the corpus label)."""
 
 import collections, glob, gzip, hashlib, json, os, sys
 
@@ -19,12 +20,19 @@ def main():
             f = l.split("\t")
             if i and f[0] == corpus:
                 ros[f[1]] = f
+    drop = set()
+    if "--drop" in sys.argv:
+        drop = set(json.load(open(sys.argv[sys.argv.index("--drop") + 1]))["sids"])
+    dropped = set()
     spk, utt, fails, versions = {}, [], collections.Counter(), collections.Counter()
     n_utt = n_ok = 0
     hours = 0.0
     for p in sorted(glob.glob(f"{indir}/**/*.jsonl", recursive=True)):
         for l in open(p, encoding="utf-8"):
             r = json.loads(l)
+            if r["speaker"] in drop:
+                dropped.add(r["speaker"])
+                continue
             versions[json.dumps(r["version"], sort_keys=True)] += 1
             if r["kind"] == "utterance":
                 utt.append(l)
@@ -72,6 +80,7 @@ def main():
         "hours_ok_speakers": round(
             sum(r["quality"]["duration_s"] for r in ok_spk) / 3600, 1
         ),
+        "dropped_r3": len(dropped),
         "failures": {f"{k[0]}: {k[1]}": v for k, v in fails.most_common()},
         "pipeline_versions": {k: v for k, v in versions.items()},
         "sha256": {os.path.basename(sp): sha(sp), os.path.basename(up): sha(up)},
