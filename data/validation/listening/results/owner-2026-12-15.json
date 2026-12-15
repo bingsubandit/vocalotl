@@ -1,0 +1,26 @@
+{
+ "schema": "vocalotl-listening-score/1",
+ "items_rated": 62,
+ "speakers_rated": 52,
+ "unsure": 0,
+ "multi": 0,
+ "test_retest": {
+  "repeated_items": 10,
+  "numeric_pairs": 10,
+  "icc_2_1": 0.949,
+  "icc_3_1": 0.949
+ },
+ "controls": {
+  "n": 26,
+  "agree": 25,
+  "opposite": 0,
+  "neutral": 1,
+  "agreement": 0.962,
+  "wilson95": [
+   0.811,
+   0.993
+  ],
+  "auc": 1.0
+ },
+ "proposed_exclusions": {}
+}

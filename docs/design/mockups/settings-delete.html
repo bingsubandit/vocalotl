@@ -5,14 +5,13 @@
 <body style="overflow:hidden">
 <iframe class="backdrop" id="bg" title="" aria-hidden="true" tabindex="-1"></iframe>
 <div class="scrim"><div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="t" aria-describedby="d">
- <div class="dh"><span class="iconbadge" style="width:44px;height:44px;background:var(--danger-soft);color:var(--danger)" aria-hidden="true" data-i="trash-2"></span><div><h2 id="t">Delete everywhere?</h2></div></div>
- <p class="sm" id="d">This cannot be undone. It deletes:</p>
+ <div class="dh"><span class="iconbadge" style="width:44px;height:44px;background:var(--danger-soft);color:var(--danger)" aria-hidden="true" data-i="trash-2"></span><div><h2 id="t">Delete everything?</h2></div></div>
+ <p class="sm" id="d">This cannot be undone.</p>
  <ul class="facts">
-  <li><span class="fi" data-i="hard-drive" data-s="20"></span><div><b>On this device</b><span class="d">7 sessions with their results, and 3 recordings (4.1 MB).</span></div></li>
-  <li><span class="fi" data-i="cloud" data-s="20"></span><div><b>In Google Drive · name@example.com</b><span class="d">Everything Vocalotl saved in the app folder. This browser is then signed out.</span></div></li>
+  <li><span class="fi" data-i="hard-drive" data-s="20"></span><div style="align-self:center"><b>This device: 7 sessions, 3 recordings</b></div></li>
+  <li><span class="fi" data-i="cloud" data-s="20"></span><div style="align-self:center"><b>Google Drive: name@example.com</b></div></li>
  </ul>
- <div class="notice info"><span data-i="info" data-s="18"></span><div>Not deleted: files you exported, and data on other devices. Delete those yourself.</div></div>
  <div class="field"><label for="c">Type DELETE to confirm</label><div class="in" id="c" style="color:var(--text)">DELETE</div></div>
- <div class="foot"><button class="btn btn-secondary">Keep my data</button><button class="btn btn-danger" data-i="trash-2" data-s="16">Delete everywhere</button></div>
+ <div class="foot"><button class="btn btn-secondary">Cancel</button><button class="btn btn-danger" data-i="trash-2" data-s="16">Delete everything</button></div>
 </div></div>
 <script>document.getElementById('bg').src='settings-data.html'+(location.search?location.search+'&':'?')+'x=1#del';</script></body></html>

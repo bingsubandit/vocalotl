@@ -23,54 +23,33 @@
 <body data-page="settings"><div class="app"><main class="main"><div class="set" id="w"></div></main></div>
 <script>shell();
 const Q=new URLSearchParams(location.search),OFF=Q.get('c')==='off',SY=Q.get('sync')||'ok';
+const REC=Q.has('rec')?Q.get('rec')==='1':!OFF, PROG=Q.get('prog')!=='0', DEST=Q.get('d')||(OFF?'browser':'drive'), SIGNED=Q.has('si')?Q.get('si')==='1':!OFF;
+const PL='Google Drive'; // provider name appears only in its own rows
 const sw=(on,id,dis)=>`<span class="switch ${on?'on':''}" role="switch" aria-checked="${on}" aria-labelledby="${id}" ${dis?'aria-disabled="true"':'tabindex="0"'}></span>`;
-const sc=(...a)=>`<span class="scope">${a.map(([i,t])=>`<span class="badge" data-i="${i}" data-s="12">${t}</span>`).join('')}</span>`;
-const DEV=['hard-drive','This device'],CLD=['cloud','Google Drive'];
-const PL='Google Drive'; // destination display name; generic strings below say "cloud storage"
-const D=Q.get('d')||(OFF?'none':'drive');
-const rad=(id,ic,t,d,extra)=>`<div class="choice" role="radio" aria-checked="${D===id}" tabindex="0"><span class="rd"></span><div><b><span data-i="${ic}" data-s="18"></span>${t}</b><span class="d">${d}</span>${extra||''}</div></div>`;
-const cloudOff=`
- <div class="srow stack"><span class="ic" data-i="cloud"></span><div class="t"><b>${PL}</b><span class="d">Save recordings, and your results if you choose, to your ${PL}. Sign in on any device to get them back. Off until you sign in.</span></div><button class="btn btn-secondary" data-i="cloud" data-s="18">Sign in with Google</button></div>
- <div class="srow"><span class="ic" data-i="shield-check"></span><div class="t"><b>Vocalotl does not see your data</b><span class="d">Your browser sends it straight to ${PL}. Vocalotl never gets your data or your password.</span></div></div>
-`;
-const cloudOn=`
- <div class="srow"><span class="acct" aria-hidden="true">N</span><div class="t"><b>${PL} · name@example.com</b><span class="d">App folder. Only Vocalotl can see it. It does not show with your other ${PL} files.</span></div><span class="badge ok" data-i="circle-check" data-s="12">Signed in</span></div>
+const row=(ic,t,d,btn,cls)=>`<div class="srow ${cls||''}"><span class="ic" data-i="${ic}"></span><div class="t"><b>${t}</b>${d?`<span class="d">${d}</span>`:''}</div>${btn||''}</div>`;
+const cloud=SIGNED?`<section class="card group" aria-labelledby="g5"><h2 id="g5">${PL}</h2>
+ <div class="srow"><span class="acct" aria-hidden="true">N</span><div class="t"><b>name@example.com</b></div><span class="badge ok" data-i="circle-check" data-s="12">Signed in</span></div>
  <div class="sstate"><div class="t"><div class="sync"><span class="st">${syncStatus(SY)}</span></div><span class="d">${SYNC[SY].d}</span></div><div class="row" style="gap:var(--sp-2);flex-wrap:wrap">${syncButtons(SY)}</div></div>
- <div class="sub-h" id="what">What is saved here</div>
- <div class="srow"><span class="ic" data-i="file-audio"></span><div class="t"><b>Recordings</b><span class="d">${D==='drive'?'New recordings are saved to '+PL+' and deleted from this device after they upload.':'New recordings are not saved here.'}</span></div></div>
- <div class="srow"><span class="ic" data-i="history"></span><div class="t"><b id="s1">Results history</b><span class="d">Also save your results to ${PL}. No audio is included.</span></div>${sw(true,'s1')}</div>
- ${D==='drive'?`<div class="srow stack"><span class="ic" data-i="hard-drive-download"></span><div class="t"><b>Move 3 recordings to ${PL}</b><span class="d">You switched from This browser. Moving uploads each recording, checks it, then deletes it from this device. Nothing moves unless you choose.</span></div><div class="btns"><button class="btn btn-primary" data-i="hard-drive-download" data-s="16">Move 3 recordings</button><button class="btn btn-secondary">Keep them here</button></div></div>`:''}
- <div class="sub-h">Saved data</div>
- <div class="srow"><span class="ic" data-i="folder-lock"></span><div class="t"><b>See what is saved</b><span class="d">The app folder does not show in ${PL}, so check it here. You can restore or export from the list.</span></div><button class="btn btn-secondary">Open list</button></div>`;
+ ${DEST==='drive'?row('hard-drive-download','Move 3 recordings and 7 sessions to '+PL,'','<div class="btns"><button class="btn btn-primary">Move</button><button class="btn btn-secondary">Keep here</button></div>'):''}
+ ${row('folder-lock','See what is saved','','<button class="btn btn-secondary">View</button>')}
+</section>`:'';
 document.getElementById('w').innerHTML=`
 <div class="pagehead"><h1>Settings</h1></div>
 <section class="card group" aria-labelledby="g1"><h2 id="g1">Appearance</h2>
- <div class="srow"><span class="ic" data-i="sun-moon"></span><div class="t"><b>Theme</b><span class="d">System follows your device</span></div>
+ <div class="srow"><span class="ic" data-i="sun-moon"></span><div class="t"><b>Theme</b></div>
   <div class="seg" role="group" aria-label="Theme"><button aria-pressed="true" data-i="monitor" data-s="16">System</button><button aria-pressed="false" data-i="sun" data-s="16">Light</button><button aria-pressed="false" data-i="moon" data-s="16">Dark</button></div></div></section>
-<section class="card group" aria-labelledby="g2"><h2 id="g2">Your data</h2>
- <div class="srow stack"><span class="ic" data-i="mic"></span><div class="t"><b id="rl">Where recordings go</b><span class="d">This applies to every new recording. To skip saving for one session, use the choice on the sound check screen.</span>
-  <fieldset class="choices one" role="radiogroup" aria-labelledby="rl" style="margin-top:var(--sp-3)">
-   ${rad('none','hourglass','Don’t keep recordings','Your results are saved. The recording is deleted when you leave the page. Default.')}
-   ${rad('browser','hard-drive','This browser','Recordings stay on this device so you can play them again. Anyone who uses this browser can play them. The browser may delete them if it runs low on space.')}
-   <div class="grouplabel">Cloud storage</div>
-   ${rad('drive','cloud','Your '+PL,'Recordings are saved to your '+PL+' and deleted from this device once they upload. Sign in on any device to play them.',OFF?'<span class="d">Choosing this asks you to sign in with Google.</span>':'')}
-  </fieldset></div></div>
- <div class="srow"><span class="ic" data-i="history"></span><div class="t"><b id="h1">Save my results in this browser</b><span class="d">Pitch and resonance for each session. Shown in Progress. If off, new sessions are not saved.${D==='drive'?' Also saved to '+PL+'.':''}</span></div>${sw(true,'h1')}</div>
- <div class="srow"><span class="ic" data-i="file-audio"></span><div class="t"><b>3 recordings on this device · 3.9 MB</b><div class="stor" aria-hidden="true"><i style="width:8%;background:var(--accent-data)"></i><i style="width:30%;background:var(--accent-data);opacity:.45"></i></div><span class="d" style="margin-top:var(--sp-1)">Sessions 0.2 MB · Recordings 3.9 MB</span></div></div>
-</section>
-<section class="card group" aria-labelledby="g5"><h2 id="g5">Cloud storage</h2>${OFF?cloudOff:cloudOn}</section>
-<section class="card group" id="del" aria-labelledby="g6"><h2 id="g6">Delete and sign out</h2>
- <div class="srow stack"><span class="ic" data-i="hard-drive"></span><div class="t"><b>Delete recordings on this device</b><span class="d">3 recordings, 3.9 MB. Your results ${OFF?'are not deleted.':'and your recordings in cloud storage are not deleted.'}</span>${sc(DEV)}</div><button class="btn btn-dout" data-i="trash-2" data-s="16">Delete…</button></div>
- <div class="srow stack ${OFF?'dis':''}"><span class="ic" data-i="cloud"></span><div class="t"><b>Delete recordings in your cloud storage</b><span class="d">${OFF?'Needs a signed-in account.':'Recordings on this device are not deleted.'}</span>${sc(CLD)}</div><button class="btn btn-dout" data-i="trash-2" data-s="16" ${OFF?'disabled':''}>Delete…</button></div>
- <div class="srow stack ${D==='none'?'dis':''}"><span class="ic" data-i="save-off"></span><div class="t"><b>Stop saving new recordings</b><span class="d">${D==='none'?'Already set to Don’t keep recordings.':'Changes Where recordings go to Don’t keep recordings. Recordings you already saved are not deleted.'}</span>${sc(['hourglass','Future recordings'])}</div><button class="btn btn-secondary" ${D==='none'?'disabled':''}>Stop saving</button></div>
- <div class="srow stack ${OFF?'dis':''}"><span class="ic" data-i="unplug"></span><div class="t"><b>Sign out of ${PL}</b><span class="d">${OFF?'Needs a signed-in account.':'Stops syncing and signs this browser out of '+PL+'. Saved recordings are not deleted. Delete them first if you want them gone.'}</span>${sc(CLD,['monitor','This browser'])}</div><button class="btn btn-secondary" data-i="unplug" data-s="16" ${OFF?'disabled':''}>Sign out…</button></div>
- <div class="srow stack danger-row"><span class="ic" data-i="trash-2"></span><div class="t"><b>Delete everywhere</b><span class="d">Deletes your results and recordings from this device${OFF?'':' and from your cloud storage, then signs out'}. Files you exported are not deleted.</span>${sc(DEV,...(OFF?[]:[CLD]))}</div><button class="btn btn-danger" data-i="trash-2" data-s="16">Delete everywhere…</button></div>
+<h2 class="sr">Your data</h2>
+${decisions({rec:REC,prog:PROG,dest:DEST,signed:SIGNED})}
+${cloud}
+<section class="card group" id="del" aria-labelledby="g6"><h2 id="g6">Delete</h2>
+ ${row('hard-drive','Recordings on this device','3 recordings, 3.9 MB','<button class="btn btn-danger-o">Delete</button>')}
+ ${row('cloud','Recordings in '+PL,'','<button class="btn btn-danger-o" '+(SIGNED?'':'disabled')+'>Delete</button>',SIGNED?'':'dis')}
+ ${row('unplug','Sign out of '+PL,'','<button class="btn btn-secondary" '+(SIGNED?'':'disabled')+'>Sign out</button>',SIGNED?'':'dis')}
+ ${row('trash-2','Everything','Your data on this device and in cloud storage.','<button class="btn btn-danger">Delete everything</button>','danger-row')}
 </section>
 <section class="card group" aria-labelledby="g7"><h2 id="g7">Export and import</h2>
- <div class="srow stack"><span class="ic" data-i="download"></span><div class="t"><b>Export</b><span class="d">Save your data as a file, to keep it or move it to another device.</span></div>
-  <label class="row sm" style="gap:var(--sp-2)"><span class="switch" role="switch" aria-checked="false" aria-labelledby="wr" tabindex="0"></span><span id="wr">Include recordings</span></label><button class="btn btn-secondary" data-i="download" data-s="16">Export</button></div>
- <div class="srow"><span class="ic" data-i="triangle-alert" style="color:var(--warn)"></span><div class="t"><span class="d">If you include recordings, anyone who opens the file can play them. Deleting data here does not delete files you already exported.</span></div></div>
- <div class="srow"><span class="ic" data-i="file-up"></span><div class="t"><b>Import</b><span class="d">Add sessions from an exported file. Recordings in the file are saved only if you choose.</span></div><button class="btn btn-secondary" data-i="upload" data-s="16">Import</button></div>
-</section>
-<p class="sm muted" style="text-align:center">Measurement method and About stay as in the current Settings.</p>`;
+ <div class="srow"><span class="ic" data-i="download"></span><div class="t"><b>Export</b></div>
+  <label class="row sm" style="gap:var(--sp-2)">${sw(false,'wr')}<span id="wr">Include recordings</span></label><button class="btn btn-secondary" data-i="download" data-s="16">Export</button></div>
+ ${row('file-up','Import','','<button class="btn btn-secondary" data-i="upload" data-s="16">Import</button>')}
+</section>`;
 </script></body></html>

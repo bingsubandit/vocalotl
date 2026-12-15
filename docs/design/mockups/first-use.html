@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="../tokens.css"><link rel="stylesheet" href="assets/ui.css"><link rel="stylesheet" href="assets/storage.css">
-<script src="assets/icons.js"></script><script src="assets/shell.js"></script>
+<script src="assets/icons.js"></script><script src="assets/shell.js"></script><script src="assets/storage.js"></script>
 <title>Before you record, first use (vocalotl mockup)</title>
 <style>
 .fu{display:flex;flex-direction:column;gap:var(--sp-5)}
@@ -16,23 +16,16 @@
 <main class="focusmain" id="mn"></main>
 <div class="dock"><div class="in" id="dk"></div></div>
 <script>shell();
-const C=new URLSearchParams(location.search).get('c')||'none';
-const place={name:'Google Drive',icon:'cloud'}; // the only cloud destination today; a row per destination, same pattern
-const row=(id,ic,t,d,extra)=>`<div class="choice" role="radio" aria-checked="${C===id}" tabindex="0"><span class="rd"></span><div><b><span data-i="${ic}" data-s="18"></span>${t}</b><span class="d">${d}</span>${C===id&&extra?extra:''}</div></div>`;
+const Qs=new URLSearchParams(location.search);
+const d=Qs.get('d')||'browser';
 document.getElementById('mn').innerHTML=`<div class="fu">
  <h1>Before you record</h1>
  <ul class="facts" aria-label="What happens to your recording">
-  <li><span class="fi" data-i="shield-check" data-s="22"></span><div><b>Analysis happens on this device</b><span class="d">Your recording is analysed in this browser. It is not sent to Vocalotl.</span></div></li>
-  <li><span class="fi" data-i="mic" data-s="22"></span><div><b>We only use the microphone while you record</b><span class="d">Allowing the microphone does not save anything.</span></div></li>
+  <li><span class="fi" data-i="shield-check" data-s="22"></span><div style="align-self:center"><b>Analysis happens on this device.</b></div></li>
+  <li><span class="fi" data-i="mic" data-s="22"></span><div style="align-self:center"><b>The microphone is used only while you record.</b></div></li>
  </ul>
- <fieldset class="choices one" role="radiogroup" aria-label="Where your recordings go"><legend>Where should your recordings go?</legend>
-  ${row('none','hourglass','Don’t keep recordings<span class="badge accent">Default</span>','Your results are saved. The recording is deleted when you leave the page.')}
-  ${row('browser','hard-drive','This browser','Recordings stay on this device so you can play them again. Anyone who uses this browser can play them. The browser may delete them if it runs low on space.')}
-  <div class="grouplabel" id="cl">Cloud storage</div>
-  ${row('drive',place.icon,'Your '+place.name,'Recordings are saved to your '+place.name+' and deleted from this device once they upload. Sign in on any device to play them.','<div class="notice info" style="margin-top:var(--sp-2)"><span data-i="info" data-s="18"></span><div><b>Next, you sign in with Google.</b> Until you sign in, new recordings are not saved. You can sign in later in Settings.</div></div>')}
- </fieldset>
- <div class="privrow"><span class="switch on" role="switch" aria-checked="true" aria-labelledby="hs" aria-describedby="hsd" tabindex="0"></span><div class="t"><b id="hs">Save my results</b><span id="hsd">Pitch and resonance for each session, shown in Progress. Saved only in this browser.${C==='drive'?' Also saved to '+place.name+'.':''}</span></div></div>
- <p class="sm muted">You can change this any time in <a href="#">Settings</a>. To skip saving for one session, choose that on the next screen.</p>
+ ${decisions({rec:Qs.get('rec')==='1',prog:Qs.get('prog')!=='0',dest:d,signed:false,wrap:'section'})}
+ <p class="sm muted">Change these later in <a href="#">Settings</a>.</p>
 </div>`;
-document.getElementById('dk').innerHTML=C==='drive'?`<button class="btn btn-secondary btn-lg" style="flex:1;max-width:260px">Sign in later</button><button class="btn btn-primary btn-lg" data-i="cloud" style="flex:1;max-width:340px">Sign in with Google</button>`:`<button class="btn btn-primary btn-lg" data-i="ear" style="flex:1;max-width:420px;margin:0 auto" aria-label="Continue to the sound check">Continue to sound check</button>`;
+document.getElementById('dk').innerHTML=`<button class="btn btn-primary btn-lg" style="flex:1;max-width:420px;margin:0 auto">Continue</button>`;
 </script></body></html>

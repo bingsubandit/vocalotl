@@ -89,3 +89,21 @@
 .sessctl{display:flex;align-items:center;gap:var(--sp-3);flex-wrap:wrap;padding:var(--sp-3) var(--sp-4)}
 .sessctl .t{flex:1;min-width:200px}.sessctl .t b{display:block}.sessctl .t span{font-size:var(--fs-sm);color:var(--text-muted)}
 .statusline a{text-decoration:underline}
+
+/* three decisions: one card and one heading each, always in this order */
+.dec{display:flex;flex-direction:column;gap:var(--sp-3);padding:var(--sp-5)}
+.dec h2{font-size:var(--fs-lg);font-family:var(--font-display)}
+.dec p{margin:0;color:var(--text-muted);font-size:var(--fs-sm)}
+.decrow{display:flex;gap:var(--sp-4);align-items:center}
+.decrow .t{flex:1;min-width:0;display:flex;flex-direction:column;gap:var(--sp-1)}
+.dec .choices{grid-template-columns:1fr}
+.dec.off .choice{background:var(--surface-2);border-style:dashed}
+.dec.off .choice b,.dec.off .choice .d{color:var(--text-muted)}
+.choice .btn{margin-top:var(--sp-2);align-self:flex-start}
+.btn-danger-o{background:transparent;color:var(--danger);border-color:var(--danger)}
+.cbox{border:1.5px solid var(--border-strong);border-radius:var(--r-md);background:var(--surface)}
+.cbox.sel{border-color:var(--accent);background:var(--accent-soft)}
+.cbox .choice{border:0;background:transparent}
+.cbox .extra{display:flex;flex-direction:column;align-items:flex-start;gap:var(--sp-2);padding:0 var(--sp-4) var(--sp-3) calc(var(--sp-4) + 32px)}
+.cbox .extra .d{font-size:var(--fs-sm);color:var(--text-muted)}
+.dec.off .cbox{background:var(--surface-2);border-style:dashed}
