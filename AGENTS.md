@@ -24,3 +24,6 @@ Why: the first redesign was built from a written spec without approved mockups, 
 
 ## No AI art (owner, 2026-12-13)
 No AI-drawn or generated illustrations, mascots or images anywhere: not in the app, the mockups or the docs. Visuals come from the data, typography, the Lucide icon set and the colour system, unless the owner supplies the art.
+
+## No real users yet (owner, 2026-12-15)
+"I already told you we don't have real users yet so stop worrying about backwards compatibility." Until launch: no migrations, upgrade paths, old-data handling or compatibility states. Change formats and methods directly.
