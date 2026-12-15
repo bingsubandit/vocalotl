@@ -1,0 +1,99 @@
+/* Styles for privacy.html, a static page with no build step and no script.
+   The design tokens below are copied from app/src/design/tokens.css (approved design v3); keep them in step with it.
+   That file cannot be linked from here: it lives in src/ and Vite rewrites its font URL at build time.
+   Only the tokens this page uses are copied. Light by default, dark through prefers-color-scheme (the app's own theme
+   choice is applied by script, which this page does not have). */
+
+@font-face {
+  font-family: "Outfit Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  /* a copy of app/src/assets/fonts/outfit-latin-wght-normal.woff2 (SIL OFL 1.1, see THIRD-PARTY-NOTICES.txt) */
+  src: url("fonts/outfit-latin-wght-normal.woff2") format("woff2-variations");
+}
+
+:root {
+  color-scheme: light dark;
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  --font-display: "Outfit Variable", var(--font-sans);
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --fs-sm: 0.875rem;
+  --fs-md: 1rem;
+  --fs-lg: 1.125rem;
+  --fs-xl: 1.375rem;
+  --fs-2xl: 1.75rem;
+  --fs-3xl: 2.25rem;
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+  --sp-10: 40px;
+  --sp-12: 48px;
+  --sp-16: 64px;
+  --r-xs: 4px;
+  --r-lg: 16px;
+  --bg: #f9fbfb;
+  --surface: #ffffff;
+  --surface-2: #eef0f2;
+  --border: #dde1e5;
+  --text: #15181c;
+  --text-muted: #545b64;
+  --accent: #0e7490;
+  --accent-link: #0e7490;
+  --focus-ring: #0e7490;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f1113;
+    --surface: #16181b;
+    --surface-2: #1f2226;
+    --border: #2c3036;
+    --text: #eceef0;
+    --text-muted: #a7aeb7;
+    --accent: #27afbc;
+    --accent-link: #5cc8d3;
+    --focus-ring: #5cc8d3;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+body{margin:0}
+a:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px;border-radius:var(--r-xs)}
+.ic{flex:none}
+body{background:var(--bg);color:var(--text);font-family:var(--font-sans);line-height:1.6}
+.top{display:flex;align-items:center;gap:var(--sp-4);max-width:720px;margin:0 auto;padding:var(--sp-6) var(--sp-6) 0}
+.top .brand{display:inline-flex;align-items:center;min-height:44px;font-family:var(--font-display);font-weight:600;font-size:var(--fs-lg);color:var(--text);text-decoration:none}
+.top .spacer{flex:1}
+.top a.back{display:inline-flex;align-items:center;gap:var(--sp-2);color:var(--accent-link);font-weight:600;text-decoration:none;min-height:44px}
+.top a.back:hover{text-decoration:underline}
+main{max-width:720px;margin:0 auto;padding:var(--sp-8) var(--sp-6) var(--sp-16)}
+h1{font-family:var(--font-display);font-size:var(--fs-3xl);line-height:1.15;margin:0}
+.upd{color:var(--text-muted);font-size:var(--fs-sm);margin:var(--sp-2) 0 var(--sp-8)}
+.short{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:var(--sp-5) var(--sp-6);margin-bottom:var(--sp-10)}
+.short h2{margin-top:0}
+.short ul{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:var(--sp-3)}
+.short li{display:flex;gap:var(--sp-3);align-items:flex-start}
+.short li svg{flex:none;margin-top:3px;color:var(--accent-link)}
+h2{font-family:var(--font-display);font-size:var(--fs-xl);margin:var(--sp-10) 0 var(--sp-3)}
+h3{font-size:var(--fs-md);margin:var(--sp-5) 0 var(--sp-2)}
+p+p{margin-top:var(--sp-3)}
+p,li{font-size:var(--fs-md);max-width:68ch}
+ul{padding-left:1.25em;margin:var(--sp-2) 0}
+li+li{margin-top:var(--sp-2)}
+a{color:var(--accent-link)}
+code{font-family:var(--font-mono);font-size:.9em;background:var(--surface-2);padding:1px 4px;border-radius:var(--r-xs)}
+.path{font-weight:600}
+table{border-collapse:collapse;width:100%;margin:var(--sp-3) 0;font-size:var(--fs-sm)}
+th,td{text-align:left;vertical-align:top;padding:var(--sp-2) var(--sp-3);border-bottom:1px solid var(--border)}
+th{color:var(--text-muted);font-weight:600}
+footer{max-width:720px;margin:0 auto;padding:0 var(--sp-6) var(--sp-10);color:var(--text-muted);font-size:var(--fs-sm)}
+@media (max-width:639px){.top{padding:var(--sp-4) var(--sp-4) 0}main{padding:var(--sp-6) var(--sp-4) var(--sp-12)}h1{font-size:var(--fs-2xl)}.short{padding:var(--sp-4)}table,thead,tbody,tr,th,td{display:block}thead{position:absolute;left:-9999px}tr{border-bottom:1px solid var(--border);padding:var(--sp-2) 0}td{border:0;padding:var(--sp-1) 0}td:first-child{font-weight:600}}
