@@ -20,7 +20,6 @@ function session(s: Seed) {
     device: { userAgent: 'seed', sampleRate: 16000 },
     appVersion: '0.1.0',
     methodVersion: 2,
-    scaleCriterion: 'fuse',
     audio: s.pcm
       ? { rate: 16000, samples: s.pcm.length, bytes: s.pcm.length * 2 }
       : undefined,

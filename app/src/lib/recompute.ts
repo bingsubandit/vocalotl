@@ -37,7 +37,6 @@ export function mergeRecompute(
     passage,
     checks: old.checks,
     flags: assessPassage(passage, old.checks),
-    scaleCriterion: fresh.scaleCriterion,
   };
 }
 
@@ -67,7 +66,6 @@ export async function recomputeAll(
         ...s,
         result: mergeRecompute(s.result, fresh),
         methodVersion: current,
-        scaleCriterion: fresh.scaleCriterion,
       });
       out.done++;
     } catch (e) {

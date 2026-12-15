@@ -1,8 +1,7 @@
 // What a session's details page says about one session and about two sessions. Pure.
 import type { AnalysisResult } from './analysis';
 import type { Bands } from './bands';
-import { reliableChange, sdcScaleFor, type Change } from './change';
-import { effectiveMethod } from './method';
+import { reliableChange, SDC_SCALE_REL, type Change } from './change';
 import { semitones } from './progress';
 import type { Session } from './storage';
 
@@ -92,12 +91,7 @@ export function checkTiles(r: AnalysisResult): Tile[] {
 }
 
 export type Verdict =
-  | 'female'
-  | 'male'
-  | 'both'
-  | 'above'
-  | 'below'
-  | 'between';
+  'female' | 'male' | 'both' | 'above' | 'below' | 'between';
 
 /// A descriptive position rule (not a judgement): the central 80% (10th to 90th percentile) of each reference group is
 /// its "typical range". Inside both ranges (they overlap): 'both'; inside one: that group; outside both: above or
@@ -121,14 +115,7 @@ export function verdict(
 export interface Comparison {
   /** Pitch from `a` to `b`: the difference in semitones, null when either has no pitch. */
   pitch: { a: number; b: number; st: number } | null;
-  scale: {
-    a: number;
-    b: number;
-    rel: number;
-    change: Change | null;
-    /** The two sessions ran different effective methods: no verdict (`change` is null). */
-    methodDiffers: boolean;
-  };
+  scale: { a: number; b: number; rel: number; change: Change | null };
 }
 
 /// The change from session `a` to a later session `b`. Resonance goes through the reliable-change rule (`change.ts`);
@@ -138,14 +125,11 @@ export function compare(a: Session, b: Session): Comparison {
   const cb = b.result.cues;
   const pitchOk =
     Number.isFinite(ca.f0MedianHz) && Number.isFinite(cb.f0MedianHz);
-  const methodDiffers = effectiveMethod(a) !== effectiveMethod(b);
-  const change = methodDiffers
-    ? null
-    : reliableChange(
-        { value: ca.scale, ci: ca.scaleCi },
-        { value: cb.scale, ci: cb.scaleCi },
-        sdcScaleFor(effectiveMethod(a)),
-      );
+  const change = reliableChange(
+    { value: ca.scale, ci: ca.scaleCi },
+    { value: cb.scale, ci: cb.scaleCi },
+    SDC_SCALE_REL,
+  );
   return {
     pitch: pitchOk
       ? {
@@ -159,7 +143,6 @@ export function compare(a: Session, b: Session): Comparison {
       b: cb.scale,
       rel: (cb.scale / ca.scale - 1) * 100,
       change,
-      methodDiffers,
     },
   };
 }

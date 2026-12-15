@@ -101,8 +101,6 @@ export interface AnalysisResult {
   passage: PassageStats;
   checks: CheckReport;
   flags: Flag[];
-  /** `formants.criterion` of the dsp: "fuse", or "m0avg" when method 2 fell back. */
-  scaleCriterion?: string;
 }
 
 export function parseGraph(text: string): number[][][] {
@@ -204,7 +202,10 @@ export function analyzeRecording(
     scale_method: 2,
   });
   if (an.error) throw new Error(an.error);
-  if (an.formants.tokens_used === 0) throw new Error('no-vowels');
+  // Method 2 (fuse). When the dsp could not compute fuse (too few usable vowels) it returns the m0avg reading, which is
+  // not this method's number: resonance is not measured, the same outcome as too few vowels.
+  if (an.formants.tokens_used === 0 || an.formants.criterion !== 'fuse')
+    throw new Error('no-vowels');
   const q = eng.dsp.quality(pcm, RATE, { speech: iv.speech, noise: iv.noise });
   const dur = pcm.length / RATE;
   const mean = (a: number[]) =>
@@ -235,13 +236,7 @@ export function analyzeRecording(
     ceilingHz: an.formants.ceiling,
     vowelTokens: an.formants.tokens_used,
   };
-  return {
-    cues,
-    passage,
-    checks,
-    flags: assessPassage(passage, checks),
-    scaleCriterion: an.formants.criterion,
-  };
+  return { cues, passage, checks, flags: assessPassage(passage, checks) };
 }
 
 export { loadDsp };

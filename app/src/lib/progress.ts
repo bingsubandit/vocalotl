@@ -4,11 +4,11 @@ import { scaleLinear, scaleLog, scaleTime } from 'd3-scale';
 import {
   reliableChange,
   SDC_F0_REL,
-  sdcScaleFor,
+  SDC_SCALE_REL,
   direction,
   type Change,
 } from './change';
-import { effectiveMethod } from './method';
+import { methodOf } from './method';
 import type { Session } from './storage';
 
 export type Kind = 'pitch' | 'scale';
@@ -48,7 +48,7 @@ export function series(oldestFirst: Session[], kind: Kind): Pt[] {
     const common = {
       id: s.id,
       t: Date.parse(s.createdAt),
-      method: effectiveMethod(s),
+      method: methodOf(s),
       f0St,
     };
     if (kind === 'pitch') {
@@ -159,14 +159,14 @@ export interface Trend {
 export function trends(
   oldestFirst: Session[],
   sdc: { scale: number | null; f0: number | null } = {
-    scale: sdcScaleFor(effectiveMethod(oldestFirst[0])),
+    scale: SDC_SCALE_REL,
     f0: SDC_F0_REL,
   },
 ): Trend[] {
   if (oldestFirst.length < 2) return [];
   const first = oldestFirst[0];
   const last = oldestFirst[oldestFirst.length - 1];
-  if (effectiveMethod(first) !== effectiveMethod(last)) return [];
+  if (methodOf(first) !== methodOf(last)) return [];
   const out: Trend[] = [];
   const rd = (s: Session, k: Kind) =>
     k === 'scale'
@@ -413,7 +413,7 @@ export function summaryCards(
       to: last.result.cues.scale,
       dir: sc?.dir ?? 'none',
       pct: sc ? Math.abs(sc.change.rel * 100) : 0,
-      methodDiffers: effectiveMethod(first) !== effectiveMethod(last),
+      methodDiffers: methodOf(first) !== methodOf(last),
     },
   };
 }

@@ -5,11 +5,7 @@ import type { Session } from './storage';
 export function mkSession(
   id: string,
   iso: string,
-  o: Partial<Cues> & {
-    methodVersion?: number;
-    scaleCriterion?: string;
-    bytes?: number;
-  } = {},
+  o: Partial<Cues> & { methodVersion?: number; bytes?: number } = {},
 ): Session {
   const cues: Cues = {
     f0MedianHz: 200,
@@ -30,7 +26,6 @@ export function mkSession(
     device: { userAgent: 'test', sampleRate: 16000 },
     appVersion: '0.1.0',
     methodVersion: o.methodVersion,
-    scaleCriterion: o.scaleCriterion,
     audio: o.bytes
       ? { rate: 16000, samples: o.bytes / 2, bytes: o.bytes }
       : undefined,

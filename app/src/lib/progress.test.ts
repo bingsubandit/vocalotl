@@ -18,8 +18,6 @@ import {
   validBand,
   yScale,
 } from './progress';
-import { effectiveMethod, METHOD_VERSION } from './method';
-import { compare } from './sessionview';
 import { mkSession } from './testkit';
 
 const S = (id: string, d: string, o = {}) => mkSession(id, `${d}T12:00:00Z`, o);
@@ -88,7 +86,7 @@ describe('method breaks', () => {
     const l = [
       S('a', '2026-01-01', { methodVersion: 1 }),
       S('b', '2026-01-03', { methodVersion: 1 }),
-      S('c', '2026-01-05', { methodVersion: 2, scaleCriterion: 'fuse' }),
+      S('c', '2026-01-05', { methodVersion: 2 }),
     ];
     const br = methodBreaks(series(l, 'scale'));
     expect(br).toHaveLength(1);
@@ -117,9 +115,7 @@ describe('trend sentence', () => {
   });
   it('is silent with a single session or when the method changed between the two', () => {
     expect(trends([up[0]])).toEqual([]);
-    expect(
-      trends([up[0], { ...up[1], methodVersion: 2, scaleCriterion: 'fuse' }]),
-    ).toEqual([]);
+    expect(trends([up[0], { ...up[1], methodVersion: 2 }])).toEqual([]);
   });
   it('pitch is reported when a pitch SDC exists (none yet in the app)', () => {
     const l = [
@@ -214,24 +210,9 @@ describe('summary cards', () => {
   it('is null with one session, and flags a method difference', () => {
     expect(summaryCards([a])).toBeNull();
     expect(
-      summaryCards([
-        a,
-        { ...a, id: 'z', methodVersion: 2, scaleCriterion: 'fuse' },
-      ])!.scale.methodDiffers,
+      summaryCards([a, { ...a, id: 'z', methodVersion: 2 }])!.scale
+        .methodDiffers,
     ).toBe(true);
-  });
-  it('method 2 that fell back to m0avg counts as method 1; only fuse is method 2', () => {
-    const m1 = { ...a, methodVersion: 1 };
-    const fuse = { ...a, id: 'f', methodVersion: 2, scaleCriterion: 'fuse' };
-    const fb = { ...a, id: 'g', methodVersion: 2, scaleCriterion: 'm0avg' };
-    const unk = { ...a, id: 'h', methodVersion: 2 };
-    expect(summaryCards([m1, fuse])!.scale.methodDiffers).toBe(true);
-    expect(summaryCards([m1, fb])!.scale.methodDiffers).toBe(false);
-    expect(summaryCards([m1, unk])!.scale.methodDiffers).toBe(false);
-    expect(summaryCards([fuse, fb])!.scale.methodDiffers).toBe(true);
-    expect(series([m1, fb, fuse], 'scale').map((p) => p.method)).toEqual([
-      1, 1, 2,
-    ]);
   });
 });
 
@@ -258,40 +239,5 @@ describe('time range and axes', () => {
     expect(long[0].line).toBe(false); // the left edge month, no line
     const short = timeAxis([d('2026-12-01'), d('2026-12-13')], 800);
     expect(short.every((t) => !t.line)).toBe(true);
-  });
-});
-
-describe('effective method', () => {
-  it('is 2 only for a method-2 session whose scale came from fuse', () => {
-    expect(effectiveMethod({})).toBe(1);
-    expect(effectiveMethod({ methodVersion: 1, scaleCriterion: 'fuse' })).toBe(
-      1,
-    );
-    expect(effectiveMethod({ methodVersion: 2, scaleCriterion: 'fuse' })).toBe(
-      2,
-    );
-    expect(effectiveMethod({ methodVersion: 2, scaleCriterion: 'm0avg' })).toBe(
-      1,
-    );
-    expect(effectiveMethod({ methodVersion: 2 })).toBe(1);
-    expect(METHOD_VERSION).toBe(2);
-  });
-});
-
-describe('session compare across methods', () => {
-  it('no verdict when the effective methods differ; fallback pairs with method 1', () => {
-    const m1 = S('a', '2026-01-01', { methodVersion: 1, scale: 1.0 });
-    const fuse = S('b', '2026-01-08', {
-      methodVersion: 2,
-      scaleCriterion: 'fuse',
-      scale: 1.3,
-    });
-    const fb = { ...fuse, scaleCriterion: 'm0avg' };
-    const x = compare(m1, fuse).scale;
-    expect(x.methodDiffers).toBe(true);
-    expect(x.change).toBeNull();
-    const y = compare(m1, fb).scale;
-    expect(y.methodDiffers).toBe(false);
-    expect(y.change!.reliable).toBe(true);
   });
 });

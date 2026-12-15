@@ -6,20 +6,9 @@
 /** z for a 95% interval. */
 export const Z95 = 1.96;
 
-/// Cross-session SDC of the resonance scale for method 2 (fuse), as a relative change: 5.08%, fuse on the Common Voice
+/// Cross-session SDC of the resonance scale (method 2, fuse), as a relative change: 5.08%, fuse on the Common Voice
 /// locked test (bench/RESULTS_v3.md), the larger of the two real-corpus values (LibriSpeech 3.54%).
-export const SDC_SCALE_REL_FUSE = 0.0508;
-
-/// Cross-session SDC for readings from m0avg (vowel-formant ratio averaged): method 1 sessions, and method 2 sessions that
-/// fell back to m0avg: 5.65% (bench/PREREGISTRATION_v3.md line 22, real dev set, two sessions of the same speaker).
-export const SDC_SCALE_REL_M0AVG = 0.0565;
-
-/// The SDC of the method the app runs now (method 2, fuse).
-export const SDC_SCALE_REL = SDC_SCALE_REL_FUSE;
-
-/// The scale SDC for a pair of sessions of the same effective method (`method.ts` effectiveMethod): fuse is 2, m0avg 1.
-export const sdcScaleFor = (effMethod: number) =>
-  effMethod >= 2 ? SDC_SCALE_REL_FUSE : SDC_SCALE_REL_M0AVG;
+export const SDC_SCALE_REL = 0.0508;
 
 /// Pitch has no cross-session SDC yet (none was measured in bench/), so the app reports no reliable pitch change.
 export const SDC_F0_REL: number | null = null;

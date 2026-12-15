@@ -45,7 +45,6 @@ async function seed(page: Page, old: boolean) {
           device: { userAgent: 'seed', sampleRate: 16000 },
           appVersion: '0.1.0',
           methodVersion: old && i < 6 ? 0 : 2,
-          scaleCriterion: old && i < 6 ? undefined : 'fuse',
           audio: pcm
             ? { rate: 16000, samples: pcm.length, bytes: pcm.length * 2 }
             : undefined,
@@ -160,10 +159,7 @@ test('returning: check-in card, Latest, Since you started, update banner with La
   await expect(page.getByTestId('home-resonance')).toContainText('0.99');
   await expect(page.getByTestId('dist-strip')).toHaveCount(2);
   await expect(page.getByTestId('change-pitch')).toContainText('Pitch +25 Hz');
-  // the first session ran an older method version than the latest: no verdict (effective method differs)
-  await expect(page.getByTestId('change')).toContainText(
-    'Resonance: not compared',
-  );
+  await expect(page.getByTestId('change')).toContainText('no clear change yet');
   await expect(page.getByTestId('calendar')).toContainText(
     '7 sessions in 9 weeks',
   );

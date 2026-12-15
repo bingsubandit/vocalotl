@@ -33,19 +33,4 @@ describe('summarize', () => {
   it('a small change is not reliable', () => {
     expect(summarize([s(9, 1.03), s(1, 1.0)])!.change!.reliable).toBe(false);
   });
-  it('different effective methods: no verdict, flagged', () => {
-    const fuse = {
-      ...s(9, 1.3),
-      methodVersion: 2,
-      scaleCriterion: 'fuse',
-    } as Session;
-    const m1 = { ...s(1, 1.0), methodVersion: 1 } as Session;
-    const r = summarize([fuse, m1])!;
-    expect(r.methodDiffers).toBe(true);
-    expect(r.change!.reliable).toBe(false);
-    const fb = { ...fuse, scaleCriterion: 'm0avg' } as Session;
-    const same = summarize([fb, m1])!;
-    expect(same.methodDiffers).toBe(false);
-    expect(same.change!.reliable).toBe(true);
-  });
 });
