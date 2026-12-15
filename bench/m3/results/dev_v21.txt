@@ -4,7 +4,7 @@ Dev folds 0-4 only. Locked folds were not read. Aggregates only; no per-speaker 
 
 inputs: {"cues/commonvoice.v21": "b46571ba3cddcf9c59c570358843dfb50d9972bb051d0777d96fa244c4f02b18", "cues/librispeech.v21": "81cf69e5a57f4a9f33c3569c8739da0ea6e3aacfcbb450a47e2812074a824341", "cues/vctk.v21": "0248b6a5d510f14381e17d1dcf0c030363be9de2945ef3a46ed6aadba16b307d", "splits/m3_speakers.json": "92f19217247030e5cfd580a9d13e7ad1f1b3794962f7b547ea9560cbc1aba628", "splits/m3_speakers_commonvoice.json": "dfc0c3bf7400ea38dd5f5c5171e1ec5e8f50a829ecbf0b8714436e2f723b35b9"}
 
-config sha256 203b6215a8f720c1e7e7238c9e22de842d2f34b00780999ebaae4612f0d07c2f
+config sha256 03228380c3d65a6e6591dac55cdf98767dcefc99195a5dd98d466f1ee428ace6
 
 Speakers used (after exclusions, duplicates assigned by the split files):
   commonvoice  F  1301
@@ -43,6 +43,53 @@ Typicality (CV): share flagged less certain, and quantiles of typicality under t
   less-certain rate 0.0196; typ_all quantiles 1/5/25/50%: 0.000 0.030 0.344 0.633
     label F: less-certain rate 0.0177
     label M: less-certain rate 0.0204
+
+Calibration after reweighting each corpus to 50/50 classes (weights per speaker; prior stays 0.5), CV predictions
+------------------------------------------------------------------------------
+  all            unweighted: ECE=0.023 Brier=0.033 | 50/50 per corpus: ECE=0.019 Brier=0.034 logloss=0.137
+  commonvoice    unweighted: ECE=0.031 Brier=0.041 | 50/50 per corpus: ECE=0.026 Brier=0.043 logloss=0.176
+  librispeech    unweighted: ECE=0.005 Brier=0.008 | 50/50 per corpus: ECE=0.005 Brier=0.008 logloss=0.031
+  vctk           unweighted: ECE=0.022 Brier=0.003 | 50/50 per corpus: ECE=0.021 Brier=0.003 logloss=0.023
+  Reliability, all speakers, reweighted (weight sum n, weighted mean p, weighted observed rate):
+    bin      n_w   mean_p observed
+      0   3567.0    0.010    0.027
+      1     80.6    0.147    0.340
+      2     42.6    0.245    0.198
+      3     29.4    0.348    0.357
+      4     32.9    0.461    0.545
+      5     25.1    0.533    0.622
+      6     37.5    0.638    0.505
+      7     50.7    0.762    0.601
+      8     71.9    0.854    0.786
+      9   3530.3    0.988    0.978
+  Reliability, Common Voice, reweighted:
+      0   2617.6    0.013    0.036
+      1     68.1    0.148    0.403
+      2     34.5    0.246    0.184
+      3     19.4    0.354    0.326
+      4     28.0    0.462    0.603
+      5     21.2    0.535    0.598
+      6     30.6    0.638    0.551
+      7     39.6    0.762    0.586
+      8     60.8    0.852    0.763
+      9   2572.1    0.985    0.970
+
+Corpus-prior sensitivity (descriptive, NOT adopted): prior = each corpus's F base rate among dev speakers, CV likelihoods
+------------------------------------------------------------------------------
+  base rates F: commonvoice=0.237, librispeech=0.481, vctk=0.571
+                 logloss(0.5) logloss(base) cb_ll(0.5) cb_ll(base) Brier(0.5) Brier(base)
+  all                   0.130         0.120      0.129       0.130      0.033       0.030
+  commonvoice           0.166         0.152      0.176       0.184      0.041       0.037
+  librispeech           0.031         0.031      0.031       0.031      0.008       0.008
+  vctk                  0.024         0.022      0.023       0.021      0.003       0.003
+
+Interval inflation check (per-speaker coverage of a calibrated-probability target; CV predictions; k multiplies the logit half-width)
+------------------------------------------------------------------------------
+  95% interval, target = bin rate             coverage by k: k=1:0.063 k=2:0.162 k=3:0.241 k=5:0.313 k=10:0.391 k=100:0.608 k=1000:0.766 ; smallest k reaching 0.95: none up to 1000
+  95% interval, target = Platt recalibration  coverage by k: k=1:0.136 k=2:0.219 k=3:0.257 k=5:0.317 k=10:0.386 k=100:0.582 k=1000:0.745 ; smallest k reaching 0.95: none up to 1000
+  90% interval, target = bin rate             coverage by k: k=1:0.053 k=2:0.129 k=3:0.211 k=5:0.294 k=10:0.370 k=100:0.589 k=1000:0.753 ; smallest k reaching 0.90: none up to 1000
+  90% interval, target = Platt recalibration  coverage by k: k=1:0.112 k=2:0.197 k=3:0.239 k=5:0.295 k=10:0.369 k=100:0.567 k=1000:0.732 ; smallest k reaching 0.90: none up to 1000
+  cfg interval_inflation = None (null: no defensible per-speaker criterion; see DECISIONS.md I1)
 
 Leave-one-corpus-out (trained on the other corpora; corpus terms marginalised)
 ------------------------------------------------------------------------------

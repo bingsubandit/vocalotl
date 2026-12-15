@@ -11,7 +11,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
-from m3 import data, features, freeze, metrics, model  # noqa: E402
+from m3 import data, evaluate, features, freeze, metrics, model  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CFG = json.load(open(os.path.join(HERE, "config.json")))
@@ -359,6 +359,46 @@ def test_metrics_known_inputs():
     rng = np.random.default_rng(0)
     lo_, hi_ = metrics.bootstrap_ci(yy, pp, metrics.brier, 200, rng)
     assert lo_ <= metrics.brier(yy, pp) <= hi_
+
+
+def test_weighted_calibration_and_balance():
+    corpus = np.array(["a"] * 4 + ["b"] * 2)
+    y = np.array([1, 0, 0, 0, 1, 0])
+    w = metrics.balance_weights(corpus, y)
+    # corpus a: 1 F and 3 M -> F weight 2, M weight 2/3 (total 4); corpus b: 1 and 1 -> weight 1 each
+    assert np.allclose(w, [2, 2 / 3, 2 / 3, 2 / 3, 1, 1])
+    assert math.isclose(w[y == 1].sum(), w[y == 0].sum())
+    # weighted reliability: one bin, p = 0.8 for all, weighted observed rate = 3 / 6
+    p = np.full(6, 0.8)
+    rel = metrics.reliability(y, p, w=w)
+    assert len(rel) == 1 and math.isclose(rel[0]["obs"], 0.5) and math.isclose(rel[0]["n"], 6.0)
+    assert math.isclose(metrics.ece(y, p, w=w), 0.3)
+    assert math.isclose(metrics.ece(y, p), abs(0.8 - 2 / 6))
+    assert math.isclose(metrics.brier_w(y, p, np.ones(6)), metrics.brier(y, p))
+
+
+def test_interval_inflation_and_prior_shift():
+    p = np.array([0.5, 0.9])
+    lo, hi = np.array([0.4, 0.85]), np.array([0.6, 0.95])
+    a, b = evaluate.inflate(p, lo, hi, 1.0)
+    assert np.allclose(a, lo) and np.allclose(b, hi)
+    a2, b2 = evaluate.inflate(p, lo, hi, 2.0)
+    assert (a2 < lo).all() and (b2 > hi).all()
+    # symmetric on the logit scale around p: k doubles the logit half-width
+    assert math.isclose(evaluate._L(b2[0]) - evaluate._L(p[0]), 2 * (evaluate._L(hi[0]) - evaluate._L(p[0])))
+    # prior shift: equal likelihoods give the corpus base rate (eps = 0 corpus value is not used: eps_default 0.01 mixes it)
+    import pandas as pd
+
+    df = pd.DataFrame({"corpus": ["x"] * 4, "label": [1, 0, 0, 0]})
+    pr = pd.DataFrame({"ll_F": np.zeros(4), "ll_M": np.zeros(4)}, index=df.index)
+    cfg = dict(CFG, eps_prior_mean={"x": 0.0})
+    p2, base = evaluate.prior_shifted(pr, df, cfg)
+    assert np.allclose(p2, 0.25) and base["x"] == 0.25
+    # a perfectly calibrated, wide enough interval covers; a point interval does not
+    y = np.array([1, 0] * 50)
+    pp = np.full(100, 0.4)
+    chk = evaluate.interval_check(y, pp, np.full(100, 0.4), np.full(100, 0.4), 0.95)
+    assert chk["bin rate"][0][1] == 0.0  # coverage 0 at k=1: the 0.4 point interval misses the bin rate 0.5
 
 
 def test_em_converges_on_pooled_and_is_deterministic():

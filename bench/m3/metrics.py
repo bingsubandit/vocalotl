@@ -35,24 +35,49 @@ def brier_cb(y, p):
     return _class_mean(y, (np.asarray(p) - np.asarray(y)) ** 2)
 
 
-def reliability(y, p, bins=10, lo=None, hi=None):
-    """List of dicts per non-empty equal-width bin of p: n, mean p, observed rate, mean interval (lo, hi) if given."""
+def balance_weights(corpus, y):
+    """Per-speaker weights that give each class half of its corpus's total weight (each corpus keeps its size)."""
+    corpus, y = np.asarray(corpus), np.asarray(y)
+    w = np.ones(len(y))
+    for c in np.unique(corpus):
+        for g in (0, 1):
+            m = (corpus == c) & (y == g)
+            if m.any():
+                w[m] = (corpus == c).sum() / (2.0 * m.sum())
+    return w
+
+
+def log_loss_plain(y, p, w=None):
+    p = np.clip(np.asarray(p, float), EPS, 1 - EPS)
+    y = np.asarray(y)
+    return float(np.average(-np.where(y == 1, np.log(p), np.log(1 - p)), weights=w))
+
+
+def brier_w(y, p, w=None):
+    return float(np.average((np.asarray(p) - np.asarray(y)) ** 2, weights=w))
+
+
+def reliability(y, p, bins=10, lo=None, hi=None, w=None):
+    """List of dicts per non-empty equal-width bin of p: n, mean p, observed rate, mean interval (lo, hi) if given.
+    With weights w: `n` is the weight sum and mean p / observed rate are weighted."""
     y, p = np.asarray(y), np.asarray(p)
+    w = np.ones(len(y)) if w is None else np.asarray(w, float)
     b = np.minimum((p * bins).astype(int), bins - 1)
     out = []
     for k in range(bins):
         m = b == k
         if not m.any():
             continue
-        d = dict(bin=k, n=int(m.sum()), mean_p=float(p[m].mean()), obs=float(y[m].mean()))
+        d = dict(bin=k, n=float(w[m].sum()) if w is not None else int(m.sum()), mean_p=float(np.average(p[m], weights=w[m])),
+                 obs=float(np.average(y[m], weights=w[m])))
         if lo is not None:
             d["lo"], d["hi"] = float(np.mean(lo[m])), float(np.mean(hi[m]))
         out.append(d)
     return out
 
 
-def ece(y, p, bins=10):
-    rel = reliability(y, p, bins)
+def ece(y, p, bins=10, w=None):
+    rel = reliability(y, p, bins, w=w)
     n = sum(r["n"] for r in rel)
     return float(sum(r["n"] * abs(r["mean_p"] - r["obs"]) for r in rel) / n)
 

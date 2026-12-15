@@ -5,6 +5,8 @@ import json
 import numpy as np
 import pandas as pd
 
+from scipy.special import expit, logit
+
 from . import metrics as mt
 from .model import fit_model
 
@@ -69,6 +71,62 @@ def group_table(df, pr, cfg, col, title, rng):
     return lines
 
 
+def _L(x):
+    return logit(np.clip(x, 1e-9, 1 - 1e-9))
+
+
+def inflate(p, lo, hi, k):
+    """Multiply the logit-scale half-widths of the interval (lo, hi) around p by k."""
+    z = _L(p)
+    return expit(z - k * (z - _L(lo))), expit(z + k * (_L(hi) - z))
+
+
+def covered_share(q, p, lo, hi, k):
+    a, b = inflate(p, lo, hi, k)
+    return float(np.mean((a <= q) & (q <= b)))
+
+
+def interval_check(y, p, lo, hi, nominal, grid=(1, 2, 3, 5, 10, 100, 1000)):
+    """Per-speaker coverage of two candidate 'calibrated probability' targets as the inflation factor k grows:
+    (A) the observed rate of the speaker's reliability bin; (B) the Platt recalibration of logit(p) fitted on the same predictions.
+    Returns {target: (coverage by k, smallest grid k reaching `nominal` or None)}."""
+    from scipy.optimize import minimize
+
+    y, p = np.asarray(y), np.asarray(p)
+    b = np.minimum((p * 10).astype(int), 9)
+    rate = np.array([y[b == i].mean() if (b == i).any() else np.nan for i in range(10)])
+    z = _L(p)
+
+    def nll(t):
+        pr = np.clip(expit(t[0] + t[1] * z), 1e-12, 1 - 1e-12)
+        return -np.sum(y * np.log(pr) + (1 - y) * np.log(1 - pr))
+
+    t = minimize(nll, [0.0, 1.0]).x
+    out = {}
+    for name, q in (("bin rate", rate[b]), ("Platt recalibration", expit(t[0] + t[1] * z))):
+        cov = {k: covered_share(q, p, lo, hi, k) for k in grid}
+        out[name] = (cov, next((k for k in grid if cov[k] >= nominal), None))
+    return out
+
+
+def prior_shifted(pr, df, cfg):
+    """Descriptive: the same likelihoods with the prior set to each corpus's F base rate among the dev speakers (not adopted)."""
+    base = df.groupby("corpus")["label"].mean()
+    pi = df["corpus"].map(base).to_numpy()
+    pt = expit(pr["ll_F"].to_numpy() - pr["ll_M"].to_numpy() + _L(pi))
+    eps = np.array([cfg["eps_prior_mean"].get(c, cfg["eps_default"]) for c in df["corpus"]])
+    return (1 - eps) * pt + eps * (1 - pt), base
+
+
+def weighted_block(df, pr, cfg, name):
+    """Calibration after reweighting each corpus to 50/50 classes, beside the unweighted values."""
+    y, p = df["label"].to_numpy(), pr["p_label"].to_numpy()
+    w = mt.balance_weights(df["corpus"].to_numpy(), y)
+    bins = cfg["reliability_bins"]
+    return "  %-14s unweighted: ECE=%s Brier=%s | 50/50 per corpus: ECE=%s Brier=%s logloss=%s" % (
+        name, _fmt(mt.ece(y, p, bins)), _fmt(mt.brier(y, p)), _fmt(mt.ece(y, p, bins, w)), _fmt(mt.brier_w(y, p, w)), _fmt(mt.log_loss_plain(y, p, w)))
+
+
 def block(name, s):
     keys = ["n", "n_F", "n_M", "auc", "logloss_cb", "brier", "brier_cb", "ece", "cov90", "cov95", "less_certain"]
     return "  %-26s " % name + "  ".join("%s=%s" % (k, ("%d" % s[k]) if k.startswith("n") else _fmt(s[k])) for k in keys if k in s)
@@ -117,6 +175,35 @@ def dev_report(df, cfg, version, workers=1, log=print, hashes=None):
     L.append("  less-certain rate %.4f; typ_all quantiles 1/5/25/50%%: %s" % (cv["less_certain"].mean(), " ".join("%.3f" % np.quantile(cv["typ_all"], q) for q in (0.01, 0.05, 0.25, 0.5))))
     for lab, g in df.groupby("label_name"):
         L.append("    label %s: less-certain rate %.4f" % (lab, cv.loc[g.index, "less_certain"].mean()))
+    L += ["", "Calibration after reweighting each corpus to 50/50 classes (weights per speaker; prior stays 0.5), CV predictions", "-" * 78]
+    L.append(weighted_block(df, cv, cfg, "all"))
+    for c, g in df.groupby("corpus"):
+        L.append(weighted_block(g, cv.loc[g.index], cfg, c))
+    yb, pb = df["label"].to_numpy(), cv["p_label"].to_numpy()
+    wb = mt.balance_weights(df["corpus"].to_numpy(), yb)
+    L.append("  Reliability, all speakers, reweighted (weight sum n, weighted mean p, weighted observed rate):")
+    L.append("    %3s %8s %8s %8s" % ("bin", "n_w", "mean_p", "observed"))
+    for r in mt.reliability(yb, pb, cfg["reliability_bins"], w=wb):
+        L.append("    %3d %8.1f %8.3f %8.3f" % (r["bin"], r["n"], r["mean_p"], r["obs"]))
+    L.append("  Reliability, Common Voice, reweighted:")
+    g = df[df["corpus"] == "commonvoice"]
+    for r in mt.reliability(g["label"].to_numpy(), cv.loc[g.index, "p_label"].to_numpy(), cfg["reliability_bins"], w=mt.balance_weights(g["corpus"].to_numpy(), g["label"].to_numpy())):
+        L.append("    %3d %8.1f %8.3f %8.3f" % (r["bin"], r["n"], r["mean_p"], r["obs"]))
+    L += ["", "Corpus-prior sensitivity (descriptive, NOT adopted): prior = each corpus's F base rate among dev speakers, CV likelihoods", "-" * 78]
+    p2, base = prior_shifted(cv, df, cfg)
+    L.append("  base rates F: " + ", ".join("%s=%.3f" % (c, v) for c, v in base.items()))
+    L.append("  %-14s %s %s %s %s %s %s" % ("", "logloss(0.5)", "logloss(base)", "cb_ll(0.5)", "cb_ll(base)", "Brier(0.5)", "Brier(base)"))
+    for name, g in [("all", df)] + list(df.groupby("corpus")):
+        y_, a_, b_ = g["label"].to_numpy(), cv.loc[g.index, "p_label"].to_numpy(), p2[df.index.get_indexer(g.index)]
+        L.append("  %-14s %12s %13s %10s %11s %10s %11s" % (name, _fmt(mt.log_loss_plain(y_, a_)), _fmt(mt.log_loss_plain(y_, b_)), _fmt(mt.log_loss_cb(y_, a_)),
+                                                          _fmt(mt.log_loss_cb(y_, b_)), _fmt(mt.brier(y_, a_)), _fmt(mt.brier(y_, b_))))
+    L += ["", "Interval inflation check (per-speaker coverage of a calibrated-probability target; CV predictions; k multiplies the logit half-width)", "-" * 78]
+    for lvl, nom in (("95", 0.95), ("90", 0.90)):
+        chk = interval_check(yb, pb, cv["lo" + lvl].to_numpy(), cv["hi" + lvl].to_numpy(), nom)
+        for tname, (cov, kk) in chk.items():
+            L.append("  %s%% interval, target = %-20s coverage by k: %s ; smallest k reaching %.2f: %s" % (
+                lvl, tname, " ".join("k=%g:%.3f" % (k, v) for k, v in cov.items()), nom, kk if kk is not None else "none up to 1000"))
+    L.append("  cfg interval_inflation = %s (null: no defensible per-speaker criterion; see DECISIONS.md I1)" % cfg.get("interval_inflation"))
     L += ["", "Leave-one-corpus-out (trained on the other corpora; corpus terms marginalised)", "-" * 78]
     for c, g in df.groupby("corpus"):
         L.append(block("held out " + c, _sum(g, loco.loc[g.index])))
