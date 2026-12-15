@@ -101,6 +101,8 @@ export interface AnalysisResult {
   passage: PassageStats;
   checks: CheckReport;
   flags: Flag[];
+  /** `formants.criterion` of the dsp: "fuse", or "m0avg" when method 2 fell back. */
+  scaleCriterion?: string;
 }
 
 export function parseGraph(text: string): number[][][] {
@@ -199,6 +201,7 @@ export function analyzeRecording(
     bootstrap: 100,
     seed: 1,
     cpps: false,
+    scale_method: 2,
   });
   if (an.error) throw new Error(an.error);
   if (an.formants.tokens_used === 0) throw new Error('no-vowels');
@@ -232,7 +235,13 @@ export function analyzeRecording(
     ceilingHz: an.formants.ceiling,
     vowelTokens: an.formants.tokens_used,
   };
-  return { cues, passage, checks, flags: assessPassage(passage, checks) };
+  return {
+    cues,
+    passage,
+    checks,
+    flags: assessPassage(passage, checks),
+    scaleCriterion: an.formants.criterion,
+  };
 }
 
 export { loadDsp };

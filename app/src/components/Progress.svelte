@@ -3,7 +3,6 @@
   import { sessionsRev, bumpSessions } from '../lib/sessionsStore.svelte';
   import {
     baselineF0,
-    F0_FLAG_ST,
     inRange,
     loadTargets,
     methodBreaks,
@@ -89,8 +88,6 @@
   const baseScale = $derived(oldest[0]?.result.cues.scale ?? null);
   const breaks = $derived(methodBreaks(reson));
   const cards = $derived(summaryCards(oldest));
-  const flagged = $derived(reson.filter((p) => p.flag).length);
-  const FLAG_NOTE = `Your pitch was more than ${F0_FLAG_ST} semitones higher than at the start. Resonance may read slightly high.`;
   const hasTarget = $derived(!!targets.pitch || !!targets.scale);
   const byId = $derived(new Map(oldest.map((s) => [s.id, s])));
 
@@ -282,7 +279,6 @@
         {breaks}
         female={groupSpread(reference, 'F', 'scale')}
         male={groupSpread(reference, 'M', 'scale')}
-        flagNote={FLAG_NOTE}
         {tipOf}
         onopen={openId}
         bind:selected
@@ -328,21 +324,6 @@
               stroke-dasharray="2 2"
             /></svg
           >Target</span
-        >
-      {/if}
-      {#if flagged}
-        <span data-testid="flag-note"
-          ><svg width="14" height="14" aria-hidden="true">
-            <circle
-              cx="7"
-              cy="7"
-              r="5"
-              fill="none"
-              stroke="var(--accent-data)"
-              stroke-width="2"
-            /></svg
-          >Your pitch was more than {F0_FLAG_ST} semitones higher than at the
-          start. Resonance may read slightly high.</span
         >
       {/if}
       {#if reference}

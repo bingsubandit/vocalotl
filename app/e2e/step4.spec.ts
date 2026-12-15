@@ -104,19 +104,14 @@ const SIX: Seed[] = [
   { id: 'f', daysAgo: 2, f0: 200, scale: 1.15 },
 ];
 
-test('progress charts: points, F0 flag, target band, trend, tooltip, keyboard', async ({ page }) => {
+test('progress charts: points, target band, trend, tooltip, keyboard', async ({ page }) => {
   await seed(page, SIX);
   await page.goto('./#/progress');
   await expect(page.getByTestId('charts')).toBeVisible();
   await expect(page.getByTestId('pt-pitch')).toHaveCount(6);
   await expect(page.getByTestId('pt-scale')).toHaveCount(6);
-  const flags = await page
-    .getByTestId('pt-scale')
-    .evaluateAll((g) => g.map((x) => (x as SVGElement).dataset.flag));
-  expect(flags).toEqual(['false', 'false', 'false', 'true', 'false', 'false']);
-  await expect(page.getByTestId('flag-note')).toContainText(
-    'Your pitch was more than 2 semitones higher than at the start',
-  );
+  // a pitch rise no longer marks a point or adds a note (owner, 2026-12-15)
+  await expect(page.getByTestId('flag-note')).toHaveCount(0);
   await expect(page.getByTestId('trend-scale')).toContainText(
     'Resonance: clear change',
   );
@@ -146,10 +141,6 @@ test('progress charts: points, F0 flag, target band, trend, tooltip, keyboard', 
   const box = (await dots.nth(3).boundingBox())!;
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await expect(page.getByTestId('tip-scale')).toContainText('1.08');
-  // the card says what the point is; the hollow ring is explained by the legend and the chart's text label
-  await expect(
-    page.getByTestId('chart-scale').getByRole('group'),
-  ).toHaveAttribute('aria-label', /semitones higher than at the start/);
   await expect(page.getByTestId('tip-scale')).toContainText('Open session');
   // the other chart shows the guide line only, not a second tooltip
   await expect(page.getByTestId('tip-pitch')).toHaveCount(0);

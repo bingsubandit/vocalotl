@@ -60,6 +60,8 @@ export interface AnalysisJson {
     tokens_used: number;
     tokens_skipped: number;
     method: string;
+    /** Which criterion the scale comes from: "fuse" (scale_method 2), or "m0avg" (method 1, or the fallback of method 2). */
+    criterion: string;
   };
   error?: string;
 }

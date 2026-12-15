@@ -17,8 +17,8 @@
   // One time chart card of the Progress page (design v3, mockups/progress.html). Two are stacked and share the date axis
   // (the same `domain`, the same margins) and the hovered or focused session: a guide line and a ring on both, one card
   // with both values on the chart being used. Each session is a dot with a vertical capsule for its 95% range; the start
-  // is a dashed line, the target a tinted band with dotted edges; a flagged session is a hollow ring (shape, not only
-  // colour); a method change is a dotted break. The right margin names Start and Target and shows the typical female
+  // is a dashed line, the target a tinted band with dotted edges; a method change is a dotted break. The right margin names
+  // Start and Target and shows the typical female
   // (circle) and male (triangle) range of the reference voices. Hover, tap, focus and the arrow keys select a session;
   // a click, a second tap or Enter opens it.
   let {
@@ -37,7 +37,6 @@
     male = null,
     selected = $bindable(null),
     origin = $bindable(null),
-    flagNote,
     tipOf,
     onopen,
   }: {
@@ -57,8 +56,6 @@
     selected: string | null;
     /** Which chart the user is working in: only that one shows the card (both show the guide line). */
     origin: Kind | null;
-    /** Short text for flagged points (resonance chart). */
-    flagNote?: string;
     /** The card of a session: its line of text, and both values. */
     tipOf: (
       id: string,
@@ -138,7 +135,7 @@
       ? ` (95% range ${f(p.lo)} to ${f(p.hi)})`
       : '';
   const summary = (p: Pt) =>
-    `${dateStr(p.t)}: ${title.toLowerCase()} ${f(p.v)}${unit ? ` ${unit}` : ''}${rangeStr(p)}.${p.flag && flagNote ? ` ${flagNote}` : ''}`;
+    `${dateStr(p.t)}: ${title.toLowerCase()} ${f(p.v)}${unit ? ` ${unit}` : ''}${rangeStr(p)}.`;
 
   let pointer = $state<'mouse' | 'touch'>('mouse');
   function nearest(clientX: number, el: Element): Pt | null {
@@ -346,7 +343,6 @@
             class:sel={p.id === selected}
             style:--i={Math.min(i, 12)}
             data-testid="pt-{kind}"
-            data-flag={p.flag ? 'true' : 'false'}
           >
             {#if p.lo !== null && p.hi !== null}
               <rect
@@ -375,10 +371,9 @@
             {/if}
             <circle
               class="dot"
-              class:hollow={p.flag}
               cx={x(p.t)}
               cy={ys(p.v)}
-              r={p.flag ? 6 : i === pts.length - 1 ? 7 : 5.5}
+              r={i === pts.length - 1 ? 7 : 5.5}
             />
           </g>
         {/each}
@@ -549,11 +544,6 @@
     fill: var(--accent-data);
     stroke: var(--surface);
     stroke-width: 2;
-  }
-  .dot.hollow {
-    fill: var(--surface);
-    stroke: var(--accent-data);
-    stroke-width: 2.5;
   }
   .ring {
     fill: none;

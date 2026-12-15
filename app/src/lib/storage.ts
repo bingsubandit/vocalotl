@@ -23,6 +23,8 @@ export interface Session {
   appVersion: string;
   /// Measurement method that produced `result` (`method.ts`); absent in sessions saved before versioning: 1.
   methodVersion?: number;
+  /// Criterion the scale came from (`formants.criterion`): "fuse", or "m0avg" when method 2 fell back to it. Absent: unknown.
+  scaleCriterion?: string;
   /// Present when the recording is stored on this device (object store `audio`, same id).
   audio?: { rate: number; samples: number; bytes: number };
 }

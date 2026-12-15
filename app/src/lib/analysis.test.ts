@@ -53,6 +53,8 @@ describe('pipeline on the fixture', () => {
     expect(r.cues.scaleCi[1]).toBeGreaterThanOrEqual(r.cues.scale);
     expect(r.cues.scale).toBeGreaterThan(0.7);
     expect(r.cues.scale).toBeLessThan(1.5);
+    // method 2 was requested: the dsp names the criterion it used (fuse, or the m0avg fallback)
+    expect(['fuse', 'm0avg']).toContain(r.scaleCriterion);
     expect(r.checks.thresholds.provisional).toBe(true);
     expect(r.checks.findings.find((f) => f.id === 'gate')?.status).toBe('pass');
   });

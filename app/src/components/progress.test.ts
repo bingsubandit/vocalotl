@@ -70,18 +70,11 @@ describe('Progress page', () => {
     expect(screen.getAllByTestId('pt-pitch')).toHaveLength(4);
     const res = screen.getAllByTestId('pt-scale');
     expect(res).toHaveLength(4);
-    expect(res.map((g) => g.dataset.flag)).toEqual([
-      'false',
-      'false',
-      'true',
-      'false',
-    ]);
-    expect(screen.getByTestId('flag-note')).toHaveTextContent(
-      'Your pitch was more than 2 semitones higher than at the start. Resonance may read slightly high.',
-    );
+    expect(screen.queryByTestId('flag-note')).toBeNull();
+    expect(res.every((g) => !('flag' in g.dataset))).toBe(true);
     expect(screen.getByTestId('target-scale')).toBeInTheDocument();
     expect(screen.queryByTestId('target-pitch')).toBeNull();
-    // 1.0 -> 1.14 is a 14% rise, above both the noise and the 5.65% SDC
+    // 1.0 -> 1.14 is a 14% rise, above both the noise and the 5.08% SDC
     expect(screen.getByTestId('trend-scale')).toHaveTextContent(
       'Resonance: clear change, 14% higher',
     );

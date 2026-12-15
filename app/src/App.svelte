@@ -428,6 +428,7 @@
         result,
         appVersion: VERSION,
         methodVersion: METHOD_VERSION,
+        scaleCriterion: result.scaleCriterion,
       };
       memoryAudio.clear();
       let pcm: Int16Array | null = null;

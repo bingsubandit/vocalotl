@@ -1,4 +1,4 @@
-// Pure helpers of the Progress charts: series, shared time axis, y scales, the F0 flag, the trend sentence, the
+// Pure helpers of the Progress charts: series, shared time axis, y scales, the trend sentence, the
 // user's target bands and the calendar strip. No DOM.
 import { scaleLinear, scaleLog, scaleTime } from 'd3-scale';
 import {
@@ -8,14 +8,10 @@ import {
   direction,
   type Change,
 } from './change';
-import { methodOf } from './method';
+import { effectiveMethod } from './method';
 import type { Session } from './storage';
 
 export type Kind = 'pitch' | 'scale';
-
-/// Resonance estimates drift slightly with pitch (design spec, Progress): flag a session whose median F0 is more than
-/// this many semitones above the baseline's.
-export const F0_FLAG_ST = 2;
 
 export const semitones = (hz: number, ref: number) => 12 * Math.log2(hz / ref);
 
@@ -28,23 +24,12 @@ export function baselineF0(oldestFirst: Session[]): number | null {
   return null;
 }
 
-export function f0Flagged(f0: number, base: number | null): boolean {
-  return (
-    base !== null &&
-    Number.isFinite(f0) &&
-    f0 > 0 &&
-    semitones(f0, base) > F0_FLAG_ST
-  );
-}
-
 export interface Pt {
   id: string;
   t: number;
   v: number;
   lo: number | null;
   hi: number | null;
-  /** Resonance only: F0 rose more than F0_FLAG_ST from the baseline. */
-  flag: boolean;
   /** Semitones of F0 above the baseline (resonance tooltips). */
   f0St: number | null;
   method: number;
@@ -63,7 +48,7 @@ export function series(oldestFirst: Session[], kind: Kind): Pt[] {
     const common = {
       id: s.id,
       t: Date.parse(s.createdAt),
-      method: methodOf(s),
+      method: effectiveMethod(s),
       f0St,
     };
     if (kind === 'pitch') {
@@ -73,7 +58,6 @@ export function series(oldestFirst: Session[], kind: Kind): Pt[] {
         v: c.f0MedianHz,
         lo: c.f0MedianCi?.[0] ?? null,
         hi: c.f0MedianCi?.[1] ?? null,
-        flag: false,
       });
     } else
       out.push({
@@ -81,7 +65,6 @@ export function series(oldestFirst: Session[], kind: Kind): Pt[] {
         v: c.scale,
         lo: c.scaleCi[0],
         hi: c.scaleCi[1],
-        flag: f0Flagged(c.f0MedianHz, base),
       });
   }
   return out;
@@ -183,7 +166,7 @@ export function trends(
   if (oldestFirst.length < 2) return [];
   const first = oldestFirst[0];
   const last = oldestFirst[oldestFirst.length - 1];
-  if (methodOf(first) !== methodOf(last)) return [];
+  if (effectiveMethod(first) !== effectiveMethod(last)) return [];
   const out: Trend[] = [];
   const rd = (s: Session, k: Kind) =>
     k === 'scale'
@@ -430,7 +413,7 @@ export function summaryCards(
       to: last.result.cues.scale,
       dir: sc?.dir ?? 'none',
       pct: sc ? Math.abs(sc.change.rel * 100) : 0,
-      methodDiffers: methodOf(first) !== methodOf(last),
+      methodDiffers: effectiveMethod(first) !== effectiveMethod(last),
     },
   };
 }

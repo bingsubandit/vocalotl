@@ -44,8 +44,7 @@ Own, small. Tokens in `tokens.css` (CSS custom properties), base styles in `base
 - **Charts** (`TimeChart.svelte`, two stacked, `lib/progress.ts` for the maths): pitch on a log axis (Hz) and resonance, sharing the date axis
   (same domain and margins, dates under the lower chart). A session is a 5 px dot with a bar for its 95% range; baseline (first session) is a
   dashed line, the target a green band labelled "Target" (`--ok`, set in a dialog with plain-number fields, stored in localStorage), a method
-  change a dotted vertical break. A resonance point whose median F0 is more than 2 semitones above the baseline's is a hollow ring (shape, not
-  colour) and the page says why. Hover, tap, focus and the arrow keys select a session; the tooltip shows in the chart in use, the guide line
+  change a dotted vertical break. Hover, tap, focus and the arrow keys select a session; the tooltip shows in the chart in use, the guide line
   in both. One tab stop per chart. Draw-in animation 320 ms; none under reduced motion (base.css).
 - **Trend sentence**: only through `reliableChange` (`lib/change.ts`), first session against latest, same method version.
 - **Calendar strip**: last 12 weeks, filled dot = a day with a session, ring = none; caption in words.

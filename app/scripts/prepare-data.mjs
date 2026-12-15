@@ -69,10 +69,13 @@ const f0 = [],
 const corpusName = { librispeech: 'LibriSpeech', vctk: 'VCTK' };
 let nTest = 0;
 for (const file of ['librispeech', 'vctk']) {
-  const text = fs.readFileSync(
-    path.join(root, `data/cues/${file}.speakers.v1.jsonl`),
-    'utf8',
-  );
+  // Method 2 reference tables (fuse scale). No fallback to v1: a v1 table would mix methods in reference.json.
+  const table = path.join(root, `data/cues/${file}.speakers.v3.jsonl`);
+  if (!fs.existsSync(table))
+    throw new Error(
+      `prepare-data: missing ${path.relative(root, table)}. The method-2 reference tables (data/cues/*.speakers.v3.jsonl) must be built first; refusing to fall back to v1.`,
+    );
+  const text = fs.readFileSync(table, 'utf8');
   for (const line of text.split('\n')) {
     if (!line.trim()) continue;
     const r = JSON.parse(line);
@@ -99,7 +102,7 @@ fs.writeFileSync(
   JSON.stringify({
     schema: 'vocalotl-reference/1',
     source:
-      'data/cues/*.speakers.v1.jsonl, dev folds of data/splits/m3_speakers.json',
+      'data/cues/*.speakers.v3.jsonl, dev folds of data/splits/m3_speakers.json',
     labels:
       'corpus metadata label (LibriSpeech SPEAKERS.TXT, VCTK speaker-info), not self-identification',
     n: f0.length,

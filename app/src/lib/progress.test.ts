@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
   baselineF0,
   calendar,
-  f0Flagged,
   methodBreaks,
   parseBand,
   semitones,
@@ -19,22 +18,14 @@ import {
   validBand,
   yScale,
 } from './progress';
+import { effectiveMethod, METHOD_VERSION } from './method';
 import { mkSession } from './testkit';
 
 const S = (id: string, d: string, o = {}) => mkSession(id, `${d}T12:00:00Z`, o);
 
-describe('F0 flag', () => {
+describe('F0 baseline and series', () => {
   it('semitones: an octave is 12', () => {
     expect(semitones(400, 200)).toBeCloseTo(12, 10);
-  });
-  it('flags only more than 2 semitones above the baseline, not equal, not below', () => {
-    const base = 200;
-    const two = 200 * 2 ** (2 / 12);
-    expect(f0Flagged(200 * 2 ** (1.99 / 12), base)).toBe(false);
-    expect(f0Flagged(two * 1.001, base)).toBe(true);
-    expect(f0Flagged(150, base)).toBe(false);
-    expect(f0Flagged(NaN, base)).toBe(false);
-    expect(f0Flagged(300, null)).toBe(false);
   });
   it('the baseline pitch is the first measured one', () => {
     const l = [
@@ -43,15 +34,16 @@ describe('F0 flag', () => {
     ];
     expect(baselineF0(l)).toBe(180);
   });
-  it('series flags resonance points whose pitch rose, leaves unmeasured pitch out of the pitch chart', () => {
+  it('series leaves unmeasured pitch out of the pitch chart', () => {
     const l = [
       S('a', '2026-01-01', { f0MedianHz: 200 }),
       S('b', '2026-01-08', { f0MedianHz: 260 }),
       S('c', '2026-01-15', { f0MedianHz: NaN }),
     ];
-    expect(series(l, 'scale').map((p) => p.flag)).toEqual([false, true, false]);
+    // a pitch rise of more than 2 semitones no longer marks the resonance point: those sessions count
+    expect(series(l, 'scale').every((p) => !('flag' in p))).toBe(true);
+    expect(series(l, 'scale')).toHaveLength(3);
     expect(series(l, 'pitch').map((p) => p.id)).toEqual(['a', 'b']);
-    expect(series(l, 'pitch').every((p) => !p.flag)).toBe(true);
     expect(series(l, 'scale')[1].f0St).toBeCloseTo(semitones(260, 200), 10);
   });
 });
@@ -95,7 +87,7 @@ describe('method breaks', () => {
     const l = [
       S('a', '2026-01-01', { methodVersion: 1 }),
       S('b', '2026-01-03', { methodVersion: 1 }),
-      S('c', '2026-01-05', { methodVersion: 2 }),
+      S('c', '2026-01-05', { methodVersion: 2, scaleCriterion: 'fuse' }),
     ];
     const br = methodBreaks(series(l, 'scale'));
     expect(br).toHaveLength(1);
@@ -124,7 +116,9 @@ describe('trend sentence', () => {
   });
   it('is silent with a single session or when the method changed between the two', () => {
     expect(trends([up[0]])).toEqual([]);
-    expect(trends([up[0], { ...up[1], methodVersion: 2 }])).toEqual([]);
+    expect(
+      trends([up[0], { ...up[1], methodVersion: 2, scaleCriterion: 'fuse' }]),
+    ).toEqual([]);
   });
   it('pitch is reported when a pitch SDC exists (none yet in the app)', () => {
     const l = [
@@ -219,9 +213,24 @@ describe('summary cards', () => {
   it('is null with one session, and flags a method difference', () => {
     expect(summaryCards([a])).toBeNull();
     expect(
-      summaryCards([a, { ...a, id: 'z', methodVersion: 2 }])!.scale
-        .methodDiffers,
+      summaryCards([
+        a,
+        { ...a, id: 'z', methodVersion: 2, scaleCriterion: 'fuse' },
+      ])!.scale.methodDiffers,
     ).toBe(true);
+  });
+  it('method 2 that fell back to m0avg counts as method 1; only fuse is method 2', () => {
+    const m1 = { ...a, methodVersion: 1 };
+    const fuse = { ...a, id: 'f', methodVersion: 2, scaleCriterion: 'fuse' };
+    const fb = { ...a, id: 'g', methodVersion: 2, scaleCriterion: 'm0avg' };
+    const unk = { ...a, id: 'h', methodVersion: 2 };
+    expect(summaryCards([m1, fuse])!.scale.methodDiffers).toBe(true);
+    expect(summaryCards([m1, fb])!.scale.methodDiffers).toBe(false);
+    expect(summaryCards([m1, unk])!.scale.methodDiffers).toBe(false);
+    expect(summaryCards([fuse, fb])!.scale.methodDiffers).toBe(true);
+    expect(series([m1, fb, fuse], 'scale').map((p) => p.method)).toEqual([
+      1, 1, 2,
+    ]);
   });
 });
 
@@ -248,5 +257,22 @@ describe('time range and axes', () => {
     expect(long[0].line).toBe(false); // the left edge month, no line
     const short = timeAxis([d('2026-12-01'), d('2026-12-13')], 800);
     expect(short.every((t) => !t.line)).toBe(true);
+  });
+});
+
+describe('effective method', () => {
+  it('is 2 only for a method-2 session whose scale came from fuse', () => {
+    expect(effectiveMethod({})).toBe(1);
+    expect(effectiveMethod({ methodVersion: 1, scaleCriterion: 'fuse' })).toBe(
+      1,
+    );
+    expect(effectiveMethod({ methodVersion: 2, scaleCriterion: 'fuse' })).toBe(
+      2,
+    );
+    expect(effectiveMethod({ methodVersion: 2, scaleCriterion: 'm0avg' })).toBe(
+      1,
+    );
+    expect(effectiveMethod({ methodVersion: 2 })).toBe(1);
+    expect(METHOD_VERSION).toBe(2);
   });
 });
