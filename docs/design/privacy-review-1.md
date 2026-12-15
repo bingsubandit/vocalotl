@@ -43,3 +43,11 @@ The owner asked the lead to write the text ("You can handle privacy policy", 202
 1. **Contact.** The text says "open an issue" on GitHub. Google's consent screen already shows a support email. Should the page also list an email address, and if so, which one?
 2. **Age.** The page says nothing about age. Many apps say "not for children under 13". Voice training is used by teenagers, so a ban could turn away people it helps. The lead recommends saying nothing, because Vocalotl collects nothing about anyone. Agree?
 3. **Account name in Settings.** The approved Settings mockup shows the signed-in Google address (`name@example.com`). With only the `drive.appdata` permission, the app may not be allowed to read the address. If it can't, that row shows "Google Drive" without an address. The privacy text does not claim either way. This will be settled in the live test before the build.
+
+## Owner answers, 2026-12-15 (verbatim)
+
+> Privacy plan: sure you can list m.coox@outlook.com and no age
+
+1. Contact: the page lists m.coox@outlook.com as well as GitHub issues (done in the mockup).
+2. Age: nothing about age.
+3. Open: the account-name row is settled by the live test.

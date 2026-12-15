@@ -472,7 +472,7 @@ Source: `docs/research/voice-quality.md`.
       5. map;
       6. Progress;
       7. Settings.
-- **M5:** shifted demos and next-step suggestions (definition in "After Release 1").
+- **M5:** next-step suggestions (definition in "After Release 1"). Shifted own-voice previews were dropped by the owner on 2026-12-15.
 - **M6:** privacy, storage and sync (rescoped; see "M6 Privacy, storage and sync").
 
 ## Release 1 (owner scope 2026-12-13)
@@ -551,7 +551,7 @@ Internal QA on iOS Safari, Android Chrome and desktop across the whole workflow,
 
 ### After Release 1
 
-M5 (shifted own-voice previews, labelled synthetic and approximate, validated for artefacts and cue leakage), blind A/B of two takes, several profiles, next-step suggestions (opt-in, only for users who chose a direction, directional goals only; they may rank cues by how far each moves the prediction, but success is never scored as distance from a binary label), a broader curriculum, voluntary research studies (each with its own consent, recipient, fields, retention and withdrawal terms; raw audio needs separate permission; a voice can identify someone, so anonymity is never promised).
+M5 (owner, 2026-12-15: no shifted own-voice previews, that is, no playing the user's voice back with altered pitch or resonance), blind A/B of two takes, several profiles, next-step suggestions (opt-in, only for users who chose a direction, directional goals only; they may rank cues by how far each moves the prediction, but success is never scored as distance from a binary label), a broader curriculum, voluntary research studies (each with its own consent, recipient, fields, retention and withdrawal terms; raw audio needs separate permission; a voice can identify someone, so anonymity is never promised).
 
 ## Open items
 
