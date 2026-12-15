@@ -7,13 +7,10 @@
   import Monitor from '@lucide/svelte/icons/monitor';
   import Sun from '@lucide/svelte/icons/sun';
   import Moon from '@lucide/svelte/icons/moon';
-  import Lock from '@lucide/svelte/icons/lock';
   import Download from '@lucide/svelte/icons/download';
   import Upload from '@lucide/svelte/icons/upload';
   import FileUp from '@lucide/svelte/icons/file-up';
-  import MicOff from '@lucide/svelte/icons/mic-off';
   import Trash2 from '@lucide/svelte/icons/trash-2';
-  import Eraser from '@lucide/svelte/icons/eraser';
   import Gauge from '@lucide/svelte/icons/gauge';
   import RefreshCw from '@lucide/svelte/icons/refresh-cw';
   import Info from '@lucide/svelte/icons/info';
@@ -23,6 +20,11 @@
   import Badge from '../design/Badge.svelte';
   import Segmented from '../design/Segmented.svelte';
   import Switch from '../design/Switch.svelte';
+  import StorageDecisions from './StorageDecisions.svelte';
+  import DeleteEverythingDialog from './DeleteEverythingDialog.svelte';
+  import HardDrive from '@lucide/svelte/icons/hard-drive';
+  import { registeredDestinations } from '../lib/destination';
+  import { storageSettings, updateSettings } from '../lib/settingsStore.svelte';
   import ConfirmDialog from '../design/ConfirmDialog.svelte';
   import type { Theme } from '../design/theme';
   import { analyze } from '../lib/client';
@@ -64,6 +66,17 @@
     theme === 'auto' ? 'Same as your device' : `Always ${theme}`,
   );
 
+  // The two switches: turning one off only stops new saving; what is already saved stays until it is deleted below.
+  function setKeep(k: 'keepRecordings' | 'keepProgress', on: boolean) {
+    updateSettings({ [k]: on });
+    if (!on)
+      onMessage(
+        k === 'keepRecordings'
+          ? 'Saved recordings stay until you delete them.'
+          : 'Saved results stay until you delete them.',
+      );
+  }
+
   let sessions = $state<Session[]>([]);
   let stats = $state<StorageStats | null>(null);
   async function refresh() {
@@ -88,14 +101,8 @@
   };
   const plural = (n: number, one: string, many = `${one}s`) =>
     `${n} ${n === 1 ? one : many}`;
-  const total = $derived(stats ? stats.sessionBytes + stats.recordingBytes : 0);
-  // the bar is the share of what the browser lets this site keep; without that number, the split of what is stored
-  const track = $derived(stats?.quota ? stats.quota : total);
-  const pct = (n: number) =>
-    n > 0 && track > 0 ? Math.max(1.5, (n / track) * 100) : 0;
-
   // export
-  let withRecordings = $state(true);
+  let withRecordings = $state(false);
   async function doExport() {
     const n = await downloadExport(withRecordings);
     onMessage(
@@ -112,8 +119,12 @@
     const f = input.files?.[0];
     if (!f) return;
     try {
-      const { sessions: items, recordings } = parseExportFull(await f.text());
-      const n = await importSessions(items, recordings);
+      const {
+        sessions: items,
+        recordings,
+        recordingOnly,
+      } = parseExportFull(await f.text());
+      const n = await importSessions(items, recordings, recordingOnly);
       onMessage(
         `Imported ${n} new ${n === 1 ? 'session' : 'sessions'}${recordings.length ? ' with recordings' : ''}.`,
       );
@@ -147,9 +158,7 @@
     for (const s of sessions) localPlayer.forget(s.id);
     localPlayer.stop();
     recOpen = false;
-    onMessage(
-      `Deleted ${plural(n, 'recording')}. Your sessions and their numbers are kept.`,
-    );
+    onMessage(`Deleted ${plural(n, 'recording')}. Your results are kept.`);
     bumpSessions();
   }
 
@@ -158,7 +167,7 @@
   let owned = $state<Awaited<ReturnType<typeof ownedSummary>> | null>(null);
   const allInfo = $derived(
     stats
-      ? `${plural(stats.sessions, 'session')} and ${plural(stats.recordings, 'recording')} (${size(total)})`
+      ? `${plural(stats.sessions, 'session')}, ${plural(stats.recordings, 'recording')}`
       : '',
   );
   async function askEverything() {
@@ -223,52 +232,62 @@
     </div>
   </section>
 
-  <section class="card group" aria-labelledby="g-data">
-    <h2 id="g-data">Your data</h2>
-    <div class="srow">
-      <span class="ic"><Lock size={20} aria-hidden="true" /></span>
-      <div class="t" data-testid="storage">
-        <b>Saved only in this browser</b>
-        {#if stats}
-          <span data-testid="storage-summary">
-            {plural(stats.sessions, 'session')} ·
-            {plural(stats.recordings, 'recording')} · {size(total)}
-          </span>
-          <div class="stor" aria-hidden="true">
-            <i style:width="{pct(stats.sessionBytes)}%" class="s"></i
-            ><i style:width="{pct(stats.recordingBytes)}%" class="r"></i>
-          </div>
-          <ul class="legend xs">
-            <li><i class="sw s"></i>Sessions {size(stats.sessionBytes)}</li>
-            <li><i class="sw r"></i>Recordings {size(stats.recordingBytes)}</li>
-          </ul>
-          {#if stats.usage !== undefined && stats.quota}
-            <span class="xs" data-testid="storage-browser"
-              >This site uses {size(stats.usage)} of the
-              {size(stats.quota)} your browser allows.{
+  <h2 class="sr-only">Your data</h2>
+  <StorageDecisions
+    bind:keepRecordings={() => storageSettings.keepRecordings,
+    (v) => setKeep('keepRecordings', v)}
+    bind:keepProgress={() => storageSettings.keepProgress,
+    (v) => setKeep('keepProgress', v)}
+    bind:destinationId={() => storageSettings.destinationId,
+    (v) => updateSettings({ destinationId: v })}
+    destinations={registeredDestinations()}
+    idPrefix="set"
+  />
 
-                stats.persisted === false
-                  ? ' Your browser may delete it if the device runs out of space. Export your data to keep a copy.'
-                  : ''
-              }</span
-            >
+  <section class="card group" id="del" aria-labelledby="g-delete">
+    <h2 id="g-delete">Delete</h2>
+    <div class="srow">
+      <span class="ic"><HardDrive size={20} aria-hidden="true" /></span>
+      <div class="t" data-testid="storage">
+        <b>Recordings on this device</b>
+        <span data-testid="storage-summary">
+          {#if stats}
+            {plural(stats.recordings, 'recording')},
+            {size(stats.recordingBytes)}
+          {:else}
+            This browser does not allow saving.
           {/if}
-        {:else}
-          <span>This browser does not allow saving.</span>
-        {/if}
+        </span>
       </div>
+      <Button
+        variant="danger-outline"
+        aria-label="Delete recordings on this device"
+        onclick={askRecordings}
+        data-testid="delete-recordings"
+        >Delete</Button
+      >
     </div>
+    <div class="srow danger-row">
+      <span class="ic"><Trash2 size={20} aria-hidden="true" /></span>
+      <div class="t">
+        <b>Everything</b><span>Your data on this device.</span>
+      </div>
+      <Button
+        variant="danger"
+        onclick={askEverything}
+        data-testid="delete-everything"
+        >Delete everything</Button
+      >
+    </div>
+  </section>
+
+  <section class="card group" aria-labelledby="g-export">
+    <h2 id="g-export">Export and import</h2>
     <div class="srow">
       <span class="ic"><Download size={20} aria-hidden="true" /></span>
-      <div class="t">
-        <b>Export</b
-        ><span
-          >Save your data as a file, to keep it or move it to another
-          device</span
-        >
-      </div>
+      <div class="t"><b>Export</b></div>
       <div class="ctl">
-        <Switch bind:checked={withRecordings} label="With recordings" />
+        <Switch bind:checked={withRecordings} label="Include recordings" />
         <Button icon={Download} onclick={doExport} data-testid="export"
           >Export</Button
         >
@@ -276,47 +295,12 @@
     </div>
     <div class="srow">
       <span class="ic"><FileUp size={20} aria-hidden="true" /></span>
-      <div class="t">
-        <b>Import</b><span>Add sessions from an exported file</span>
-      </div>
+      <div class="t"><b>Import</b></div>
       <Button
         icon={Upload}
         onclick={() => fileInput?.click()}
         data-testid="import"
         >Import</Button
-      >
-    </div>
-    <div class="srow danger-row">
-      <span class="ic"><MicOff size={20} aria-hidden="true" /></span>
-      <div class="t">
-        <b>Delete all recordings</b
-        ><span>Your results and charts are kept</span>
-      </div>
-      <Button
-        variant="danger-outline"
-        icon={Trash2}
-        aria-label="Delete recordings…"
-        onclick={askRecordings}
-        data-testid="delete-recordings"
-        >Delete recordings…</Button
-      >
-    </div>
-    <div class="srow danger-row">
-      <span class="ic"><Eraser size={20} aria-hidden="true" /></span>
-      <div class="t">
-        <b>Delete everything</b
-        ><span
-          >Deletes all Vocalotl data in this browser: sessions, recordings,
-          targets, listening ratings, theme and microphone choice</span
-        >
-      </div>
-      <Button
-        variant="danger-outline"
-        icon={Trash2}
-        aria-label="Delete everything…"
-        onclick={askEverything}
-        data-testid="delete-everything"
-        >Delete everything…</Button
       >
     </div>
   </section>
@@ -435,21 +419,17 @@
 
 <ConfirmDialog
   bind:open={recOpen}
-  title="Delete all recordings?"
-  body="This deletes {recInfo} from this browser. Your sessions and their numbers are kept. They cannot be measured again when the app is updated. You cannot undo this."
-  confirm="Delete recordings"
-  cancel="Keep recordings"
+  title="Delete recordings?"
+  body="{recInfo} will be deleted from this device. Your results are kept."
+  confirm="Delete"
+  cancel="Cancel"
   onconfirm={deleteRecordings}
   testid="confirm-delete"
 />
-<ConfirmDialog
+<DeleteEverythingDialog
   bind:open={allOpen}
-  title="Delete everything?"
-  body="This deletes {allInfo} from this browser: your results, charts and recordings, plus your targets, listening ratings, theme and microphone choice. Data from other sites is kept. Files you exported are kept. Export first if you want a copy. You cannot undo this."
-  confirm="Delete everything"
-  cancel="Keep my data"
+  summary={allInfo}
   onconfirm={wipe}
-  testid="confirm-wipe"
 />
 
 <style>
@@ -529,45 +509,6 @@
     gap: var(--sp-4);
     flex-wrap: wrap;
     justify-content: flex-end;
-  }
-  .stor {
-    height: 10px;
-    border-radius: var(--r-full);
-    background: var(--surface-2);
-    display: flex;
-    overflow: hidden;
-    margin-top: var(--sp-2);
-  }
-  .stor i {
-    display: block;
-    height: 100%;
-  }
-  .s {
-    background: var(--accent-data);
-  }
-  .r {
-    background: var(--accent-data);
-    opacity: 0.45;
-  }
-  .legend {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--sp-1) var(--sp-4);
-    margin: var(--sp-1) 0 0;
-    padding: 0;
-    list-style: none;
-    color: var(--text-muted);
-    line-height: 1.4;
-  }
-  .legend li {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-  }
-  .sw {
-    width: 8px;
-    height: 8px;
-    border-radius: 2px;
   }
   .xs {
     font-size: var(--fs-xs);

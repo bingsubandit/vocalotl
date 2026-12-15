@@ -189,6 +189,7 @@ test('core use works with the network cut off and makes no request: record, anal
 
   // export (with recordings), delete everything, reimport, delete everything again
   await page.getByRole('link', { name: 'Settings' }).first().click();
+  await page.getByRole('switch', { name: 'Include recordings' }).click();
   const [download] = await Promise.all([
     page.waitForEvent('download'),
     page.getByTestId('export').click(),
@@ -199,15 +200,21 @@ test('core use works with the network cut off and makes no request: record, anal
   );
   await download.saveAs(file);
   await page.getByTestId('delete-everything').click();
+  await page.getByTestId('confirm-wipe-type').fill('DELETE');
   await page.getByTestId('confirm-wipe-yes').click();
-  await expect(page.getByTestId('storage-summary')).toContainText('0 sessions');
+  await expect(page.getByTestId('storage-summary')).toContainText(
+    '0 recordings',
+  );
   await page.getByTestId('import-input').setInputFiles(file);
   await expect(
     page.getByRole('status').filter({ hasText: 'Imported 2 new sessions' }),
   ).toBeVisible();
   await page.getByTestId('delete-everything').click();
+  await page.getByTestId('confirm-wipe-type').fill('DELETE');
   await page.getByTestId('confirm-wipe-yes').click();
-  await expect(page.getByTestId('storage-summary')).toContainText('0 sessions');
+  await expect(page.getByTestId('storage-summary')).toContainText(
+    '0 recordings',
+  );
   expect(await sessionCount(page)).toBe(0);
 
   expect(

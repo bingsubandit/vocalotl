@@ -267,11 +267,12 @@ test('a fresh measurement keeps its recording; delete one, export with audio, de
   // export with recordings carries them
   await page.getByRole('link', { name: 'Settings' }).click();
   await expect(page.getByTestId('storage-summary')).toContainText(
-    '1 session · 1 recording',
+    '1 recording',
   );
   await expect(
-    page.getByRole('switch', { name: 'With recordings' }),
-  ).toBeChecked();
+    page.getByRole('switch', { name: 'Include recordings' }),
+  ).not.toBeChecked();
+  await page.getByRole('switch', { name: 'Include recordings' }).click();
   const [download] = await Promise.all([
     page.waitForEvent('download'),
     page.getByTestId('export').click(),
@@ -295,7 +296,7 @@ test('a fresh measurement keeps its recording; delete one, export with audio, de
     page.getByRole('status').filter({ hasText: 'Deleted 1 recording' }),
   ).toBeVisible();
   await expect(page.getByTestId('storage-summary')).toContainText(
-    '1 session · 0 recordings',
+    '0 recordings',
   );
   await page.getByRole('link', { name: 'Progress' }).first().click();
   await expect(page.getByTestId('has-recording')).toHaveCount(0);

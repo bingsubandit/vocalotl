@@ -680,7 +680,7 @@
       <section class="card" aria-labelledby="hm">
         <div class="card-head">
           <span class="ico"><MapIcon size={18} aria-hidden="true" /></span>
-          <h2 id="hm">{fresh ? 'Where you sit' : 'Where this session sits'}</h2>
+          <h2 id="hm">{fresh ? 'Where you are' : 'Where this session is'}</h2>
           <span class="spacer"></span>
           <a
             class="explore"

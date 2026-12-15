@@ -168,7 +168,10 @@ export async function deleteAllAudio(): Promise<number> {
 /// (`navigator.storage.estimate`, absent in some browsers).
 export interface StorageStats {
   sessions: number;
+  /// Stored recordings: those of sessions and those kept alone (`recordingOnly`).
   recordings: number;
+  /// How many of the recordings are kept without results.
+  recordingOnly: number;
   sessionBytes: number;
   recordingBytes: number;
   usage?: number;
@@ -177,13 +180,15 @@ export interface StorageStats {
 }
 export async function storageStats(): Promise<StorageStats> {
   const all = await listSessions();
-  const kept = all.filter((s) => s.audio);
+  const alone = await listRecordingOnly();
+  const kept = [...all.filter((s) => s.audio), ...alone];
   const sessionBytes = new Blob([
     JSON.stringify(all.map((s) => ({ ...s, audio: undefined }))),
   ]).size;
   const out: StorageStats = {
     sessions: all.length,
     recordings: kept.length,
+    recordingOnly: alone.length,
     sessionBytes,
     recordingBytes: kept.reduce((a, s) => a + (s.audio?.bytes ?? 0), 0),
   };
@@ -220,9 +225,12 @@ export interface ExportedRecording {
   pcm16: string;
 }
 
+/// `recordingOnly`: recordings kept without results (`RecordingOnlyRow`); they are written, with their audio, only
+/// when `recordings` is given, because without the audio there is nothing of them to keep.
 export function exportJson(
   sessions: Session[],
   recordings?: AudioRecord[],
+  recordingOnly: RecordingOnlyRow[] = [],
 ): string {
   const out: Record<string, unknown> = {
     format: EXPORT_FORMAT,
@@ -231,6 +239,8 @@ export function exportJson(
       recordings?.some((r) => r.id === s.id) ? s : { ...s, audio: undefined },
     ),
   };
+  const alone = recordings ? recordingOnly : [];
+  if (alone.length) out.recordingOnly = alone;
   if (recordings?.length)
     out.recordings = Object.fromEntries(
       recordings.map((r) => [
@@ -253,6 +263,7 @@ export function parseExport(text: string): Session[] {
 export function parseExportFull(text: string): {
   sessions: Session[];
   recordings: AudioRecord[];
+  recordingOnly: RecordingOnlyRow[];
 } {
   let v: unknown;
   try {
@@ -283,17 +294,41 @@ export function parseExportFull(text: string): {
         );
       recordings.push({ id, rate: r.rate, pcm: fromBase64(r.pcm16) });
     }
-  return { sessions: o.sessions as Session[], recordings };
+  const alone = (v as { recordingOnly?: unknown }).recordingOnly;
+  const recordingOnly = (Array.isArray(alone) ? alone : []).filter(
+    (r): r is RecordingOnlyRow =>
+      typeof r?.id === 'string' &&
+      typeof r.createdAt === 'string' &&
+      r.recordingOnly === true,
+  );
+  return { sessions: o.sessions as Session[], recordings, recordingOnly };
 }
 
 /// Import: sessions with an id already stored are kept as they are. Returns how many were added.
 export async function importSessions(
   sessions: Session[],
   recordings: AudioRecord[] = [],
+  recordingOnly: RecordingOnlyRow[] = [],
 ): Promise<number> {
   const d = await db();
   const byId = new Map(recordings.map((r) => [r.id, r]));
   let added = 0;
+  // recordings kept without results come back as they were, when their audio is in the file
+  for (const row of recordingOnly) {
+    const r = byId.get(row.id);
+    if (!r || (await d.get('sessions', row.id))) continue;
+    try {
+      const tx = d.transaction(['sessions', 'audio'], 'readwrite');
+      await Promise.all([
+        tx.objectStore('sessions').put(row),
+        tx.objectStore('audio').put(r),
+        tx.done,
+      ]);
+      added++;
+    } catch {
+      /* quota: skipped */
+    }
+  }
   for (const s of sessions) {
     if (await d.get('sessions', s.id)) continue;
     const r = byId.get(s.id);

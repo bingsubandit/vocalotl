@@ -3,6 +3,7 @@ import { encodeWav } from './pcm';
 import {
   exportJson,
   listAudio,
+  listRecordingOnly,
   listSessions,
   loadAudio,
   type Session,
@@ -24,9 +25,10 @@ export async function downloadRecording(session: Session): Promise<void> {
 /// The export file of every session (with their recordings if asked). Returns how many sessions it holds.
 export async function downloadExport(withAudio: boolean): Promise<number> {
   const sessions = await listSessions();
-  if (!sessions.length) return 0;
+  const alone = withAudio ? await listRecordingOnly() : [];
+  if (!sessions.length && !alone.length) return 0;
   const blob = new Blob(
-    [exportJson(sessions, withAudio ? await listAudio() : undefined)],
+    [exportJson(sessions, withAudio ? await listAudio() : undefined, alone)],
     { type: 'application/json' },
   );
   const a = document.createElement('a');
@@ -34,5 +36,5 @@ export async function downloadExport(withAudio: boolean): Promise<number> {
   a.download = `vocalotl-sessions-${new Date().toISOString().slice(0, 10)}.json`;
   a.click();
   URL.revokeObjectURL(a.href);
-  return sessions.length;
+  return sessions.length + alone.length;
 }

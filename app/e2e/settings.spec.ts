@@ -101,19 +101,15 @@ test('theme: Dark and Light apply at once, are remembered, System follows the de
   await expect(page.getByText('Same as your device')).toBeVisible();
 });
 
-test('storage: counts and sizes come from the stored sessions, the browser estimate is shown', async ({ page }) => {
+test('delete choices: the recording count and size come from what is stored', async ({ page }) => {
   await seedThree(page);
-  await expect(summary(page)).toContainText('3 sessions · 2 recordings');
-  await expect(page.getByText(/^Recordings 6\d KB$/)).toBeVisible(); // 2 x 32 000 bytes
-  await expect(page.getByTestId('storage-browser')).toContainText(
-    'This site uses',
-  );
+  await expect(summary(page)).toContainText(/2 recordings,\s+6\d KB/); // 2 x 32 000 bytes
   await expect(page.getByTestId('method-ok')).toBeVisible();
 });
 
 test('export: with and without recordings; nothing to export says so', async ({ page }) => {
   await page.goto('./#/settings');
-  await expect(summary(page)).toContainText('0 sessions');
+  await expect(summary(page)).toContainText('0 recordings');
   await page.getByTestId('export').click();
   await expect(
     toast(page, 'There are no sessions to export yet'),
@@ -121,7 +117,7 @@ test('export: with and without recordings; nothing to export says so', async ({ 
 
   await seedThree(page);
   const exported = async (withRecordings: boolean) => {
-    const sw = page.getByRole('switch', { name: 'With recordings' });
+    const sw = page.getByRole('switch', { name: 'Include recordings' });
     if ((await sw.isChecked()) !== withRecordings) await sw.click();
     const [d] = await Promise.all([
       page.waitForEvent('download'),
@@ -151,14 +147,14 @@ test('delete recordings only: asks first, a cancel changes nothing, the sessions
   await page.getByTestId('delete-recordings').click();
   const dlg = page.getByTestId('confirm-delete');
   await expect(dlg).toContainText('2 recordings');
-  await dlg.getByRole('button', { name: 'Keep recordings' }).click();
+  await dlg.getByRole('button', { name: 'Cancel' }).click();
   await expect(dlg).toBeHidden();
-  await expect(summary(page)).toContainText('3 sessions · 2 recordings');
+  await expect(summary(page)).toContainText('2 recordings');
 
   await page.getByTestId('delete-recordings').click();
   await page.getByTestId('confirm-delete-yes').click();
   await expect(toast(page, 'Deleted 2 recordings')).toBeVisible();
-  await expect(summary(page)).toContainText('3 sessions · 0 recordings');
+  await expect(summary(page)).toContainText('0 recordings');
   // the numbers are still there, the recordings are gone
   await page.getByRole('link', { name: 'Progress' }).first().click();
   await expect(page.getByTestId('session-row')).toHaveCount(3);
@@ -169,16 +165,17 @@ test('delete everything: asks first, a cancel changes nothing, then sessions and
   await seedThree(page);
   await page.getByTestId('delete-everything').click();
   const dlg = page.getByTestId('confirm-wipe');
-  await expect(dlg).toContainText('3 sessions and 2 recordings');
-  await dlg.getByRole('button', { name: 'Keep my data' }).click();
-  await expect(summary(page)).toContainText('3 sessions · 2 recordings');
+  await expect(dlg).toContainText('This device: 3 sessions, 2 recordings');
+  await dlg.getByRole('button', { name: 'Cancel' }).click();
+  await expect(summary(page)).toContainText('2 recordings');
 
   await page.getByTestId('delete-everything').click();
+  await page.getByTestId('confirm-wipe-type').fill('DELETE');
   await page.getByTestId('confirm-wipe-yes').click();
   await expect(
     toast(page, 'Deleted 3 sessions and all recordings'),
   ).toBeVisible();
-  await expect(summary(page)).toContainText('0 sessions · 0 recordings');
+  await expect(summary(page)).toContainText('0 recordings');
   await page.getByRole('link', { name: 'Progress' }).first().click();
   await expect(page.getByTestId('no-sessions')).toBeVisible();
   await page.reload();
@@ -187,19 +184,21 @@ test('delete everything: asks first, a cancel changes nothing, then sessions and
 
 test('import: an export file brings the sessions back', async ({ page }) => {
   await seedThree(page);
+  await page.getByRole('switch', { name: 'Include recordings' }).click();
   const [d] = await Promise.all([
     page.waitForEvent('download'),
     page.getByTestId('export').click(),
   ]);
   const file = await d.path();
   await page.getByTestId('delete-everything').click();
+  await page.getByTestId('confirm-wipe-type').fill('DELETE');
   await page.getByTestId('confirm-wipe-yes').click();
-  await expect(summary(page)).toContainText('0 sessions');
+  await expect(summary(page)).toContainText('0 recordings');
   await page.getByTestId('import-input').setInputFiles(file);
   await expect(
     toast(page, 'Imported 3 new sessions with recordings'),
   ).toBeVisible();
-  await expect(summary(page)).toContainText('3 sessions · 2 recordings');
+  await expect(summary(page)).toContainText('2 recordings');
 });
 
 test('measurement: an older session is flagged here, with a way to update it', async ({ page }) => {
@@ -256,7 +255,7 @@ for (const width of [390, 800, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       await page.emulateMedia({ colorScheme: scheme });
       await seedThree(page);
-      await expect(summary(page)).toContainText('3 sessions');
+      await expect(summary(page)).toContainText('2 recordings');
       const run = () =>
         new AxeBuilder({ page })
           .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
@@ -322,8 +321,9 @@ test("delete everything is a full reset: targets, theme, microphone, listening r
 
   await page.getByTestId('delete-everything').click();
   await expect(page.getByTestId('confirm-wipe')).toContainText(
-    'targets, listening ratings, theme and microphone choice',
+    'This device: 3 sessions, 2 recordings',
   );
+  await page.getByTestId('confirm-wipe-type').fill('DELETE');
   await page.getByTestId('confirm-wipe-yes').click();
   await expect(toast(page, 'Deleted 3 sessions')).toBeVisible();
 
@@ -389,4 +389,137 @@ test("delete everything is a full reset: targets, theme, microphone, listening r
     'dark',
   );
   await second.close();
+});
+
+// Step 3: the three storage decisions in Settings, and the delete choices.
+test.describe('Your data: the three decisions', () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+  const stored = (page: Page) =>
+    page.evaluate(() =>
+      JSON.parse(localStorage.getItem('vocalotl-storage') ?? 'null'),
+    );
+
+  test('same decisions as first use, with the same defaults, in the same order', async ({ page }) => {
+    await page.goto('./#/settings');
+    await expect(
+      page.getByRole('heading', {
+        level: 2,
+        name: /^(Keep recordings|Keep progress|Where to store)$/,
+      }),
+    ).toHaveText(['Keep recordings', 'Keep progress', 'Where to store']);
+    await expect(
+      page.getByRole('switch', { name: 'Keep recordings' }),
+    ).not.toBeChecked();
+    await expect(
+      page.getByRole('switch', { name: 'Keep progress' }),
+    ).toBeChecked();
+    await expect(
+      page.getByRole('radio', { name: /This browser/ }),
+    ).toBeChecked();
+    await expect(page.getByText('Cloud storage')).toHaveCount(0); // behind the cloud flag
+  });
+
+  test('a switch is stored at once; turning one off says that saved data stays; both off dims the place', async ({ page }) => {
+    await page.goto('./#/settings');
+    await page.getByRole('switch', { name: 'Keep recordings' }).click();
+    expect(await stored(page)).toMatchObject({
+      keepRecordings: true,
+      keepProgress: true,
+    });
+    await expect(toast(page, 'Saved recordings stay')).toHaveCount(0);
+    await page.getByRole('switch', { name: 'Keep progress' }).click();
+    await expect(
+      toast(page, 'Saved results stay until you delete them.'),
+    ).toBeVisible();
+    await page.getByRole('switch', { name: 'Keep recordings' }).click();
+    await expect(
+      page.getByText('Turn on Keep recordings or Keep progress first.'),
+    ).toBeVisible();
+    await expect(page.getByTestId('where-card')).toHaveClass(/off/);
+    expect(await stored(page)).toMatchObject({
+      keepRecordings: false,
+      keepProgress: false,
+    });
+    await page.reload();
+    await expect(
+      page.getByRole('switch', { name: 'Keep recordings' }),
+    ).not.toBeChecked();
+    await expect(
+      page.getByRole('switch', { name: 'Keep progress' }),
+    ).not.toBeChecked();
+  });
+
+  test('turning a switch off deletes nothing', async ({ page }) => {
+    await seedThree(page);
+    await page.getByRole('switch', { name: 'Keep progress' }).click();
+    await expect(summary(page)).toContainText('2 recordings');
+    await page.getByRole('link', { name: 'Progress' }).first().click();
+    await expect(page.getByTestId('session-row')).toHaveCount(3);
+  });
+
+  test('Delete everything needs DELETE typed, then removes the settings too', async ({ page }) => {
+    await seedThree(page);
+    await page.getByRole('switch', { name: 'Keep recordings' }).click();
+    await page.getByTestId('delete-everything').click();
+    const yes = page.getByTestId('confirm-wipe-yes');
+    await expect(yes).toBeDisabled();
+    await page.getByTestId('confirm-wipe-type').fill('delete');
+    await expect(yes).toBeDisabled();
+    await page.getByTestId('confirm-wipe-type').fill('DELETE');
+    await expect(yes).toBeEnabled();
+    await yes.click();
+    await expect(toast(page, 'Deleted 3 sessions')).toBeVisible();
+    expect(await stored(page)).toBeNull();
+  });
+
+  test('a recording kept without results is counted, exported and deleted with the recordings', async ({ page }) => {
+    await seedThree(page);
+    await page.evaluate(async () => {
+      const open = indexedDB.open('vocalotl');
+      const db = await new Promise<IDBDatabase>(
+        (ok) => (open.onsuccess = () => ok(open.result)),
+      );
+      const tx = db.transaction(['sessions', 'audio'], 'readwrite');
+      tx.objectStore('sessions').put({
+        id: 'solo',
+        createdAt: new Date().toISOString(),
+        source: 'file',
+        device: { userAgent: 'seed', sampleRate: 16000 },
+        appVersion: '0.1.0',
+        recordingOnly: true,
+        durationS: 1,
+        audio: { rate: 16000, samples: 16000, bytes: 32000 },
+      });
+      tx.objectStore('audio').put({
+        id: 'solo',
+        rate: 16000,
+        pcm: new Int16Array(16000),
+      });
+      await new Promise((ok) => (tx.oncomplete = ok));
+      db.close();
+    });
+    await page.reload();
+    await expect(summary(page)).toContainText('3 recordings');
+    await page.getByRole('switch', { name: 'Include recordings' }).click();
+    const [d] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByTestId('export').click(),
+    ]);
+    const out = JSON.parse(readFileSync(await d.path(), 'utf8')) as {
+      sessions: unknown[];
+      recordingOnly?: { id: string }[];
+      recordings?: Record<string, unknown>;
+    };
+    expect(out.sessions).toHaveLength(3);
+    expect(out.recordingOnly?.map((r) => r.id)).toEqual(['solo']);
+    expect(Object.keys(out.recordings ?? {}).sort()).toEqual([
+      'a',
+      'b',
+      'solo',
+    ]);
+    await page.getByTestId('delete-recordings').click();
+    await page.getByTestId('confirm-delete-yes').click();
+    await expect(toast(page, 'Deleted 3 recordings')).toBeVisible();
+    await expect(summary(page)).toContainText('0 recordings');
+  });
 });

@@ -66,7 +66,6 @@ test('uploading a recording gives results, a map and a saved session', async ({ 
     page.waitForEvent('download'),
     (async () => {
       await page.getByRole('link', { name: 'Settings' }).click();
-      await page.getByRole('switch', { name: 'With recordings' }).click(); // off: sessions only
       await page.getByTestId('export').click();
     })(),
   ]);
