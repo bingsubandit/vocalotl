@@ -31,6 +31,7 @@ class Paths:
         self.cues = os.path.join(repo, "data", "cues")
         self.splits = os.path.join(repo, "data", "splits")
         self.validation = os.path.join(repo, "data", "validation")
+        self.embeddings = os.path.join(repo, "data", "embeddings")  # <corpus>.embeddings.<version>.jsonl (bench/m3/EMBEDDINGS.md)
         self.m3 = m3_dir
 
     @property
@@ -114,3 +115,45 @@ def load_rows(version, corpora=("librispeech", "vctk", "commonvoice"), locked=Fa
                 r["_blanks"] = blanks.get("%s/%s" % (c, r["speaker"]), set())
                 rows.append(r)
     return rows
+
+
+EMB_DIM = 192
+
+
+def load_embeddings(version, corpora=("librispeech", "vctk", "commonvoice"), locked=False, paths=None, emb_dir=None):
+    """Challenger input: `load_rows` (same guard, same split and exclusion filters, same dev-only default) joined to the speaker
+    embeddings of bench/m3/embed.py. Returns (rows, missing): each row gets `_embedding` (list of 192 floats) and `_n_emb_utts`;
+    `missing` lists "corpus/speaker" of allowed rows that have no embedding (they are left out of `rows`).
+
+    Embedding files (`<corpus>.embeddings.<version>.jsonl` in emb_dir, default data/embeddings) are looked up by the keys of the rows
+    `load_rows` allowed, never the other way round, so a locked speaker's embedding is not returned without the frozen path
+    (locked=True, M3_LOCKED_OK=1, matching FROZEN.json). A malformed line raises ValueError.
+    """
+    paths = paths or Paths()
+    rows = load_rows(version, corpora=corpora, locked=locked, paths=paths)  # raises LockedDataError before any embedding is read
+    emb_dir = emb_dir or paths.embeddings
+    allowed = {(r["corpus"], str(r["speaker"])) for r in rows}
+    found = {}
+    for c in corpora:
+        fn = os.path.join(emb_dir, "%s.embeddings.%s.jsonl" % (c, version))
+        if not os.path.exists(fn):
+            continue
+        with open(fn) as f:
+            for line in f:
+                e = json.loads(line)
+                k = (e["corpus"], str(e["speaker"]))
+                if k not in allowed:
+                    continue
+                if len(e["embedding"]) != EMB_DIM:
+                    raise ValueError("%s/%s: embedding has %d values, expected %d" % (k[0], k[1], len(e["embedding"]), EMB_DIM))
+                found[k] = e
+    out, missing = [], []
+    for r in rows:
+        k = (r["corpus"], str(r["speaker"]))
+        if k in found:
+            r["_embedding"] = found[k]["embedding"]
+            r["_n_emb_utts"] = found[k]["n_utts"]
+            out.append(r)
+        else:
+            missing.append("%s/%s" % k)
+    return out, missing

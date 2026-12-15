@@ -1,0 +1,9 @@
+# Embedding extraction (bench/m3/embed.py, .github/workflows/extract-embeddings.yml). Python 3.12 or 3.13, CPU only.
+# Install: python3 -m pip install -r bench/m3/requirements-embed.txt
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.6.0+cpu
+torchaudio==2.6.0+cpu
+speechbrain==1.0.3
+huggingface_hub==0.27.1
+numpy==2.5.5
+requests==2.34.2
