@@ -1,0 +1,75 @@
+# Test 4 resynthesis tooling, built and checked on DEVELOPMENT LibriSpeech speakers only (bench/m3/resynth/README.md).
+# Fetch a handful of dev speakers -> vocalotl-cues on the base voices -> resynthesis variants (Praat) -> vocalotl-cues on the variants -> verify.
+# No model scores anything. Audio is not uploaded unless keep_audio=true (LibriSpeech is CC BY; dev speakers only; 3-day retention).
+# Dispatch: gh api -X POST repos/vocalotl/vocalotl/actions/workflows/resynth-dev.yml/dispatches -f ref=main
+name: resynth-dev
+on:
+  workflow_dispatch:
+    inputs:
+      per_sex:
+        description: Dev speakers per sex
+        default: "3"
+      utts:
+        description: Utterances per speaker
+        default: "10"
+      keep_audio:
+        description: Upload the variant audio as a short-lived artifact
+        type: choice
+        options: ["false", "true"]
+        default: "false"
+
+jobs:
+  resynth:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with: { lfs: false }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Tools
+        run: |
+          command -v ffmpeg || (sudo apt-get update -qq || true; sudo apt-get install -y -qq ffmpeg)
+          python3 -m pip install --quiet numpy scipy soundfile pyarrow praat-parselmouth pytest
+      - name: Unit tests
+        run: python3 -m pytest bench/m3/resynth -q
+      - name: Rust toolchain and vocalotl-cues
+        working-directory: crates/pipeline
+        env:
+          VOCALOTL_GIT_SHA: ${{ github.sha }}
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          cargo build --release
+      - name: CMUdict (pinned by sha256)
+        run: |
+          curl -sSL --fail --retry 5 -o cmudict.dict https://raw.githubusercontent.com/cmusphinx/cmudict/master/cmudict.dict
+          echo "81917843c7f44ce2b094ac63873c2c7a4cf802040792c455ba3ca406891c3d22  cmudict.dict" | sha256sum -c -
+      - name: Base voices (dev speakers)
+        run: python3 bench/m3/resynth/fetch_base.py --subset dev-clean --per-sex ${{ inputs.per_sex }} --utts ${{ inputs.utts }} --work work
+      - name: Cues of the base voices
+        run: |
+          mkdir -p out
+          crates/pipeline/target/release/vocalotl-cues --manifest work/manifest.tsv --cmudict cmudict.dict --scale-method 2 --out out/base.jsonl 2>&1 | tail -n 1
+      - name: Reference values (dev folds of the v3 table)
+        run: python3 -I bench/m3/resynth/make_reference.py out/reference.json | tail -n 12
+      - name: Resynthesis variants
+        run: |
+          python3 bench/m3/resynth/resynth.py make --manifest work/manifest.tsv --cues out/base.jsonl --reference out/reference.json \
+            --out-dir work/variants --out-manifest work/variants.tsv --out-plan out/plan.json
+      - name: Cues of the variants
+        run: crates/pipeline/target/release/vocalotl-cues --manifest work/variants.tsv --cmudict cmudict.dict --scale-method 2 --out out/variants.jsonl 2>&1 | tail -n 1
+      - name: Verify (F0 targets within 1 semitone, ln s directions)
+        run: python3 bench/m3/resynth/resynth.py verify --plan out/plan.json --base out/base.jsonl --variants out/variants.jsonl --out out/verify.json | tee out/verify.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: resynth-dev-report
+          retention-days: 30
+          path: |
+            out/verify.json
+            out/verify.txt
+            out/plan.json
+            out/reference.json
+      - uses: actions/upload-artifact@v4
+        if: inputs.keep_audio == 'true'
+        with: { name: resynth-dev-audio, path: work/variants, retention-days: 3 }

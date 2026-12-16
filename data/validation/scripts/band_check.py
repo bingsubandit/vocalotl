@@ -115,10 +115,10 @@ def merge(a):
     test_spk = {s for s, f in fold_now.items() if f == "test"}
     excl = json.load(open(EXCLUSIONS))
     dev_list = excl["cue_blanks"]
-    dev_excluded = {k.split("/", 1)[1] for k in excl["speakers"] if k.startswith("librispeech/")}
 
-    # dev: speakers measured when the dev list was made = selection fold column not "test" (fold 0..4), not excluded as multi-voice
-    dev_recs = [r for r in recs.values() if r["fold_sel"] != "test" and r["speaker"] not in dev_excluded]
+    # dev: speakers measured when the dev list was made = selection fold column not "test". Speakers excluded since (LibriTTS-P disputes) stay in,
+    # because the list was made before that exclusion.
+    dev_recs = [r for r in recs.values() if r["fold_sel"] != "test"]
     dev_spk = {r["speaker"] for r in dev_recs}
     dev_blank = blank_rule(dev_recs)
     mine = {f"librispeech/{k}" for k in dev_blank}
