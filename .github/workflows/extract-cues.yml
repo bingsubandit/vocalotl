@@ -95,7 +95,7 @@ jobs:
           curl -sSL --fail --retry 5 -o cmudict.dict https://raw.githubusercontent.com/cmusphinx/cmudict/master/cmudict.dict
           echo "81917843c7f44ce2b094ac63873c2c7a4cf802040792c455ba3ca406891c3d22  cmudict.dict" | sha256sum -c -
       - name: ffmpeg
-        run: command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+        run: command -v ffmpeg || (sudo apt-get update -qq || true; sudo apt-get install -y -qq ffmpeg)
       - name: pyarrow (LibriSpeech parquet source)
         run: sudo python3 -m pip install --quiet --break-system-packages pyarrow
       - name: Adapter (download this shard, convert to WAV, write the manifest)
@@ -156,7 +156,17 @@ jobs:
           mkdir -p out
           if [ "$SESSION_SET" = "locked" ]; then NAME="sessions_${SHARD}of${SHARDS}.locked.jsonl"; else NAME="sessions_dev_${SHARD}of${SHARDS}.jsonl"; fi
           # method 2 (fuse) is forced: the session pass measures pitch and resonance together
+          if [ ! -s work/manifest.tsv ]; then
+            echo "0 sessions: no listed speaker in this subset (manifest empty); nothing written, upload skipped"
+            rm -rf out work speaker_list.txt
+            exit 0
+          fi
           crates/pipeline/target/release/vocalotl-cues --manifest work/manifest.tsv --cmudict cmudict.dict --sessions 12 --scale-method 2 --out "out/$NAME" 2>&1 | tail -n 1
+          if [ ! -s "out/$NAME" ]; then
+            echo "0 sessions in this shard; nothing written, upload skipped"
+            rm -rf out work speaker_list.txt
+            exit 0
+          fi
           gh release view cv-sessions -R vocalotl/vocalotl-data >/dev/null 2>&1 || gh release create cv-sessions -R vocalotl/vocalotl-data --title cv-sessions --notes "Per-session Common Voice cues (hashed speaker ids): speaker lists and outputs" >/dev/null
           gh release upload cv-sessions "out/$NAME" -R vocalotl/vocalotl-data --clobber
           rm -rf out work speaker_list.txt

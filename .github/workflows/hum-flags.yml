@@ -64,7 +64,7 @@ jobs:
         with: { python-version: "3.12" }
       - name: Tools
         run: |
-          command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+          command -v ffmpeg || (sudo apt-get update -qq || true; sudo apt-get install -y -qq ffmpeg)
           python3 -m pip install --quiet numpy scipy soundfile pyarrow
       - name: Build vocalotl-dump
         working-directory: crates/pipeline
@@ -114,7 +114,7 @@ jobs:
         with: { python-version: "3.12" }
       - name: Tools
         run: |
-          command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+          command -v ffmpeg || (sudo apt-get update -qq || true; sudo apt-get install -y -qq ffmpeg)
           python3 -m pip install --quiet numpy scipy soundfile
       - name: Build vocalotl-dump
         working-directory: crates/pipeline

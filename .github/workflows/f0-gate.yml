@@ -46,7 +46,7 @@ jobs:
         with: { python-version: "3.12" }
       - name: Tools
         run: |
-          command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+          command -v ffmpeg || (sudo apt-get update -qq || true; sudo apt-get install -y -qq ffmpeg)
           python3 -m pip install --quiet numpy scipy soundfile pyarrow praat-parselmouth
       - name: Build vocalotl-cues
         working-directory: crates/pipeline

@@ -44,7 +44,7 @@ jobs:
           df -h / | tail -1
       - name: Tools
         run: |
-          sudo apt-get update -q && sudo apt-get install -y -q ffmpeg unzip
+          sudo apt-get update -q || true; sudo apt-get install -y -q ffmpeg unzip
           ffmpeg -hide_banner -encoders 2>/dev/null | grep -cE "libmp3lame|libopus|libgsm|g722|pcm_mulaw|libvorbis|libspeex| aac "
           python3 -m pip install --quiet numpy scipy soundfile pandas pyarrow
           python3 -m pip install --quiet torch --index-url https://download.pytorch.org/whl/cpu

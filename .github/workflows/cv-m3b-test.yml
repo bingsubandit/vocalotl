@@ -40,7 +40,7 @@ jobs:
           python-version: "3.12"
       - name: Tools and unit tests
         run: |
-          command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+          command -v ffmpeg || (sudo apt-get update -qq || true; sudo apt-get install -y -qq ffmpeg)
           python3 -I bench/real/test_cv_m3b_test.py
       - name: Probe the private data repo (names only)
         env:
@@ -108,7 +108,7 @@ jobs:
           python-version: "3.12"
       - name: Tools
         run: |
-          command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+          command -v ffmpeg || (sudo apt-get update -qq || true; sudo apt-get install -y -qq ffmpeg)
           python3 -m pip install --quiet numpy scipy soundfile
       - name: Build vocalotl-tokens and vocalotl-dump
         working-directory: crates/pipeline

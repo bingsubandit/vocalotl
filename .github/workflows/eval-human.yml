@@ -33,7 +33,7 @@ jobs:
         with: { python-version: "3.13" }
       - name: Tools
         run: |
-          sudo apt-get update -q && sudo apt-get install -y -q ffmpeg unzip
+          sudo apt-get update -q || true; sudo apt-get install -y -q ffmpeg unzip
           ffmpeg -hide_banner -encoders 2>/dev/null | grep -cE "libvorbis|libspeex| aac "
           python3 -m pip install --quiet numpy scipy soundfile pandas pyarrow pytest pyworld "setuptools<81"
           # the same aligner binary as the training workflow builds (crates/align is not changed)

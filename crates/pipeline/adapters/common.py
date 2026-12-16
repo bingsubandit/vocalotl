@@ -6,7 +6,7 @@ To add a corpus: write adapters/<name>.py with `main()` that (1) lists speakers,
 and (5) `Manifest.close()`. Then add the name to the `corpus` choices in .github/workflows/extract-cues.yml.
 """
 
-import argparse, collections, concurrent.futures, io, os, subprocess, sys, time, urllib.request
+import argparse, collections, concurrent.futures, io, os, subprocess, sys, time, urllib.error, urllib.request
 
 
 def add_common_args(ap):
@@ -115,17 +115,45 @@ class Manifest:
         print(f"manifest: {self.n} utterances in {self.work}/manifest.tsv")
 
 
-def open_url(url, retries=4):
-    last = None
-    for _ in range(retries):
+RETRY_BUDGET = 900  # seconds of waiting a single fetch may spend riding out throttling
+
+
+def retry_delay(e, t):
+    """Seconds to wait after failure t (0-based) of a fetch, or None when it must not be retried. 429 and 5xx are retryable and a Retry-After header
+    is honoured; other 4xx answers fail at once; network errors and short reads retry with the backoff 1, 2, 4, ... 60 s."""
+    if isinstance(e, urllib.error.HTTPError):
+        if e.code != 429 and e.code < 500:
+            return None
         try:
-            return urllib.request.urlopen(
-                urllib.request.Request(url, headers={"User-Agent": "vocalotl-extract"}),
-                timeout=120,
-            )
-        except Exception as e:  # network errors: retry
-            last = e
-    raise last
+            ra = float(e.headers.get("Retry-After", ""))
+        except (TypeError, ValueError):
+            ra = None
+        if ra is not None:
+            return max(1.0, min(60.0, ra))
+    return float(min(60, 2**t))
+
+
+def urlopen_retry(req, timeout=120, check=None, budget=None):
+    """Open the request and return the response (or check(response) when given, e.g. the body bytes), retrying throttling (429), 5xx answers and
+    network errors for up to `budget` seconds of waiting (about 15 min by default)."""
+    left = RETRY_BUDGET if budget is None else budget
+    t = 0
+    while True:
+        try:
+            resp = urllib.request.urlopen(req, timeout=timeout)
+            return resp if check is None else check(resp)
+        except Exception as e:
+            d = retry_delay(e, t)
+            if d is None or d > left:
+                raise
+            t += 1
+            print(f"fetch retry {t}: {type(e).__name__} {getattr(e, 'code', '')}, waiting {d:.0f} s", file=sys.stderr)
+            time.sleep(d)
+            left -= d
+
+
+def open_url(url):
+    return urlopen_retry(urllib.request.Request(url, headers={"User-Agent": "vocalotl-extract"}))
 
 
 class RangeFile(io.RawIOBase):
@@ -137,27 +165,19 @@ class RangeFile(io.RawIOBase):
         # The datashare server sometimes answers without Content-Range (throttling under many parallel jobs); retry with backoff, then fall back to
         # the Content-Length of a plain request (never read, only the header).
         self.url, self.size = url, None
+        r = urllib.request.Request(url, headers={"Range": "bytes=0-0", "User-Agent": "vocalotl-extract"})
         for t in range(8):
-            try:
-                r = urllib.request.Request(
-                    url,
-                    headers={"Range": "bytes=0-0", "User-Agent": "vocalotl-extract"},
-                )
-                resp = urllib.request.urlopen(r, timeout=120)
-                self.url = resp.geturl()
-                cr = resp.headers.get("Content-Range")
-                if cr:
-                    self.size = int(cr.split("/")[1])
-                    break
-                cl = resp.headers.get("Content-Length")
-                if cl and resp.status == 200:  # the server ignored Range and sends the whole file: its length is the size
-                    self.size = int(cl)
-                    break
-            except Exception as e:
-                print(
-                    f"RangeFile open attempt {t + 1}: {type(e).__name__}",
-                    file=sys.stderr,
-                )
+            resp = urlopen_retry(r)
+            self.url = resp.geturl()
+            cr = resp.headers.get("Content-Range")
+            if cr:
+                self.size = int(cr.split("/")[1])
+                break
+            cl = resp.headers.get("Content-Length")
+            if cl and resp.status == 200:  # the server ignored Range and sends the whole file: its length is the size
+                self.size = int(cl)
+                break
+            print(f"RangeFile open attempt {t + 1}: no length", file=sys.stderr)
             time.sleep(min(60, 2**t))
         if self.size is None:
             raise RuntimeError("no Content-Range or Content-Length after 8 tries")
@@ -190,19 +210,14 @@ class RangeFile(io.RawIOBase):
                 },
             )
             want = min(a + self.BLOCK, self.size) - a
-            # The datashare server stalls or answers short or with a non-range body under load: check the length, retry for up to about 10 min.
-            for t in range(12):
-                try:
-                    data = urllib.request.urlopen(req, timeout=120).read()
-                    if len(data) != want:
-                        raise IOError(f"block {b}: got {len(data)} bytes, want {want}")
-                    self.cache[b] = data
-                    break
-                except Exception as e:
-                    print(f"RangeFile block retry {t + 1}: {type(e).__name__}", file=sys.stderr)
-                    if t == 11:
-                        raise
-                    time.sleep(min(60, 2**t))
+            # The datashare server stalls, throttles (429) or answers short or with a non-range body under load: check the length, retry for up to about 15 min.
+            def check(resp):
+                data = resp.read()
+                if len(data) != want:
+                    raise IOError(f"block {b}: got {len(data)} bytes, want {want}")
+                return data
+
+            self.cache[b] = urlopen_retry(req, check=check)
         return self.cache[b]
 
     def read(self, n=-1):

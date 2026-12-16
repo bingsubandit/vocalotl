@@ -52,7 +52,7 @@ jobs:
         run: |
           if [ -z "$DATA_REPO_TOKEN" ]; then echo "DATA_REPO_TOKEN not set"; exit 1; fi
       - name: ffmpeg
-        run: command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+        run: command -v ffmpeg || (sudo apt-get update -qq || true; sudo apt-get install -y -qq ffmpeg)
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"

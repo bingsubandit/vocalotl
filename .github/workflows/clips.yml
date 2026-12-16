@@ -44,7 +44,7 @@ jobs:
           lfs: false
       - name: ffmpeg and pyarrow
         run: |
-          command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+          command -v ffmpeg || (sudo apt-get update -qq || true; sudo apt-get install -y -qq ffmpeg)
           sudo python3 -m pip install --quiet --break-system-packages pyarrow
       - name: Extract this slice
         timeout-minutes: 30
@@ -86,7 +86,7 @@ jobs:
         timeout-minutes: 30
         run: |
           set -e
-          command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+          command -v ffmpeg || (sudo apt-get update -qq || true; sudo apt-get install -y -qq ffmpeg)
           python3 -I data/clips/build.py encode --raw raw/* --shard ${{ matrix.shard }} --shards 12 --out out
       - uses: actions/upload-artifact@v4
         with:
@@ -112,7 +112,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -e
-          command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+          command -v ffmpeg || (sudo apt-get update -qq || true; sudo apt-get install -y -qq ffmpeg)
           python3 -I data/clips/build.py merge --out merged parts/*
           du -sh merged/webm merged/m4a
           # loudness check of a sample of 40 clips of each format: integrated loudness as printed by ebur128

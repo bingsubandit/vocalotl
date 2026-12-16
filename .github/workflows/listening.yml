@@ -43,7 +43,7 @@ jobs:
           lfs: false
       - name: ffmpeg and pyarrow
         run: |
-          command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+          command -v ffmpeg || (sudo apt-get update -qq || true; sudo apt-get install -y -qq ffmpeg)
           sudo python3 -m pip install --quiet --break-system-packages pyarrow
       - name: Extract this slice
         timeout-minutes: 30
@@ -85,7 +85,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -e
-          command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+          command -v ffmpeg || (sudo apt-get update -qq || true; sudo apt-get install -y -qq ffmpeg)
           python3 -I data/validation/listening/build.py encode --raw raw/* --out out
           du -sh out/webm out/m4a
           tar -C out/webm -cf listening-webm.tar .
