@@ -62,6 +62,13 @@ jobs:
       - name: Release
         env:
           GH_TOKEN: ${{ github.token }}
+          PRIV: ${{ secrets.DATA_REPO_TOKEN }}
         run: |
+          # Common Voice per-utterance tables carry clip ids: private release only (AGENTS.md), never the public one.
+          if ls out/commonvoice.utterances.*.jsonl.gz >/dev/null 2>&1; then
+            GH_TOKEN="$PRIV" gh release view cv-cues -R vocalotl/vocalotl-data >/dev/null 2>&1 || GH_TOKEN="$PRIV" gh release create cv-cues -R vocalotl/vocalotl-data --title cv-cues --notes "Per-utterance Common Voice cue tables (clip ids; private)." >/dev/null
+            GH_TOKEN="$PRIV" gh release upload cv-cues out/commonvoice.utterances.*.jsonl.gz -R vocalotl/vocalotl-data --clobber
+            rm out/commonvoice.utterances.*.jsonl.gz
+          fi
           gh release create "cues-${{ inputs.version }}" out/*.utterances.*.jsonl.gz --title "Per-utterance cue tables ${{ inputs.version }}" \
             --notes "Per-utterance JSONL (vocalotl-cues/1), gzip. Counts and sha256: data/cues/*.stats.${{ inputs.version }}.json. Source corpora: see data/cues/README.md."

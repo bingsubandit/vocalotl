@@ -54,7 +54,7 @@ the F0 gating and hum columns (`f0g_*`, `hum_*`) were added to the pipeline; tho
 
 ## v2.1 (all corpora, speech-gated F0 and hum columns, R3 drop list applied)
 
-Extracted with `extract-cues.yml` (`drop_clients=true` for Common Voice), merged by `cues-release.yml` run 49459107246 (version `v21`, `drop=true`); per-utterance tables are in the release `cues-v21`. Pipeline git shas are in each stats file (`pipeline_versions`: `c71996c` LibriSpeech, `17035e8`/`7b60cfa`/`b73a799`/`c71996c` VCTK, `17035e8`/`fdeb0c5`/`c71996c` Common Voice; later shas change only adapters and workflows, not the Rust crates).
+Extracted with `extract-cues.yml` (`drop_clients=true` for Common Voice), merged by `cues-release.yml` run 49459107246 (version `v21`, `drop=true`); per-utterance tables are in the release `cues-v21` (from v3 on, Common Voice per-utterance tables go only to the private release `cv-cues` of vocalotl-data, because their lines carry clip ids). Pipeline git shas are in each stats file (`pipeline_versions`: `c71996c` LibriSpeech, `17035e8`/`7b60cfa`/`b73a799`/`c71996c` VCTK, `17035e8`/`fdeb0c5`/`c71996c` Common Voice; later shas change only adapters and workflows, not the Rust crates).
 
 | corpus | speakers (failed) | utterances ok / total | speaker hours |
 |---|---|---|---|
