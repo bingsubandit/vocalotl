@@ -1,0 +1,38 @@
+# Moves the per-utterance Common Voice cue table of a public cues-<version> release to the private release cv-cues of vocalotl/vocalotl-data,
+# then deletes the public copy. Common Voice clip ids and per-clip data must never be public (AGENTS.md); cues-release.yml now routes them there itself.
+name: cv-cues-private
+on:
+  workflow_dispatch:
+    inputs:
+      versions:
+        description: Space-separated table versions whose public commonvoice.utterances asset is moved (e.g. "v21 v3")
+        required: true
+permissions:
+  contents: write
+jobs:
+  move:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Move to the private release, verify, delete the public copy
+        env:
+          PUB: ${{ github.token }}
+          PRIV: ${{ secrets.DATA_REPO_TOKEN }}
+          VERSIONS: ${{ inputs.versions }}
+        run: |
+          set -euo pipefail
+          test -n "$PRIV" || { echo "DATA_REPO_TOKEN missing"; exit 1; }
+          GH_TOKEN=$PRIV gh release view cv-cues -R vocalotl/vocalotl-data >/dev/null 2>&1 || GH_TOKEN=$PRIV gh release create cv-cues -R vocalotl/vocalotl-data --title cv-cues --notes "Per-utterance Common Voice cue tables (clip ids; private)." >/dev/null
+          for v in $VERSIONS; do
+            f="commonvoice.utterances.$v.jsonl.gz"
+            rm -rf d && mkdir d
+            GH_TOKEN=$PUB gh release download "cues-$v" -R "$GITHUB_REPOSITORY" -p "$f" -D d
+            a=$(sha256sum "d/$f" | cut -d' ' -f1)
+            GH_TOKEN=$PRIV gh release upload cv-cues "d/$f" -R vocalotl/vocalotl-data --clobber
+            rm -rf e && mkdir e
+            GH_TOKEN=$PRIV gh release download cv-cues -R vocalotl/vocalotl-data -p "$f" -D e
+            b=$(sha256sum "e/$f" | cut -d' ' -f1)
+            test "$a" = "$b" || { echo "$f: private copy differs"; exit 1; }
+            GH_TOKEN=$PUB gh release delete-asset "cues-$v" "$f" -R "$GITHUB_REPOSITORY" -y
+            echo "$f moved ($a)"
+          done
+          rm -rf d e
