@@ -38,3 +38,11 @@ Tests: `python3 -m pytest bench/m3/resynth`.
 - Praat's formant shift is uniform in frequency; S&S's morphing allows non-uniform factors. Shifts above about 20% degrade quality (Praat's own guidance), so the H&C shift of about 18% sits near the edge.
 - The pipeline's ln s moves by 70 to 95% of ln(ratio) in the checks (see the workflow report), so the achieved shift is what `verify` reports, not the nominal one.
 - The aligner runs on resynthesised audio; artefacts can change vowel tokens. The control variant measures that.
+
+## Dev verification (workflow `resynth-dev.yml`, run 49854237837, commit 29cd4f7; `results/dev_verify.txt`, `.json`)
+6 dev LibriSpeech speakers from dev-clean (3 F, 3 M; ids in `results/dev_verify.json`), 10 utterances each, 18 variants. The pipeline (`vocalotl-cues --scale-method 2`) measured base and variants.
+- F0 targets (G&B 116/145/155/165/207 Hz, S&S levels, joint H&C): all within 1 semitone, largest absolute error 0.42 st (`ss_f0_0`), 0.37 st for the G&B values; median errors 0.02 to 0.25 st.
+- Formant shifts: ln s moves in the nominal direction for 6 of 6 speakers in every shifted variant; the measured shift is 0.90 to 1.14 of ln(ratio) (median per variant). F0-only variants and the control move ln s by at most 0.007 (median).
+- S&S analogue: F0 and ln s increase with the level for 6 of 6 speakers in every applicable variant.
+- Control (same path, no change): median F0 change 0.07 st, so the path itself adds no bias in this sample.
+Small sample (6 speakers, one corpus, read speech); it checks the tool, not any perception result.
