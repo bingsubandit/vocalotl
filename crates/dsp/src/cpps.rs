@@ -207,6 +207,58 @@ fn mean_weights(k: usize, n: usize, h: f64) -> Vec<(usize, f64)> {
         .collect()
 }
 
+/// The quefrency smoothing `out[q] = sum over (j, w) of qw[q] of w * col[j]` (in list order, as `Iterator::sum` does), with the bins whose
+/// weight list is the middle bin's list shifted (all but a few at the ends) done tap by tap over the whole run of bins, which vectorises.
+/// Each output is still the same sequence of multiplications and additions.
+struct QuefrencySmoother {
+    /// The run of bins `a..b` that share the weights `taps` (offset from the bin, weight).
+    run: (usize, usize),
+    taps: Vec<(isize, f64)>,
+}
+
+impl QuefrencySmoother {
+    fn new(qw: &[Vec<(usize, f64)>]) -> QuefrencySmoother {
+        let nq = qw.len();
+        let mid = nq / 2;
+        let taps: Vec<(isize, f64)> = qw[mid].iter().map(|&(j, w)| (j as isize - mid as isize, w)).collect();
+        let same = |q: usize| {
+            qw[q].len() == taps.len()
+                && qw[q].iter().zip(&taps).all(|(&(j, w), &(o, tw))| j as isize - q as isize == o && w.to_bits() == tw.to_bits())
+        };
+        let (mut a, mut b) = (mid, mid + 1);
+        while a > 0 && same(a - 1) {
+            a -= 1;
+        }
+        while b < nq && same(b) {
+            b += 1;
+        }
+        let ok = same(mid) && !taps.is_empty();
+        QuefrencySmoother { run: if ok { (a, b) } else { (0, 0) }, taps }
+    }
+
+    fn apply(&self, qw: &[Vec<(usize, f64)>], col: &[f64], out: &mut [f64]) {
+        let (a, b) = self.run;
+        for q in (0..a).chain(b..out.len()) {
+            out[q] = qw[q].iter().map(|&(j, w)| w * col[j]).sum();
+        }
+        if a < b {
+            let o = &mut out[a..b];
+            let (o0, w0) = self.taps[0];
+            let first = &col[(a as isize + o0) as usize..][..b - a];
+            // the sum starts from -0.0 (`Iterator::sum`), which the first product replaces exactly
+            for (v, &c) in o.iter_mut().zip(first) {
+                *v = -0.0 + w0 * c;
+            }
+            for &(off, w) in &self.taps[1..] {
+                let src = &col[(a as isize + off) as usize..][..b - a];
+                for (v, &c) in o.iter_mut().zip(src) {
+                    *v += w * c;
+                }
+            }
+        }
+    }
+}
+
 struct Trend<'a> {
     s: &'a CppsSettings,
     /// x coordinate of each quefrency bin for the trend (q or ln q; bin 0 uses half a bin, as Praat does)
@@ -315,6 +367,9 @@ pub fn cpps(x: &[f64], fs: u32, s: &CppsSettings) -> Option<Cpps> {
     let mut ring: Vec<Vec<f64>> = vec![vec![0.0; nq]; ring_len];
     let mut col = vec![0.0; nq];
     let mut col2 = vec![0.0; nq];
+    let mut seg = vec![0.0; n];
+    let mut lg = vec![0.0; nfft];
+    let qsm = QuefrencySmoother::new(&qw);
     let mut out_t = Vec::with_capacity(nfr);
     let mut out_c = Vec::with_capacity(nfr);
     let ln10_10 = std::f64::consts::LN_10 / 10.0;
@@ -327,22 +382,22 @@ pub fn cpps(x: &[f64], fs: u32, s: &CppsSettings) -> Option<Cpps> {
             // stage 1 for frame `next`
             let t = t1 + next as f64 * dt;
             let i0 = ((t - 0.5 * wdur) * f - 0.5).round() as isize;
-            let mut seg = vec![0.0; n];
-            for (j, v) in seg.iter_mut().enumerate() {
-                let p = i0 + j as isize;
-                if p >= 0 && (p as usize) < y.len() {
-                    *v = y[p as usize];
+            if i0 >= 0 && (i0 as usize) + n <= y.len() {
+                seg.copy_from_slice(&y[i0 as usize..i0 as usize + n]);
+            } else {
+                for (j, v) in seg.iter_mut().enumerate() {
+                    let p = i0 + j as isize;
+                    *v = if p >= 0 && (p as usize) < y.len() { y[p as usize] } else { 0.0 };
                 }
             }
             let mean = seg.iter().sum::<f64>() / nf;
-            re.iter_mut().for_each(|v| *v = 0.0);
-            im.iter_mut().for_each(|v| *v = 0.0);
-            for j in 0..n {
-                re[j] = (seg[j] - mean) * win[j];
+            for ((r, &sv), &wv) in re.iter_mut().zip(&seg).zip(&win) {
+                *r = (sv - mean) * wv;
             }
+            re[n..].fill(0.0);
+            im.fill(0.0);
             fft.forward(&mut re, &mut im);
             // log power spectrum, even extension -> cepstrum by a second (real, symmetric) transform
-            let mut lg = vec![0.0; nfft];
             for kk in 0..=nfft / 2 {
                 let v = (re[kk] * re[kk] + im[kk] * im[kk] + 1e-300).ln();
                 lg[kk] = v;
@@ -351,7 +406,7 @@ pub fn cpps(x: &[f64], fs: u32, s: &CppsSettings) -> Option<Cpps> {
                 }
             }
             re.copy_from_slice(&lg);
-            im.iter_mut().for_each(|v| *v = 0.0);
+            im.fill(0.0);
             fft.forward(&mut re, &mut im);
             // c[q] = re[q] / nfft; Praat's cepstrum is f x c with the DC term shifted by 2 ln(1/f) (spectrum scaled by dt)
             let slot = &mut ring[next % ring_len];
@@ -367,26 +422,26 @@ pub fn cpps(x: &[f64], fs: u32, s: &CppsSettings) -> Option<Cpps> {
                     d[q] = db(slot[q]);
                 }
                 let (m, b) = trend.fit(&d);
+                // exp(0) = 1 exactly: bins on or under the trend (about half of them) skip the call
+                let at_trend = 1.0f64 - 1e-30;
                 for q in 0..nq {
                     let diff = (d[q] - (m * trend.xq[q] + b)).max(0.0);
-                    slot[q] = (diff * ln10_10).exp() - 1e-30;
+                    slot[q] = if diff == 0.0 { at_trend } else { (diff * ln10_10).exp() - 1e-30 };
                 }
             }
             next += 1;
         }
         // time smoothing
-        col.iter_mut().for_each(|v| *v = 0.0);
+        col.fill(0.0);
         for &(j, w) in &tw {
             let src = &ring[j % ring_len];
-            for q in 0..nq {
-                col[q] += w * src[q];
+            for (c, &sv) in col.iter_mut().zip(src) {
+                *c += w * sv;
             }
         }
         // quefrency smoothing
         if smooth_q {
-            for q in 0..nq {
-                col2[q] = qw[q].iter().map(|&(j, w)| w * col[j]).sum();
-            }
+            qsm.apply(&qw, &col, &mut col2);
         } else {
             col2.copy_from_slice(&col);
         }
