@@ -1,0 +1,35 @@
+{
+ "code_sha256": {
+  "__init__.py": "87f37021a7abd729ca8f9a00594f269a6264e2355c06c2fd3f8c4c6aed3b5c36",
+  "challenger.py": "ca006f33452f2a5abb254d72076427fa36b533369794496079e8b59b8c98903c",
+  "compare.py": "013bdac6474aa894caf6c517e2290fc98e7b8e9e2dd86bc29e1eca4f3549629b",
+  "data.py": "ffac29213eaf3faf4b71e3f1c339f01dc9fada8fc68d192288599eb90c933cce",
+  "evaluate.py": "733175da8435df0a7a24fad035a370c1f8811b1efec47c91bca812197cfa3e14",
+  "external.py": "e4c0dbae408fa99c7a32c4b28f12f266670bae3d4017260183773752ad14de35",
+  "features.py": "629479b7a7547b14dc214ed597ecc9ff3e56bb56f5568a493493a472cb5e1a0a",
+  "freeze.py": "70b24463c2c1650f59b0945f0348647e0cd0b19be35cfc22e3572144610549c5",
+  "metrics.py": "2b12fd172e16628273997d2cc0a8d5076727f7781d63c7996532f5ad58e0e420",
+  "model.py": "f7c8508bacef8163af2928fca09fbc426d0d8936b720a13e0c0e26fee2788881",
+  "run.py": "28d36e6b1e7f4be85dbb7a09cfb69992bc992cd33f7a0b5839f4b2d49a2c97af",
+  "score_locked.py": "0b2487893f2d2379e34365701f67bae3486229ded0134fd38634287ed0d7465e"
+ },
+ "config_sha256": "5f92ed2c07ae3196b017bd58f9a370198c06cf002fa33853796f6633a9263275",
+ "cue_table_version": "v3",
+ "data_sha256": {
+  "saa_frozen_list.json": "e7c268bf77f8addce792fd38a5de3131fba3dca3b5fdf3caa7ac30cb7f547f61"
+ },
+ "inputs": {
+  "cues/commonvoice.v3": "5f1aca0e5d7e75e66fd30253f5cd3a404d5912b6c29ddcecfdb86e64e33b701c",
+  "cues/librispeech.v3": "0a4e989abf989639bfa1efa95823a4403c21b2c699b1b5fcbc4d667a651599a3",
+  "cues/vctk.v3": "ee6fcd7a1fb0c317083becc55e88567c2cc1b312bac7ab2ea809a77af75fdb93",
+  "embeddings/commonvoice.v3": "6cd0b550fb6319265bee22c742c9930cb053c3ee8d339b5f7dc2127add30b773",
+  "embeddings/librispeech.v3": "ee33fabc051f471e21c071802ae2ea8bfcd9937b17367cb62af0383a00c36860",
+  "embeddings/vctk.v3": "7588cd66e167bbe40302b1e462056468555d764194aed86b4f892a90bae596e4",
+  "splits/m3_speakers.json": "92f19217247030e5cfd580a9d13e7ad1f1b3794962f7b547ea9560cbc1aba628",
+  "splits/m3_speakers_commonvoice.json": "dfc0c3bf7400ea38dd5f5c5171e1ec5e8f50a829ecbf0b8714436e2f723b35b9"
+ },
+ "model_sha256": "979772969d2eed13d7d7b57d5977543f18caa6b0a688b88c0b34e4f718187f8c",
+ "params_challenger_sha256": "2de42ca785e594d17f39bf2411f981c8d72194c339c667fb0733385e562d7051",
+ "params_sha256": "979772969d2eed13d7d7b57d5977543f18caa6b0a688b88c0b34e4f718187f8c",
+ "params_vq_sha256": "537ddba32465b2e885c17ee987f5cde607ca0da5c3ff8ef09b9279ba68299be7"
+}
