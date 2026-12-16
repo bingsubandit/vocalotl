@@ -1,0 +1,29 @@
+{
+ "files_selected": 26796,
+ "files_measured": 26796,
+ "files_missing": 0,
+ "dev_agreement": {
+  "dev_speakers_measured": 1916,
+  "dev_files": 22992,
+  "existing_list": 16,
+  "reproduced_list": 16,
+  "in_both": 16,
+  "only_existing": [],
+  "only_reproduced": [],
+  "counts_equal": true
+ },
+ "test": {
+  "speakers_in_fold": 303,
+  "speakers_measured": 303,
+  "blanked": 4,
+  "files": 3636,
+  "files_low_passed": 57,
+  "files_under_2s": 11,
+  "blanked_if_only_files_2s_or_longer": 4
+ },
+ "moved_test_to_dev_unmeasured_before": {
+  "speakers": 10,
+  "would_be_blanked": []
+ },
+ "source": "workflow band-check run 49854232028 (commit 29cd4f7), script data/validation/scripts/band_check.py"
+}

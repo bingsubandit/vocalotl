@@ -1,0 +1,46 @@
+{
+ "schema": "vocalotl-exclusions/1",
+ "scope": "LibriSpeech locked (test) fold, label-free band check",
+ "rule": "per speaker, 12 sampled files (seeded hash, selection.v1.tsv); a file is low-passed when audio_lib.band_limit finds a >=15 dB brick-wall cliff below 7000 Hz; blank when >=3 files and more than 50% are low-passed (same as make_exclusions.py)",
+ "inputs": {
+  "selection_sha256": "db69f0b53517dda4ff6e7ca75f619f73f5f1e611d54b92040b9a7ef1ce33391d",
+  "split_sha256": "92f19217247030e5cfd580a9d13e7ad1f1b3794962f7b547ea9560cbc1aba628",
+  "measured_files": 3636,
+  "speakers_measured": 303
+ },
+ "speakers": {},
+ "cue_blanks": {
+  "librispeech/1544": {
+   "cues": [
+    "s_peak_hz_median",
+    "s_cog_hz_median",
+    "s_peak_edge_frac"
+   ],
+   "reason": "8 of 12 sampled files low-passed below 7000 Hz (more than 50%): the /s/ band (3 to 7 kHz) is not fully recorded"
+  },
+  "librispeech/6196": {
+   "cues": [
+    "s_peak_hz_median",
+    "s_cog_hz_median",
+    "s_peak_edge_frac"
+   ],
+   "reason": "9 of 12 sampled files low-passed below 7000 Hz (more than 50%): the /s/ band (3 to 7 kHz) is not fully recorded"
+  },
+  "librispeech/6978": {
+   "cues": [
+    "s_peak_hz_median",
+    "s_cog_hz_median",
+    "s_peak_edge_frac"
+   ],
+   "reason": "12 of 12 sampled files low-passed below 7000 Hz (more than 50%): the /s/ band (3 to 7 kHz) is not fully recorded"
+  },
+  "librispeech/7871": {
+   "cues": [
+    "s_peak_hz_median",
+    "s_cog_hz_median",
+    "s_peak_edge_frac"
+   ],
+   "reason": "7 of 12 sampled files low-passed below 7000 Hz (more than 50%): the /s/ band (3 to 7 kHz) is not fully recorded"
+  }
+ }
+}
