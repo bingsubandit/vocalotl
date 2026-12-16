@@ -185,7 +185,7 @@ def main():
 
     man = common.Manifest(args.work)
     rates = collections.Counter()
-    with concurrent.futures.ThreadPoolExecutor(8) as ex:
+    with concurrent.futures.ThreadPoolExecutor(3) as ex:  # OSF throttles (429) many parallel downloads from one IP
         # map keeps order; at most 32 files in flight per batch bounds memory
         for k in range(0, len(keep), 32):
             batch = keep[k : k + 32]
