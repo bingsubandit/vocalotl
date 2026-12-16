@@ -1,0 +1,169 @@
+M3 core model: dev report (cue tables v3)
+==============================================================================
+Dev folds 0-4 only. Locked folds were not read. Aggregates only; no per-speaker rows.
+
+inputs: {"cues/commonvoice.v3": "5f1aca0e5d7e75e66fd30253f5cd3a404d5912b6c29ddcecfdb86e64e33b701c", "cues/librispeech.v3": "0a4e989abf989639bfa1efa95823a4403c21b2c699b1b5fcbc4d667a651599a3", "cues/vctk.v3": "ee6fcd7a1fb0c317083becc55e88567c2cc1b312bac7ab2ea809a77af75fdb93", "splits/m3_speakers.json": "92f19217247030e5cfd580a9d13e7ad1f1b3794962f7b547ea9560cbc1aba628", "splits/m3_speakers_commonvoice.json": "dfc0c3bf7400ea38dd5f5c5171e1ec5e8f50a829ecbf0b8714436e2f723b35b9"}
+
+config sha256 03228380c3d65a6e6591dac55cdf98767dcefc99195a5dd98d466f1ee428ace6
+
+Speakers used (after exclusions, duplicates assigned by the split files):
+  commonvoice  F  1301
+  commonvoice  M  4191
+  librispeech  F   900
+  librispeech  M   971
+  vctk         F    60
+  vctk         M    45
+Missing cues (share of speakers; marginalised by the model):
+  commonvoice  f0_med=0.000  f0_p90=0.000  f0_sd=0.000  ln_s=0.000  f2n=0.000  ln_speak=0.025  vdisp=0.002
+  librispeech  f0_med=0.000  f0_p90=0.000  f0_sd=0.000  ln_s=0.000  f2n=0.000  ln_speak=0.008  vdisp=0.000
+  vctk         f0_med=0.000  f0_p90=0.000  f0_sd=0.000  ln_s=0.000  f2n=0.000  ln_speak=0.000  vdisp=0.000
+
+Cross-validation: 5 folds by speaker over the dev folds (corpus known, corpus terms used)
+------------------------------------------------------------------------------
+  all                        n=7468  n_F=2261  n_M=5207  auc=0.985  logloss_cb=0.124  brier=0.031  brier_cb=0.031  ece=0.021  cov90=0.400  cov95=0.400  less_certain=0.019
+  all, P(true class) not label n=7468  n_F=2261  n_M=5207  auc=0.982  logloss_cb=0.243  brier=0.031  brier_cb=0.031  ece=0.027  cov90=0.400  cov95=0.400  less_certain=0.019
+  commonvoice                n=5492  n_F=1301  n_M=4191  auc=0.973  logloss_cb=0.170  brier=0.039  brier_cb=0.042  ece=0.028  cov90=0.400  cov95=0.400  less_certain=0.024
+  librispeech                n=1871  n_F=900  n_M=971  auc=0.999  logloss_cb=0.028  brier=0.007  brier_cb=0.007  ece=0.005  cov90=0.600  cov95=0.600  less_certain=0.007
+  vctk                       n=105  n_F=60  n_M=45  auc=1.000  logloss_cb=0.027  brier=0.006  brier_cb=0.005  ece=0.025  cov90=0.000  cov95=0.000  less_certain=0.010
+
+Reliability (CV, all speakers, 10 equal-width bins of P(F)); mean 95% interval per bin
+    bin      n   mean_p observed     lo95     hi95
+      0   4899    0.011    0.010    0.009    0.014
+      1     74    0.144    0.108    0.081    0.243
+      2     49    0.238    0.184    0.122    0.384
+      3     44    0.348    0.295    0.191    0.529
+      4     28    0.439    0.214    0.257    0.604
+      5     29    0.548    0.103    0.365    0.711
+      6     26    0.646    0.385    0.479    0.765
+      7     38    0.756    0.447    0.591    0.841
+      8     46    0.851    0.478    0.719    0.911
+      9   2235    0.990    0.951    0.981    0.992
+
+Typicality (CV): share flagged less certain, and quantiles of typicality under the all-speaker density
+  less-certain rate 0.0194; typ_all quantiles 1/5/25/50%: 0.000 0.027 0.349 0.647
+    label F: less-certain rate 0.0186
+    label M: less-certain rate 0.0198
+
+Calibration after reweighting each corpus to 50/50 classes (weights per speaker; prior stays 0.5), CV predictions
+------------------------------------------------------------------------------
+  all            unweighted: ECE=0.021 Brier=0.031 | 50/50 per corpus: ECE=0.018 Brier=0.033 logloss=0.132
+  commonvoice    unweighted: ECE=0.028 Brier=0.039 | 50/50 per corpus: ECE=0.025 Brier=0.042 logloss=0.170
+  librispeech    unweighted: ECE=0.005 Brier=0.007 | 50/50 per corpus: ECE=0.004 Brier=0.007 logloss=0.028
+  vctk           unweighted: ECE=0.025 Brier=0.006 | 50/50 per corpus: ECE=0.023 Brier=0.005 logloss=0.027
+  Reliability, all speakers, reweighted (weight sum n, weighted mean p, weighted observed rate):
+    bin      n_w   mean_p observed
+      0   3589.1    0.010    0.028
+      1     61.8    0.146    0.256
+      2     45.5    0.238    0.370
+      3     45.2    0.352    0.509
+      4     24.2    0.439    0.391
+      5     24.0    0.544    0.264
+      6     30.8    0.645    0.610
+      7     44.9    0.754    0.680
+      8     52.7    0.850    0.696
+      9   3549.8    0.989    0.980
+  Reliability, Common Voice, reweighted:
+      0   2632.8    0.013    0.037
+      1     52.1    0.147    0.283
+      2     35.7    0.239    0.413
+      3     35.4    0.354    0.537
+      4     20.1    0.439    0.315
+      5     22.1    0.544    0.287
+      6     24.1    0.646    0.701
+      7     37.8    0.755    0.670
+      8     42.5    0.847    0.645
+      9   2589.5    0.986    0.972
+
+Corpus-prior sensitivity (descriptive, NOT adopted): prior = each corpus's F base rate among dev speakers, CV likelihoods
+------------------------------------------------------------------------------
+  base rates F: commonvoice=0.237, librispeech=0.481, vctk=0.571
+                 logloss(0.5) logloss(base) cb_ll(0.5) cb_ll(base) Brier(0.5) Brier(base)
+  all                   0.125         0.116      0.124       0.125      0.031       0.028
+  commonvoice           0.160         0.148      0.170       0.178      0.039       0.036
+  librispeech           0.028         0.028      0.028       0.028      0.007       0.007
+  vctk                  0.029         0.026      0.027       0.024      0.006       0.004
+
+Interval inflation check (per-speaker coverage of a calibrated-probability target; CV predictions; k multiplies the logit half-width)
+------------------------------------------------------------------------------
+  95% interval, target = bin rate             coverage by k: k=1:0.045 k=2:0.124 k=3:0.218 k=5:0.292 k=10:0.366 k=100:0.582 k=1000:0.748 ; smallest k reaching 0.95: none up to 1000
+  95% interval, target = Platt recalibration  coverage by k: k=1:0.106 k=2:0.178 k=3:0.220 k=5:0.270 k=10:0.345 k=100:0.537 k=1000:0.713 ; smallest k reaching 0.95: none up to 1000
+  90% interval, target = bin rate             coverage by k: k=1:0.040 k=2:0.094 k=3:0.186 k=5:0.270 k=10:0.350 k=100:0.565 k=1000:0.736 ; smallest k reaching 0.90: none up to 1000
+  90% interval, target = Platt recalibration  coverage by k: k=1:0.085 k=2:0.161 k=3:0.202 k=5:0.252 k=10:0.327 k=100:0.520 k=1000:0.699 ; smallest k reaching 0.90: none up to 1000
+  cfg interval_inflation = None (null: no defensible per-speaker criterion; see DECISIONS.md I1)
+
+Leave-one-corpus-out (trained on the other corpora; corpus terms marginalised)
+------------------------------------------------------------------------------
+  held out commonvoice       n=5492  n_F=1301  n_M=4191  auc=0.974  logloss_cb=0.174  brier=0.039  brier_cb=0.042  ece=0.026  cov90=0.500  cov95=0.700  less_certain=0.061
+  held out librispeech       n=1871  n_F=900  n_M=971  auc=0.999  logloss_cb=0.029  brier=0.007  brier_cb=0.007  ece=0.007  cov90=0.400  cov95=0.400  less_certain=0.004
+  held out vctk              n=105  n_F=60  n_M=45  auc=1.000  logloss_cb=0.026  brier=0.006  brier_cb=0.005  ece=0.023  cov90=0.000  cov95=0.000  less_certain=0.000
+  all, pooled                n=7468  n_F=2261  n_M=5207  auc=0.986  logloss_cb=0.127  brier=0.030  brier_cb=0.031  ece=0.019  cov90=0.700  cov95=0.700  less_certain=0.046
+
+Group reports (CV predictions; 95% speaker-bootstrap CIs, 200 resamples)
+------------------------------------------------------------------------------
+  label (sex)
+    group                            n    nF    nM  AUC [95% CI]           logloss_cb [95% CI]    Brier [95% CI]         ECE [95% CI]          
+    F                             2261  2261     0    nan [  nan,  nan]    0.122 [0.096,0.147]    0.030 [0.024,0.036]    0.046 [0.039,0.054]   
+    M                             5207     0  5207    nan [  nan,  nan]    0.126 [0.110,0.143]    0.031 [0.028,0.035]    0.050 [0.045,0.054]   
+  corpus
+    group                            n    nF    nM  AUC [95% CI]           logloss_cb [95% CI]    Brier [95% CI]         ECE [95% CI]          
+    commonvoice                   5492  1301  4191  0.973 [0.966,0.979]    0.170 [0.147,0.193]    0.039 [0.034,0.043]    0.028 [0.025,0.034]   
+    librispeech                   1871   900   971  0.999 [0.997,1.000]    0.028 [0.016,0.041]    0.007 [0.005,0.010]    0.005 [0.004,0.010]   
+    vctk                           105    60    45  1.000 [1.000,1.000]    0.027 [0.014,0.048]    0.006 [0.000,0.013]    0.025 [0.015,0.039]   
+  age band
+    group                            n    nF    nM  AUC [95% CI]           logloss_cb [95% CI]    Brier [95% CI]         ECE [95% CI]          
+    eighties                         8     1     7  1.000 [1.000,1.000]    0.015 [0.010,0.015]    0.000 [0.000,0.000]    0.011 [0.010,0.014]   
+    fifties                        440   176   264  0.970 [0.949,0.991]    0.185 [0.101,0.262]    0.038 [0.022,0.054]    0.039 [0.023,0.056]   
+    fourties                       622   150   472  0.979 [0.957,0.999]    0.114 [0.061,0.183]    0.019 [0.011,0.029]    0.014 [0.010,0.025]   
+    nineties                         2  (fewer than 5 speakers: count only)
+    seventies                       96    28    68  0.994 [0.980,1.000]    0.158 [0.026,0.369]    0.032 [0.004,0.071]    0.028 [0.009,0.069]   
+    sixties                        243    97   146  0.983 [0.963,0.999]    0.172 [0.075,0.281]    0.037 [0.019,0.058]    0.040 [0.023,0.071]   
+    teens                          670   175   495  0.940 [0.911,0.961]    0.378 [0.300,0.444]    0.119 [0.099,0.146]    0.123 [0.103,0.147]   
+    thirties                      1144   231   913  0.990 [0.978,0.997]    0.099 [0.063,0.139]    0.019 [0.013,0.026]    0.016 [0.013,0.025]   
+    twenties                      2339   499  1840  0.982 [0.973,0.991]    0.133 [0.098,0.164]    0.032 [0.026,0.038]    0.032 [0.025,0.039]   
+    unknown                       1904   904  1000  0.999 [0.997,1.000]    0.028 [0.018,0.042]    0.007 [0.005,0.010]    0.005 [0.004,0.010]   
+  accent group
+    group                            n    nF    nM  AUC [95% CI]           logloss_cb [95% CI]    Brier [95% CI]         ECE [95% CI]          
+    australian english             317    65   252  0.939 [0.890,0.986]    0.256 [0.141,0.413]    0.043 [0.025,0.066]    0.032 [0.017,0.056]   
+    england english                946   192   754  0.965 [0.944,0.982]    0.213 [0.152,0.290]    0.042 [0.031,0.053]    0.029 [0.023,0.044]   
+    india and south asia (india,   635   106   529  0.986 [0.968,0.997]    0.161 [0.107,0.225]    0.056 [0.042,0.070]    0.075 [0.059,0.091]   
+    irish english                   72    13    59  0.983 [0.942,1.000]    0.205 [0.037,0.514]    0.037 [0.003,0.084]    0.021 [0.012,0.076]   
+    other (<50)                    167    75    92  0.994 [0.985,1.000]    0.086 [0.042,0.139]    0.025 [0.008,0.044]    0.034 [0.021,0.067]   
+    scottish english                70    12    58  0.996 [0.982,1.000]    0.195 [0.014,0.537]    0.018 [0.000,0.042]    0.016 [0.006,0.056]   
+    united states english         3389   897  2492  0.975 [0.967,0.982]    0.153 [0.125,0.180]    0.035 [0.029,0.041]    0.023 [0.019,0.030]   
+    unknown                       1872   901   971  0.999 [0.997,1.000]    0.028 [0.019,0.039]    0.007 [0.005,0.010]    0.005 [0.004,0.010]   
+  F0 band (median, Hz)
+    group                            n    nF    nM  AUC [95% CI]           logloss_cb [95% CI]    Brier [95% CI]         ECE [95% CI]          
+    145-165 Hz                     558   142   416  0.943 [0.923,0.962]    0.320 [0.249,0.394]    0.088 [0.075,0.105]    0.067 [0.053,0.098]   
+    <145 Hz                       4621    38  4583  0.734 [0.612,0.831]    1.381 [1.103,1.674]    0.007 [0.006,0.009]    0.008 [0.006,0.011]   
+    >=165 Hz                      2289  2081   208  0.873 [0.850,0.900]    1.186 [1.061,1.304]    0.064 [0.053,0.072]    0.054 [0.047,0.064]   
+  SNR band
+    group                            n    nF    nM  AUC [95% CI]           logloss_cb [95% CI]    Brier [95% CI]         ECE [95% CI]          
+    15-25 dB                      3305  1023  2282  0.984 [0.978,0.988]    0.147 [0.126,0.172]    0.038 [0.033,0.045]    0.028 [0.024,0.036]   
+    <15 dB                         724   219   505  0.976 [0.954,0.991]    0.147 [0.098,0.204]    0.034 [0.025,0.048]    0.024 [0.018,0.040]   
+    >=25 dB                       3430  1019  2411  0.989 [0.984,0.993]    0.096 [0.076,0.119]    0.023 [0.019,0.027]    0.015 [0.011,0.021]   
+    missing                          9     0     9    nan [  nan,  nan]    0.531 [0.012,1.575]    0.110 [0.000,0.328]    0.129 [0.010,0.446]   
+
+Group reports, leave-one-corpus-out: label and corpus
+  label (sex)
+    group                            n    nF    nM  AUC [95% CI]           logloss_cb [95% CI]    Brier [95% CI]         ECE [95% CI]          
+    F                             2261  2261     0    nan [  nan,  nan]    0.130 [0.102,0.154]    0.032 [0.025,0.038]    0.047 [0.041,0.054]   
+    M                             5207     0  5207    nan [  nan,  nan]    0.124 [0.107,0.144]    0.030 [0.026,0.034]    0.046 [0.041,0.049]   
+  corpus
+    group                            n    nF    nM  AUC [95% CI]           logloss_cb [95% CI]    Brier [95% CI]         ECE [95% CI]          
+    commonvoice                   5492  1301  4191  0.974 [0.967,0.980]    0.174 [0.152,0.202]    0.039 [0.034,0.043]    0.026 [0.023,0.031]   
+    librispeech                   1871   900   971  0.999 [0.996,1.000]    0.029 [0.018,0.044]    0.007 [0.005,0.010]    0.007 [0.006,0.011]   
+    vctk                           105    60    45  1.000 [1.000,1.000]    0.026 [0.012,0.047]    0.006 [0.000,0.019]    0.023 [0.012,0.039]   
+
+Fit on all dev speakers (the model that would be frozen)
+------------------------------------------------------------------------------
+  cues: f0_med, f0_p90, f0_sd, ln_s, f2n, ln_speak, vdisp
+  class means (F, M) in cue units:
+    f0_med    F=  11.990  M=   2.942   corpus offsets (commonvoice,librispeech,vctk): +0.000 +0.000 +0.000   tau (new corpus) = 0.000
+    f0_p90    F=  16.566  M=   8.141   corpus offsets (commonvoice,librispeech,vctk): +0.000 +0.000 +0.000   tau (new corpus) = 0.000
+    f0_sd     F=   3.414  M=   3.660   corpus offsets (commonvoice,librispeech,vctk): +0.188 +0.388 -0.576   tau (new corpus) = 0.509
+    ln_s      F=   0.086  M=  -0.070   corpus offsets (commonvoice,librispeech,vctk): +0.000 +0.000 +0.000   tau (new corpus) = 0.000
+    f2n       F=   0.074  M=  -0.080   corpus offsets (commonvoice,librispeech,vctk): +0.000 +0.000 +0.000   tau (new corpus) = 0.000
+    ln_speak  F=   8.696  M=   8.487   corpus offsets (commonvoice,librispeech,vctk): +0.004 -0.034 +0.029   tau (new corpus) = 0.032
+    vdisp     F=   0.379  M=   0.358   corpus offsets (commonvoice,librispeech,vctk): +0.009 +0.004 -0.013   tau (new corpus) = 0.012
+  typicality thresholds (own-class 0.025 quantile): F=0.0002 M=0.0002
+  EM iterations: class fit 6, pooled fit 4; bootstrap refits 30
