@@ -101,7 +101,7 @@ impl Cpps {
 }
 
 fn db(v: f64) -> f64 {
-    10.0 * (v + 1e-30).log10()
+    (v + 1e-30).ln() * (10.0 / std::f64::consts::LN_10)
 }
 
 fn median_in_place(v: &mut [f64]) -> f64 {
