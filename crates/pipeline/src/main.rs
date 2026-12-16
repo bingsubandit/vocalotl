@@ -9,14 +9,26 @@
 //! `--sessions N` (per-session pass, README "Sessions"): the manifest meta must carry `session=<index>` (and may carry `session_clips=<n>`);
 //! the unit of work is (speaker, session) instead of speaker, the utterances of a session are processed in manifest order until N are usable,
 //! and only one `"kind":"session"` line per session is written (no utterance lines, so no clip names reach the output).
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, VecDeque};
 use std::io::Write;
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::{mpsc, Arc};
+use std::sync::{mpsc, Arc, Condvar, Mutex};
 use std::time::Instant;
 use vocalotl_align::cnn::Model;
 use vocalotl_pipeline::process::{process_session, process_speaker, process_utt, Config, Synth, UttIn, UttOut};
 use vocalotl_pipeline::text;
+
+/// State of the utterance work queue (see `main`).
+struct Work {
+    /// Next utterance (index into the flat list of all clips) to hand out.
+    next: usize,
+    /// Speakers whose utterances are all processed, waiting for their pooled line.
+    ready: VecDeque<usize>,
+    outs: Vec<Vec<Option<UttOut>>>,
+    /// Utterances of each speaker not yet processed.
+    left: Vec<usize>,
+    jobs_done: usize,
+}
 
 static MODEL: &[u8] = include_bytes!("../../align/models/align.bin");
 
@@ -170,33 +182,44 @@ fn main() {
         }
     }
     let jobs: Arc<Vec<Vec<UttIn>>> = Arc::new(jobs);
-    let next = Arc::new(AtomicUsize::new(0));
     let (tx, rx) = mpsc::channel::<(usize, Vec<String>, f64, usize)>();
     let t_start = Instant::now();
     let mut hs = vec![];
+    // Work queue over utterances, not speakers. A task is one utterance (in manifest order, so speakers still finish about in order) or the
+    // pooled speaker line of a speaker whose utterances are all done (taken before further utterances: it is the long task, and the
+    // thread that finishes a speaker's last clip is not necessarily the one that is free first). A big speaker no longer holds one
+    // thread while the others idle. `--sessions` keeps one job per (speaker, session): its stop rule (the first N usable clips) is
+    // sequential.
+    let clips: Vec<(usize, usize)> = jobs.iter().enumerate().flat_map(|(j, g)| (0..g.len()).map(move |c| (j, c))).collect();
+    let work = Arc::new((
+        Mutex::new(Work {
+            next: 0,
+            ready: VecDeque::new(),
+            outs: jobs.iter().map(|g| (0..g.len()).map(|_| None).collect()).collect(),
+            left: jobs.iter().map(|g| g.len()).collect(),
+            jobs_done: 0,
+        }),
+        Condvar::new(),
+    ));
+    let next = Arc::new(AtomicUsize::new(0));
     for _ in 0..threads.max(1) {
-        let (jobs, next, tx, model, dict, cfg) = (
+        let (jobs, next, tx, model, dict, cfg, work, clips) = (
             jobs.clone(),
             next.clone(),
             tx.clone(),
             model.clone(),
             dict.clone(),
             cfg.clone(),
+            work.clone(),
+            clips.clone(),
         );
-        hs.push(std::thread::spawn(move || loop {
-            let i = next.fetch_add(1, Ordering::SeqCst);
-            if i >= jobs.len() {
-                break;
-            }
-            let lines: Vec<String> = match sessions {
-                None => {
-                    let outs: Vec<UttOut> = jobs[i].iter().map(|u| process_utt(&model, &dict, u, &cfg)).collect();
-                    let spk = process_speaker(&jobs[i][0], &outs, &cfg);
-                    let mut lines: Vec<String> = outs.into_iter().map(|o| o.line).collect();
-                    lines.push(spk);
-                    lines
-                }
-                Some(n) => {
+        hs.push(std::thread::spawn(move || {
+            if let Some(n) = sessions {
+                loop {
+                    let i = next.fetch_add(1, Ordering::SeqCst);
+                    if i >= jobs.len() {
+                        break;
+                    }
                     // the first n usable clips in manifest (clip) order; the rest of the session is not processed
                     let mut outs: Vec<UttOut> = vec![];
                     for u in jobs[i].iter() {
@@ -213,16 +236,67 @@ fn main() {
                     let n_ok = outs.iter().filter(|o| o.ok()).count();
                     let audio_s: f64 = outs.iter().filter(|o| o.ok()).map(|o| dur_of(&o.line)).sum();
                     let _ = tx.send((i, vec![line], audio_s, n_ok));
-                    continue;
                 }
-            };
-            let (audio_s, n_ok) = lines.iter().fold((0.0, 0), |(d, n), l| {
-                match l.contains("\"kind\":\"utterance\"") && l.contains("\"status\":\"ok\"") {
-                    true => (d + dur_of(l), n + 1),
-                    false => (d, n),
+                return;
+            }
+            let (lock, cv) = &*work;
+            loop {
+                enum Task {
+                    Clip(usize),
+                    Pool(usize),
                 }
-            });
-            let _ = tx.send((i, lines, audio_s, n_ok));
+                let task = {
+                    let mut w = lock.lock().unwrap();
+                    loop {
+                        if let Some(j) = w.ready.pop_front() {
+                            break Some(Task::Pool(j));
+                        }
+                        if w.next < clips.len() {
+                            w.next += 1;
+                            break Some(Task::Clip(w.next - 1));
+                        }
+                        if w.jobs_done == jobs.len() {
+                            break None;
+                        }
+                        w = cv.wait(w).unwrap();
+                    }
+                };
+                match task {
+                    None => break,
+                    Some(Task::Clip(k)) => {
+                        let (j, c) = clips[k];
+                        let o = process_utt(&model, &dict, &jobs[j][c], &cfg);
+                        let mut w = lock.lock().unwrap();
+                        w.outs[j][c] = Some(o);
+                        w.left[j] -= 1;
+                        if w.left[j] == 0 {
+                            w.ready.push_back(j);
+                            cv.notify_one();
+                        }
+                    }
+                    Some(Task::Pool(j)) => {
+                        let outs: Vec<UttOut> = {
+                            let mut w = lock.lock().unwrap();
+                            std::mem::take(&mut w.outs[j]).into_iter().map(|o| o.unwrap()).collect()
+                        };
+                        let spk = process_speaker(&jobs[j][0], &outs, &cfg);
+                        let mut lines: Vec<String> = outs.into_iter().map(|o| o.line).collect();
+                        lines.push(spk);
+                        let (audio_s, n_ok) = lines.iter().fold((0.0, 0), |(d, n), l| {
+                            match l.contains("\"kind\":\"utterance\"") && l.contains("\"status\":\"ok\"") {
+                                true => (d + dur_of(l), n + 1),
+                                false => (d, n),
+                            }
+                        });
+                        let _ = tx.send((j, lines, audio_s, n_ok));
+                        let mut w = lock.lock().unwrap();
+                        w.jobs_done += 1;
+                        if w.jobs_done == jobs.len() {
+                            cv.notify_all();
+                        }
+                    }
+                }
+            }
         }));
     }
     drop(tx);

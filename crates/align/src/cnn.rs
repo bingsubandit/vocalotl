@@ -79,27 +79,40 @@ impl Model {
     }
 
     /// Convolution, same padding, dilation d, optional ReLU and residual add. x, y: (T, C) row-major.
-    /// The inner loop over Cout vectorises to simd128.
+    /// For each frame the non-zero inputs of the kernel window are listed once (in tap, then channel order); each tile of output channels
+    /// then runs through that list with its accumulators in registers. Every output channel still adds the same products to the bias in the
+    /// same order (taps ascending, channels ascending, zeros skipped), so the result is the same as the plain loop nest.
     fn conv(l: &Layer, x: &[f32], t: usize, relu: bool, resid: Option<&[f32]>, y: &mut [f32]) {
         let pad = (l.dil * (l.k - 1) / 2) as isize;
+        let mut nz: Vec<(usize, f32)> = Vec::with_capacity(l.k * l.cin);
         for ti in 0..t {
-            let row = &mut y[ti * l.cout..(ti + 1) * l.cout];
-            row.copy_from_slice(&l.bias);
+            nz.clear();
             for kk in 0..l.k {
                 let src = ti as isize + (kk * l.dil) as isize - pad;
                 if src < 0 || src >= t as isize {
                     continue;
                 }
                 let xs = &x[src as usize * l.cin..(src as usize + 1) * l.cin];
-                for ci in 0..l.cin {
-                    let xv = xs[ci];
+                for (ci, &xv) in xs.iter().enumerate() {
                     if xv == 0.0 {
                         continue;
                     }
-                    let w = &l.w[(kk * l.cin + ci) * l.cout..(kk * l.cin + ci + 1) * l.cout];
-                    for co in 0..l.cout {
-                        row[co] += xv * w[co];
-                    }
+                    nz.push(((kk * l.cin + ci) * l.cout, xv));
+                }
+            }
+            let row = &mut y[ti * l.cout..(ti + 1) * l.cout];
+            let mut co0 = 0;
+            while co0 < l.cout {
+                let left = l.cout - co0;
+                if left >= 32 {
+                    Self::tile::<32>(l, &nz, co0, row);
+                    co0 += 32;
+                } else if left >= 8 {
+                    Self::tile::<8>(l, &nz, co0, row);
+                    co0 += 8;
+                } else {
+                    Self::tile::<1>(l, &nz, co0, row);
+                    co0 += 1;
                 }
             }
             if relu {
@@ -117,6 +130,19 @@ impl Model {
         }
     }
 
+    #[inline(always)]
+    fn tile<const B: usize>(l: &Layer, nz: &[(usize, f32)], co0: usize, row: &mut [f32]) {
+        let mut acc = [0f32; B];
+        acc.copy_from_slice(&l.bias[co0..co0 + B]);
+        for &(off, xv) in nz {
+            let w = &l.w[off + co0..off + co0 + B];
+            for j in 0..B {
+                acc[j] += xv * w[j];
+            }
+        }
+        row[co0..co0 + B].copy_from_slice(&acc);
+    }
+
     /// Features (T x NMEL) -> log posteriors (T x ncls).
     pub fn forward(&self, feat: &[f32]) -> Vec<f32> {
         let t = feat.len() / NMEL;
@@ -131,13 +157,12 @@ impl Model {
                     if first {
                         Self::conv(l, feat, t, true, None, &mut h);
                     } else {
-                        Self::conv(l, &h.clone(), t, true, None, &mut tmp);
+                        Self::conv(l, &h, t, true, None, &mut tmp);
                         std::mem::swap(&mut h, &mut tmp);
                     }
                 }
                 1 => {
-                    let hc = h.clone();
-                    Self::conv(l, &hc, t, true, Some(&hc), &mut tmp);
+                    Self::conv(l, &h, t, true, Some(&h), &mut tmp);
                     std::mem::swap(&mut h, &mut tmp);
                 }
                 _ => Self::conv(l, &h, t, false, None, &mut out),
