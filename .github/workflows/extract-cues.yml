@@ -81,7 +81,13 @@ jobs:
         working-directory: crates/pipeline
         env:
           VOCALOTL_GIT_SHA: ${{ github.sha }}
-        run: cargo build --release
+        run: |
+          # AVX2/FMA build when the runner has it; output is byte-identical
+          # (Rust never fuses multiply-adds), see docs/research/pipeline-perf.md.
+          if grep -qw avx2 /proc/cpuinfo && grep -qw fma /proc/cpuinfo && grep -qw bmi2 /proc/cpuinfo; then
+            export RUSTFLAGS="-C target-cpu=x86-64-v3"
+          fi
+          cargo build --release
       - name: CMUdict (pinned by sha256)
         run: |
           curl -sSL --fail --retry 5 -o cmudict.dict https://raw.githubusercontent.com/cmusphinx/cmudict/master/cmudict.dict
