@@ -2,8 +2,12 @@
 """Command line. Dev only by default.
 
   python3 bench/m3/run.py dev    --version v21 [--workers 4] [--out FILE]
-  python3 bench/m3/run.py freeze --version v3     (fits the core and the voice-quality ablation model; see model.vq_config)
-  python3 bench/m3/run.py score-locked --version v3 --locked     (also needs M3_LOCKED_OK=1 and a matching FROZEN.json; not run in dev)
+  python3 bench/m3/run.py freeze --version v3 --emb-dir DIR [--cues DIR]
+        fits the core, the voice-quality ablation model (model.vq_config) and the challenger head (ECAPA embedding, penalty 0.01 fixed) on all dev
+        speakers and writes FROZEN.json (hashes of config, code, parameters and saa_frozen_list.json)
+  python3 bench/m3/run.py score-locked --version v3 --locked --emb-dir DIR [--cues DIR] [--tests 1,2,3,6]
+        --ears-cues P --ears-emb P --saa-cues P --saa-emb P --ptmv-cues FILE --ptmv-out DIR_OUTSIDE_THE_CHECKOUT
+        also needs M3_LOCKED_OK=1 and a matching FROZEN.json; each report is written once (bench/m3/results/locked/); see score_locked.py
 """
 import argparse
 import hashlib
@@ -13,7 +17,7 @@ import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 
-from m3 import data, evaluate, features, freeze, metrics  # noqa: E402
+from m3 import data, evaluate, features, freeze, metrics, score_locked  # noqa: E402
 from m3.model import Model, vq_config  # noqa: E402
 
 
@@ -28,6 +32,10 @@ def input_hashes(paths, version):
         h["cues/%s.%s" % (c, version)] = freeze.sha256_file(os.path.join(paths.cues, "%s.speakers.%s.jsonl" % (c, version)))
     for fn in sorted(set(data.SPLIT_FILES.values())):
         h["splits/" + fn] = freeze.sha256_file(os.path.join(paths.splits, fn))
+    for c in ("librispeech", "vctk", "commonvoice"):
+        p = os.path.join(paths.embeddings, "%s.embeddings.%s.jsonl" % (c, version))
+        if os.path.exists(p):
+            h["embeddings/%s.%s" % (c, version)] = freeze.sha256_file(p)
     return h
 
 
@@ -37,8 +45,16 @@ def main(argv=None, paths=None):
     ap.add_argument("--version", required=True, help="cue table version, e.g. v21 or v3")
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--out")
-    ap.add_argument("--cues", help="folder of <corpus>.speakers.<version>.jsonl (default data/cues); dev and freeze only")
-    ap.add_argument("--locked", action="store_true", help="read the locked fold (guarded; score-locked only)")
+    ap.add_argument("--cues", help="folder of <corpus>.speakers.<version>.jsonl (default data/cues)")
+    ap.add_argument("--emb-dir", help="folder of <corpus>.embeddings.<version>.jsonl (merged; default data/embeddings); freeze and score-locked")
+    ap.add_argument("--locked", action="store_true", help="read the locked fold and the external sets (guarded; score-locked only)")
+    ap.add_argument("--tests", default="1,2,3,6", help="score-locked: tests to run, in the pre-registered order 1 (locked fold), 2 (EARS), 3 (SAA), 6 (PTMV); 4 is a stub that refuses")
+    ap.add_argument("--ears-cues", help="EARS cue JSONL file(s) or a folder of downloaded artifacts cues-ears-rainbow-*-m2")
+    ap.add_argument("--ears-emb", help="EARS embedding JSONL file(s) or folder of artifacts emb-ears-rainbow-*")
+    ap.add_argument("--saa-cues", help="SAA cue JSONL file(s) or folder of artifacts cues-saa-all-* (scale method 2)")
+    ap.add_argument("--saa-emb", help="SAA embedding JSONL file(s) or folder of artifacts emb-saa-all-*")
+    ap.add_argument("--ptmv-cues", help="PTMV cue JSONL (private release ext-ptmv)")
+    ap.add_argument("--ptmv-out", help="folder OUTSIDE the checkout for the PTMV report (never printed)")
     a = ap.parse_args(argv)
     paths = paths or data.Paths()
     if a.cues:
@@ -46,25 +62,10 @@ def main(argv=None, paths=None):
     cfg = load_cfg(paths)
     if a.cmd != "score-locked" and a.locked:
         ap.error("--locked is only accepted by score-locked")
+    if a.emb_dir:
+        paths.embeddings = a.emb_dir
     if a.cmd == "score-locked":
-        rows = data.load_rows(a.version, locked=a.locked, paths=paths)  # raises LockedDataError unless fully authorised
-        df = features.build_features(rows, cfg)
-        with open(os.path.join(paths.m3, freeze.PARAMS_NAME)) as f:
-            model = Model.from_dict(cfg, json.load(f))
-        pr = model.predict(df)
-        s = evaluate._sum(df, pr)
-        print(evaluate.block("locked fold, core", s))
-        print("  LibriTTS-P graded check, core (Spearman of P(F) with the listener femininity sum):")
-        print("\n".join(evaluate.graded_lines(evaluate.graded_check(df, pr))))
-        pv = os.path.join(paths.m3, freeze.PARAMS_VQ_NAME)
-        if os.path.exists(pv):  # the voice-quality ablation is scored beside the core (decided on EARS, plan 106)
-            with open(pv) as f:
-                mv = Model.from_dict(vq_config(cfg), json.load(f))
-            prv = mv.predict(df)
-            print(evaluate.block("locked fold, core + voice quality", evaluate._sum(df, prv)))
-            print("  LibriTTS-P graded check, core + voice quality:")
-            print("\n".join(evaluate.graded_lines(evaluate.graded_check(df, prv))))
-        return 0
+        return score_locked.run_tests(paths, cfg, a)
     rows = data.load_rows(a.version, locked=False, paths=paths)
     df = features.build_features(rows, cfg)
     inputs = input_hashes(paths, a.version)
@@ -75,11 +76,17 @@ def main(argv=None, paths=None):
                 f.write(text)
         print(text)
     else:
+        from m3 import challenger
         from m3.model import fit_model
 
+        if not a.emb_dir:
+            ap.error("freeze needs --emb-dir: the frozen package includes the challenger head")
         model = fit_model(df, cfg, workers=a.workers)
         model_vq = fit_model(df, vq_config(cfg), workers=a.workers)
-        h = freeze.freeze(paths, model, a.version, inputs, model_vq=model_vq)
+        dfe, X, missing = challenger.load_frame(a.version, paths, cfg)  # dev folds only
+        head = challenger.fit_frozen(dfe, X)  # penalty fixed at the dev choice; no inner tuning
+        print("challenger head: %d dev speakers (%d without an embedding), penalty %g" % (len(dfe), len(missing), head["penalty"]), file=sys.stderr)
+        h = freeze.freeze(paths, model, a.version, inputs, model_vq=model_vq, head=head)
         print(json.dumps(h, indent=1, sort_keys=True))
     return 0
 

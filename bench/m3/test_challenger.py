@@ -67,9 +67,9 @@ def test_dev_report_reads_dev_folds_only_and_offers_no_locked_path():
             df, X, missing = challenger.load_frame("vT", p, CFG)
         assert missing == [] and sorted(df["speaker"]) == ["10", "11", "aa", "cc", "p1"]  # no test (12, p2, bb), no excluded (13)
         assert X.shape == (5, 192)
-        # the module offers no locked path
+        # the dev commands offer no locked path: load_frame reads dev folds only, and the CLI has no --locked
         src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "challenger.py")).read()
-        assert "locked=True" not in src and "--locked" not in src
+        assert "--locked" not in src and "locked=True" not in src.split("def main")[1]
     finally:
         shutil.rmtree(root)
 

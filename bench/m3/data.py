@@ -38,6 +38,14 @@ class Paths:
     def frozen(self):
         return os.path.join(self.m3, "FROZEN.json")
 
+    @property
+    def saa_list(self):
+        return os.path.join(self.m3, "saa_frozen_list.json")
+
+    @property
+    def locked_results(self):
+        return os.path.join(self.m3, "results", "locked")
+
 
 def check_locked_allowed(paths, locked):
     """Raise unless a locked read is fully authorised. Returns normally for locked=False."""
@@ -52,6 +60,15 @@ def check_locked_allowed(paths, locked):
     problems = freeze.verify_frozen(paths)
     if problems:
         raise LockedDataError("locked data refused: FROZEN.json does not match: " + "; ".join(problems))
+
+
+def check_external_allowed(paths, locked):
+    """External test sets (EARS, SAA, PTMV) have no dev use: their labels are test labels. ANY read of their cue or embedding files needs
+    the whole locked authorisation (locked=True, M3_LOCKED_OK=1, FROZEN.json matching config, code and parameters). Unlike
+    check_locked_allowed, locked=False is refused here instead of passing."""
+    if not locked:
+        raise LockedDataError("external set refused: locked=True (CLI --locked) is required; EARS, SAA and PTMV are never read in dev")
+    check_locked_allowed(paths, True)
 
 
 def _load_json(path):

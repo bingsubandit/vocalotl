@@ -4,8 +4,9 @@
   python3 bench/m3/challenger.py merge --emb-dir DIR --out-dir DIR --version v3 SHARD.jsonl ...
   python3 bench/m3/challenger.py dev   --version v3 [--cues DIR] [--emb-dir DIR] [--out FILE]
 
-Rows come only from data.load_embeddings (dev folds 0-4, excluded speakers dropped, same labels and split files as the core model); the
-locked fold is never requested and this file has no locked option. The report has the layout of the core dev report (evaluate.dev_report),
+Rows of the dev commands come only from data.load_embeddings (dev folds 0-4, excluded speakers dropped, same labels and split files as the
+core model); the dev commands have no locked option. The frozen head (`fit_frozen`, run by `run.py freeze`) is fitted on all dev speakers with
+the penalty fixed at the dev choice; `score_frozen` is the only function that applies it to locked or external embeddings, behind the G2 guard. The report has the layout of the core dev report (evaluate.dev_report),
 aggregates only. Head: standardised 192-d embedding, L2-penalised logistic regression with class weights that make the prior 0.5 (as the core).
 The penalty is chosen on dev only, inside each training set, by the criterion of section 4 (class-balanced log loss) over the
 training set's own dev folds; ties go to the larger penalty (simpler). The core's label-flip prior (eps) and corpus terms are not used.
@@ -28,6 +29,7 @@ from m3 import data, evaluate, features, freeze  # noqa: E402
 from m3 import metrics as mt  # noqa: E402
 
 LAMBDAS = (1e-4, 1e-3, 1e-2, 1e-1, 1.0)  # L2 penalty on the mean class-weighted log loss; tuned on dev only
+PENALTY_FROZEN = 0.01  # the dev choice in every fold (Amendment 2, item 6: "C = 0.01"); the frozen head is NOT tuned again at freeze
 
 
 # ---------- shard merge ----------
@@ -141,6 +143,34 @@ def loco_predictions(df, X, log=print):
         p[te] = predict_head(m, X[te])
         log("loco %s: train %d, test %d, lambda %g" % (c, (~te).sum(), te.sum(), lam))
     return p, lams
+
+
+# ---------- frozen head (freeze, locked and external scoring) ----------
+def fit_frozen(df, X, penalty=PENALTY_FROZEN):
+    """The frozen challenger head: standardised embedding, class-weighted (prior 0.5) L2 logistic, fixed penalty, fitted on ALL dev speakers
+    (no inner tuning). Refuses rows outside the dev folds. Returns a JSON-able dict (written to frozen_params_challenger.json by freeze)."""
+    bad = sorted(set(map(str, df["fold"])) - set(data.DEV_FOLDS))
+    if bad:
+        raise ValueError("the frozen head is fitted on dev folds only; got folds %s" % bad)
+    y = df["label"].to_numpy()
+    m = fit_head(np.asarray(X, float), y, penalty)
+    return dict(kind="logistic-l2", penalty=float(penalty), embedding_dim=int(X.shape[1]), n=int(len(y)), n_F=int((y == 1).sum()), n_M=int((y == 0).sum()),
+                mu=[float(v) for v in m["mu"]], sd=[float(v) for v in m["sd"]], beta=[float(v) for v in m["beta"]], b=float(m["b"]))
+
+
+def load_frozen(paths):
+    with open(os.path.join(paths.m3, freeze.PARAMS_CHALLENGER_NAME)) as f:
+        d = json.load(f)
+    return dict(mu=np.array(d["mu"]), sd=np.array(d["sd"]), beta=np.array(d["beta"]), b=d["b"])
+
+
+def score_frozen(paths, X, locked):
+    """P(F) of the frozen head for locked or external embeddings. G2 guard: locked must be True, M3_LOCKED_OK=1 and FROZEN.json must match
+    (config, every code file incl. this one, all parameter files) or data.LockedDataError is raised before the head file is read."""
+    if not locked:
+        raise data.LockedDataError("challenger scoring of locked or external data needs locked=True")
+    data.check_locked_allowed(paths, True)
+    return predict_head(load_frozen(paths), np.asarray(X, float))
 
 
 # ---------- report ----------
