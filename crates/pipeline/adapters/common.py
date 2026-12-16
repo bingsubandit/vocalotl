@@ -115,7 +115,7 @@ class Manifest:
         print(f"manifest: {self.n} utterances in {self.work}/manifest.tsv")
 
 
-RETRY_BUDGET = 900  # seconds of waiting a single fetch may spend riding out throttling
+RETRY_BUDGET = 2400  # seconds of waiting a single fetch may spend riding out throttling (OSF has throttled one runner for over 18 min)
 
 
 def retry_delay(e, t):
@@ -135,7 +135,7 @@ def retry_delay(e, t):
 
 def urlopen_retry(req, timeout=120, check=None, budget=None):
     """Open the request and return the response (or check(response) when given, e.g. the body bytes), retrying throttling (429), 5xx answers and
-    network errors for up to `budget` seconds of waiting (about 15 min by default)."""
+    network errors for up to `budget` seconds of waiting (40 min by default)."""
     left = RETRY_BUDGET if budget is None else budget
     t = 0
     while True:
