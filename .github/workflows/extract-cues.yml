@@ -1,7 +1,7 @@
 # Cue extraction for the gender model (M2): corpus subset shard -> adapter -> vocalotl-cues -> JSONL artifact.
 # Adding a corpus: crates/pipeline/adapters/<name>.py (see adapters/common.py), then add the name to `corpus` below.
 # Example: gh workflow run extract-cues.yml -f corpus=librispeech -f subset=dev-clean -f shard=0 -f shards=8 -f limit_speakers=2
-# External M3 test sets (docs/research/m3-external-sets.md): corpus=ears (subset rainbow), saa (subset all; frozen list bench/m3/saa_frozen_list.json), ptmv (subset all; output ONLY to release ext-ptmv of vocalotl/vocalotl-data, no artifact, no per-speaker log lines).
+# External M3 test sets (docs/research/m3-external-sets.md): corpus=ears (subset rainbow; styles=regular|highpitch|lowpitch for one style pooled per speaker), saa (subset all; frozen list bench/m3/saa_frozen_list.json), ptmv (subset all; output ONLY to release ext-ptmv of vocalotl/vocalotl-data, no artifact, no per-speaker log lines).
 # Common Voice (not a session pass): the shard JSONL has clip ids and per-clip tokens, so it never becomes an Actions artifact (public repo): it goes to release cv-shards of vocalotl/vocalotl-data
 # as cues-commonvoice-<subset>-<k>of<n>[-m2].r<run id>.jsonl (+ .summary.txt with the aggregate line only); cues-release.yml collects it from there (data/cues/collect.py --cv).
 # Per-session Common Voice pass (sessions=true): corpus=commonvoice, datasets=<slugs>, session_set=dev|locked; lists and outputs live in release cv-sessions of vocalotl/vocalotl-data.
@@ -38,6 +38,9 @@ on:
         type: choice
         options: ["1", "2"]
         default: "1"
+      styles:
+        description: "EARS only: keep only this style's Rainbow files (regular, highpitch or lowpitch; ids of adapters/ears.py STYLES); the speaker line then pools that style only, and the style is part of the artifact name (cues-ears-rainbow-<style>-<k>of<n>). Empty = all seven styles pooled"
+        default: ""
       limit_speakers:
         description: Keep only the first N speakers of the shard (0 = all; for tests)
         default: "0"
@@ -102,7 +105,7 @@ jobs:
         timeout-minutes: 60 # a shard is at most about 4 GB at 20 MB/s plus conversion (about 25 min); a stalled download fails here instead of holding the runner for hours
         env:
           GH_TOKEN: ${{ (inputs.corpus == 'commonvoice' || inputs.corpus == 'ptmv') && secrets.DATA_REPO_TOKEN || github.token }}
-          EXTRA: ${{ inputs.corpus == 'librispeech' && format('--source {0}', inputs.source) || (inputs.corpus == 'commonvoice' && format('--datasets {0}', inputs.datasets) || '') }}
+          EXTRA: ${{ inputs.corpus == 'librispeech' && format('--source {0}', inputs.source) || (inputs.corpus == 'commonvoice' && format('--datasets {0}', inputs.datasets) || (inputs.corpus == 'ears' && inputs.styles != '' && format('--styles {0}', inputs.styles) || '')) }}
           SESSIONS: ${{ inputs.sessions }}
           SESSION_SET: ${{ inputs.session_set }}
         run: |
@@ -122,7 +125,7 @@ jobs:
         run: |
           mkdir -p out
           crates/pipeline/target/release/vocalotl-cues --manifest work/manifest.tsv --cmudict cmudict.dict \
-            --scale-method ${{ inputs.scale_method }} --out out/${{ inputs.corpus }}_${{ inputs.subset }}_${{ inputs.shard }}of${{ inputs.shards }}.jsonl 2>&1 | tee out/summary.txt
+            --scale-method ${{ inputs.scale_method }} --out out/${{ inputs.corpus }}_${{ inputs.subset }}${{ inputs.corpus == 'ears' && inputs.styles != '' && format('_{0}', inputs.styles) || '' }}_${{ inputs.shard }}of${{ inputs.shards }}.jsonl 2>&1 | tee out/summary.txt
           python3 -I crates/pipeline/tools/summarize.py out/*.jsonl | tee -a out/summary.txt
       - name: Extract Common Voice cues (private release cv-shards; no per-clip or per-speaker output in the log or an artifact)
         if: inputs.sessions != 'true' && inputs.corpus == 'commonvoice'
@@ -187,6 +190,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: inputs.sessions != 'true' && inputs.corpus != 'ptmv' && inputs.corpus != 'commonvoice'
         with:
-          name: cues-${{ inputs.corpus }}-${{ inputs.subset }}-${{ inputs.shard }}of${{ inputs.shards }}${{ inputs.source == 'tar' && '-tar' || '' }}${{ inputs.scale_method == '2' && '-m2' || '' }}
+          name: cues-${{ inputs.corpus }}-${{ inputs.subset }}${{ inputs.corpus == 'ears' && inputs.styles != '' && format('-{0}', inputs.styles) || '' }}-${{ inputs.shard }}of${{ inputs.shards }}${{ inputs.source == 'tar' && '-tar' || '' }}${{ inputs.scale_method == '2' && '-m2' || '' }}
           path: out/
           retention-days: 90

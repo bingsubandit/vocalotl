@@ -34,6 +34,9 @@ on:
       max_utts:
         description: Utterances per speaker (the N with the smallest sha256 of the utterance id)
         default: "20"
+      styles:
+        description: "EARS only: keep only this style's Rainbow files (regular, highpitch or lowpitch; ids of adapters/ears.py STYLES); the speaker line then pools that style only, and the style is part of the artifact name (emb-ears-rainbow-<style>-<k>of<n>). Empty = all seven styles pooled"
+        default: ""
       limit_speakers:
         description: Keep only the first N speakers of the shard (0 = all; for tests)
         default: "0"
@@ -63,7 +66,7 @@ jobs:
         timeout-minutes: 60 # a shard is at most about 4 GB at 20 MB/s plus conversion (about 25 min); a stalled download fails here instead of holding the runner for hours
         env:
           GH_TOKEN: ${{ (inputs.corpus == 'commonvoice' || inputs.corpus == 'ptmv') && secrets.DATA_REPO_TOKEN || github.token }}
-          EXTRA: ${{ inputs.corpus == 'librispeech' && format('--source {0}', inputs.source) || (inputs.corpus == 'commonvoice' && format('--datasets {0}', inputs.datasets) || '') }}
+          EXTRA: ${{ inputs.corpus == 'librispeech' && format('--source {0}', inputs.source) || (inputs.corpus == 'commonvoice' && format('--datasets {0}', inputs.datasets) || (inputs.corpus == 'ears' && inputs.styles != '' && format('--styles {0}', inputs.styles) || '')) }}
         run: |
           if [ "${{ inputs.drop_clients }}" = "true" ]; then
             gh release download cv-r3 -R vocalotl/vocalotl-data -p drop_clients.json --clobber
@@ -79,11 +82,11 @@ jobs:
           mkdir -p out
           # PTMV: the log has counts only (ids are hashed, no per-speaker line); out/summary.txt is never uploaded
           python3 -I bench/m3/embed.py --manifest work/manifest.tsv --max-utts ${{ inputs.max_utts }} --model-dir model \
-            --out out/emb-${{ inputs.corpus }}-${{ inputs.subset }}-${{ inputs.shard }}of${{ inputs.shards }}.jsonl 2>&1 | tee out/summary.txt
+            --out out/emb-${{ inputs.corpus }}-${{ inputs.subset }}${{ inputs.corpus == 'ears' && inputs.styles != '' && format('-{0}', inputs.styles) || '' }}-${{ inputs.shard }}of${{ inputs.shards }}.jsonl 2>&1 | tee out/summary.txt
       - uses: actions/upload-artifact@v4
         if: inputs.corpus != 'commonvoice' && inputs.corpus != 'ptmv'
         with:
-          name: emb-${{ inputs.corpus }}-${{ inputs.subset }}-${{ inputs.shard }}of${{ inputs.shards }}${{ inputs.source == 'tar' && '-tar' || '' }}
+          name: emb-${{ inputs.corpus }}-${{ inputs.subset }}${{ inputs.corpus == 'ears' && inputs.styles != '' && format('-{0}', inputs.styles) || '' }}-${{ inputs.shard }}of${{ inputs.shards }}${{ inputs.source == 'tar' && '-tar' || '' }}
           path: out/
           retention-days: 90
       - name: Common Voice output to the private release emb-v1 (never a public artifact)

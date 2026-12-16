@@ -50,7 +50,30 @@ class Ears(unittest.TestCase):
         self.assertEqual(common.pick_speakers(ids, 0, 107, 5), ["p001"])
         self.assertEqual(common.pick_speakers(ids, 2, 8, 3), ["p003", "p011", "p019"])
 
+    def test_parse_styles(self):
+        self.assertEqual(ears.parse_styles(""), ears.STYLES)
+        self.assertEqual(ears.parse_styles("regular"), ("regular",))
+        self.assertEqual(ears.parse_styles("lowpitch, regular"), ("regular", "lowpitch"))
+        for bad in ("high-pitch", "regular,loudest"):
+            with self.assertRaises(SystemExit):
+                ears.parse_styles(bad)
+
+    def test_style_filter_end_to_end(self):
+        rows = self.run_root(["--styles", "regular"])
+        self.assertEqual(len(rows), 4)  # 2 speakers x parts 01, 02 of regular; the whisper files are not read
+        self.assertTrue(all("style=regular;" in r[5] and r[2].endswith("_regular") for r in rows))
+        self.assertEqual(len(self.run_root(["--styles", "whisper"])), 4)
+        self.assertEqual(len(self.run_root([])), 8)
+
     def test_end_to_end_root(self):
+        rows = self.run_root([])
+        self.assertEqual(len(rows), 8)
+        self.assertEqual({r[1] for r in rows}, {"p001", "p002"})
+        r = [r for r in rows if r[1] == "p002" and r[2] == "rainbow_02_whisper"][0]
+        self.assertEqual(r[4], "text 2")
+        self.assertIn("sex=O;report=no;gender_ears=prefer not to answer;age=26-35;style=whisper;part=02", r[5])
+
+    def run_root(self, extra):
         root, work = tempfile.mkdtemp(), tempfile.mkdtemp()
         stats = {"p001": {"gender": "female", "age": "18-25"}, "p002": {"gender": "prefer not to answer", "age": "26-35"}}
         trans = {f"rainbow_0{n}_{s}": f"text {n}" for n in range(1, 9) for s in ears.STYLES}
@@ -65,18 +88,14 @@ class Ears(unittest.TestCase):
         old = dict(ears.SHA256)
         import hashlib
         ears.SHA256.update({k: hashlib.sha256(open(os.path.join(root, k), "rb").read()).hexdigest() for k in old})
-        sys.argv = ["ears.py", "--subset", "rainbow", "--shard", "0", "--shards", "1", "--work", work, "--root", root]
+        sys.argv = ["ears.py", "--subset", "rainbow", "--shard", "0", "--shards", "1", "--work", work, "--root", root] + extra
         try:
             ears.main()
         finally:
             ears.SHA256.update(old)
         rows = [l.rstrip("\n").split("\t") for l in open(os.path.join(work, "manifest.tsv"))]
-        self.assertEqual(len(rows), 8)
-        self.assertEqual({r[1] for r in rows}, {"p001", "p002"})
-        r = [r for r in rows if r[1] == "p002" and r[2] == "rainbow_02_whisper"][0]
-        self.assertEqual(r[4], "text 2")
-        self.assertIn("sex=O;report=no;gender_ears=prefer not to answer;age=26-35;style=whisper;part=02", r[5])
-        self.assertTrue(os.path.exists(os.path.join(work, r[3])))
+        self.assertTrue(all(os.path.exists(os.path.join(work, r[3])) for r in rows))
+        return rows
 
     def test_pin_mismatch(self):
         root = tempfile.mkdtemp()

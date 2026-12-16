@@ -14,7 +14,10 @@ Meta per utterance: speaker (the corpus id pNNN, pseudonymous), sex, report, gen
   sex = F or M (self-reported 'female'/'male'); the 4 other speakers ('non-binary / third gender', 'prefer not to answer')
   are kept with their label (gender_ears) and sex=O, report=no: groups under 5 are never reported (decision 7). report=yes for F/M.
   age = the corpus age band as given (e.g. 36-45, or 'prefer not to answer'); men's bands are merged later, in the analysis.
-Usage: ears.py --subset rainbow --shard 0 --shards 8 --work DIR [--root DIR_WITH_pXXX_FOLDERS_AND_THE_TWO_JSON_FILES]
+Styles: `--styles regular` (or highpitch, lowpitch, or a comma list) keeps only those styles' files (8 per style and speaker), so the
+speaker line the cue binary pools is that style only. Default (no --styles) = all seven styles pooled, as before. The style filter is
+applied to the member list before any file is read, so a runner downloads only the wanted files of each zip.
+Usage: ears.py --subset rainbow --shard 0 --shards 8 --work DIR [--styles regular] [--root DIR_WITH_pXXX_FOLDERS_AND_THE_TWO_JSON_FILES]
 """
 
 import argparse, hashlib, json, os, re, sys, zipfile
@@ -44,6 +47,15 @@ def select_members(names):
         if m:
             out.append((n, m.group(1), m.group(2)))
     return sorted(out, key=lambda t: (t[1], STYLES.index(t[2])))
+
+
+def parse_styles(text):
+    """'' -> all styles; otherwise a comma list of style names (each must be one of STYLES). Returns a tuple in STYLES order."""
+    want = [t.strip() for t in str(text or "").split(",") if t.strip()]
+    bad = [t for t in want if t not in STYLES]
+    if bad:
+        raise SystemExit("ears: unknown style %s; styles are %s" % (", ".join(bad), ", ".join(STYLES)))
+    return tuple(s for s in STYLES if s in want) if want else STYLES
 
 
 def label_meta(entry):
@@ -106,10 +118,11 @@ def open_source(spk, root):
     raise last
 
 
-def fetch_speaker(spk, root, trans):
-    """[(part, style, wav bytes, text)] of one speaker. A failed read reopens the zip (new signed URL) and continues with the missing files."""
+def fetch_speaker(spk, root, trans, styles=STYLES):
+    """[(part, style, wav bytes, text)] of one speaker, only the given styles. A failed read reopens the zip (new signed URL) and continues
+    with the missing files."""
     src = open_source(spk, root)
-    members = select_members(src.names())
+    members = [m for m in select_members(src.names()) if m[2] in styles]
     got = {}
     for attempt in range(3):
         try:
@@ -132,7 +145,9 @@ def fetch_speaker(spk, root, trans):
 
 def main():
     ap = common.add_common_args(argparse.ArgumentParser())
+    ap.add_argument("--styles", default="", help="comma list of styles to keep (regular, highpitch, lowpitch, ...); default all seven pooled")
     args = ap.parse_args()
+    styles = parse_styles(args.styles)
     if args.subset != "rainbow":
         raise SystemExit("ears: --subset must be 'rainbow'")
     stats = load_json("speaker_statistics.json", args.root)
@@ -142,11 +157,11 @@ def main():
     n_files = 0
     for spk in keep:
         meta = label_meta(stats[spk])
-        for part, style, wav, text in fetch_speaker(spk, args.root, trans):
+        for part, style, wav, text in fetch_speaker(spk, args.root, trans, styles):
             man.add("ears", spk, f"rainbow_{part}_{style}", wav, "wav", text, {**meta, "style": style, "part": part})
             n_files += 1
     man.close()
-    print(f"ears: {len(keep)} speakers, {n_files} rainbow files")
+    print(f"ears: {len(keep)} speakers, {n_files} rainbow files, styles {','.join(styles)}")
 
 
 if __name__ == "__main__":
