@@ -20,6 +20,7 @@ import argparse, csv, hashlib, io, json, os, sys, tarfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import common
+import sessions as sess
 
 UNDECLARED = {
     "",
@@ -182,6 +183,17 @@ def open_archive(ds, args):
 TABLES = {"train.tsv", "dev.tsv", "test.tsv", "validated.tsv", "clip_durations.tsv"}
 
 
+def session_meta(info, ds, k, n_table):
+    """Manifest meta of the per-session mode: the label and the session keys only (no age, accents or archive split)."""
+    return {
+        "sex": sex_code(info["label"]),
+        "sex_src": "commonvoice_self_report",
+        "dataset": ds,
+        "session": k,
+        "session_clips": n_table,
+    }
+
+
 def meta_of(info, ds, row=None):
     return {
         "sex": sex_code(info["label"]),
@@ -290,7 +302,7 @@ def stream_dataset(ds, args, man, seen):
                         if "clip_durations.tsv" in tables
                         else None
                     )
-                    info, drop = select_speakers(rows, dur, args.min_seconds)
+                    info, drop = select_speakers(rows, dur, 0.0 if getattr(args, "sessions", False) else args.min_seconds)
                     print(
                         ds,
                         "speakers kept:",
@@ -298,12 +310,19 @@ def stream_dataset(ds, args, man, seen):
                         "dropped by reason:",
                         json.dumps(drop),
                     )
-                    for s, i, clips in plan_speakers(info, seen, args):
-                        for r in clips:
-                            want[os.path.basename(r["path"])] = (s, i, r)
+                    if getattr(args, "sessions", False):
+                        for s, i, k, n, clips in sess.plan_sessions(
+                            info, args.speaker_wanted, ds, seen, args.shard, args.shards, sid, args.session_clips + args.session_slack
+                        ):
+                            for r in clips:
+                                want[os.path.basename(r["path"])] = (s, i, r, session_meta(i, ds, k, n))
+                    else:
+                        for s, i, clips in plan_speakers(info, seen, args):
+                            for r in clips:
+                                want[os.path.basename(r["path"])] = (s, i, r, meta_of(i, ds, r))
                 p = os.path.basename(m.name)
                 if p in want:
-                    s, i, r = want[p]
+                    s, i, r, meta = want[p]
                     ext = p.rsplit(".", 1)[-1].lower()
                     man.add(
                         "commonvoice",
@@ -312,8 +331,35 @@ def stream_dataset(ds, args, man, seen):
                         tf.extractfile(m).read(),
                         FMT.get(ext, ext),
                         r["sentence"],
-                        meta_of(i, ds, r),
+                        meta,
                     )
+
+
+def session_table(ds, args, out):
+    """Writes the private session table of one dataset (`--sessions-table`): a line `speaker<TAB>dataset<TAB>label<TAB>session<TAB>n_clips` per session of
+    every speaker labelled F or M (the same speaker rules as the extraction), from the tsv tables only: the stream stops at the first clip, no audio is
+    converted.  Hashed ids and counts only; the file is private input of tools/cv_session_lists.py."""
+    tables, n = {}, 0
+    with tarfile.open(fileobj=open_archive(ds, args), mode="r|gz") as tf:
+        for m in tf:
+            base = os.path.basename(m.name)
+            if m.isfile() and base in TABLES:
+                tables[base] = tf.extractfile(m).read()
+            elif m.isfile() and "/clips/" in "/" + m.name:
+                break
+    rows = []
+    for t, data in sorted(tables.items()):
+        if t != "clip_durations.tsv":
+            rows += read_tsv(data)
+    info, drop = select_speakers(rows, None, 0.0)
+    for c in sorted(info, key=sid):
+        lab = sex_code(info[c]["label"])
+        if lab not in ("F", "M"):
+            continue
+        for k, s in enumerate(sess.split_sessions(list({r["path"] for r in info[c]["clips"]}))):
+            out.write(f"{sid(c)}\t{ds}\t{lab}\t{k}\t{len(s)}\n")
+            n += 1
+    print(ds, "session table rows:", n, "dropped speakers by reason:", json.dumps(drop))
 
 
 def drop_short(work, min_seconds):
@@ -372,6 +418,24 @@ def main():
     )
     ap.add_argument("--release-repo", default="vocalotl/vocalotl-data")
     ap.add_argument(
+        "--sessions",
+        action="store_true",
+        help="per-session mode (README Sessions): needs --speaker-list; clips of the listed speakers are taken per session in clip-number order (Amendment 6 of bench/PREREGISTRATION_v3.md), "
+        "meta carries session=<index>;session_clips=<n>; no per-speaker cap, no 60 s rule; use with `vocalotl-cues --sessions 12 --scale-method 2`",
+    )
+    ap.add_argument(
+        "--speaker-list",
+        default="",
+        help="--sessions: file of hashed speaker ids (`<id>` or `<id><TAB><subset>` per line), made by tools/cv_session_lists.py",
+    )
+    ap.add_argument("--session-clips", type=int, default=sess.TARGET, help="--sessions: usable clips per session")
+    ap.add_argument("--session-slack", type=int, default=sess.SLACK, help="--sessions: spare clips per session for the unusable ones")
+    ap.add_argument(
+        "--sessions-table",
+        default="",
+        help="write the private session table (speaker, dataset, label, session, n_clips; tables only, no audio) of --datasets to this file and stop",
+    )
+    ap.add_argument(
         "--drop-clients",
         default="",
         help="JSON file with `sids` (hashed client ids) to leave out, rule R3 of docs/research/label-and-hum-plan.md (data/validation/scripts/cv_r3.py makes it)",
@@ -388,6 +452,19 @@ def main():
         help="more extracted release folders, in priority order (after --root)",
     )
     args = ap.parse_args()
+    if args.sessions_table:
+        dss = [x for x in args.datasets.split(",") if x]
+        if not dss:
+            raise SystemExit("--datasets must be set")
+        with open(args.sessions_table, "w", encoding="utf-8") as out:
+            for ds in dss:
+                session_table(ds, args, out)
+        return
+    if args.sessions:
+        if not args.speaker_list:
+            raise SystemExit("--sessions needs --speaker-list")
+        args.speaker_wanted = sess.read_speaker_list(args.speaker_list)
+        print("session mode:", len(args.speaker_wanted), "listed speakers")
     man = common.Manifest(args.work)
     seen = set(
         load_drop(args.drop_clients)
@@ -399,9 +476,26 @@ def main():
             info, drop = select_speakers(
                 read_tsv(rd("validated.tsv")),
                 read_durations(rd("clip_durations.tsv")),
-                args.min_seconds,
+                0.0 if args.sessions else args.min_seconds,
             )
             print(d, "dropped speakers by reason:", json.dumps(drop))
+            if args.sessions:
+                ds = os.path.basename(d.rstrip("/"))
+                for s, i, k, n, clips in sess.plan_sessions(
+                    info, args.speaker_wanted, ds, seen, args.shard, args.shards, sid, args.session_clips + args.session_slack
+                ):
+                    for r in clips:
+                        ext = r["path"].rsplit(".", 1)[-1].lower()
+                        man.add(
+                            "commonvoice",
+                            s,
+                            os.path.splitext(os.path.basename(r["path"]))[0],
+                            rd(os.path.join("clips", r["path"])),
+                            FMT.get(ext, ext),
+                            r["sentence"],
+                            session_meta(i, ds, k, n),
+                        )
+                continue
             emit(
                 man,
                 info,
@@ -419,7 +513,7 @@ def main():
         for ds in dss:
             stream_dataset(ds, args, man, seen)
     man.close()
-    if not roots:
+    if not roots and not args.sessions:
         print(
             "speakers dropped for under",
             args.min_seconds,

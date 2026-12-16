@@ -1,6 +1,7 @@
 # Cue extraction for the gender model (M2): corpus subset shard -> adapter -> vocalotl-cues -> JSONL artifact.
 # Adding a corpus: crates/pipeline/adapters/<name>.py (see adapters/common.py), then add the name to `corpus` below.
 # Example: gh workflow run extract-cues.yml -f corpus=librispeech -f subset=dev-clean -f shard=0 -f shards=8 -f limit_speakers=2
+# Per-session Common Voice pass (sessions=true): corpus=commonvoice, datasets=<slugs>, session_set=dev|locked; lists and outputs live in release cv-sessions of vocalotl/vocalotl-data.
 name: extract-cues
 on:
   workflow_dispatch:
@@ -37,6 +38,16 @@ on:
       limit_speakers:
         description: Keep only the first N speakers of the shard (0 = all; for tests)
         default: "0"
+      sessions:
+        description: "Common Voice per-session pass (crates/pipeline/README.md, Sessions): one JSONL line per session of the listed speakers (first 12 usable clips, scale method 2 forced). Output goes ONLY to release cv-sessions of the private data repo, never to an artifact or the log. Default false = the usual extraction"
+        type: choice
+        options: ["false", "true"]
+        default: "false"
+      session_set:
+        description: "With sessions=true: dev (list sessions_speakers_dev.txt, output sessions_dev_<k>of<n>.jsonl) or locked (list sessions_speakers_locked.locked.txt, output sessions_<k>of<n>.locked.jsonl; the locked set is scored once, run it only on the lead's decision)"
+        type: choice
+        options: [dev, locked]
+        default: dev
 
 jobs:
   extract:
@@ -46,6 +57,9 @@ jobs:
       - uses: actions/checkout@v4
         with:
           lfs: false
+      - name: Sessions need Common Voice and the data token
+        if: inputs.sessions == 'true' && inputs.corpus != 'commonvoice'
+        run: echo "sessions=true is for corpus=commonvoice"; exit 1
       - name: Common Voice data token present
         if: inputs.corpus == 'commonvoice'
         env:
@@ -74,7 +88,14 @@ jobs:
         env:
           GH_TOKEN: ${{ inputs.corpus == 'commonvoice' && secrets.DATA_REPO_TOKEN || github.token }}
           EXTRA: ${{ inputs.corpus == 'librispeech' && format('--source {0}', inputs.source) || (inputs.corpus == 'commonvoice' && format('--datasets {0}', inputs.datasets) || '') }}
+          SESSIONS: ${{ inputs.sessions }}
+          SESSION_SET: ${{ inputs.session_set }}
         run: |
+          if [ "$SESSIONS" = "true" ]; then
+            if [ "$SESSION_SET" = "locked" ]; then LIST=sessions_speakers_locked.locked.txt; else LIST=sessions_speakers_dev.txt; fi
+            gh release download cv-sessions -R vocalotl/vocalotl-data -p "$LIST" -O speaker_list.txt --clobber
+            EXTRA="$EXTRA --sessions --speaker-list speaker_list.txt"
+          fi
           if [ "${{ inputs.drop_clients }}" = "true" ]; then
             gh release download cv-r3 -R vocalotl/vocalotl-data -p drop_clients.json --clobber
             EXTRA="$EXTRA --drop-clients drop_clients.json"
@@ -82,12 +103,29 @@ jobs:
           python3 -I crates/pipeline/adapters/${{ inputs.corpus }}.py --subset "${{ inputs.subset }}" \
             --shard ${{ inputs.shard }} --shards ${{ inputs.shards }} --limit-speakers ${{ inputs.limit_speakers }} --work work $EXTRA
       - name: Extract cues
+        if: inputs.sessions != 'true'
         run: |
           mkdir -p out
           crates/pipeline/target/release/vocalotl-cues --manifest work/manifest.tsv --cmudict cmudict.dict \
             --scale-method ${{ inputs.scale_method }} --out out/${{ inputs.corpus }}_${{ inputs.subset }}_${{ inputs.shard }}of${{ inputs.shards }}.jsonl 2>&1 | tee out/summary.txt
           python3 -I crates/pipeline/tools/summarize.py out/*.jsonl | tee -a out/summary.txt
+      - name: Extract session cues (private; no output in the log or an artifact)
+        if: inputs.sessions == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.DATA_REPO_TOKEN }}
+          SESSION_SET: ${{ inputs.session_set }}
+          SHARD: ${{ inputs.shard }}
+          SHARDS: ${{ inputs.shards }}
+        run: |
+          mkdir -p out
+          if [ "$SESSION_SET" = "locked" ]; then NAME="sessions_${SHARD}of${SHARDS}.locked.jsonl"; else NAME="sessions_dev_${SHARD}of${SHARDS}.jsonl"; fi
+          # method 2 (fuse) is forced: the session pass measures pitch and resonance together
+          crates/pipeline/target/release/vocalotl-cues --manifest work/manifest.tsv --cmudict cmudict.dict --sessions 12 --scale-method 2 --out "out/$NAME" 2>&1 | tail -n 1
+          gh release view cv-sessions -R vocalotl/vocalotl-data >/dev/null 2>&1 || gh release create cv-sessions -R vocalotl/vocalotl-data --title cv-sessions --notes "Per-session Common Voice cues (hashed speaker ids): speaker lists and outputs" >/dev/null
+          gh release upload cv-sessions "out/$NAME" -R vocalotl/vocalotl-data --clobber
+          rm -rf out work speaker_list.txt
       - uses: actions/upload-artifact@v4
+        if: inputs.sessions != 'true'
         with:
           name: cues-${{ inputs.corpus }}-${{ inputs.subset }}-${{ inputs.shard }}of${{ inputs.shards }}${{ inputs.source == 'tar' && '-tar' || '' }}${{ inputs.scale_method == '2' && '-m2' || '' }}
           path: out/

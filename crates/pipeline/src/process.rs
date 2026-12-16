@@ -557,6 +557,17 @@ pub struct UttOut {
     aligned: Option<Aligned>,
 }
 
+impl UttOut {
+    /// Whether the utterance was aligned and measured ("usable": it enters the speaker or session pool).
+    pub fn ok(&self) -> bool {
+        self.aligned.is_some()
+    }
+    /// Sampling rate of the file before the resampling to 16 kHz.
+    pub fn native_rate(&self) -> Option<u32> {
+        self.aligned.as_ref().map(|a| a.native_rate)
+    }
+}
+
 pub fn process_utt(model: &Model, dict: &Dict, u: &UttIn, cfg: &Config) -> UttOut {
     let r = catch_unwind(AssertUnwindSafe(|| -> Result<(String, Aligned), String> {
         let al = align_one(model, dict, u, cfg.synth.as_ref())?;
@@ -605,16 +616,40 @@ pub fn process_utt(model: &Model, dict: &Dict, u: &UttIn, cfg: &Config) -> UttOu
 /// Speaker record pooled over the successfully aligned utterances (their audio is concatenated with a short gap, so
 /// the F0 tracker, the ceiling choice, the scale and the bootstrap see all of the speaker's tokens at once).
 pub fn process_speaker(first: &UttIn, outs: &[UttOut], cfg: &Config) -> String {
+    process_pool("speaker", first, outs, cfg, vec![])
+}
+
+/// One session of a speaker (`--sessions`): the pooled record of the session's first `n_target` usable clips, nothing per clip. `outs` are the
+/// processed utterances in clip order (the caller stops after `n_target` usable ones); `n_table` = clips of the session in the Common Voice
+/// tables, `index` = the session's index in clip-number order. Same pooling, F0 gate, 2 s rule and scale as the speaker line, plus the
+/// session keys: `session`, `n_clips` (usable clips pooled), `n_clips_table`, `n_clips_fetched`, `n_failed`, `complete` (n_clips = n_target),
+/// `native_rate_min/max` (Hz, before resampling), and `voiced_s` (uncensored gated F0 seconds, the quantity of the app's 2 s rule).
+pub fn process_session(first: &UttIn, outs: &[UttOut], index: u32, n_table: Option<u32>, n_target: usize, cfg: &Config) -> String {
+    let n_ok = outs.iter().filter(|o| o.ok()).count();
+    let rates: Vec<u32> = outs.iter().filter_map(|o| o.native_rate()).collect();
+    let extra = vec![
+        ("session", index.to_string()),
+        ("n_clips", n_ok.to_string()),
+        ("n_clips_table", n_table.map_or("null".into(), |n| n.to_string())),
+        ("n_clips_fetched", outs.len().to_string()),
+        ("n_failed", (outs.len() - n_ok).to_string()),
+        ("complete", (n_ok >= n_target).to_string()),
+        ("native_rate_min", rates.iter().min().map_or("null".into(), |r| r.to_string())),
+        ("native_rate_max", rates.iter().max().map_or("null".into(), |r| r.to_string())),
+    ];
+    process_pool("session", first, outs, cfg, extra)
+}
+
+/// Pools the usable utterances of `outs` into one record of the given `kind`; `extra` fields follow `n_utterances_ok` (or `reason`).
+fn process_pool(kind: &'static str, first: &UttIn, outs: &[UttOut], cfg: &Config, extra: Vec<(&'static str, String)>) -> String {
     let ok: Vec<&Aligned> = outs.iter().filter_map(|o| o.aligned.as_ref()).collect();
     let n_total = outs.len();
     if ok.is_empty() {
-        return failed(
-            "speaker",
-            first,
-            false,
-            &format!("no utterance could be processed (0 of {n_total})"),
-            cfg.scale_method,
-        );
+        let mut h = head(kind, first, false, cfg.scale_method);
+        h.push(("status", string("failed")));
+        h.push(("reason", string(&format!("no utterance could be processed (0 of {n_total})"))));
+        h.extend(extra);
+        return obj(h);
     }
     let r = catch_unwind(AssertUnwindSafe(|| -> Result<String, String> {
         let gap = (GAP_S * FS as f64) as usize;
@@ -685,10 +720,14 @@ pub fn process_speaker(first: &UttIn, outs: &[UttOut], cfg: &Config) -> String {
         };
         let dur = n_samp / FS as f64;
         let speech_s = speech.iter().map(|(a, b)| b.saturating_sub(*a)).sum::<usize>() as f64 / FS as f64;
-        let mut h = head("speaker", first, false, cfg.scale_method);
+        let mut h = head(kind, first, false, cfg.scale_method);
         h.push(("status", string("ok")));
         h.push(("n_utterances", n_total.to_string()));
         h.push(("n_utterances_ok", ok.len().to_string()));
+        h.extend(extra.iter().map(|(k, v)| (*k, v.clone())));
+        if kind == "session" {
+            h.push(("voiced_s", num(m.a.f0_gated_clean.n_uncensored as f64 * F0_HOP_S)));
+        }
         h.push((
             "cues",
             cues_json(
@@ -718,9 +757,17 @@ pub fn process_speaker(first: &UttIn, outs: &[UttOut], cfg: &Config) -> String {
     }));
     match r {
         Ok(Ok(l)) => l,
-        Ok(Err(e)) => failed("speaker", first, false, &e, cfg.scale_method),
-        Err(p) => failed("speaker", first, false, &format!("panic: {}", panic_msg(&p)), cfg.scale_method),
+        Ok(Err(e)) => failed_with(kind, first, &e, cfg.scale_method, extra),
+        Err(p) => failed_with(kind, first, &format!("panic: {}", panic_msg(&p)), cfg.scale_method, extra),
     }
+}
+
+fn failed_with(kind: &str, u: &UttIn, reason: &str, scale_method: u32, extra: Vec<(&'static str, String)>) -> String {
+    let mut h = head(kind, u, false, scale_method);
+    h.push(("status", string("failed")));
+    h.push(("reason", string(reason)));
+    h.extend(extra);
+    obj(h)
 }
 
 /// Validation dump (data/validation, M2 data validation): per-token alignment and formants of one utterance, with the F0 frames of the
