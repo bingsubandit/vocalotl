@@ -4,10 +4,25 @@ Usage: merge.py CORPUS IN_DIR OUT_DIR VERSION [--rosters ../splits/rosters.tsv] 
 Writes OUT_DIR/<corpus>.speakers.<version>.jsonl (speaker lines, committed), OUT_DIR/<corpus>.utterances.<version>.jsonl.gz (release asset, not committed)
 and OUT_DIR/<corpus>.stats.<version>.json (counts, hours, failures by reason, pipeline versions, sha256 of both tables).
 A speaker present twice (Common Voice: the same client in two accent subsets) is kept once: the line with more usable utterances (ties: first by file name).
+Common Voice only: also OUT_DIR/commonvoice.speakers.<version>.public.jsonl, the speaker lines with every hum key removed (see strip_hum; the full table carries per-speaker hum values and stays private).
 --drop: the R3 list of hashed Common Voice client ids (private, from the release cv-r3): their speaker and utterance lines are removed (counted in stats `dropped_r3`), so one list applies to shards
 extracted with an older list too. Speaker lines get libritts_p_sum and libritts_p_majority from the roster file when it has them (LibriSpeech; no relabelling, `meta.sex` stays the corpus label)."""
 
 import collections, glob, gzip, hashlib, json, os, sys
+
+
+def is_hum_key(k):
+    """A key is a hum key when one of its underscore-separated parts is `hum`: hum, hum_found_frac, hum_level_db, hum_mains_hz, hum_frac, f0g_hum_frac."""
+    return "hum" in k.split("_")
+
+
+def strip_hum(o):
+    """Copy of a JSON value without any hum key, at every depth (dicts inside dicts and lists)."""
+    if isinstance(o, dict):
+        return {k: strip_hum(v) for k, v in o.items() if not is_hum_key(k)}
+    if isinstance(o, list):
+        return [strip_hum(v) for v in o]
+    return o
 
 
 def main():
@@ -62,6 +77,12 @@ def main():
     os.makedirs(outdir, exist_ok=True)
     sp = f"{outdir}/{corpus}.speakers.{ver}.jsonl"
     open(sp, "w", encoding="utf-8").write("".join(lines))
+    pub = None
+    if corpus == "commonvoice":
+        pub = f"{outdir}/{corpus}.speakers.{ver}.public.jsonl"
+        open(pub, "w", encoding="utf-8").write(
+            "".join(json.dumps(strip_hum(json.loads(x)), separators=(",", ":"), sort_keys=True) + "\n" for x in lines)
+        )
     up = f"{outdir}/{corpus}.utterances.{ver}.jsonl.gz"
     with gzip.GzipFile(up, "wb", mtime=0) as g:
         g.write("".join(sorted(utt)).encode())
@@ -85,6 +106,8 @@ def main():
         "pipeline_versions": {k: v for k, v in versions.items()},
         "sha256": {os.path.basename(sp): sha(sp), os.path.basename(up): sha(up)},
     }
+    if pub:
+        st["sha256"][os.path.basename(pub)] = sha(pub)
     json.dump(
         st, open(f"{outdir}/{corpus}.stats.{ver}.json", "w"), indent=1, sort_keys=True
     )

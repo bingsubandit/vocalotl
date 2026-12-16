@@ -1,4 +1,7 @@
-# Rebuilds the per-utterance cue tables of data/cues from the extract-cues run artifacts and publishes them as a release asset.
+# Rebuilds the per-utterance cue tables of data/cues from the extract-cues shards and publishes them as a release asset.
+# LibriSpeech/VCTK shards are Actions artifacts; Common Voice shards are assets of the private release cv-shards (vocalotl-data, DATA_REPO_TOKEN).
+# Common Voice per-utterance tables (clip ids) and the full speaker table (per-speaker hum fields) go only to the private release cv-cues; the public artifact
+# gets commonvoice.speakers.<version>.public.jsonl (all hum keys removed, data/cues/merge.py strip_hum).
 # The merged speaker tables must be byte-identical to the committed ones (sha256 in data/cues/*.stats.<version>.json), otherwise the job fails.
 name: cues-release
 on:
@@ -8,10 +11,10 @@ on:
         description: Table version (v1)
         default: v1
       since:
-        description: Only artifacts created after this time
+        description: Only artifacts and Common Voice shards created after this time
         default: "2026-12-12T05:00:00Z"
       until:
-        description: Only artifacts created before this time (so a later re-extraction with the same artifact names is not picked up)
+        description: Only artifacts and Common Voice shards created before this time (so a later re-extraction with the same names is not picked up)
         default: "9999"
       corpora:
         description: Corpora to merge
@@ -37,7 +40,18 @@ jobs:
       - name: Collect
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python3 -I data/cues/collect.py art --since "${{ inputs.since }}" --until "${{ inputs.until }}"
+          GH_TOKEN_CV: ${{ secrets.DATA_REPO_TOKEN }}
+          SINCE: ${{ inputs.since }}
+          UNTIL: ${{ inputs.until }}
+          CORPORA: ${{ inputs.corpora }}
+        run: |
+          CV=""
+          case " $CORPORA " in
+            *" commonvoice "*)
+              if [ -z "$GH_TOKEN_CV" ]; then echo "DATA_REPO_TOKEN not set (Common Voice shards are in the private release cv-shards)"; exit 1; fi
+              CV="--cv" ;;
+          esac
+          python3 -I data/cues/collect.py art --since "$SINCE" --until "$UNTIL" $CV
       - name: R3 drop list of Common Voice (private release cv-r3; the list never leaves the runner)
         if: ${{ inputs.drop == 'true' }}
         env:
@@ -51,7 +65,23 @@ jobs:
             python3 -I data/cues/merge.py "$c" "art/$c" out "${{ inputs.version }}" --rosters data/splits/rosters.tsv $D
             if [ "${{ inputs.verify }}" = "true" ]; then cmp "out/$c.speakers.${{ inputs.version }}.jsonl" "data/cues/$c.speakers.${{ inputs.version }}.jsonl"; fi
           done
-      - name: Speaker tables and stats (derived numbers, hashed ids; no audio) as an artifact to commit
+      - name: Common Voice private outputs (per-utterance table with clip ids, full speaker table with hum fields) to the private release cv-cues
+        env:
+          PRIV: ${{ secrets.DATA_REPO_TOKEN }}
+        run: |
+          shopt -s nullglob
+          FULL=$(ls out/commonvoice.speakers.*.jsonl 2>/dev/null | grep -v '\.public\.jsonl$' || true)
+          PRIVATE="$FULL $(ls out/commonvoice.utterances.*.jsonl.gz 2>/dev/null || true)"
+          if [ -n "${PRIVATE// /}" ]; then
+            if [ -z "$PRIV" ]; then echo "DATA_REPO_TOKEN not set"; exit 1; fi
+            GH_TOKEN="$PRIV" gh release view cv-cues -R vocalotl/vocalotl-data >/dev/null 2>&1 || GH_TOKEN="$PRIV" gh release create cv-cues -R vocalotl/vocalotl-data --title cv-cues --notes "Common Voice cue tables: per-utterance (clip ids) and full per-speaker (hum fields); private." >/dev/null
+            GH_TOKEN="$PRIV" gh release upload cv-cues $PRIVATE -R vocalotl/vocalotl-data --clobber
+            rm -f $PRIVATE
+          fi
+          # guard: nothing of Common Voice but the public speaker variant may stay in out/ (it is uploaded as a public artifact next)
+          if ls out/commonvoice.* 2>/dev/null | grep -v -e '\.public\.jsonl$' -e '\.stats\.[^/]*\.json$'; then echo "private Common Voice file left in out/"; exit 1; fi
+          if grep -lE '"([a-z0-9]+_)*hum(_[a-z0-9_]+)?":' out/commonvoice.speakers.*.public.jsonl 2>/dev/null; then echo "hum key in the public Common Voice table"; exit 1; fi
+      - name: Speaker tables and stats (public; Common Voice only as the .public variant without hum fields) as an artifact to commit
         uses: actions/upload-artifact@v4
         with:
           name: cues-tables-${{ inputs.version }}
@@ -59,16 +89,11 @@ jobs:
             out/*.speakers.*.jsonl
             out/*.stats.*.json
           retention-days: 30
-      - name: Release
+      - name: Release (public, LibriSpeech and VCTK per-utterance tables only)
         env:
           GH_TOKEN: ${{ github.token }}
-          PRIV: ${{ secrets.DATA_REPO_TOKEN }}
         run: |
-          # Common Voice per-utterance tables carry clip ids: private release only (AGENTS.md), never the public one.
-          if ls out/commonvoice.utterances.*.jsonl.gz >/dev/null 2>&1; then
-            GH_TOKEN="$PRIV" gh release view cv-cues -R vocalotl/vocalotl-data >/dev/null 2>&1 || GH_TOKEN="$PRIV" gh release create cv-cues -R vocalotl/vocalotl-data --title cv-cues --notes "Per-utterance Common Voice cue tables (clip ids; private)." >/dev/null
-            GH_TOKEN="$PRIV" gh release upload cv-cues out/commonvoice.utterances.*.jsonl.gz -R vocalotl/vocalotl-data --clobber
-            rm out/commonvoice.utterances.*.jsonl.gz
+          if ls out/*.utterances.*.jsonl.gz >/dev/null 2>&1; then
+            gh release create "cues-${{ inputs.version }}" out/*.utterances.*.jsonl.gz --title "Per-utterance cue tables ${{ inputs.version }}" \
+              --notes "Per-utterance JSONL (vocalotl-cues/1), gzip. Counts and sha256: data/cues/*.stats.${{ inputs.version }}.json. Source corpora: see data/cues/README.md."
           fi
-          gh release create "cues-${{ inputs.version }}" out/*.utterances.*.jsonl.gz --title "Per-utterance cue tables ${{ inputs.version }}" \
-            --notes "Per-utterance JSONL (vocalotl-cues/1), gzip. Counts and sha256: data/cues/*.stats.${{ inputs.version }}.json. Source corpora: see data/cues/README.md."

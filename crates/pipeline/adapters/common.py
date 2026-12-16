@@ -84,9 +84,8 @@ class Manifest:
             capture_output=True,
         )
         if r.returncode:
-            print(
-                f"ffmpeg failed for {utt}: {r.stderr.decode()[:200]}", file=sys.stderr
-            )
+            # no clip id, path or ffmpeg message in the (public) log: Common Voice clip ids must not appear there
+            print(f"ffmpeg failed for one clip (exit code {r.returncode})", file=sys.stderr)
             return False
         return True
 

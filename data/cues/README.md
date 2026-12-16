@@ -67,3 +67,13 @@ Extracted with `extract-cues.yml` (`drop_clients=true` for Common Voice), merged
 Common Voice failures by reason: no vowel token long enough 13,330; no transcript word in dictionary 45; audio too short for the transcript 9. At most 350 clips per speaker (clips with the smallest sha256 of the file name); speakers under 60 s of speech after conversion are dropped. `dropped_r3` is 0 in the merge because the adapter already removed the R3 list (`drop_clients=true`): `cv-r3` counted 14,871 clients, 573 dropped (label changes within a subset), 14,298 kept before the 60 s rule, the cap and dedupe by client_id; the merge found no listed speaker left. The speaker ids are the first 16 hex of sha256(client_id).
 
 Common Voice splits: `data/splits/rosters_commonvoice.tsv` (ids and self-reported labels only) and `data/splits/m3_speakers_commonvoice_base.json` (committed before any cue distribution of Common Voice was looked at). Base counts: F test 229, folds 260/260/259/259/259; M test 737, folds 836/835/835/835/835. Duplicate-voice groups and exclusions come later from `cv-validate.yml` on dev speakers and are proposals until approved.
+
+## Common Voice privacy rule (from v3)
+
+Public artifacts, logs and releases of this repository never hold Common Voice clip ids, per-clip tokens or per-speaker hum values.
+- `extract-cues.yml` (corpus `commonvoice`) uploads the shard JSONL and its one-line summary to the private release `cv-shards` of `vocalotl/vocalotl-data` as `cues-commonvoice-<subset>-<k>of<n>[-m2].r<run id>.jsonl` (the run id keeps re-runs apart; `collect.py --cv` takes the newest per name inside `--since`/`--until`, by upload time, like the artifacts). No artifact, and no per-speaker table in the log.
+- `cues-release.yml` collects LibriSpeech/VCTK from artifacts and Common Voice from `cv-shards` (`DATA_REPO_TOKEN`), merges, and sends `commonvoice.utterances.<v>.jsonl.gz` and the full `commonvoice.speakers.<v>.jsonl` (with hum fields) only to the private release `cv-cues`.
+- The public artifact `cues-tables-<v>` carries `commonvoice.speakers.<v>.public.jsonl` (made by `merge.py`, `strip_hum`): the same lines without every key that has `hum` as an underscore-separated part, at any depth (`cues.f0g_hum_frac`, `cues.hum_found_frac`, `cues.hum_level_db`, `cues.hum_mains_hz`, `dsp.hum`, `dsp.f0.hum_frac`, `dsp.f0_variants.*.hum_frac`). LibriSpeech and VCTK tables are unchanged.
+- The committed `commonvoice.speakers.v21.jsonl` predates this rule and still has the hum fields (it stays in git history).
+
+Tests (offline): `python3 -I data/cues/test_cues.py`.
