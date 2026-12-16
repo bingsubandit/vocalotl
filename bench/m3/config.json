@@ -1,7 +1,7 @@
 {
   "cues": ["f0_med", "f0_p90", "f0_sd", "ln_s", "f2n", "ln_speak", "vdisp"],
   "components": 1,
-  "corpus_effect_cues": [],
+  "corpus_effect_cues": ["f0_sd", "ln_speak", "vdisp"],
   "min_uncensored_voiced_s": 2.0,
   "f0_frame_hop_s": 0.01,
   "eps_prior_mean": {"librispeech": 0.0002327, "vctk": 0.002, "commonvoice": 0.02},

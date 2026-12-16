@@ -199,8 +199,10 @@ def main(argv=None):
         c0 = evaluate_opt(df, "no corpus offsets", 0, with_(cur, corpus_effect_cues=[]), pool)
         c1 = Opt("current (f0_sd, ln_speak, %s)" % spread, 1, cur, df, ch.cv, ch.lo)
         c2 = evaluate_opt(df, "current + f2n", 2, with_(cur, corpus_effect_cues=cur_eff + ["f2n"]), pool)
-        ch = choose([c0, c1, c2])
+        rule_pick = choose([c0, c1, c2])
+        ch = c1  # lead decision A (2026-12-16): the current structure is kept; the CV tie is overridden by LOCO and plan 388
         L += table(df, [c0, c1, c2], c1, ch, "3. Corpus-effect structure (no offset on ln s in any option; plan 388). Reference: the current structure.")
+        L.append("  The CV rule alone would pick '%s' (a tie within %.3f). Lead decision A keeps the current structure: LOCO favours offsets and tests 2 and 3 are new corpora." % (rule_pick.name, TOL))
         sel["corpus_effect_cues"] = ch.cfg["corpus_effect_cues"]
         cur = ch.cfg
 
