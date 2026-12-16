@@ -1,6 +1,7 @@
 # Speaker embeddings for the M3 challenger (bench/m3/EMBEDDINGS.md): corpus subset shard -> adapter -> bench/m3/embed.py -> JSONL.
 # Same inputs and adapter step as extract-cues.yml. Common Voice output is private (release emb-v1 of vocalotl/vocalotl-data, needs
-# DATA_REPO_TOKEN); LibriSpeech and VCTK output is a public artifact.
+# DATA_REPO_TOKEN); PTMV output is private too (release ext-ptmv, same routing as extract-cues.yml, no artifact, no per-speaker log lines).
+# LibriSpeech, VCTK, EARS (subset rainbow; Rainbow files only) and SAA (subset all; frozen list bench/m3/saa_frozen_list.json) are public corpora: public artifact.
 # Example: gh workflow run extract-embeddings.yml -f corpus=librispeech -f subset=dev-clean -f shard=0 -f shards=8 -f limit_speakers=2
 name: extract-embeddings
 on:
@@ -9,17 +10,17 @@ on:
       corpus:
         description: Corpus adapter
         type: choice
-        options: [librispeech, vctk, commonvoice]
+        options: [librispeech, vctk, commonvoice, ears, saa, ptmv]
         required: true
       subset:
-        description: "Subset (librispeech: dev-clean, test-clean, train-clean-100, ...; vctk: all)"
+        description: "Subset (librispeech: dev-clean, test-clean, train-clean-100, ...; vctk: all; ears: rainbow; saa: all; ptmv: all)"
         required: true
         default: dev-clean
       shard:
         description: Shard index (0-based)
         default: "0"
       shards:
-        description: "Number of shards (LibriSpeech: k-th group of parquet files; VCTK, Common Voice: sorted-id index mod shards)"
+        description: "Number of shards (LibriSpeech: k-th group of parquet files; VCTK, Common Voice, EARS, SAA, PTMV: sorted-id index mod shards)"
         default: "1"
       source:
         description: "LibriSpeech source: hf (Hugging Face parquet shards, each job downloads only its files; shard k of n = k-th group of files) or tar (OpenSLR tarball streamed whole by every shard)"
@@ -45,8 +46,8 @@ jobs:
       - uses: actions/checkout@v4
         with:
           lfs: false
-      - name: Common Voice data token present
-        if: inputs.corpus == 'commonvoice'
+      - name: Data token present (Common Voice, PTMV)
+        if: inputs.corpus == 'commonvoice' || inputs.corpus == 'ptmv'
         env:
           DATA_REPO_TOKEN: ${{ secrets.DATA_REPO_TOKEN }}
         run: |
@@ -61,7 +62,7 @@ jobs:
       - name: Adapter (download this shard, convert to WAV, write the manifest)
         timeout-minutes: 60 # a shard is at most about 4 GB at 20 MB/s plus conversion (about 25 min); a stalled download fails here instead of holding the runner for hours
         env:
-          GH_TOKEN: ${{ inputs.corpus == 'commonvoice' && secrets.DATA_REPO_TOKEN || github.token }}
+          GH_TOKEN: ${{ (inputs.corpus == 'commonvoice' || inputs.corpus == 'ptmv') && secrets.DATA_REPO_TOKEN || github.token }}
           EXTRA: ${{ inputs.corpus == 'librispeech' && format('--source {0}', inputs.source) || (inputs.corpus == 'commonvoice' && format('--datasets {0}', inputs.datasets) || '') }}
         run: |
           if [ "${{ inputs.drop_clients }}" = "true" ]; then
@@ -76,10 +77,11 @@ jobs:
         run: |
           set -o pipefail
           mkdir -p out
+          # PTMV: the log has counts only (ids are hashed, no per-speaker line); out/summary.txt is never uploaded
           python3 -I bench/m3/embed.py --manifest work/manifest.tsv --max-utts ${{ inputs.max_utts }} --model-dir model \
             --out out/emb-${{ inputs.corpus }}-${{ inputs.subset }}-${{ inputs.shard }}of${{ inputs.shards }}.jsonl 2>&1 | tee out/summary.txt
       - uses: actions/upload-artifact@v4
-        if: inputs.corpus != 'commonvoice'
+        if: inputs.corpus != 'commonvoice' && inputs.corpus != 'ptmv'
         with:
           name: emb-${{ inputs.corpus }}-${{ inputs.subset }}-${{ inputs.shard }}of${{ inputs.shards }}${{ inputs.source == 'tar' && '-tar' || '' }}
           path: out/
@@ -93,3 +95,13 @@ jobs:
             gh release create emb-v1 -R vocalotl/vocalotl-data --title "emb-v1" --notes "Per-speaker ECAPA-TDNN embeddings of Common Voice (private; bench/m3/EMBEDDINGS.md)" || \
             gh release view emb-v1 -R vocalotl/vocalotl-data >/dev/null
           gh release upload emb-v1 -R vocalotl/vocalotl-data --clobber out/emb-*.jsonl out/emb-*.jsonl.meta.json
+      - name: PTMV output to the private release ext-ptmv (CC BY-NC-ND; never a public artifact)
+        if: inputs.corpus == 'ptmv'
+        env:
+          GH_TOKEN: ${{ secrets.DATA_REPO_TOKEN }}
+        run: |
+          gh release view ext-ptmv -R vocalotl/vocalotl-data >/dev/null 2>&1 || \
+            gh release create ext-ptmv -R vocalotl/vocalotl-data --title ext-ptmv --notes "PTMV cues (CC BY-NC-ND 3.0 US; hashed ids; private; aggregates only may become public)" >/dev/null || \
+            gh release view ext-ptmv -R vocalotl/vocalotl-data >/dev/null
+          gh release upload ext-ptmv -R vocalotl/vocalotl-data --clobber out/emb-*.jsonl out/emb-*.jsonl.meta.json
+          rm -rf out work

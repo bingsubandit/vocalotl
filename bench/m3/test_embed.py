@@ -142,6 +142,39 @@ def test_load_embeddings_goes_through_the_guard():
         shutil.rmtree(root)
 
 
+def test_external_adapter_manifests_are_accepted():
+    """EARS, SAA and PTMV adapters write the same six-column manifest (corpus, speaker, utt, wav, transcript, meta) as the others."""
+    d = tempfile.mkdtemp()
+    try:
+        rows = [("ears", "p001", "rainbow_01_regular"), ("ears", "p001", "rainbow_02_lowpitch"), ("saa", "a1b2c3", "u1"), ("ptmv", "0123456789abcdef", "sent01"), ("ptmv", "0123456789abcdef", "rainbow")]
+        with open(os.path.join(d, "manifest.tsv"), "w", encoding="utf-8") as f:
+            for c, s_, u in rows:
+                w = os.path.join(d, "%s_%s_%s.wav" % (c, s_, u))
+                with wave.open(w, "wb") as wf:
+                    wf.setnchannels(1)
+                    wf.setsampwidth(2)
+                    wf.setframerate(16000)
+                    wf.writeframes(b"\x01\x00" * 16000)
+                f.write("\t".join([c, s_, u, os.path.basename(w), "text", "{}"]) + "\n")
+        out = os.path.join(d, "o", "e.jsonl")
+        meta = embed.run(os.path.join(d, "manifest.tsv"), out, 20, embed=lambda p: np.arange(1, 193, dtype="float64"))
+        got = [json.loads(l) for l in open(out)]
+        assert meta["speakers"] == 3 and sorted((g["corpus"], g["n_utts"]) for g in got) == [("ears", 2), ("ptmv", 2), ("saa", 1)]
+    finally:
+        shutil.rmtree(d)
+
+
+def test_workflow_offers_external_corpora_and_keeps_ptmv_private():
+    wf = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", ".github", "workflows", "extract-embeddings.yml"), encoding="utf-8").read()
+    assert "options: [librispeech, vctk, commonvoice, ears, saa, ptmv]" in wf
+    # PTMV: data token required, no public artifact, uploaded to the private release ext-ptmv
+    assert "if: inputs.corpus == 'commonvoice' || inputs.corpus == 'ptmv'" in wf
+    assert "if: inputs.corpus != 'commonvoice' && inputs.corpus != 'ptmv'" in wf
+    assert "gh release upload ext-ptmv -R vocalotl/vocalotl-data" in wf
+    assert "(inputs.corpus == 'commonvoice' || inputs.corpus == 'ptmv') && secrets.DATA_REPO_TOKEN || github.token" in wf
+    assert wf.count("actions/upload-artifact") == 1
+
+
 if __name__ == "__main__":
     fails = 0
     for name, fn in sorted(globals().items()):

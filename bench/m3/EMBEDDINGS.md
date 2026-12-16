@@ -18,7 +18,7 @@ Frozen speaker embeddings, one per speaker, for the challenger of `bench/PREREGI
 `<corpus>.embeddings.<version>.jsonl` (merged from shards), one line per speaker, sorted by speaker:
 `{"corpus": ..., "speaker": ..., "n_utts": ..., "embedding": [192 floats]}`. The shard file also has `<name>.meta.json` (versions, counts, no speaker ids). No audio, transcript, metadata or raw client id.
 - `speaker` is the manifest speaker, copied verbatim. It is the key of the cue tables: LibriSpeech and VCTK ids as in the corpus, Common Voice the first 16 hex digits of sha256(client_id) made by the adapter. `data.load_embeddings` joins on `(corpus, speaker)`.
-- Common Voice per-speaker values stay private: the workflow uploads them as assets of release `emb-v1` of `vocalotl/vocalotl-data` (needs `DATA_REPO_TOKEN`), not as an artifact. LibriSpeech and VCTK are public artifacts `emb-<corpus>-<subset>-<k>of<n>`.
+- Common Voice per-speaker values stay private: the workflow uploads them as assets of release `emb-v1` of `vocalotl/vocalotl-data` (needs `DATA_REPO_TOKEN`), not as an artifact. LibriSpeech and VCTK are public artifacts `emb-<corpus>-<subset>-<k>of<n>`; so are EARS (subset `rainbow`, Rainbow files only) and SAA (subset `all`, frozen list `bench/m3/saa_frozen_list.json`). PTMV (subset `all`, descriptive only) is private: assets `emb-ptmv-all-<k>of<n>.jsonl` of release `ext-ptmv` (same routing as its cues), never an artifact. The adapters are those of `extract-cues.yml`; EARS has at most 24 Rainbow files per speaker, so `max_utts` 20 takes the 20 smallest by hash.
 - Merged files go in `data/embeddings/` (or any folder passed as `emb_dir`). Do not commit the Common Voice one.
 
 ## Use
