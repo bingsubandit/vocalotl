@@ -48,6 +48,9 @@ on:
         type: choice
         options: [dev, locked]
         default: dev
+      confirm_locked:
+        description: "With session_set=locked: type LOCKED to confirm the lead has decided to extract the locked set (it is scored once)"
+        default: ""
 
 jobs:
   extract:
@@ -60,6 +63,9 @@ jobs:
       - name: Sessions need Common Voice and the data token
         if: inputs.sessions == 'true' && inputs.corpus != 'commonvoice'
         run: echo "sessions=true is for corpus=commonvoice"; exit 1
+      - name: Locked set needs confirmation
+        if: inputs.sessions == 'true' && inputs.session_set == 'locked' && inputs.confirm_locked != 'LOCKED'
+        run: echo "session_set=locked needs confirm_locked=LOCKED"; exit 1
       - name: Common Voice data token present
         if: inputs.corpus == 'commonvoice'
         env:
