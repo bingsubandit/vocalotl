@@ -71,6 +71,41 @@ def group_table(df, pr, cfg, col, title, rng):
     return lines
 
 
+def graded_check(df, pr, B=1000, seed=0, min_n=5):
+    """LibriTTS-P graded check (plan 155; draft section 6 test 1): Spearman correlation of P(F) with the listener femininity sum
+    (`ltp_sum`, F positive), overall and within each label, with 95% speaker-bootstrap percentile CIs. P(F) enters as the log odds
+    ll_F - ll_M, which has the same ranks as P(F) without the ties of a saturated probability. Only speakers with an annotation count.
+    Returns [dict(group, n, rho, lo, hi, n_levels)] (rho nan when fewer than min_n speakers or no variation)."""
+    from scipy.stats import spearmanr
+
+    d = df.assign(_s=(pr["ll_F"] - pr["ll_M"]).to_numpy())
+    d = d[d["ltp_sum"].notna()]
+    rng = np.random.default_rng(seed)
+    out = []
+    for name, sub in [("all annotated", d)] + [("label " + g, s) for g, s in d.groupby("label_name")]:
+        n = len(sub)
+        x, y = sub["_s"].to_numpy(), sub["ltp_sum"].to_numpy()
+        rec = dict(group=name, n=n, rho=float("nan"), lo=float("nan"), hi=float("nan"), n_levels=int(len(np.unique(y))))
+        if n >= min_n and len(np.unique(y)) > 1:
+            rec["rho"] = float(spearmanr(x, y)[0])
+            vals = []
+            for _ in range(B):
+                i = rng.integers(0, n, n)
+                if len(np.unique(y[i])) > 1:
+                    vals.append(spearmanr(x[i], y[i])[0])
+            if len(vals) >= B // 2:
+                rec["lo"], rec["hi"] = float(np.percentile(vals, 2.5)), float(np.percentile(vals, 97.5))
+        out.append(rec)
+    return out
+
+
+def graded_lines(res):
+    L = ["  %-16s %6s %8s  %-20s %s" % ("group", "n", "rho", "95% CI", "distinct sums")]
+    for r in res:
+        L.append("  %-16s %6d %8s  [%s, %s]  %d" % (r["group"], r["n"], _fmt(r["rho"]), _fmt(r["lo"]), _fmt(r["hi"]), r["n_levels"]))
+    return L
+
+
 def _L(x):
     return logit(np.clip(x, 1e-9, 1 - 1e-9))
 
@@ -135,12 +170,16 @@ def block(name, s):
 def parameter_lines(model):
     f = model.fit
     cues = f.cues
-    raw_mu = f.mu * f.scale + f.center
+    K, J = f.pi.shape
+    cm = np.einsum("kj,kjd->kd", f.pi, f.mu.reshape(K, J, -1))  # class mean (mixture: weighted mean of the components)
+    raw_mu = cm * f.scale + f.center
     lines = ["  cues: " + ", ".join(cues), "  class means (F, M) in cue units:"]
     for j, c in enumerate(cues):
         lines.append("    %-9s F=%8.3f  M=%8.3f   corpus offsets (%s): %s   tau (new corpus) = %.3f" % (
             c, raw_mu[0, j], raw_mu[1, j], ",".join(f.corpora), " ".join("%+.3f" % (f.delta[i, j] * f.scale[j]) for i in range(len(f.corpora))),
             np.sqrt(f.tau2[j]) * f.scale[j]))
+    if J > 1:
+        lines.append("  mixture components per class: %d; weights F %s, M %s" % (J, " ".join("%.3f" % x for x in f.pi[0]), " ".join("%.3f" % x for x in f.pi[1])))
     lines.append("  typicality thresholds (own-class %g quantile): F=%.4f M=%.4f" % (model.cfg["less_certain_quantile"], model.thr[0], model.thr[1]))
     return lines
 

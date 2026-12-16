@@ -14,17 +14,18 @@ def auc(y, p):
     return float((r[y == 1].sum() - n1 * (n1 + 1) / 2) / (n1 * n0))
 
 
-def _class_mean(y, v):
-    """Mean of v within each class present, then the average of the class means (class balanced)."""
+def _class_mean(y, v, w=None):
+    """Mean of v within each class present, then the average of the class means (class balanced). Optional speaker weights w."""
     y = np.asarray(y)
-    parts = [v[y == c].mean() for c in (0, 1) if (y == c).any()]
+    w = np.ones(len(y)) if w is None else np.asarray(w, float)
+    parts = [np.average(v[y == c], weights=w[y == c]) for c in (0, 1) if (y == c).any() and w[y == c].sum() > 0]
     return float(np.mean(parts)) if parts else float("nan")
 
 
-def log_loss_cb(y, p):
+def log_loss_cb(y, p, w=None):
     p = np.clip(np.asarray(p, float), EPS, 1 - EPS)
     y = np.asarray(y)
-    return _class_mean(y, -np.where(y == 1, np.log(p), np.log(1 - p)))
+    return _class_mean(y, -np.where(y == 1, np.log(p), np.log(1 - p)), w)
 
 
 def brier(y, p):

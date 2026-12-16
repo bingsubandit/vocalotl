@@ -15,6 +15,9 @@ from m3 import data, evaluate, features, freeze, metrics, model  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CFG = json.load(open(os.path.join(HERE, "config.json")))
+# The recovery tests need a design with corpus offsets; the selected config (round 2) has none, so they pin the offset structure here.
+CFG["corpus_effect_cues"] = ["f0_sd", "ln_speak", "vdisp"]
+CFG["eps_prior_mean"] = dict(CFG["eps_prior_mean"], vctk=0.01, commonvoice=0.01)
 
 
 # ---------- synthetic tree ----------

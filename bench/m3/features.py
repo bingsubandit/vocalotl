@@ -22,6 +22,11 @@ def _num(x):
     return v if math.isfinite(v) else float("nan")
 
 
+def _ln(x):
+    v = _num(x)
+    return math.log(v) if v > 0 else float("nan")
+
+
 def measurement_var_ln_s(scale, ci):
     """Variance of ln s from the 95% interval of s: ((ln hi - ln lo) / (2 * 1.96))^2. NaN if unusable."""
     try:
@@ -69,6 +74,7 @@ def build_features(rows, cfg):
     out = []
     for r in rows:
         c = r["cues"]
+        w = (r.get("dsp") or {}).get("weight") or {}
         blank = r.get("_blanks", set())
         # F0: under 2 s of uncensored voicing gives no F0 cue (draft section 1)
         f0_ok = _num(c.get("f0g_uncensored_frames")) >= min_frames
@@ -93,6 +99,13 @@ def build_features(rows, cfg):
                 f2n=_num(c.get("f2_norm_median")),
                 ln_speak=math.log(sp) if (s_ok and sp > 0) else float("nan"),
                 vdisp=_num(c.get("vowel_dispersion")),
+                vhull=_num(c.get("vowel_hull_area")),
+                ln_hull=_ln(c.get("vowel_hull_area")),
+                # voice-quality ablation cues (dsp.weight payload; Iseli-Alwan corrected H1*-H2* in dB; Praat-style CPPS over vowel frames in dB)
+                h1h2=_num(w.get("h1h2_star_db")),
+                cpps=_num(w.get("cpps_praat_vowels_db")),
+                ltp_sum=_num(r.get("libritts_p_sum")),
+                hum_r4=r.get("_hum_r4"),
                 v_ln_s=v,
                 age_band=age_band(r["corpus"], r["meta"].get("age")),
                 accent=accent_group(r["corpus"], r),
@@ -109,3 +122,37 @@ def build_features(rows, cfg):
         m = (df["corpus"] == corp) & df["v_ln_s"].isna() & df["ln_s"].notna()
         df.loc[m, "v_ln_s"] = med if math.isfinite(med) else 0.0
     return df
+
+
+AGE_STRATA = ("teens", "twenties", "thirties", "fourties", "fifties", "sixty_plus")
+
+
+def age_stratum(band):
+    """Age stratum of a decade name: sixties and older pooled; None when the age is unknown."""
+    if band in AGE_STRATA[:5]:
+        return band
+    if band in ("sixties", "seventies", "eighties", "nineties"):
+        return "sixty_plus"
+    return None
+
+
+def age_weights(df, min_cell=20):
+    """Age post-stratification weights (sensitivity fit, draft section 9). Within each corpus x label cell that has a usable age spread
+    (at least 3 strata with `min_cell` or more speakers), every such stratum gets the same total weight (the cell's weight in those strata
+    is kept: weight = mean stratum size / stratum size). Speakers of smaller strata, with unknown age, and every speaker of a cell
+    without an age spread (LibriSpeech: no age; VCTK: one decade holds most speakers) keep weight 1. Returns (weights, info) where
+    info lists per corpus the strata used and the Kish effective sample size of the whole frame."""
+    w = np.ones(len(df))
+    strat = df["age_band"].map(age_stratum)
+    used = {}
+    for (corp, lab), cell in df.groupby(["corpus", "label"]):
+        s = strat.loc[cell.index]
+        counts = s.dropna().value_counts()
+        keep = [b for b in counts.index if counts[b] >= min_cell]
+        if len(keep) < 3:
+            continue
+        target = counts[keep].mean()
+        for b in keep:
+            w[df.index.get_indexer(s.index[s == b])] = target / counts[b]
+        used.setdefault(corp, {})["F" if lab == 1 else "M"] = sorted(keep)
+    return w, dict(strata=used, kish_n=float(w.sum() ** 2 / (w ** 2).sum()), n_weighted=int((w != 1).sum()))

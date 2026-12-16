@@ -75,9 +75,13 @@ def read_splits(paths, corpora):
 
 
 def read_masks(paths):
-    """Cue blanks (data/validation/exclusions.json `cue_blanks`, band_limited_commonvoice.json): {"corpus/id": [cue names]}."""
+    """Cue blanks (data/validation/exclusions.json and exclusions_test_librispeech.json `cue_blanks`, band_limited_commonvoice.json): {"corpus/id": [cue names]}."""
     blanks = {}
     p = os.path.join(paths.validation, "exclusions.json")
+    if os.path.exists(p):
+        for k, v in _load_json(p).get("cue_blanks", {}).items():
+            blanks.setdefault(k, set()).update(v["cues"])
+    p = os.path.join(paths.validation, "exclusions_test_librispeech.json")  # label-free band check of the locked LibriSpeech fold
     if os.path.exists(p):
         for k, v in _load_json(p).get("cue_blanks", {}).items():
             blanks.setdefault(k, set()).update(v["cues"])
@@ -87,6 +91,15 @@ def read_masks(paths):
         for k in d["speakers"]:
             blanks.setdefault(k, set()).update(d["cues"])
     return blanks
+
+
+def read_hum_flags(paths):
+    """R4 hum flags (data/validation/results/hum_flags.json): {(corpus, speaker): True/False/None}. LibriSpeech and VCTK only; empty if the file is absent.
+    Used for the hum-dropped sensitivity fit; never printed per speaker."""
+    p = os.path.join(paths.validation, "results", "hum_flags.json")
+    if not os.path.exists(p):
+        return {}
+    return {(s["corpus"], str(s["speaker"])): s.get("hum_flag") for s in _load_json(p).get("speakers", [])}
 
 
 def load_rows(version, corpora=("librispeech", "vctk", "commonvoice"), locked=False, paths=None):
@@ -100,6 +113,7 @@ def load_rows(version, corpora=("librispeech", "vctk", "commonvoice"), locked=Fa
     want = {LOCKED_FOLD} if locked else set(DEV_FOLDS)
     splits = read_splits(paths, corpora)
     blanks = read_masks(paths)
+    hum = read_hum_flags(paths)
     rows = []
     for c in corpora:
         fn = os.path.join(paths.cues, "%s.speakers.%s.jsonl" % (c, version))
@@ -113,6 +127,7 @@ def load_rows(version, corpora=("librispeech", "vctk", "commonvoice"), locked=Fa
                     continue
                 r["_fold"] = str(sp["fold"])
                 r["_blanks"] = blanks.get("%s/%s" % (c, r["speaker"]), set())
+                r["_hum_r4"] = hum.get((c, str(r["speaker"])))
                 rows.append(r)
     return rows
 

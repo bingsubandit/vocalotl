@@ -7,6 +7,7 @@ from .data import Paths
 
 CODE_FILES = ["__init__.py", "data.py", "features.py", "model.py", "metrics.py", "evaluate.py", "freeze.py", "run.py"]
 PARAMS_NAME = "frozen_params.json"
+PARAMS_VQ_NAME = "frozen_params_vq.json"  # the voice-quality ablation model (model.vq_config), scored beside the core
 CONFIG_NAME = "config.json"
 
 
@@ -23,13 +24,21 @@ def current_hashes(paths):
         config_sha256=sha256_file(os.path.join(m3, CONFIG_NAME)),
         code_sha256={n: sha256_file(os.path.join(m3, n)) for n in CODE_FILES if os.path.exists(os.path.join(m3, n))},
         params_sha256=sha256_file(os.path.join(m3, PARAMS_NAME)) if os.path.exists(os.path.join(m3, PARAMS_NAME)) else None,
+        params_vq_sha256=sha256_file(os.path.join(m3, PARAMS_VQ_NAME)) if os.path.exists(os.path.join(m3, PARAMS_VQ_NAME)) else None,
     )
 
 
-def freeze(paths, model, version, inputs=None):
-    """Write the fitted parameters and FROZEN.json. `model` comes from model.fit_model on dev speakers only."""
+def freeze(paths, model, version, inputs=None, model_vq=None):
+    """Write the fitted parameters and FROZEN.json. `model` (and `model_vq`, the voice-quality ablation) come from model.fit_model on dev
+    speakers only. Without model_vq a stale frozen_params_vq.json is removed so that the hashes describe one consistent package."""
     with open(os.path.join(paths.m3, PARAMS_NAME), "w") as f:
         json.dump(model.to_dict(), f, sort_keys=True, indent=0)
+    pv = os.path.join(paths.m3, PARAMS_VQ_NAME)
+    if model_vq is not None:
+        with open(pv, "w") as f:
+            json.dump(model_vq.to_dict(), f, sort_keys=True, indent=0)
+    elif os.path.exists(pv):
+        os.remove(pv)
     h = current_hashes(paths)
     h["model_sha256"] = h["params_sha256"]  # the model is its parameter file
     h["cue_table_version"] = version
@@ -50,7 +59,7 @@ def verify_frozen(paths):
     bad = []
     if cur["params_sha256"] is None:
         bad.append("%s missing" % PARAMS_NAME)
-    for k in ("config_sha256", "params_sha256", "code_sha256"):
+    for k in ("config_sha256", "params_sha256", "params_vq_sha256", "code_sha256"):
         if fr.get(k) != cur[k]:
             bad.append("%s differs" % k)
     if fr.get("model_sha256") != cur["params_sha256"]:
