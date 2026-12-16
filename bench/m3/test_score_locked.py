@@ -79,24 +79,30 @@ def make_world(root):
     cfg["bootstrap_fits"] = 3
     cfg["group_bootstrap"] = 20
     json.dump(cfg, open(os.path.join(root, "bench/m3/config.json"), "w"), indent=1)
-    # EARS: 24 speakers (+2 not F/M), 3 styles x 2 files each, plus the speaker lines pooled over everything
-    ears, ears_emb = [], []
+    # EARS: 24 speakers (+2 not F/M); one extraction per style (speaker line pooled over that style + 2 per-file lines), plus all-styles pooled
+    ears = {st: [] for st in ("regular", "highpitch", "lowpitch", "all")}
+    ears_emb = []
     ages = ["18-25", "26-35", "36-45", "46-55", "56-65"]
+    shifts = {"regular": 0.0, "highpitch": 4.0, "lowpitch": -4.0}
     for i in range(26):
         sex = "F" if i % 2 == 0 else "M"
         other = i >= 24
         sid = "p%03d" % (i + 1)
         meta = dict(sex="O" if other else sex, report="no" if other else "yes", gender_ears="prefer not to answer" if other else "x", age=ages[i % 5])
-        ears.append(_row("ears", sid, sex, rng, kind="speaker", **meta))
         for st in ("regular", "highpitch", "lowpitch"):
-            shift = {"regular": 0.0, "highpitch": 4.0, "lowpitch": -4.0}[st]
+            sp = _row("ears", sid, sex, rng, kind="speaker", **meta)
+            sp["cues"]["f0g_median_st_re100"] += shifts[st]
+            ears[st].append(sp)
             for part in ("01", "02"):
                 u = _row("ears", sid, sex, rng, kind="utterance", **dict(meta, style=st, part=part))
-                u["cues"]["f0g_median_st_re100"] += shift
+                u["cues"]["f0g_median_st_re100"] += shifts[st]
                 u["utt"] = "rainbow_%s_%s" % (part, st)
-                ears.append(u)
-        ears_emb.append({"corpus": "ears", "speaker": sid, "n_utts": 20, "embedding": [float(x) for x in _emb(sex, rng)]})
-    _dump(os.path.join(root, "ext/ears/cues-ears-0.jsonl"), ears)
+                ears[st].append(u)
+                ears["all"].append(u)
+        ears["all"].append(_row("ears", sid, sex, rng, kind="speaker", **meta))
+        ears_emb.append({"corpus": "ears", "speaker": sid, "n_utts": 8, "embedding": [float(x) for x in _emb(sex, rng)]})
+    for st, rows_ in ears.items():
+        _dump(os.path.join(root, "ext/ears_%s/cues-ears-%s-0.jsonl" % (st, st)), rows_)
     _dump(os.path.join(root, "ext/ears_emb/emb-ears-0.jsonl"), ears_emb)
     # SAA: 40 listed speakers (+3 unlisted lines), sex F/M, half English
     lst, saa, saa_emb = {}, [], []
@@ -132,7 +138,8 @@ def freeze_world(p):
 
 def score_args(root, tests="1,2,3,6", out=None):
     return ["score-locked", "--version", "vT", "--locked", "--emb-dir", os.path.join(root, "emb"), "--tests", tests,
-            "--ears-cues", os.path.join(root, "ext/ears"), "--ears-emb", os.path.join(root, "ext/ears_emb"),
+            "--ears-cues", os.path.join(root, "ext/ears_regular"), "--ears-cues-highpitch", os.path.join(root, "ext/ears_highpitch"),
+            "--ears-cues-lowpitch", os.path.join(root, "ext/ears_lowpitch"), "--ears-cues-all", os.path.join(root, "ext/ears_all"), "--ears-emb", os.path.join(root, "ext/ears_emb"),
             "--saa-cues", os.path.join(root, "ext/saa"), "--saa-emb", os.path.join(root, "ext/saa_emb"),
             "--ptmv-cues", os.path.join(root, "ext/ptmv"), "--ptmv-out", out or os.path.join(tempfile.gettempdir(), "m3_ptmv_out_test")]
 
@@ -199,7 +206,7 @@ def test_every_frozen_file_closes_the_locked_path():
 def test_external_loaders_refuse_without_the_full_guard():
     r, p = fresh_copy()
     try:
-        calls = [lambda **k: external.load_ears(os.path.join(r, "ext/ears"), p, **k), lambda **k: external.load_saa(os.path.join(r, "ext/saa"), p, **k),
+        calls = [lambda **k: external.load_ears(os.path.join(r, "ext/ears_regular"), p, **k), lambda **k: external.load_saa(os.path.join(r, "ext/saa"), p, **k),
                  lambda **k: external.load_ptmv(os.path.join(r, "ext/ptmv"), p, **k), lambda **k: external.load_embeddings(os.path.join(r, "ext/saa_emb"), [], "saa", p, **k)]
         for fn in calls:
             with Env("1"):
@@ -287,12 +294,30 @@ def test_ears_loader_counts_age_merge_and_styles():
     r, p = fresh_copy()
     try:
         with Env("1"):
-            E = external.load_ears(os.path.join(r, "ext/ears"), p, True)
-        c = E["counts"]
-        assert c["scored"] == 24 and c["not_scored"] == 2 and c["speaker_failed"] == 0
-        assert len(E["speakers"]) == 24 and len(E["utts"]) == 24 * 6
-        assert E["counts"]["styles_present"] == ["highpitch", "lowpitch", "regular"]
-        assert all(x["meta"]["sex"] in "FM" for x in E["speakers"] + E["utts"])
+            E = external.load_ears(os.path.join(r, "ext/ears_regular"), p, True, style="regular")
+            c = E["counts"]
+            assert c["scored"] == 24 and c["not_scored"] == 2 and c["speaker_failed"] == 0
+            assert len(E["speakers"]) == 24 and "utts" not in E
+            assert c["styles_present"] == ["regular"] and c["utt_files"] == 26 * 2
+            assert all(x["meta"]["sex"] in "FM" for x in E["speakers"])
+            # the other styles share the primary view's age map
+            H = external.load_ears(os.path.join(r, "ext/ears_highpitch"), p, True, style="highpitch", age_map=E["age_map"])
+            assert [x["meta"]["age"] for x in H["speakers"]] == [x["meta"]["age"] for x in E["speakers"]]
+            # all-styles pooled lines: no style asserted, all three present in the per-file lines
+            A = external.load_ears(os.path.join(r, "ext/ears_all"), p, True)
+            assert A["counts"]["styles_present"] == ["highpitch", "lowpitch", "regular"] and A["counts"]["scored"] == 24
+            # a folder of another style cannot pass for the one asked for
+            for folder, st in (("ext/ears_highpitch", "regular"), ("ext/ears_all", "regular"), ("ext/ears_regular", "lowpitch")):
+                try:
+                    external.load_ears(os.path.join(r, folder), p, True, style=st)
+                    raise AssertionError("%s accepted as %s" % (folder, st))
+                except external.ExternalDataError as e:
+                    assert "another style" in str(e)
+            try:
+                external.load_ears(os.path.join(r, "ext/ears_regular"), p, True, style="shouting")
+                raise AssertionError("unknown style accepted")
+            except external.ExternalDataError:
+                pass
     finally:
         shutil.rmtree(r)
 
@@ -448,6 +473,10 @@ def test_full_run_reports_aggregates_only_and_logs_frozen_sha():
         assert "count only" in t1 and "Sensitivity fits" in t1 and "section 8 rule" in t1 and "LibriTTS-P graded" in t1 and "M3c" in t1
         t2 = open(os.path.join(p.locked_results, "test2_ears.txt")).read()
         assert "plan 106 rule" in t2 and "ECE bar" in t2 and "highpitch minus regular" in t2 and "lowpitch minus regular" in t2
+        assert "regular style pooled per speaker [primary]" in t2 and "SENSITIVITY (not the primary view): all seven styles pooled" in t2
+        assert "[secondary]" not in t2 and "View: pooled" not in t2 and "cues-highpitch/" in t2 and "emb-regular/" in t2
+        s2 = json.loads([l for l in t2.splitlines() if l.startswith("summary: ")][0][len("summary: "):])
+        assert s2["view"] == "regular_pooled" and set(s2["style_delta_median"]) == {"highpitch", "lowpitch"} and "sensitivity_all_styles" in s2
         assert "Speakers not F or M, not reported (fewer than 5): 2" in t2
         t3 = open(os.path.join(p.locked_results, "test3_saa.txt")).read()
         assert "English-L1 speakers" in t3 and "L1 family" in t3

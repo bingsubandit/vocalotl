@@ -28,7 +28,6 @@ M3C_EDGES = (0.10, 0.35, 0.65, 0.90)  # Amendment 2, item 7
 ECE_BAR_EARS = 0.10  # section 8: above this M3c keeps "still being tested"
 VQ_ECE_MARGIN = compare.ECE_MARGIN  # the voice-quality rule reads "without hurting calibration" with the section 8 margin
 BOOT = 1000
-EARS_PRIMARY_VIEW = "regular"  # "regular": per-file scores of the regular style, aggregated per speaker; "pooled": the speaker line (all 7 styles)
 
 
 class ScoreOnceError(RuntimeError):
@@ -378,40 +377,35 @@ def test1(fz, args, rng_seed=None):
 
 
 # ---------- test 2: EARS ----------
-def _ears_views(fz, E, dfs, dfu, prs_s, prs_u):
-    """{view: dict(df, p core, p vq or None, ll z core, label)}; indexes are RangeIndex per view."""
-    cfg = fz.cfg
-    views = {}
-    p_s = {k: v["p_label"].to_numpy() for k, v in prs_s.items()}
-    views["pooled"] = dict(df=dfs, p=p_s, speakers=dfs["speaker"].tolist())
-    eps = float(fz.core.eps_for(dfu)[0])  # a corpus without its own prior gets eps_default
-    agg = {k: external.aggregate_utterances(dfu, v["ll_F"] - v["ll_M"], "regular", eps, to_label_prob) for k, v in prs_u.items()}
-    sp = [s for s in dfs["speaker"] if s in agg["core"].index]
-    d = dfs.set_index("speaker").loc[sp].reset_index()
-    d["f0_band"] = external.speaker_f0_band(dfu, "regular", cfg).loc[sp].to_numpy()
-    views["regular"] = dict(df=d, p={k: a.loc[sp, "p_label"].to_numpy() for k, a in agg.items()}, speakers=sp)
-    return views, agg
-
-
-def _style_delta_lines(fz, dfs, dfu, prs_u, rng):
-    cfg = fz.cfg
-    eps = float(fz.core.eps_for(dfu)[0])
-    z = prs_u["core"]["ll_F"] - prs_u["core"]["ll_M"]
-    A = {s: external.aggregate_utterances(dfu, z, s, eps, to_label_prob) for s in ("regular", "highpitch", "lowpitch")}
-    lab = dfs.set_index("speaker")["label_name"]
-    L = ["Within-speaker change of P(F) with style (core; per-file scores of the style averaged per speaker on the log-odds scale; secondary, descriptive)", "-" * 78]
+def _style_delta_lines(dfs, prs, styles):
+    """Within-speaker change of P(F) with style (core): per-speaker P(F) of the style's pooled speaker line minus that of the regular pooled
+    line, same speakers only. `styles` = {style: (frame, predictions)}. Secondary, descriptive. Returns (lines, {style: median delta})."""
+    rng = np.random.default_rng(0)
+    reg = prs["core"]
+    pos = {s: i for i, s in enumerate(dfs["speaker"])}
+    lab = dfs["label_name"].to_numpy()
+    L = ["Within-speaker change of P(F) with style (core; per-speaker P(F) of the style's pooled speaker lines minus P(F) of the regular pooled lines; secondary, descriptive)", "-" * 78]
     out = {}
     for s, pred in (("highpitch", "> 0"), ("lowpitch", "< 0")):
-        common = A["regular"].index.intersection(A[s].index)
-        d = (A[s].loc[common, "p_label"] - A["regular"].loc[common, "p_label"]).to_numpy()
-        dz = (np.log(A[s].loc[common, "p_true"] / (1 - A[s].loc[common, "p_true"])) - np.log(A["regular"].loc[common, "p_true"] / (1 - A["regular"].loc[common, "p_true"]))).to_numpy()
+        dfx, prx = styles[s][:2]
+        px = prx["core"]
+        j = [(pos[sp], k) for k, sp in enumerate(dfx["speaker"]) if sp in pos]
+        i_r, i_s = [a for a, _ in j], [b for _, b in j]
+        d = px["p_label"].to_numpy()[i_s] - reg["p_label"].to_numpy()[i_r]
+        zr = (reg["ll_F"] - reg["ll_M"]).to_numpy()[i_r]
+        zs = (px["ll_F"] - px["ll_M"]).to_numpy()[i_s]
+        dz = zs - zr
         n = len(d)
+        if n == 0:
+            L.append("  %s minus regular: no common speakers" % s)
+            continue
         boots = [np.median(d[rng.integers(0, n, n)]) for _ in range(1000)] if n >= 5 else []
         ci = (np.percentile(boots, 2.5), np.percentile(boots, 97.5)) if boots else (float("nan"),) * 2
         L.append("  %s minus regular: n=%d speakers; delta P(F): median %+.4f [95%% CI %+.4f, %+.4f], IQR [%+.4f, %+.4f], share > 0 %.3f; delta log odds median %+.3f" % (
             s, n, np.median(d), ci[0], ci[1], np.percentile(d, 25), np.percentile(d, 75), np.mean(d > 0), np.median(dz)))
+        lb = lab[i_r]
         for g in ("F", "M"):
-            m = (lab.loc[common] == g).to_numpy()
+            m = lb == g
             if m.sum() >= 5:
                 L.append("    label %s: n=%d median delta P(F) %+.4f, share > 0 %.3f" % (g, m.sum(), np.median(d[m]), np.mean(d[m] > 0)))
             else:
@@ -424,90 +418,105 @@ def _style_delta_lines(fz, dfs, dfu, prs_u, rng):
 
 def test2(fz, args):
     paths, cfg = fz.paths, fz.cfg
-    E = external.load_ears(args.ears_cues, paths, True)
+    for flag in ("ears_cues", "ears_cues_highpitch", "ears_cues_lowpitch"):
+        if not getattr(args, flag, None):
+            raise ValueError("test 2 needs --%s (regular, high-pitch and low-pitch EARS extractions, one style each)" % flag.replace("_", "-"))
+    E = external.load_ears(args.ears_cues, paths, True, style="regular")
     c = E["counts"]
-    dfs, dfu = external.build_frame(E["speakers"], cfg), external.build_frame(E["utts"], cfg)
-    prs_s, prs_u = fz.predict(dfs), fz.predict(dfu)
-    views, agg = _ears_views(fz, E, dfs, dfu, prs_s, prs_u)
+    dfs = external.build_frame(E["speakers"], cfg)
+    prs = fz.predict(dfs)
+    styles = {}
+    style_inputs = {}
+    for s, spec in (("highpitch", args.ears_cues_highpitch), ("lowpitch", args.ears_cues_lowpitch)):
+        S = external.load_ears(spec, paths, True, style=s, age_map=E["age_map"])
+        style_inputs.update({"cues-%s/%s" % (s, k): v for k, v in external.sha256_files(S["files"]).items()})
+        dfx = external.build_frame(S["speakers"], cfg)
+        styles[s] = (dfx, fz.predict(dfx), S["counts"])
     rng = np.random.default_rng(cfg["seed"])
-    inputs = {"cues/" + k: v for k, v in external.sha256_files(E["files"]).items()}
+    inputs = {"cues-regular/" + k: v for k, v in external.sha256_files(E["files"]).items()}
+    inputs.update(style_inputs)
+    A = None
+    if getattr(args, "ears_cues_all", None):
+        A = external.load_ears(args.ears_cues_all, paths, True, style=None, age_map=E["age_map"])
+        inputs.update({"cues-allstyles/" + k: v for k, v in external.sha256_files(A["files"]).items()})
     X = idx = None
     if fz.has_head:
         if not args.ears_emb:
             raise ValueError("--ears-emb is required: the frozen package has a challenger head")
         X, idx = external.load_embeddings(args.ears_emb, E["speakers"], "ears", paths, True)
-        inputs.update({"emb/" + k: v for k, v in external.sha256_files(external.jsonl_files(args.ears_emb)).items()})
-    L = fz.header("M3 test 2: EARS (Rainbow Passage; core, voice-quality package, challenger)", inputs)
+        inputs.update({"emb-regular/" + k: v for k, v in external.sha256_files(external.jsonl_files(args.ears_emb)).items()})
+    L = fz.header("M3 test 2: EARS (Rainbow Passage, regular style pooled per speaker; core, voice-quality package, challenger)", inputs)
     L += ["Speakers scored: %d (F %d, M %d); expected %d. Speakers not F or M, not reported (fewer than 5): %d. Speaker lines failed: %d; failed files: %d." % (
         c["scored"], (dfs.label == 1).sum(), (dfs.label == 0).sum(), external.EARS_EXPECTED_SCORED, c["not_scored"], c["speaker_failed"], c["utt_failed"]),
-        "Styles present in the file lines: %s" % ", ".join(c["styles_present"]),
+        "Style of the primary extraction (checked on its per-file lines): %s" % ", ".join(c["styles_present"]),
         "Age bands (decision 7: men's bands with fewer than 5 men merged, same map for all): " + ", ".join("%s->%s" % kv for kv in sorted(E["age_map"].items()) if kv[0] != kv[1]) + " (others unchanged)"]
     L += native_rate_lines(E["speakers"]) + [""]
-    L += ["VIEWS. Registered: regular style. The speaker lines of the cue files pool ALL SEVEN styles (whisper, loud, fast, slow, high and low pitch included), because the",
-          "extraction groups by speaker. Per-file lines carry the style, so the regular view scores each regular-style Rainbow file with the frozen model and averages the",
-          "log odds per speaker (files are shorter than the pooled recordings the model was fitted on). Both views are reported; the primary one is '%s'." % EARS_PRIMARY_VIEW,
-          "The challenger's embedding mixes styles (20 files chosen by hash from all 56), so it is the same for both views.", ""]
-    summary = dict(test=2, primary_view=EARS_PRIMARY_VIEW, views={})
+    L += ["VIEW (L7). Primary: the regular-style Rainbow files (8 per speaker) pooled into one speaker line, the same way the model's training speaker lines are pooled;",
+          "the challenger's embedding is made from the regular files only. Secondary: within-speaker change of P(F) from the high-pitch and low-pitch pooled lines.",
+          "The all-styles pooled lines, if given, are a labelled sensitivity line only.", ""]
+    d, y, pc = dfs, dfs["label"].to_numpy(), prs["core"]["p_label"].to_numpy()
+    summary = dict(test=2, view="regular_pooled")
+    L += ["View: regular style pooled per speaker [primary] (n=%d)" % len(d), "=" * 78]
+    L += [blk("core", y, pc, prs["core"]["less_certain"].to_numpy())]
+    if "vq" in prs:
+        L.append(blk("core + voice quality", y, prs["vq"]["p_label"].to_numpy()))
+    L += ["  calibration, 50/50 reweighted beside unweighted:"] + reweighted_lines(d, pc, cfg, "core")
+    L += ["  reliability (core):"] + reliability_lines(d, pc, cfg)
+    L += ["  observed F rate in the M3c bands (core):"] + band_lines(d, pc)
+    e_u, e_w = ece_pair(d, pc, cfg)
+    L += ["  EARS ECE bar %.2f (section 8; above it M3c keeps 'still being tested'): 50/50-reweighted ECE %s -> %s; unweighted ECE %s -> %s" % (
+        ECE_BAR_EARS, _f(e_w, 4), "FLAG (above)" if e_w > ECE_BAR_EARS else "below", _f(e_u, 4), "above" if e_u > ECE_BAR_EARS else "below")]
+    sv = dict(n=int(len(d)), ll_cb=mt.log_loss_cb(y, pc), auc=mt.auc(y, pc), ece=e_u, ecew=e_w, ece_flag=bool(e_w > ECE_BAR_EARS))
+    if "vq" in prs:
+        pv_ = prs["vq"]["p_label"].to_numpy()
+        res, _ = paired(d, pc, pv_, "core", "core+vq", cfg, groups=False)
+        rule = vq_rule(res)
+        L += ["  Voice-quality ablation (plan 106, on EARS):"] + vq_lines(res, rule)
+        sv["vq_adopted"] = rule["adopted"]
+        sv["d_ll_vq"] = res["d_ll"]
+    if fz.has_head:
+        de = d.iloc[idx].reset_index(drop=True)
+        pch = challenger.score_frozen(paths, X, True)
+        pce = np.asarray(pc)[idx]
+        ye = de["label"].to_numpy()
+        L += ["  Challenger (frozen head, regular-only embeddings), speakers with an embedding %d of %d:" % (len(de), len(d)), "  " + blk("challenger", ye, pch), "  " + blk("core, same speakers", ye, pce)]
+        L += reweighted_lines(de, pch, cfg, "challenger")
+        res, lines = paired(de, pce, pch, "core", "challenger", cfg)
+        L += lines
+        sv["ships_ears"] = bool(compare.ship_rule(res)["ships"])
+        sv["d_ll_ears"] = res["d_ll"]
+        test1 = read_summary(paths, "1")
+        if test1 and test1.get("ships_test1") is not None:
+            both = bool(sv["ships_ears"] and test1["ships_test1"])
+            L += ["  Section 8 on test 1 AND EARS: test 1 would ship: %s; EARS would ship: %s -> challenger ships: %s" % (test1["ships_test1"], sv["ships_ears"], both)]
+            sv["challenger_ships"] = both
+    L += ["  Group reports, core (95%% speaker-bootstrap CIs, %d resamples):" % cfg["group_bootstrap"]]
+    L += groups_lines(d, pc, cfg, {"label_name", "age_band", "f0_band", "snr_band"}, rng)
+    L += [""]
+    summary["primary"] = sv
     test1 = read_summary(paths, "1")
-    for vname in (EARS_PRIMARY_VIEW, "pooled" if EARS_PRIMARY_VIEW == "regular" else "regular"):
-        v = views[vname]
-        d = v["df"]
-        y = d["label"].to_numpy()
-        pc = v["p"]["core"]
-        L += ["View: %s%s (n=%d)" % (vname, " [primary]" if vname == EARS_PRIMARY_VIEW else " [secondary]", len(d)), "=" * 78]
-        L += [blk("core", y, pc, prs_s["core"]["less_certain"].to_numpy() if vname == "pooled" else None)]
-        if "vq" in v["p"]:
-            L.append(blk("core + voice quality", y, v["p"]["vq"]))
-        L += ["  calibration, 50/50 reweighted beside unweighted:"] + reweighted_lines(d, pc, cfg, "core")
-        L += ["  reliability (core):"] + reliability_lines(d, pc, cfg)
-        L += ["  observed F rate in the M3c bands (core):"] + band_lines(d, pc)
-        e_u, e_w = ece_pair(d, pc, cfg)
-        L += ["  EARS ECE bar %.2f (section 8; above it M3c keeps 'still being tested'): 50/50-reweighted ECE %s -> %s; unweighted ECE %s -> %s" % (
-            ECE_BAR_EARS, _f(e_w, 4), "FLAG (above)" if e_w > ECE_BAR_EARS else "below", _f(e_u, 4), "above" if e_u > ECE_BAR_EARS else "below")]
-        sv = dict(n=int(len(d)), ll_cb=mt.log_loss_cb(y, pc), auc=mt.auc(y, pc), ece=e_u, ecew=e_w, ece_flag=bool(e_w > ECE_BAR_EARS))
-        if "vq" in v["p"]:
-            res, _ = paired(d, pc, v["p"]["vq"], "core", "core+vq", cfg, groups=False)
-            rule = vq_rule(res)
-            L += ["  Voice-quality ablation (plan 106, on EARS):"] + vq_lines(res, rule)
-            sv["vq_adopted"] = rule["adopted"]
-            sv["d_ll_vq"] = res["d_ll"]
-        if fz.has_head:
-            pos = {s: i for i, s in enumerate(v["speakers"])}
-            sp_all = [r["speaker"] for r in E["speakers"]]
-            keep = [(pos[sp_all[i]], k) for k, i in enumerate(idx) if sp_all[i] in pos]
-            rows_i = [a for a, _ in keep]
-            Xv = X[[b for _, b in keep]]
-            de = d.iloc[rows_i].reset_index(drop=True)
-            pch = challenger.score_frozen(paths, Xv, True)
-            pce = np.asarray(pc)[rows_i]
-            ye = de["label"].to_numpy()
-            L += ["  Challenger (frozen head), speakers with an embedding %d of %d:" % (len(de), len(d)), "  " + blk("challenger", ye, pch), "  " + blk("core, same speakers", ye, pce)]
-            L += reweighted_lines(de, pch, cfg, "challenger")
-            res, lines = paired(de, pce, pch, "core", "challenger", cfg)
-            L += lines
-            sv["ships_ears"] = bool(compare.ship_rule(res)["ships"])
-            sv["d_ll_ears"] = res["d_ll"]
-            if test1 and test1.get("ships_test1") is not None and vname == EARS_PRIMARY_VIEW:
-                both = bool(sv["ships_ears"] and test1["ships_test1"])
-                L += ["  Section 8 on test 1 AND EARS: test 1 would ship: %s; EARS would ship: %s -> challenger ships: %s" % (test1["ships_test1"], sv["ships_ears"], both)]
-                sv["challenger_ships"] = both
-        L += ["  Group reports, core (95%% speaker-bootstrap CIs, %d resamples):" % cfg["group_bootstrap"]]
-        L += groups_lines(d, pc, cfg, {"label_name", "age_band", "f0_band", "snr_band"}, rng)
-        L += [""]
-        summary["views"][vname] = sv
-    pv = summary["views"][EARS_PRIMARY_VIEW]
     L += ["Predictions (Amendment 2, item 8) next to outcomes", "-" * 78]
     if test1:
-        L.append("  EARS log loss above test 1's: %s (EARS %s, test 1 %s)" % ("met" if pv["ll_cb"] > test1["ll_cb"] else "NOT met", _f(pv["ll_cb"], 4), _f(test1["ll_cb"], 4)))
+        L.append("  EARS log loss above test 1's: %s (EARS %s, test 1 %s)" % ("met" if sv["ll_cb"] > test1["ll_cb"] else "NOT met", _f(sv["ll_cb"], 4), _f(test1["ll_cb"], 4)))
     else:
         L.append("  EARS log loss above test 1's: test 1 summary not found")
-    L.append("  EARS ECE <= 0.05: %s (reweighted %s, unweighted %s)" % ("met" if pv["ecew"] <= 0.05 else "NOT met", _f(pv["ecew"], 4), _f(pv["ece"], 4)))
-    L.append("  challenger: no clear win on EARS: %s" % ("met" if not pv.get("ships_ears") else "NOT met (ships on EARS alone)"))
+    L.append("  EARS ECE <= 0.05: %s (reweighted %s, unweighted %s)" % ("met" if sv["ecew"] <= 0.05 else "NOT met", _f(sv["ecew"], 4), _f(sv["ece"], 4)))
+    L.append("  challenger: no clear win on EARS: %s" % ("met" if not sv.get("ships_ears") else "NOT met (ships on EARS alone)"))
     L += [""]
-    sl, deltas = _style_delta_lines(fz, dfs, dfu, prs_u, rng)
+    sl, deltas = _style_delta_lines(dfs, prs, styles)
     L += sl
-    L += ["Sensitivity (section 9), on the pooled speaker lines (the model is fitted on pooled lines)"]
-    L += sensitivity_lines(paths, cfg, args.version, dfs, prs_s["core"]["p_label"].to_numpy(), ("nos",))
+    summary["style_delta_median"] = deltas
+    if A is not None:
+        da = external.build_frame(A["speakers"], cfg)
+        pa = fz.predict(da)["core"]["p_label"].to_numpy()
+        ya = da["label"].to_numpy()
+        L += ["SENSITIVITY (not the primary view): all seven styles pooled per speaker (whisper, loud, fast, slow, high and low pitch included), n=%d" % len(da), "-" * 78,
+              blk("core, all-styles pooled", ya, pa)]
+        ea_u, ea_w = ece_pair(da, pa, cfg)
+        L += ["  ECE: 50/50-reweighted %s, unweighted %s" % (_f(ea_w, 4), _f(ea_u, 4)), ""]
+        summary["sensitivity_all_styles"] = dict(n=int(len(da)), ll_cb=mt.log_loss_cb(ya, pa), auc=mt.auc(ya, pa), ece=ea_u, ecew=ea_w)
+    L += ["Sensitivity (section 9), on the regular pooled speaker lines"]
+    L += sensitivity_lines(paths, cfg, args.version, dfs, prs["core"]["p_label"].to_numpy(), ("nos",))
     L += ["summary: " + json.dumps(summary, sort_keys=True), ""]
     return "\n".join(L)
 

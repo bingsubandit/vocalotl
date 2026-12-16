@@ -5,8 +5,11 @@ needs locked=True (CLI --locked), M3_LOCKED_OK=1 and a FROZEN.json matching conf
 files carry the labels (`meta.sex`; PTMV: the grouping text), so no label can be read on another path; there is no dev mode for these sets.
 
 Inputs (written by `extract-cues.yml` and `extract-embeddings.yml`):
-  EARS  cues  = artifacts cues-ears-rainbow-<k>of8-m2 (JSONL: speaker lines pooled over ALL seven styles, plus one `utterance` line per
-                Rainbow file with `meta.style`); embeddings = artifacts emb-ears-rainbow-<k>of8.
+  EARS  cues  = artifacts cues-ears-rainbow-<style>-<k>of8-m2, style = regular (primary), highpitch, lowpitch (extract-cues `styles` input; JSONL:
+                one speaker line per speaker pooling that style's 8 Rainbow files, the same way the model's training speaker lines are pooled, plus
+                one `utterance` line per file with `meta.style`, which `load_ears` checks against the style asked for); optional sensitivity
+                input = the older all-seven-styles pooled artifacts cues-ears-rainbow-<k>of8-m2 (no style in the name);
+                embeddings = artifacts emb-ears-rainbow-regular-<k>of8 (regular files only).
   SAA   cues  = artifacts cues-saa-all-<k>of4 (scale method 2 required); embeddings = emb-saa-all-<k>of4; list = bench/m3/saa_frozen_list.json.
   PTMV  cues  = release ext-ptmv of the private data repo (ptmv_all_0of1-m2.jsonl); never an artifact, never printed per speaker.
 Cue lines extracted with another scale method than the frozen model's (2) are refused.
@@ -17,7 +20,6 @@ import json
 import os
 
 import numpy as np
-import pandas as pd
 
 from . import data, features
 
@@ -25,7 +27,7 @@ REQUIRED_SCALE_METHOD = 2
 EXTERNAL_FOLD = "external"
 EARS_EXPECTED_SCORED = 103  # F + M speakers (decision 7); other counts are reported, not fatal
 PTMV_EXPECTED = (20, 7)  # talkers, non-binary by the committed literal rule
-EARS_STYLES = ("regular", "highpitch", "lowpitch", "fast", "slow", "loud", "whisper")
+EARS_STYLES = ("regular", "highpitch", "lowpitch", "fast", "slow", "loud", "whisper")  # adapters/ears.py STYLES
 
 
 class ExternalDataError(ValueError):
@@ -108,13 +110,18 @@ def ears_age_map(ages, sexes, min_n=5):
     return out
 
 
-def load_ears(spec, paths, locked):
-    """Guarded. Returns dict(speakers=[rows], utts=[rows], files, counts). Speakers: `kind` speaker lines (all seven styles pooled) with
-    status ok and `meta.report` == 'yes' (female or male). Utterances: ok Rainbow files of those speakers, with `meta.style`."""
+def load_ears(spec, paths, locked, style=None, age_map=None):
+    """Guarded. One EARS extraction (one style, pooled per speaker). Returns dict(speakers=[rows], files, counts, age_map).
+    Speakers: `kind` speaker lines with status ok and `meta.report` == 'yes' (female or male). `style`: the style this extraction was made
+    for (extract-cues `styles` input; 'regular', 'highpitch', 'lowpitch'); every per-file (`utterance`) line of the files must carry exactly
+    that style, otherwise the input is refused (a wrong artifact folder cannot pass for another style). style=None: all-styles pooled lines
+    (sensitivity only; the styles seen are listed in counts). Per-file lines are used for that check and for counts only, never scored.
+    `age_map`: the age-band merge to apply (the primary view's, so that every style view shares one map); None = computed from these speakers."""
     data.check_external_allowed(paths, locked)
     files = jsonl_files(spec)
-    spk, utt = [], []
-    c = dict(speaker_lines=0, speaker_failed=0, not_scored=0, utt_failed=0)
+    spk = []
+    seen_styles = set()
+    c = dict(speaker_lines=0, speaker_failed=0, not_scored=0, utt_files=0, utt_failed=0)
     for r in _read(files):
         _check_method(r)
         if r["kind"] == "speaker":
@@ -126,20 +133,25 @@ def load_ears(spec, paths, locked):
             else:
                 spk.append(_prep(r))
         elif r["kind"] == "utterance":
+            seen_styles.add((r.get("meta") or {}).get("style"))
+            c["utt_files"] += 1
             if r["status"] != "ok":
                 c["utt_failed"] += 1
-            elif r["meta"].get("report") == "yes" and r["meta"].get("sex") in ("F", "M"):
-                utt.append(_prep(r))
-    keep = {r["speaker"] for r in spk}
-    utt = [r for r in utt if r["speaker"] in keep]
-    if len(keep) != len(spk):
+    if style is not None:
+        if style not in EARS_STYLES:
+            raise ExternalDataError("EARS: unknown style %r" % (style,))
+        if seen_styles - {style}:
+            raise ExternalDataError("EARS: the cue files for style %r contain per-file lines of another style" % style)
+        if not seen_styles:
+            raise ExternalDataError("EARS: the cue files for style %r have no per-file lines to confirm the style" % style)
+    if len({r["speaker"] for r in spk}) != len(spk):
         raise ExternalDataError("EARS: a speaker appears twice")
-    m = ears_age_map([r["meta"].get("age") for r in spk], [r["meta"]["sex"] for r in spk])
-    for r in spk + utt:
+    m = age_map if age_map is not None else ears_age_map([r["meta"].get("age") for r in spk], [r["meta"]["sex"] for r in spk])
+    for r in spk:
         r["meta"]["age"] = m.get(r["meta"].get("age"), "unknown")
     c["scored"] = len(spk)
-    c["styles_present"] = sorted({r["meta"].get("style") for r in utt})
-    return dict(speakers=spk, utts=utt, files=files, counts=c, age_map=m)
+    c["styles_present"] = sorted(x for x in seen_styles if x)
+    return dict(speakers=spk, files=files, counts=c, age_map=m)
 
 
 # ---------- SAA ----------
@@ -249,32 +261,9 @@ def load_embeddings(spec, rows, corpus, paths, locked):
 
 # ---------- frames ----------
 def build_frame(rows, cfg):
-    """`features.build_features` of external rows, plus `l1_family` and `english_l1` (SAA) and `style` (EARS utterances) when present."""
+    """`features.build_features` of external rows, plus `l1_family` and `english_l1` (SAA) when present."""
     df = features.build_features(rows, cfg)
     if rows and "l1_english" in rows[0]["meta"]:
         df["english_l1"] = [r["meta"]["l1_english"] == "yes" for r in rows]
         df["l1_family"] = [l1_family(r["meta"]["accent"]) for r in rows]
-    if rows and "style" in rows[0]["meta"]:
-        df["style"] = [r["meta"]["style"] for r in rows]
     return df
-
-
-def aggregate_utterances(utt_df, ll_diff, style, eps, to_label_prob):
-    """Speaker-level P(F) of one EARS style from per-file scores: the mean over the speaker's files of that style of the log odds
-    (ll_F - ll_M); p_true = logistic(mean), p_label = to_label_prob(p_true, eps). `ll_diff` is a Series aligned with utt_df.
-    Returns DataFrame indexed by speaker with p_true, p_label, n_files; speakers without a file of the style are absent."""
-    m = (utt_df["style"] == style).to_numpy()
-    g = pd.DataFrame({"speaker": utt_df["speaker"].to_numpy()[m], "z": np.asarray(ll_diff)[m]}).groupby("speaker")["z"]
-    z = g.mean()
-    p_true = 1 / (1 + np.exp(-z.to_numpy()))
-    return pd.DataFrame({"p_true": p_true, "p_label": to_label_prob(p_true, eps), "n_files": g.size().to_numpy()}, index=z.index)
-
-
-def speaker_f0_band(utt_df, style, cfg):
-    """F0 band of each speaker from the median of its per-file gated F0 medians (Hz) in one style (for group tables of a style view)."""
-    m = utt_df["style"] == style
-    hz = 100.0 * 2.0 ** (utt_df.loc[m, "f0_med"] / 12.0)
-    med = hz.groupby(utt_df.loc[m, "speaker"]).median()
-    e = cfg["f0_bands_hz"]
-    labs = ["<%g Hz" % e[0], "%g-%g Hz" % tuple(e), ">=%g Hz" % e[1]]
-    return med.map(lambda x: features.band(x, e, labs))

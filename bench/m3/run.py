@@ -6,7 +6,7 @@
         fits the core, the voice-quality ablation model (model.vq_config) and the challenger head (ECAPA embedding, penalty 0.01 fixed) on all dev
         speakers and writes FROZEN.json (hashes of config, code, parameters and saa_frozen_list.json)
   python3 bench/m3/run.py score-locked --version v3 --locked --emb-dir DIR [--cues DIR] [--tests 1,2,3,6]
-        --ears-cues P --ears-emb P --saa-cues P --saa-emb P --ptmv-cues FILE --ptmv-out DIR_OUTSIDE_THE_CHECKOUT
+        --ears-cues P --ears-cues-highpitch P --ears-cues-lowpitch P [--ears-cues-all P] --ears-emb P --saa-cues P --saa-emb P --ptmv-cues FILE --ptmv-out DIR_OUTSIDE_THE_CHECKOUT
         also needs M3_LOCKED_OK=1 and a matching FROZEN.json; each report is written once (bench/m3/results/locked/); see score_locked.py
 """
 import argparse
@@ -49,8 +49,11 @@ def main(argv=None, paths=None):
     ap.add_argument("--emb-dir", help="folder of <corpus>.embeddings.<version>.jsonl (merged; default data/embeddings); freeze and score-locked")
     ap.add_argument("--locked", action="store_true", help="read the locked fold and the external sets (guarded; score-locked only)")
     ap.add_argument("--tests", default="1,2,3,6", help="score-locked: tests to run, in the pre-registered order 1 (locked fold), 2 (EARS), 3 (SAA), 6 (PTMV); 4 is a stub that refuses")
-    ap.add_argument("--ears-cues", help="EARS cue JSONL file(s) or a folder of downloaded artifacts cues-ears-rainbow-*-m2")
-    ap.add_argument("--ears-emb", help="EARS embedding JSONL file(s) or folder of artifacts emb-ears-rainbow-*")
+    ap.add_argument("--ears-cues", help="EARS REGULAR-style cue JSONL file(s) or a folder of downloaded artifacts cues-ears-rainbow-regular-*-m2 (primary view)")
+    ap.add_argument("--ears-cues-highpitch", help="EARS high-pitch cue JSONL file(s) or folder of artifacts cues-ears-rainbow-highpitch-*-m2 (within-speaker change of P(F))")
+    ap.add_argument("--ears-cues-lowpitch", help="EARS low-pitch cue JSONL file(s) or folder of artifacts cues-ears-rainbow-lowpitch-*-m2 (within-speaker change of P(F))")
+    ap.add_argument("--ears-cues-all", help="optional: EARS all-seven-styles pooled cue JSONL file(s) or folder of the older artifacts cues-ears-rainbow-<k>of8-m2 (labelled sensitivity line only)")
+    ap.add_argument("--ears-emb", help="EARS REGULAR-only embedding JSONL file(s) or folder of artifacts emb-ears-rainbow-regular-*")
     ap.add_argument("--saa-cues", help="SAA cue JSONL file(s) or folder of artifacts cues-saa-all-* (scale method 2)")
     ap.add_argument("--saa-emb", help="SAA embedding JSONL file(s) or folder of artifacts emb-saa-all-*")
     ap.add_argument("--ptmv-cues", help="PTMV cue JSONL (private release ext-ptmv)")
