@@ -1,0 +1,33 @@
+{
+ "corpus": "commonvoice",
+ "dropped_r3": 0,
+ "failures": {
+  "utterance: audio too short for the transcript (120 frames, at least 208 needed)": 1,
+  "utterance: audio too short for the transcript (131 frames, at least 164 needed)": 1,
+  "utterance: audio too short for the transcript (135 frames, at least 148 needed)": 1,
+  "utterance: audio too short for the transcript (135 frames, at least 192 needed)": 1,
+  "utterance: audio too short for the transcript (156 frames, at least 224 needed)": 1,
+  "utterance: audio too short for the transcript (160 frames, at least 184 needed)": 1,
+  "utterance: audio too short for the transcript (174 frames, at least 228 needed)": 1,
+  "utterance: audio too short for the transcript (239 frames, at least 292 needed)": 1,
+  "utterance: audio too short for the transcript (248 frames, at least 440 needed)": 1,
+  "utterance: no transcript word in the dictionary": 45,
+  "utterance: no vowel token long enough for the formant tracker": 13330
+ },
+ "hours_ok_speakers": 583.6,
+ "hours_ok_utterances": 598.8,
+ "pipeline_versions": {
+  "{\"align\": \"0.2.0\", \"dsp\": \"0.1.0\", \"git\": \"edfae704d1735f543cf56bf4fed4882c25a7fa0b\", \"pipeline\": \"0.1.0\", \"scale_method\": 2, \"schema\": \"vocalotl-cues/1\"}": 461082
+ },
+ "sha256": {
+  "commonvoice.speakers.v3.jsonl": "5f1aca0e5d7e75e66fd30253f5cd3a404d5912b6c29ddcecfdb86e64e33b701c",
+  "commonvoice.utterances.v3.jsonl.gz": "6b93fb5e50c95dc6701ca370419715ae52aa10320f39c23fdb73218f51cc78fc"
+ },
+ "speaker_failure_rate": 0.0,
+ "speakers": 6439,
+ "speakers_failed": 0,
+ "speakers_ok": 6439,
+ "utterances": 454476,
+ "utterances_ok": 441092,
+ "version": "v3"
+}
