@@ -1,28 +1,35 @@
 //! Speaker scale model: log F_ijv = log s + log mu_i(v) + e, Huber-pooled over tokens, bootstrap CI over tokens.
 
+/// Median (mean of the two middle values for an even count). Permutes `x` (selection, not a full sort); NaN panics as the sort did.
 pub fn median(x: &mut [f64]) -> f64 {
     if x.is_empty() {
         return f64::NAN;
     }
-    x.sort_by(|a, b| a.partial_cmp(b).unwrap());
     let n = x.len();
+    let cmp = |a: &f64, b: &f64| a.partial_cmp(b).unwrap();
+    let (lo, hi, _) = x.select_nth_unstable_by(n / 2, cmp);
+    let hi = *hi;
     if n % 2 == 1 {
-        x[n / 2]
+        hi
     } else {
-        0.5 * (x[n / 2 - 1] + x[n / 2])
+        let lo = lo.iter().cloned().fold(f64::NEG_INFINITY, f64::max);
+        0.5 * (lo + hi)
     }
 }
 
-/// numpy-style percentile (linear interpolation), q in 0..=100. Sorts `x`.
+/// numpy-style percentile (linear interpolation), q in 0..=100. Permutes `x`.
 pub fn percentile(x: &mut [f64], q: f64) -> f64 {
     if x.is_empty() {
         return f64::NAN;
     }
-    x.sort_by(|a, b| a.partial_cmp(b).unwrap());
+    let cmp = |a: &f64, b: &f64| a.partial_cmp(b).unwrap();
     let pos = q / 100.0 * (x.len() - 1) as f64;
     let lo = pos.floor() as usize;
     let hi = pos.ceil() as usize;
-    x[lo] + (pos - lo as f64) * (x[hi] - x[lo])
+    let (left, vhi, _) = x.select_nth_unstable_by(hi, cmp);
+    let vhi = *vhi;
+    let vlo = if lo == hi { vhi } else { left.iter().cloned().fold(f64::NEG_INFINITY, f64::max) };
+    vlo + (pos - lo as f64) * (vhi - vlo)
 }
 
 /// Huber location estimate exactly as in the spike (k = 1.345, MAD scale, 30 reweighting steps). NaNs are dropped.
@@ -32,10 +39,11 @@ pub fn huber(x: &[f64]) -> f64 {
         return f64::NAN;
     }
     let k = 1.345;
-    let mut tmp = x.clone();
-    let mut mu = median(&mut tmp);
+    let mut dev = x.clone();
+    let mut mu = median(&mut dev);
     for _ in 0..30 {
-        let mut dev: Vec<f64> = x.iter().map(|v| (v - mu).abs()).collect();
+        dev.clear();
+        dev.extend(x.iter().map(|v| (v - mu).abs()));
         let sc = 1.4826 * median(&mut dev) + 1e-9;
         let (mut sw, mut swx) = (0.0, 0.0);
         for v in &x {

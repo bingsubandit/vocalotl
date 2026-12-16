@@ -1,0 +1,95 @@
+# Speaker embeddings for the M3 challenger (bench/m3/EMBEDDINGS.md): corpus subset shard -> adapter -> bench/m3/embed.py -> JSONL.
+# Same inputs and adapter step as extract-cues.yml. Common Voice output is private (release emb-v1 of vocalotl/vocalotl-data, needs
+# DATA_REPO_TOKEN); LibriSpeech and VCTK output is a public artifact.
+# Example: gh workflow run extract-embeddings.yml -f corpus=librispeech -f subset=dev-clean -f shard=0 -f shards=8 -f limit_speakers=2
+name: extract-embeddings
+on:
+  workflow_dispatch:
+    inputs:
+      corpus:
+        description: Corpus adapter
+        type: choice
+        options: [librispeech, vctk, commonvoice]
+        required: true
+      subset:
+        description: "Subset (librispeech: dev-clean, test-clean, train-clean-100, ...; vctk: all)"
+        required: true
+        default: dev-clean
+      shard:
+        description: Shard index (0-based)
+        default: "0"
+      shards:
+        description: "Number of shards (LibriSpeech: k-th group of parquet files; VCTK, Common Voice: sorted-id index mod shards)"
+        default: "1"
+      source:
+        description: "LibriSpeech source: hf (Hugging Face parquet shards, each job downloads only its files; shard k of n = k-th group of files) or tar (OpenSLR tarball streamed whole by every shard)"
+        default: hf
+      datasets:
+        description: "Common Voice: comma-separated Mozilla Data Collective dataset ids or slugs (priority order). Slugs = release tags of the private repo vocalotl/vocalotl-data (fetched once by cv-fetch.yml); needs DATA_REPO_TOKEN"
+        default: ""
+      drop_clients:
+        description: "Common Voice: apply rule R3 (set to true; downloads drop_clients.json of release cv-r3 of the private data repo, made by cv-r3.yml)"
+        default: ""
+      max_utts:
+        description: Utterances per speaker (the N with the smallest sha256 of the utterance id)
+        default: "20"
+      limit_speakers:
+        description: Keep only the first N speakers of the shard (0 = all; for tests)
+        default: "0"
+
+jobs:
+  embed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+      - name: Common Voice data token present
+        if: inputs.corpus == 'commonvoice'
+        env:
+          DATA_REPO_TOKEN: ${{ secrets.DATA_REPO_TOKEN }}
+        run: |
+          if [ -z "$DATA_REPO_TOKEN" ]; then echo "DATA_REPO_TOKEN not set"; exit 1; fi
+      - name: ffmpeg
+        run: command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: pyarrow (LibriSpeech parquet source)
+        run: python3 -m pip install --quiet pyarrow
+      - name: Adapter (download this shard, convert to WAV, write the manifest)
+        timeout-minutes: 60 # a shard is at most about 4 GB at 20 MB/s plus conversion (about 25 min); a stalled download fails here instead of holding the runner for hours
+        env:
+          GH_TOKEN: ${{ inputs.corpus == 'commonvoice' && secrets.DATA_REPO_TOKEN || github.token }}
+          EXTRA: ${{ inputs.corpus == 'librispeech' && format('--source {0}', inputs.source) || (inputs.corpus == 'commonvoice' && format('--datasets {0}', inputs.datasets) || '') }}
+        run: |
+          if [ "${{ inputs.drop_clients }}" = "true" ]; then
+            gh release download cv-r3 -R vocalotl/vocalotl-data -p drop_clients.json --clobber
+            EXTRA="$EXTRA --drop-clients drop_clients.json"
+          fi
+          python3 -I crates/pipeline/adapters/${{ inputs.corpus }}.py --subset "${{ inputs.subset }}" \
+            --shard ${{ inputs.shard }} --shards ${{ inputs.shards }} --limit-speakers ${{ inputs.limit_speakers }} --work work $EXTRA
+      - name: Embedding dependencies (pinned, CPU torch)
+        run: python3 -m pip install --quiet -r bench/m3/requirements-embed.txt
+      - name: Embed (ECAPA-TDNN, model revision pinned in embed.py)
+        run: |
+          set -o pipefail
+          mkdir -p out
+          python3 -I bench/m3/embed.py --manifest work/manifest.tsv --max-utts ${{ inputs.max_utts }} --model-dir model \
+            --out out/emb-${{ inputs.corpus }}-${{ inputs.subset }}-${{ inputs.shard }}of${{ inputs.shards }}.jsonl 2>&1 | tee out/summary.txt
+      - uses: actions/upload-artifact@v4
+        if: inputs.corpus != 'commonvoice'
+        with:
+          name: emb-${{ inputs.corpus }}-${{ inputs.subset }}-${{ inputs.shard }}of${{ inputs.shards }}${{ inputs.source == 'tar' && '-tar' || '' }}
+          path: out/
+          retention-days: 90
+      - name: Common Voice output to the private release emb-v1 (never a public artifact)
+        if: inputs.corpus == 'commonvoice'
+        env:
+          GH_TOKEN: ${{ secrets.DATA_REPO_TOKEN }}
+        run: |
+          gh release view emb-v1 -R vocalotl/vocalotl-data >/dev/null 2>&1 || \
+            gh release create emb-v1 -R vocalotl/vocalotl-data --title "emb-v1" --notes "Per-speaker ECAPA-TDNN embeddings of Common Voice (private; bench/m3/EMBEDDINGS.md)" || \
+            gh release view emb-v1 -R vocalotl/vocalotl-data >/dev/null
+          gh release upload emb-v1 -R vocalotl/vocalotl-data --clobber out/emb-*.jsonl out/emb-*.jsonl.meta.json

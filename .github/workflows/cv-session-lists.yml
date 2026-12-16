@@ -1,0 +1,41 @@
+# Builds the PRIVATE Common Voice session table and the dev/locked speaker lists of the per-session pass
+# (crates/pipeline/README.md, Sessions; docs/research/prereg-pitch-sdc-alerts-DRAFT.md). Reads only the archive tables
+# from the private data repo's releases (no audio, no MDC download). The table and lists go only to release cv-sessions
+# of vocalotl/vocalotl-data; the log and the artifact get aggregate counts only.
+name: cv-session-lists
+on:
+  workflow_dispatch:
+    inputs:
+      datasets:
+        description: Comma-separated Common Voice dataset slugs, in priority order (as for extract-cues)
+        required: true
+jobs:
+  lists:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+      - name: Session table, lists and counts (private outputs to cv-sessions)
+        env:
+          GH_TOKEN: ${{ secrets.DATA_REPO_TOKEN }}
+          DATASETS: ${{ inputs.datasets }}
+        run: |
+          set -euo pipefail
+          test -n "$GH_TOKEN" || { echo "DATA_REPO_TOKEN missing"; exit 1; }
+          mkdir -p work out
+          gh release download cv-r3 -R vocalotl/vocalotl-data -p drop_clients.json -D work --clobber
+          python3 -I crates/pipeline/adapters/commonvoice.py --subset cv26 --work work --datasets "$DATASETS" --sessions-table work/sessions_table.tsv
+          python3 -I crates/pipeline/tools/cv_session_lists.py --table work/sessions_table.tsv \
+            --splits data/splits/m3_speakers_commonvoice.json --exclusions data/validation/exclusions_commonvoice.json \
+            --drop-clients work/drop_clients.json --test-list bench/real/m3b_test_list_v3_commonvoice.json \
+            --out-dev work/sessions_speakers_dev.txt --out-locked work/sessions_speakers_locked.locked.txt --counts out/session_counts.json
+          gh release view cv-sessions -R vocalotl/vocalotl-data >/dev/null 2>&1 || gh release create cv-sessions -R vocalotl/vocalotl-data --title cv-sessions --notes "Per-session Common Voice cues (hashed speaker ids): speaker lists and outputs" >/dev/null
+          gh release upload cv-sessions work/sessions_table.tsv work/sessions_speakers_dev.txt work/sessions_speakers_locked.locked.txt -R vocalotl/vocalotl-data --clobber
+          cat out/session_counts.json
+          rm -rf work
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cv-session-counts
+          path: out/session_counts.json

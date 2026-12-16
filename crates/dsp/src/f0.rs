@@ -95,6 +95,45 @@ fn troughs(cmnd: &[f64], tau_min: usize) -> Vec<(f64, f64)> {
     out
 }
 
+/// `a . seg[t0 + i ..]` for four consecutive lags `t0 .. t0 + 4` at once: the same four-accumulator sums, in the same order, as
+/// `lpc::dot(a, &seg[t0 + t ..])` for each lag `t` (`a.len()` a multiple of 4), but sixteen independent chains instead of four.
+fn dot_4_lags(a: &[f64], seg: &[f64], t0: usize) -> [f64; 4] {
+    let w = a.len();
+    let bs = [&seg[t0..t0 + w], &seg[t0 + 1..t0 + 1 + w], &seg[t0 + 2..t0 + 2 + w], &seg[t0 + 3..t0 + 3 + w]];
+    let mut acc = [[0.0f64; 4]; 4];
+    for c in 0..w / 4 {
+        for l in 0..4 {
+            let av = a[c * 4 + l];
+            for t in 0..4 {
+                acc[t][l] += av * bs[t][c * 4 + l];
+            }
+        }
+    }
+    [0, 1, 2, 3].map(|t| acc[t][0] + acc[t][1] + acc[t][2] + acc[t][3])
+}
+
+/// (max, index of its first occurrence) of `v` (non-empty) by four independent running maxima, equal to the sequential scan with a
+/// strict `>` update (the earliest index among equal maxima wins; NaN never wins).
+fn first_argmax(v: &[f64]) -> (f64, usize) {
+    let mut best = [f64::NEG_INFINITY; 4];
+    let mut at = [usize::MAX; 4];
+    for (i, &x) in v.iter().enumerate() {
+        let l = i & 3;
+        if x > best[l] {
+            best[l] = x;
+            at[l] = i;
+        }
+    }
+    let (mut m, mut arg) = (f64::NEG_INFINITY, usize::MAX);
+    for l in 0..4 {
+        if at[l] != usize::MAX && (arg == usize::MAX || best[l] > m || (best[l] == m && at[l] < arg)) {
+            m = best[l];
+            arg = at[l];
+        }
+    }
+    (m, arg)
+}
+
 pub fn track_f0(pcm: &[f64], fs: u32) -> F0Track {
     let x = if fs == FS_TRACK {
         pcm.to_vec()
@@ -110,30 +149,51 @@ pub fn track_f0(pcm: &[f64], fs: u32) -> F0Track {
     let n_bins = ((12.0 * (F0_MAX / F0_MIN).log2()) / BIN_ST).ceil() as usize + 1;
     let beta = beta_pdf_weights();
     let thresholds: Vec<f64> = (1..=N_THRESH).map(|i| i as f64 / N_THRESH as f64).collect();
+    // beta[ti] * (1 - e^-B), the Boltzmann rank weights e^(-B rank) and the normalisers 1 - e^(-B n): functions of the threshold index, the
+    // rank and the count only, so computed once (the same expressions as in the frame loop they replace)
+    let bc1: Vec<f64> = beta.iter().map(|b| b * (1.0 - (-BOLTZMANN).exp())).collect();
+    const MAX_TROUGHS: usize = 128;
+    let e_rank: Vec<f64> = (0..MAX_TROUGHS).map(|r| (-BOLTZMANN * r as f64).exp()).collect();
+    let norm_n: Vec<f64> = (0..MAX_TROUGHS).map(|n| (1.0 - (-BOLTZMANN * n as f64).exp()).max(1e-300)).collect();
     // observation: candidate probability per bin, per frame (sparse)
     let mut cand: Vec<Vec<(usize, f64, f64)>> = Vec::with_capacity(nfr);
     let mut vprob = Vec::with_capacity(nfr);
     let mut d = vec![0.0; tau_max + 1];
+    let mut e_lag = vec![0.0; tau_max + 1];
     let mut cmnd = vec![1.0; tau_max + 1];
-    let at = |i: isize| -> f64 {
-        if i >= 0 && (i as usize) < x.len() {
-            x[i as usize]
-        } else {
-            0.0
-        }
-    };
+    let mut seg = vec![0.0; w + tau_max];
     for fi in 0..nfr {
         let start = (fi * hop) as isize - (w / 2) as isize;
-        let seg: Vec<f64> = (0..w + tau_max).map(|j| at(start + j as isize)).collect();
+        let seg_len = w + tau_max;
+        if start >= 0 && (start as usize) + seg_len <= x.len() {
+            seg.copy_from_slice(&x[start as usize..start as usize + seg_len]);
+        } else {
+            for (j, v) in seg.iter_mut().enumerate() {
+                let i = start + j as isize;
+                *v = if i >= 0 && (i as usize) < x.len() { x[i as usize] } else { 0.0 };
+            }
+        }
         let energy: f64 = seg[..w].iter().map(|v| v * v).sum();
         let mut probs: Vec<(usize, f64, f64)> = Vec::new();
         if energy > 1e-10 * w as f64 {
             // d(tau) = E(0..w) + E(tau..tau+w) - 2 r(tau), energies by running sum, r by dot product
-            let mut e_lag: f64 = seg[..w].iter().map(|v| v * v).sum();
-            let e0 = e_lag;
+            let mut run_e: f64 = energy;
+            let e0 = energy;
             for tau in 1..=tau_max {
-                e_lag += seg[w + tau - 1] * seg[w + tau - 1] - seg[tau - 1] * seg[tau - 1];
-                d[tau] = (e0 + e_lag - 2.0 * crate::lpc::dot(&seg[..w], &seg[tau..tau + w])).max(0.0);
+                run_e += seg[w + tau - 1] * seg[w + tau - 1] - seg[tau - 1] * seg[tau - 1];
+                e_lag[tau] = run_e;
+            }
+            let mut tau = 1;
+            while tau + 3 <= tau_max {
+                let r = dot_4_lags(&seg[..w], &seg, tau);
+                for t in 0..4 {
+                    d[tau + t] = (e0 + e_lag[tau + t] - 2.0 * r[t]).max(0.0);
+                }
+                tau += 4;
+            }
+            while tau <= tau_max {
+                d[tau] = (e0 + e_lag[tau] - 2.0 * crate::lpc::dot(&seg[..w], &seg[tau..tau + w])).max(0.0);
+                tau += 1;
             }
             cmnd[0] = 1.0;
             let mut run = 0.0;
@@ -149,14 +209,18 @@ pub fn track_f0(pcm: &[f64], fs: u32) -> F0Track {
             if !tr.is_empty() {
                 let mut p = vec![0.0; tr.len()];
                 for (ti, &th) in thresholds.iter().enumerate() {
-                    let below: Vec<usize> = (0..tr.len()).filter(|&k| tr[k].1 < th).collect();
-                    let n = below.len();
+                    let n = tr.iter().filter(|t| t.1 < th).count();
                     if n == 0 {
                         continue;
                     }
-                    let norm = (1.0 - (-BOLTZMANN * n as f64).exp()).max(1e-300);
-                    for (rank, &k) in below.iter().enumerate() {
-                        p[k] += beta[ti] * (1.0 - (-BOLTZMANN).exp()) * (-BOLTZMANN * rank as f64).exp() / norm;
+                    let norm = if n < MAX_TROUGHS { norm_n[n] } else { (1.0 - (-BOLTZMANN * n as f64).exp()).max(1e-300) };
+                    let mut rank = 0usize;
+                    for (k, t) in tr.iter().enumerate() {
+                        if t.1 < th {
+                            let er = if rank < MAX_TROUGHS { e_rank[rank] } else { (-BOLTZMANN * rank as f64).exp() };
+                            p[k] += bc1[ti] * er / norm;
+                            rank += 1;
+                        }
                     }
                 }
                 let gmin = (0..tr.len())
@@ -192,15 +256,19 @@ pub fn track_f0(pcm: &[f64], fs: u32) -> F0Track {
     let lenter = lswitch + ltri[0];
     let u = n_bins; // index of the unvoiced state
     let ns = n_bins + 1;
+    // ltri over the signed distance -maxd..=maxd
+    let lt: Vec<f64> = (-maxd..=maxd).map(|k| ltri[k.unsigned_abs()]).collect();
     let mut delta = vec![f64::NEG_INFINITY; ns];
-    let mut back: Vec<Vec<u16>> = Vec::with_capacity(nfr);
-    let mut best_f: Vec<Vec<f64>> = Vec::with_capacity(nfr); // exact candidate frequency of the best candidate per bin
-    let obs = |fi: usize, out: &mut Vec<f64>, bf: &mut Vec<f64>| {
+    let mut back: Vec<u16> = Vec::with_capacity(nfr * ns);
+    let mut best_f: Vec<f64> = Vec::with_capacity(nfr * n_bins); // exact candidate frequency of the best candidate per bin
+    let ln_empty = (0.0f64 + 1e-12).ln(); // a bin without candidates
+    let obs = |fi: usize, out: &mut Vec<f64>, bf: &mut Vec<f64>, bp: &mut Vec<f64>| {
         out.clear();
         out.resize(ns, 0.0);
         bf.clear();
         bf.resize(n_bins, 0.0);
-        let mut bp = vec![0.0; n_bins];
+        bp.clear();
+        bp.resize(n_bins, 0.0);
         for &(b, p, f) in &cand[fi] {
             out[b] += p;
             if p > bp[b] {
@@ -210,50 +278,51 @@ pub fn track_f0(pcm: &[f64], fs: u32) -> F0Track {
         }
         out[u] = (1.0 - vprob[fi]).max(0.0) / n_bins as f64;
         for v in out.iter_mut() {
-            *v = (*v + 1e-12).ln();
+            *v = if *v == 0.0 { ln_empty } else { (*v + 1e-12).ln() };
         }
     };
     let mut o = Vec::new();
     let mut bf = Vec::new();
-    obs(0, &mut o, &mut bf);
+    let mut bp_scratch = Vec::new();
+    obs(0, &mut o, &mut bf, &mut bp_scratch);
     for s in 0..ns {
         delta[s] = o[s] - (ns as f64).ln();
     }
-    back.push(vec![0; ns]);
-    best_f.push(bf.clone());
+    back.extend(std::iter::repeat(0u16).take(ns));
+    best_f.extend_from_slice(&bf);
     let mut nd = vec![0.0; ns];
+    let mut dl = vec![0.0; n_bins];
+    let mut tmp = vec![0.0; n_bins.max(2 * maxd as usize + 1)];
     for fi in 1..nfr {
-        obs(fi, &mut o, &mut bf);
-        let mut bp = vec![0u16; ns];
+        obs(fi, &mut o, &mut bf, &mut bp_scratch);
+        for pb in 0..n_bins {
+            dl[pb] = delta[pb] + lstay;
+        }
+        let from_u = delta[u] + lenter;
         for b in 0..n_bins as isize {
             let lo = (b - maxd).max(0);
             let hi = (b + maxd).min(n_bins as isize - 1);
-            let mut best = delta[u] + lenter;
-            let mut arg = u as u16;
-            for pb in lo..=hi {
-                let v = delta[pb as usize] + lstay + ltri[(pb - b).unsigned_abs()];
-                if v > best {
-                    best = v;
-                    arg = pb as u16;
-                }
+            // v(pb) = delta[pb] + lstay + ltri[|pb - b|], pb = lo..=hi, after the entry from the unvoiced state
+            let len = (hi - lo + 1) as usize;
+            let (dls, lts) = (&dl[lo as usize..=hi as usize], &lt[(lo - b + maxd) as usize..(hi - b + maxd + 1) as usize]);
+            for ((t, &a), &c) in tmp[..len].iter_mut().zip(dls).zip(lts) {
+                *t = a + c;
             }
+            let (m, at) = first_argmax(&tmp[..len]);
+            let (best, arg) = if m > from_u { (m, (lo as usize + at) as u16) } else { (from_u, u as u16) };
             nd[b as usize] = best + o[b as usize];
-            bp[b as usize] = arg;
+            back.push(arg);
         }
-        let mut best = delta[u] + lstay + ltri[0];
-        let mut arg = u as u16;
+        let from_voiced = delta[u] + lstay + ltri[0];
         for pb in 0..n_bins {
-            let v = delta[pb] + lswitch + ltri[0];
-            if v > best {
-                best = v;
-                arg = pb as u16;
-            }
+            tmp[pb] = delta[pb] + lswitch + ltri[0];
         }
+        let (m, at) = first_argmax(&tmp[..n_bins]);
+        let (best, arg) = if m > from_voiced { (m, at as u16) } else { (from_voiced, u as u16) };
         nd[u] = best + o[u];
-        bp[u] = arg;
+        back.push(arg);
         delta.copy_from_slice(&nd);
-        back.push(bp);
-        best_f.push(bf.clone());
+        best_f.extend_from_slice(&bf);
     }
     let mut s = (0..ns)
         .max_by(|&a, &b| delta[a].partial_cmp(&delta[b]).unwrap())
@@ -261,14 +330,14 @@ pub fn track_f0(pcm: &[f64], fs: u32) -> F0Track {
     let mut path = vec![0usize; nfr];
     for fi in (0..nfr).rev() {
         path[fi] = s;
-        s = back[fi][s] as usize;
+        s = back[fi * ns + s] as usize;
     }
     let f0 = path
         .iter()
         .enumerate()
         .map(|(fi, &s)| {
             if s < n_bins {
-                let f = best_f[fi][s];
+                let f = best_f[fi * n_bins + s];
                 if f > 0.0 {
                     f
                 } else {

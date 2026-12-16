@@ -391,17 +391,22 @@
           differently.</span
         >
       </div>
-      <a
-        class="src"
-        href="https://github.com/vocalotl/vocalotl"
-        target="_blank"
-        rel="noreferrer"
-        >Source<ArrowUpRight size={14} aria-hidden="true" /><span
-          class="sr-only"
+      <span class="links">
+        <a
+          class="src"
+          href="https://github.com/vocalotl/vocalotl"
+          target="_blank"
+          rel="noreferrer"
+          >Source<ArrowUpRight size={14} aria-hidden="true" /><span
+            class="sr-only"
+          >
+            (opens in a new tab)</span
+          ></a
         >
-          (opens in a new tab)</span
-        ></a
-      >
+        <a class="src" href="./privacy.html" data-testid="privacy-link"
+          >Privacy</a
+        >
+      </span>
     </div>
   </section>
 </div>
@@ -535,6 +540,10 @@
   .src:hover {
     text-decoration: underline;
   }
+  .links {
+    display: inline-flex;
+    gap: var(--sp-4);
+  }
   @media (max-width: 639px) {
     .srow {
       flex-wrap: wrap;
@@ -548,7 +557,7 @@
     .srow > :global(.seg),
     .srow > :global(.badge),
     .srow > .ctl,
-    .src {
+    .links {
       margin-left: 52px;
     }
     .ctl {

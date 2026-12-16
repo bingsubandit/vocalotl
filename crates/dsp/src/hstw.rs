@@ -387,6 +387,11 @@ pub fn fit(r: &Rows, tm: &Templates, sel: &[usize], range: Option<(f64, f64)>) -
     let c: Vec<f64> = (0..=n)
         .map(|k| cost_at(r, tm, sel, lo + k as f64 * GRID_STEP, &mut buf))
         .collect();
+    Some(fit_from_costs(lo, &c, sel.len()))
+}
+
+/// The grid search of [`fit`] on the costs `c[k]` at theta `lo + k * GRID_STEP`.
+fn fit_from_costs(lo: f64, c: &[f64], n_sel: usize) -> HstwFit {
     let mut best = 0;
     for k in 0..c.len() {
         if c[k] < c[best] {
@@ -396,12 +401,12 @@ pub fn fit(r: &Rows, tm: &Templates, sel: &[usize], range: Option<(f64, f64)>) -
     let (k0, k1) = (best.saturating_sub(1), (best + 1).min(c.len() - 1));
     let th = lo + best as f64 * GRID_STEP;
     if k1 - k0 < 2 {
-        return Some(HstwFit {
+        return HstwFit {
             theta: th,
             curv_var: f64::NAN,
             cost: c[best],
-            n_frames: sel.len(),
-        });
+            n_frames: n_sel,
+        };
     }
     let (p, q, s) = (c[k0], c[best], c[k1]);
     let den = p - 2.0 * q + s;
@@ -410,12 +415,44 @@ pub fn fit(r: &Rows, tm: &Templates, sel: &[usize], range: Option<(f64, f64)>) -
     } else {
         (0.0, f64::NAN)
     };
-    Some(HstwFit {
+    HstwFit {
         theta: th + d.clamp(-1.0, 1.0) * GRID_STEP,
         curv_var: cv,
         cost: q,
-        n_frames: sel.len(),
-    })
+        n_frames: n_sel,
+    }
+}
+
+/// Cost of every frame of `Rows` on the theta grid of one `range`, computed once, for many fits over the same grid with different frame
+/// selections (the token bootstrap: every draw fits on the same grid, and a frame's cost at a theta does not depend on the draw).
+/// `fit` gives exactly what [`fit`] gives for the same rows, selection and range: the same per-frame costs summed in the same order.
+pub struct GridCosts {
+    lo: f64,
+    /// `tab[k][i]`: cost of span `i` at theta `lo + k * GRID_STEP`.
+    tab: Vec<Vec<f64>>,
+}
+
+impl GridCosts {
+    pub fn new(r: &Rows, tm: &Templates, range: (f64, f64)) -> GridCosts {
+        let (lo, hi) = range;
+        let n = ((hi - lo) / GRID_STEP).round() as usize;
+        let mut buf = Vec::new();
+        let tab = (0..=n)
+            .map(|k| {
+                let th = lo + k as f64 * GRID_STEP;
+                r.spans.iter().map(|&sp| frame_cost(r, sp, tm, th, &mut buf)).collect()
+            })
+            .collect();
+        GridCosts { lo, tab }
+    }
+
+    pub fn fit(&self, sel: &[usize]) -> Option<HstwFit> {
+        if sel.is_empty() {
+            return None;
+        }
+        let c: Vec<f64> = self.tab.iter().map(|t| sel.iter().map(|&i| t[i]).sum()).collect();
+        Some(fit_from_costs(self.lo, &c, sel.len()))
+    }
 }
 
 /// theta of all frames of the given tokens (all of `r`'s spans of tokens in `tok_sel`).
