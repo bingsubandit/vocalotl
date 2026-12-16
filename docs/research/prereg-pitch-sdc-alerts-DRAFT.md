@@ -87,3 +87,10 @@ Aggregates only: no clip ids, client ids or per-speaker values.
 3. **Locked set:** the fold-4 remainder (75 speakers) is accepted. Its per-speaker cues were used in M3 fits, but its session-to-session differences never were.
 4. **No pitch-rise flag** in resonance alerts (owner decision, 2026-12-15: those sessions count).
 5. **Order:** dev counts (gap 2) come from the same run's private session table and are published as aggregates. Then dev results and final predictions go in as an amendment, committed before the locked set is scored once.
+
+## Session counts (2026-12-16, `cv-session-lists` run 49710958192; aggregates only)
+Eligible speakers (at least 2 sessions of at least 12 clips, rules above), F / M:
+- fold 0: 33 / 110; fold 1: 32 / 105; fold 2: 32 / 97; fold 3: 25 / 84. Dev total: 518 (122 F, 396 M).
+- fold 4: 23 F / 82 M eligible; minus the 15 F and 15 M of the M3b test list, the locked set is 8 F / 67 M = 75, as planned.
+- Most speakers drop for having fewer than 2 such sessions (for example fold 0: 231 of 264 F, 736 of 846 M).
+The per-speaker table and both lists stay in the private release `cv-sessions`.
