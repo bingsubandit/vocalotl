@@ -190,14 +190,20 @@ class RangeFile(io.RawIOBase):
                     "User-Agent": "vocalotl-extract",
                 },
             )
-            for t in range(6):
+            want = min(a + self.BLOCK, self.size) - a
+            # The datashare server stalls or answers short or with a non-range body under load: check the length, retry for up to about 10 min.
+            for t in range(12):
                 try:
-                    self.cache[b] = urllib.request.urlopen(req, timeout=120).read()
+                    data = urllib.request.urlopen(req, timeout=120).read()
+                    if len(data) != want:
+                        raise IOError(f"block {b}: got {len(data)} bytes, want {want}")
+                    self.cache[b] = data
                     break
-                except Exception:
-                    if t == 5:
+                except Exception as e:
+                    print(f"RangeFile block retry {t + 1}: {type(e).__name__}", file=sys.stderr)
+                    if t == 11:
                         raise
-                    time.sleep(2**t)
+                    time.sleep(min(60, 2**t))
         return self.cache[b]
 
     def read(self, n=-1):
