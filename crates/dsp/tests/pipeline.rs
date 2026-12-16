@@ -195,6 +195,12 @@ fn api_scale_method_2_is_fuse_and_matches_the_m3b_path() {
     let refs: Vec<_> = toks.iter().collect();
     let r = models.full(&refs, 100, 7);
     assert!((r.fuse.exp() - s).abs() < 1e-6, "analyze fuse {s} vs m3b {}", r.fuse.exp());
+    // the reduced reading analyze uses (no token-weighted estimators, per-token and per-frame work shared by the draws) is the same, bit for bit
+    let rf = models.full_fuse(&refs, 100, 7);
+    let bits = |r: &vocalotl_dsp::m3b::Reading| {
+        [r.m0, r.hs, r.lam, r.sd_m0, r.sd_hs, r.corr, r.fuse, r.neff_ceil, r.ceil, r.n_tokens as f64].map(f64::to_bits)
+    };
+    assert_eq!(bits(&r), bits(&rf), "full_fuse differs from full");
 }
 
 #[test]

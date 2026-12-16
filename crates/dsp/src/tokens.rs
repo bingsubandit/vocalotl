@@ -61,12 +61,36 @@ pub struct Token {
 }
 
 pub fn extract_tokens(pcm: &[f32], fs: u32, ivs: &[TokenIn], min_dur: f64) -> Vec<Token> {
+    extract_tokens_with(pcm, fs, ivs, min_dur, None, &[])
+}
+
+/// Formants of one interval at each of the five M0 `CEILINGS`, in f32 (the `Token::formants` layout).
+pub type KnownFormants = Vec<Vec<[f32; 3]>>;
+
+/// [`extract_tokens`] with work the caller already did: `f0` = the F0 track of exactly this `pcm` (else it is tracked here) and
+/// `known[i]` = the DAP (order 10) formants of interval `i` at the `CEILINGS`, when the caller tracked the very same segment with the
+/// same F0 frames (the values are the ones this function would compute, so nothing changes).
+pub fn extract_tokens_with(
+    pcm: &[f32],
+    fs: u32,
+    ivs: &[TokenIn],
+    min_dur: f64,
+    f0: Option<&crate::f0::F0Track>,
+    known: &[Option<KnownFormants>],
+) -> Vec<Token> {
     let x: Vec<f64> = pcm.iter().map(|&v| v as f64).collect();
-    let f0 = track_f0(&x, fs);
+    let f0_own;
+    let f0 = match f0 {
+        Some(t) => t,
+        None => {
+            f0_own = track_f0(&x, fs);
+            &f0_own
+        }
+    };
     let mut tracker = Tracker::default();
     let mut hs = HarmonicScratch::default();
     let mut out = Vec::new();
-    for iv in ivs {
+    for (ii, iv) in ivs.iter().enumerate() {
         let (a, b) = (
             (iv.start * fs as f64) as usize,
             ((iv.end * fs as f64) as usize).min(x.len()),
@@ -76,17 +100,20 @@ pub fn extract_tokens(pcm: &[f32], fs: u32, ivs: &[TokenIn], min_dur: f64) -> Ve
         }
         let seg = &x[a..b];
         let dur = seg.len() as f64 / fs as f64;
-        let f0s = token_f0(&f0, iv.start, dur);
+        let f0s = token_f0(f0, iv.start, dur);
         if !f0s.iter().any(|v| v.is_finite()) {
             continue;
         }
-        let formants: Vec<Vec<[f32; 3]>> = CEILINGS
-            .iter()
-            .map(|&c| {
-                let tr = tracker.track(seg, fs, c, Method::Dap, 10, &f0s);
-                tr.f.iter().map(|f| [f[0] as f32, f[1] as f32, f[2] as f32]).collect()
-            })
-            .collect();
+        let formants: Vec<Vec<[f32; 3]>> = match known.get(ii).and_then(|k| k.as_ref()) {
+            Some(k) => k.clone(),
+            None => CEILINGS
+                .iter()
+                .map(|&c| {
+                    let tr = tracker.track(seg, fs, c, Method::Dap, 10, &f0s);
+                    tr.f.iter().map(|f| [f[0] as f32, f[1] as f32, f[2] as f32]).collect()
+                })
+                .collect(),
+        };
         let times = frame_times(dur);
         let mut frames = Vec::new();
         for (i, t) in times.iter().enumerate() {

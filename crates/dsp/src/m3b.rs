@@ -171,6 +171,40 @@ pub fn m0avg(tokens: &[&Token], nm: &Norms, tw: Option<&[f64]>) -> Option<M0> {
     }
 }
 
+/// Residuals of every token at every ceiling, computed once, for `m0avg` over many selections of the same tokens (the bootstrap).
+pub struct TokenResiduals {
+    d: Vec<Vec<Vec<f64>>>,
+    has_norm: Vec<bool>,
+}
+
+impl TokenResiduals {
+    pub fn new(tokens: &[&Token], nm: &Norms) -> TokenResiduals {
+        TokenResiduals {
+            d: residuals(tokens, nm),
+            has_norm: tokens.iter().map(|t| nm.index(&t.label).is_some()).collect(),
+        }
+    }
+
+    /// `m0avg(tokens[idx], nm, None)` (the draw `idx` may repeat tokens).
+    pub fn m0avg(&self, idx: &[usize]) -> Option<M0> {
+        let n = idx.iter().filter(|&&i| self.has_norm[i]).count();
+        if n < 3 {
+            return None;
+        }
+        let r: Residuals = self
+            .d
+            .iter()
+            .map(|c| idx.iter().map(|&i| c[i].as_slice()).collect())
+            .collect();
+        let e = estimate(&AveragedFitCriterion, &r);
+        e.log_s.is_finite().then_some(M0 {
+            log_s: e.log_s,
+            best: e.best,
+            weights: e.weights,
+        })
+    }
+}
+
 /// Per-token median residual at ceiling `c` minus `log_s` (the token's own deviation from the reading), NaN if none.
 pub fn token_dev(tokens: &[&Token], nm: &Norms, c: usize, log_s: f64) -> Vec<f64> {
     let d = residuals(tokens, nm);
@@ -661,6 +695,60 @@ impl Models {
             lamw,
             fuse: lam * m0v + (1.0 - lam) * hs,
             fusew: lamw * m0wv + (1.0 - lamw) * hsw,
+            sd_m0,
+            sd_hs,
+            corr,
+            neff_ceil: m0
+                .as_ref()
+                .map_or(f64::NAN, |e| 1.0 / e.weights.iter().map(|w| w * w).sum::<f64>()),
+            ceil: m0.as_ref().map_or(f64::NAN, |e| CEILINGS[e.best]),
+            mf: f64::NAN,
+        }
+    }
+
+    /// [`Models::full`] reduced to what the unweighted fuse reading uses (`m0`, `hs`, `lam`, `sd_m0`, `sd_hs`, `corr`, `fuse`, `neff_ceil`,
+    /// `ceil`, `n_tokens`; the token-weighted fields stay NaN or default), with the per-token residuals and the per-frame HSTW costs of
+    /// the bootstrap grid computed once instead of per draw. Same draws, same values.
+    pub fn full_fuse(&self, toks: &[&Token], boot: usize, seed: u64) -> Reading {
+        let rows = hstw::build_rows(toks, &self.tmpl, None);
+        let all_tok: Vec<usize> = (0..toks.len()).collect();
+        let all_sp = hstw::spans_of(&rows, &all_tok);
+        let res = TokenResiduals::new(toks, &self.norms);
+        let m0 = res.m0avg(&all_tok);
+        let hs = self.hs_one(&rows, &all_sp, None);
+        let m0v = m0.as_ref().map_or(f64::NAN, |e| e.log_s);
+        let mut rng = Rng(seed);
+        let (mut a, mut b) = (vec![], vec![]);
+        if m0v.is_finite() && hs.is_finite() {
+            let grid = hstw::GridCosts::new(&rows, &self.tmpl, (hs - 0.12, hs + 0.12));
+            for _ in 0..boot {
+                let idx: Vec<usize> = (0..toks.len()).map(|_| rng.below(toks.len())).collect();
+                let sel = hstw::spans_of(&rows, &idx);
+                let (x, y) = (res.m0avg(&idx).map(|e| e.log_s), grid.fit(&sel).map(|f| f.theta));
+                if let (Some(x), Some(y)) = (x, y) {
+                    a.push(x);
+                    b.push(y);
+                }
+            }
+        }
+        let (mut lam, mut sd_m0, mut sd_hs, mut corr) = (0.5, f64::NAN, f64::NAN, f64::NAN);
+        if a.len() > 8 {
+            let (va, vb, c) = var_cov(&a, &b);
+            lam = blue(va, vb, c);
+            sd_m0 = va.sqrt();
+            sd_hs = vb.sqrt();
+            corr = c / (va * vb).sqrt();
+        }
+        Reading {
+            n_tokens: toks.len(),
+            m0: m0v,
+            hs,
+            m0w: f64::NAN,
+            hsw: f64::NAN,
+            lam,
+            lamw: 0.5,
+            fuse: lam * m0v + (1.0 - lam) * hs,
+            fusew: f64::NAN,
             sd_m0,
             sd_hs,
             corr,

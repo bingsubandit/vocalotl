@@ -270,6 +270,17 @@ const FUSE_BOOT: usize = 100;
 /// fuse (unweighted BLUE blend of m0avg and HSTW) of the recording: (log-scale reading, scale, 95% interval of the scale).
 /// None when there are too few usable tokens, no HSTW fit or no finite bootstrap spread.
 pub fn fuse_reading(pcm: &[f32], fs: u32, req: &Request) -> Option<(crate::m3b::Reading, f64, (f64, f64))> {
+    fuse_reading_with(pcm, fs, req, None, &[])
+}
+
+/// [`fuse_reading`] with the F0 track of `pcm` and the formants of intervals that `analyze` already has (see `tokens::extract_tokens_with`).
+fn fuse_reading_with(
+    pcm: &[f32],
+    fs: u32,
+    req: &Request,
+    f0: Option<&F0Track>,
+    known: &[Option<crate::tokens::KnownFormants>],
+) -> Option<(crate::m3b::Reading, f64, (f64, f64))> {
     let models = crate::m3b::Models::from_json(FUSE_MODELS).ok()?;
     // Unweighted fuse uses only label, start and end; the covariates (stress, aligner confidence, neighbour classes, utterance,
     // session, half) feed the weighted variant (fusew) only and stay at their unknown defaults.
@@ -289,12 +300,12 @@ pub fn fuse_reading(pcm: &[f32], fs: u32, req: &Request) -> Option<(crate::m3b::
             half: 0,
         })
         .collect();
-    let toks = crate::tokens::extract_tokens(pcm, fs, &ivs, FUSE_MIN_DUR);
+    let toks = crate::tokens::extract_tokens_with(pcm, fs, &ivs, FUSE_MIN_DUR, f0, known);
     if toks.is_empty() {
         return None;
     }
     let refs: Vec<&crate::tokens::Token> = toks.iter().collect();
-    let r = models.full(&refs, FUSE_BOOT, req.seed);
+    let r = models.full_fuse(&refs, FUSE_BOOT, req.seed);
     let (l, a, b) = (r.lam, r.sd_m0, r.sd_hs);
     let var = l * l * a * a + (1.0 - l) * (1.0 - l) * b * b + 2.0 * l * (1.0 - l) * r.corr * a * b;
     if !(r.fuse.is_finite() && var.is_finite() && var >= 0.0) {
@@ -322,21 +333,29 @@ pub fn analyze(pcm: &[f32], fs: u32, req: &Request, crit: &dyn CeilingCriterion)
     } else {
         crate::hum::detect(pcm, fs, &pause_iv)
     };
-    let clean_pcm: Option<Vec<f32>> = match &req.f0_pcm {
-        Some(c) => Some(c.clone()),
-        None if hum.found() => Some(crate::hum::remove(pcm, fs, &hum)),
-        None => None,
+    let clean_own: Option<Vec<f32>> = if req.f0_pcm.is_none() && hum.found() {
+        Some(crate::hum::remove(pcm, fs, &hum))
+    } else {
+        None
     };
-    let f0_clean = clean_pcm
-        .as_ref()
-        .map(|c| track_f0(&c.iter().map(|&v| v as f64).collect::<Vec<_>>(), fs));
+    let clean_pcm: Option<&[f32]> = req.f0_pcm.as_deref().or(clean_own.as_deref());
+    // The hum-free audio is very often the recording itself (no hum found): the same samples give the same track, so track once.
+    let clean_is_raw = clean_pcm.map_or(false, |c| {
+        c.len() == pcm.len() && c.iter().zip(pcm).all(|(a, b)| a.to_bits() == b.to_bits())
+    });
+    let f0_clean_own: Option<F0Track> = match clean_pcm {
+        Some(c) if !clean_is_raw => Some(track_f0(&c.iter().map(|&v| v as f64).collect::<Vec<_>>(), fs)),
+        _ => None,
+    };
+    let f0_clean: Option<&F0Track> = match clean_pcm {
+        Some(_) if clean_is_raw => Some(&f0),
+        _ => f0_clean_own.as_ref(),
+    };
     let f0_all = f0.summary();
     let f0_gated_raw = f0.summary_gated(&mask);
-    let f0_gated_clean = f0_clean
-        .as_ref()
-        .map_or_else(|| f0_gated_raw.clone(), |t| t.summary_gated(&mask));
+    let f0_gated_clean = f0_clean.map_or_else(|| f0_gated_raw.clone(), |t| t.summary_gated(&mask));
     let f0_track_hz = if req.f0_track {
-        let t = f0_clean.as_ref().unwrap_or(&f0);
+        let t = f0_clean.unwrap_or(&f0);
         Some(
             t.f0.iter()
                 .enumerate()
@@ -401,7 +420,36 @@ pub fn analyze(pcm: &[f32], fs: u32, req: &Request, crit: &dyn CeilingCriterion)
     let mut criterion = crit.name();
     let mut scale_m0avg = None;
     if req.scale_method == 2 {
-        if let Some((_, s, ci)) = fuse_reading(pcm, fs, req) {
+        // Intervals this analysis tracked at the same five ceilings with the same method and order: the fuse reading needs the same
+        // formants of the same segments (same F0 frames), so it takes them from here instead of tracking again.
+        let known: Vec<Option<crate::tokens::KnownFormants>> =
+            if req.method == Method::Dap && req.order == 10 && req.ceilings.as_slice() == CEILINGS.as_slice() {
+                let mut seg_of: Vec<Option<usize>> = vec![None; req.intervals.len()];
+                let mut j = 0;
+                for (k, iv) in req.intervals.iter().enumerate() {
+                    let (a, b) = ((iv.start * fs as f64) as usize, ((iv.end * fs as f64) as usize).min(x.len()));
+                    if crate::norms::find(&req.norms, &iv.label).is_some() && iv.end - iv.start >= req.min_dur && b > a {
+                        seg_of[k] = Some(j);
+                        j += 1;
+                    }
+                }
+                seg_of
+                    .iter()
+                    .map(|sj| {
+                        sj.map(|j| {
+                            cands
+                                .iter()
+                                .map(|c| {
+                                    c.tokens[j].track.f.iter().map(|f| [f[0] as f32, f[1] as f32, f[2] as f32]).collect()
+                                })
+                                .collect()
+                        })
+                    })
+                    .collect()
+            } else {
+                vec![]
+            };
+        if let Some((_, s, ci)) = fuse_reading_with(pcm, fs, req, Some(&f0), &known) {
             scale_m0avg = Some(scale.s);
             // The fuse interval comes straight from the bootstrap, with no m0avg inflation (inflation 1, raw = reported).
             scale.s = s;
