@@ -1,0 +1,186 @@
+M3 test 1: locked in-distribution fold (core, voice-quality package, challenger)
+==============================================================================
+FROZEN.json sha256 4883abd3f91a73f9cb4bd7931f5b545be0847ff60ad2bcf9a3e8189a44a477e1
+config sha256 5f92ed2c07ae3196; cue table version v3
+Aggregates only; no per-speaker rows. Scored once. Core model reported as it comes out; nothing here is re-tuned.
+input cues/commonvoice.v3 sha256 5f1aca0e5d7e75e66fd30253f5cd3a404d5912b6c29ddcecfdb86e64e33b701c
+input cues/librispeech.v3 sha256 0a4e989abf989639bfa1efa95823a4403c21b2c699b1b5fcbc4d667a651599a3
+input cues/vctk.v3 sha256 ee6fcd7a1fb0c317083becc55e88567c2cc1b312bac7ab2ea809a77af75fdb93
+input splits/m3_speakers.json sha256 92f19217247030e5cfd580a9d13e7ad1f1b3794962f7b547ea9560cbc1aba628
+input splits/m3_speakers_commonvoice.json sha256 dfc0c3bf7400ea38dd5f5c5171e1ec5e8f50a829ecbf0b8714436e2f723b35b9
+
+Speakers scored (locked fold, after exclusions):
+  commonvoice  F   225
+  commonvoice  M   722
+  librispeech  F   141
+  librispeech  M   162
+  vctk         F     3
+  vctk         M     1
+Missing cues (share of speakers; marginalised by the model):
+  commonvoice  f0_med=0.000  f0_p90=0.000  f0_sd=0.000  ln_s=0.000  f2n=0.000  ln_speak=0.032  vdisp=0.001
+  librispeech  f0_med=0.000  f0_p90=0.000  f0_sd=0.000  ln_s=0.000  f2n=0.000  ln_speak=0.013  vdisp=0.000
+  vctk         f0_med=0.000  f0_p90=0.000  f0_sd=0.000  ln_s=0.000  f2n=0.000  ln_speak=0.000  vdisp=0.000
+
+Core model
+------------------------------------------------------------------------------
+  all                        n=1254  n_F=369  n_M=885  auc=0.993  logloss_cb=0.089  brier=0.021  brier_cb=0.020  ece=0.026  less_certain=0.012
+  all, P(true class) not label n=1254  n_F=369  n_M=885  auc=0.992  logloss_cb=0.131  brier=0.021  brier_cb=0.020  ece=0.020  less_certain=0.012
+  commonvoice                n=947  n_F=225  n_M=722  auc=0.992  logloss_cb=0.097  brier=0.025  brier_cb=0.022  ece=0.033  less_certain=0.013
+  librispeech                n=303  n_F=141  n_M=162  auc=0.993  logloss_cb=0.054  brier=0.011  brier_cb=0.011  ece=0.012  less_certain=0.010
+  vctk                       n=4 (nF=3 nM=1): count only, fewer than 5 speakers
+
+Calibration after reweighting each corpus to 50/50 classes (prior stays 0.5), beside the unweighted values
+  all            unweighted: ECE=0.026 Brier=0.021 | 50/50 per corpus: ECE=0.013 Brier=0.020 logloss=0.086
+  commonvoice    unweighted: ECE=0.033 Brier=0.025 | 50/50 per corpus: ECE=0.015 Brier=0.022 logloss=0.097
+  librispeech    unweighted: ECE=0.012 Brier=0.011 | 50/50 per corpus: ECE=0.012 Brier=0.011 logloss=0.054
+
+Reliability (all speakers, 10 bins of P(F))
+    bin      n   mean_p observed
+      0    834    0.019    0.004
+      1     13    0.132    0.154
+      2      7    0.251    0.000
+      3      7    0.345    0.143
+      4      3    0.444    0.000
+      5      8    0.566    0.250
+      6      6    0.630    0.333
+      7      2    0.733    1.000
+      8     12    0.864    0.583
+      9    362    0.984    0.967
+
+Observed F rate in the M3c P(F) bands (cut-points 0.10, 0.35, 0.65, 0.90)
+    P(F) band           n mean P(F)     obs F obs F (50/50)
+    [0.00, 0.10)    834     0.019     0.004     0.009
+    [0.10, 0.35)     25     0.204     0.120     0.257
+    [0.35, 0.65)     17     0.535     0.176     0.345
+    [0.65, 0.90)     16     0.822     0.625     0.826
+    [0.90, 1.00]    362     0.984     0.967     0.987
+
+Typicality: share flagged less certain 0.0120 (F 0.0054, M 0.0147)
+
+LibriTTS-P graded check, core (Spearman of P(F) log odds with the listener femininity sum)
+  group                 n      rho  95% CI               distinct sums
+  all annotated       299    0.834  [0.797, 0.862]  9
+  label F             139    0.110  [-0.080, 0.289]  6
+  label M             160    0.405  [0.247, 0.533]  3
+
+Core + voice quality (frozen package)
+------------------------------------------------------------------------------
+  all                        n=1254  n_F=369  n_M=885  auc=0.988  logloss_cb=0.100  brier=0.023  brier_cb=0.023  ece=0.024  less_certain=0.016
+  commonvoice                n=947  n_F=225  n_M=722  auc=0.982  logloss_cb=0.114  brier=0.026  brier_cb=0.027  ece=0.029  less_certain=0.017
+  librispeech                n=303  n_F=141  n_M=162  auc=0.992  logloss_cb=0.063  brier=0.015  brier_cb=0.015  ece=0.018  less_certain=0.013
+  vctk                       n=4 (nF=3 nM=1): count only, fewer than 5 speakers
+  LibriTTS-P graded check, core + voice quality:
+  group                 n      rho  95% CI               distinct sums
+  all annotated       299    0.832  [0.795, 0.859]  9
+  label F             139    0.072  [-0.111, 0.249]  6
+  label M             160    0.411  [0.251, 0.540]  3
+  paired comparison (descriptive here; the voice-quality rule is applied on EARS):
+  n=1254, 1000 speaker-bootstrap resamples; delta = core+vq minus core
+  class-balanced log loss: core 0.0885, core+vq 0.1002, delta +0.0117 [-0.0017, +0.0273]
+  ECE (10 bins): core 0.0255, core+vq 0.0240, delta -0.0016 [-0.0057, +0.0031]
+
+Challenger (frozen ECAPA-TDNN embedding head) and the section 8 rule
+------------------------------------------------------------------------------
+  speakers with an embedding 1254 of 1254 (without: 0)
+  challenger, all            n=1254  n_F=369  n_M=885  auc=0.997  logloss_cb=0.074  brier=0.017  brier_cb=0.018  ece=0.024
+  core, same speakers        n=1254  n_F=369  n_M=885  auc=0.993  logloss_cb=0.089  brier=0.021  brier_cb=0.020  ece=0.026
+  challenger commonvoice     n=947  n_F=225  n_M=722  auc=0.996  logloss_cb=0.089  brier=0.019  brier_cb=0.023  ece=0.021
+  challenger librispeech     n=303  n_F=141  n_M=162  auc=1.000  logloss_cb=0.047  brier=0.009  brier_cb=0.009  ece=0.039
+  vctk                       n=4 (nF=3 nM=1): count only, fewer than 5 speakers
+  challenger all unweighted: ECE=0.024 Brier=0.017 | 50/50 per corpus: ECE=0.024 Brier=0.020 logloss=0.080
+  n=1254, 1000 speaker-bootstrap resamples; delta = challenger minus core
+  class-balanced log loss: core 0.0885, challenger 0.0741, delta -0.0144 [-0.0453, +0.0105]
+  ECE (10 bins): core 0.0255, challenger 0.0235, delta -0.0020 [-0.0089, +0.0086]
+  per-group delta class-balanced log loss (groups of 5 or more speakers):
+    grouping     group                          n  delta [95% CI]
+    label        F                            369  -0.0027 [-0.0626, +0.0420]
+    label        M                            885  -0.0262 [-0.0479, -0.0069]
+    corpus       commonvoice                  947  -0.0079 [-0.0361, +0.0191]
+    corpus       librispeech                  303  -0.0065 [-0.0772, +0.0393]
+    age band     fifties                       66  +0.0415 [-0.0640, +0.1573]
+    age band     fourties                     110  -0.0884 [-0.2628, +0.0137]
+    age band     seventies                     15  +0.0027 [-0.1439, +0.0861]
+    age band     sixties                       52  -0.0066 [-0.1772, +0.1051]
+    age band     teens                        110  -0.0080 [-0.0927, +0.0686]
+    age band     thirties                     188  +0.0433 [-0.0032, +0.1114]
+    age band     twenties                     407  -0.0165 [-0.0363, +0.0018]
+    age band     unknown                      306  -0.0063 [-0.0768, +0.0388]
+    accent       england english              150  -0.0130 [-0.1442, +0.1076]
+    accent       india and south asia (indi   124  -0.0038 [-0.0636, +0.0637]
+    accent       other (<50)                   87  -0.0375 [-0.1078, +0.0152]
+    accent       united states english        590  +0.0010 [-0.0324, +0.0302]
+    accent       unknown                      303  -0.0065 [-0.0772, +0.0393]
+    F0 band      145-165 Hz                   100  +0.0209 [-0.0885, +0.1510]
+    F0 band      <145 Hz                      791  -0.9916 [-4.1660, +0.1504]
+    F0 band      >=165 Hz                     363  -0.4296 [-0.6517, -0.2233]
+    SNR band     15-25 dB                     560  +0.0052 [-0.0237, +0.0319]
+    SNR band     <15 dB                       105  -0.1817 [-0.4862, -0.0078]
+    SNR band     >=25 dB                      586  -0.0031 [-0.0318, +0.0230]
+  section 8 rule: delta log loss CI below 0: False; delta ECE upper bound <= 0.01: True; groups with CI above 0: 0 -> would ship: False
+
+Group reports, core (95% speaker-bootstrap CIs, 200 resamples; groups under 5 speakers are counts only)
+  label (sex)
+    group                            n    nF    nM  AUC [95% CI]           logloss_cb [95% CI]    Brier [95% CI]         ECE [95% CI]          
+    F                              369   369     0    nan [  nan,  nan]    0.082 [0.039,0.149]    0.016 [0.006,0.030]    0.037 [0.026,0.049]   
+    M                              885     0   885    nan [  nan,  nan]    0.095 [0.072,0.127]    0.023 [0.014,0.031]    0.050 [0.041,0.060]   
+  corpus
+    group                            n    nF    nM  AUC [95% CI]           logloss_cb [95% CI]    Brier [95% CI]         ECE [95% CI]          
+    commonvoice                    947   225   722  0.992 [0.987,0.997]    0.097 [0.071,0.126]    0.025 [0.017,0.035]    0.033 [0.026,0.044]   
+    librispeech                    303   141   162  0.993 [0.976,1.000]    0.054 [0.013,0.116]    0.011 [0.004,0.021]    0.012 [0.008,0.025]   
+    vctk                             4  (fewer than 5 speakers: count only)
+  age band
+    group                            n    nF    nM  AUC [95% CI]           logloss_cb [95% CI]    Brier [95% CI]         ECE [95% CI]          
+    fifties                         66    25    41  0.998 [0.989,1.000]    0.084 [0.033,0.166]    0.025 [0.002,0.060]    0.053 [0.029,0.091]   
+    fourties                       110    23    87  0.988 [0.966,0.999]    0.183 [0.048,0.351]    0.039 [0.010,0.081]    0.037 [0.010,0.082]   
+    seventies                       15     4    11  1.000 [1.000,1.000]    0.107 [0.021,0.339]    0.017 [0.000,0.050]    0.060 [0.020,0.121]   
+    sixties                         52    24    28  0.999 [0.991,1.000]    0.122 [0.032,0.351]    0.023 [0.001,0.060]    0.033 [0.020,0.081]   
+    teens                          110    32    78  0.975 [0.945,1.000]    0.174 [0.095,0.271]    0.063 [0.028,0.099]    0.091 [0.049,0.138]   
+    thirties                       188    32   156  1.000 [0.999,1.000]    0.036 [0.024,0.053]    0.005 [0.001,0.011]    0.026 [0.022,0.036]   
+    twenties                       407    86   321  0.998 [0.996,1.000]    0.074 [0.045,0.114]    0.020 [0.010,0.031]    0.037 [0.029,0.052]   
+    unknown                        306   143   163  0.993 [0.978,1.000]    0.053 [0.013,0.124]    0.011 [0.003,0.020]    0.012 [0.007,0.026]   
+  accent group
+    group                            n    nF    nM  AUC [95% CI]           logloss_cb [95% CI]    Brier [95% CI]         ECE [95% CI]          
+    england english                150    31   119  0.988 [0.972,1.000]    0.161 [0.043,0.311]    0.031 [0.007,0.055]    0.033 [0.016,0.065]   
+    india and south asia (india,   124    15   109  0.996 [0.986,1.000]    0.094 [0.048,0.146]    0.037 [0.015,0.064]    0.076 [0.054,0.110]   
+    other (<50)                     87    18    69  0.996 [0.984,1.000]    0.093 [0.038,0.165]    0.034 [0.009,0.077]    0.050 [0.024,0.094]   
+    united states english          590   164   426  0.993 [0.984,0.998]    0.080 [0.052,0.116]    0.019 [0.010,0.029]    0.025 [0.019,0.036]   
+    unknown                        303   141   162  0.993 [0.978,1.000]    0.054 [0.011,0.134]    0.011 [0.004,0.020]    0.012 [0.007,0.026]   
+  F0 band (median, Hz)
+    group                            n    nF    nM  AUC [95% CI]           logloss_cb [95% CI]    Brier [95% CI]         ECE [95% CI]          
+    145-165 Hz                     100    28    72  0.991 [0.974,1.000]    0.152 [0.107,0.202]    0.048 [0.025,0.074]    0.077 [0.061,0.122]   
+    <145 Hz                        791     4   787  0.744 [0.138,0.997]    1.521 [0.185,4.196]    0.007 [0.003,0.011]    0.023 [0.020,0.029]   
+    >=165 Hz                       363   337    26  0.921 [0.853,0.972]    0.923 [0.665,1.209]    0.046 [0.027,0.067]    0.035 [0.016,0.060]   
+  SNR band
+    group                            n    nF    nM  AUC [95% CI]           logloss_cb [95% CI]    Brier [95% CI]         ECE [95% CI]          
+    15-25 dB                       560   175   385  0.994 [0.988,0.998]    0.083 [0.054,0.119]    0.021 [0.012,0.032]    0.028 [0.020,0.040]   
+    <15 dB                         105    32    73  0.967 [0.892,1.000]    0.214 [0.044,0.530]    0.031 [0.008,0.064]    0.038 [0.021,0.075]   
+    >=25 dB                        586   162   424  0.997 [0.994,1.000]    0.070 [0.043,0.104]    0.020 [0.011,0.029]    0.026 [0.017,0.036]   
+    missing                          3  (fewer than 5 speakers: count only)
+
+Predictions (Amendment 2, item 8) next to outcomes
+------------------------------------------------------------------------------
+  Common Voice AUC >= 0.96                                       met      AUC 0.992
+  Common Voice class-balanced log loss 0.12-0.22                 NOT met  ll_cb 0.0969
+  LibriSpeech AUC >= 0.99                                        met      AUC 0.993
+  LibriSpeech class-balanced log loss 0.015-0.06                 met      ll_cb 0.0538
+  50/50-reweighted ECE <= 0.03 overall                           met      ECEw 0.0127
+  LibriTTS-P Spearman > 0 within label F                         met      rho 0.110
+  LibriTTS-P Spearman > 0 within label M                         met      rho 0.405
+
+Sensitivity fits (section 9; refitted on dev only, scored here; reported, never selected on)
+------------------------------------------------------------------------------
+  eps = 1% everywhere (cue-supported rate; LibriSpeech too): n=1254
+    reference core        ll_cb 0.0885 ECE 0.0255 ECEw 0.0127 AUC 0.9930
+    sensitivity fit       ll_cb 0.0838 ECE 0.0212 ECEw 0.0049 AUC 0.9918
+  no /s/ cues (ln_speak removed): n=1254
+    reference core        ll_cb 0.0885 ECE 0.0255 ECEw 0.0127 AUC 0.9930
+    sensitivity fit       ll_cb 0.0917 ECE 0.0255 ECEw 0.0121 AUC 0.9927
+  hum-flagged speakers dropped from fit and score: n=1043
+    reference core        ll_cb 0.0869 ECE 0.0302 ECEw 0.0145 AUC 0.9940
+    sensitivity fit       ll_cb 0.0892 ECE 0.0340 ECEw 0.0128 AUC 0.9935
+    (R4 detection flag; dropped 211 of 1254 scored and 1337 of 7468 dev speakers; flags exist for LibriSpeech and VCTK only, so none are dropped in other corpora)
+  age post-stratification (weighted fit on dev, weighted scores; Kish n 878, 944 speakers with weight != 1): n=1254
+    reference core        ll_cb 0.0989 ECE 0.0264 ECEw 0.0114 AUC   nan
+    sensitivity fit       ll_cb 0.1016 ECE 0.0312 ECEw 0.0103 AUC   nan
+
+summary: {"auc": 0.9930457948647283, "d_ll_test1": -0.014441093942510322, "ece": 0.025528183379441852, "ecew": 0.012654018588390787, "ll_cb": 0.08850804674335085, "n": 1254, "ships_test1": false, "test": 1}
