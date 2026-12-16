@@ -26,7 +26,7 @@ jobs:
           test -n "$GH_TOKEN" || { echo "DATA_REPO_TOKEN missing"; exit 1; }
           mkdir -p work out
           gh release download cv-r3 -R vocalotl/vocalotl-data -p drop_clients.json -D work --clobber
-          python3 -I crates/pipeline/adapters/commonvoice.py --work work --datasets "$DATASETS" --sessions-table work/sessions_table.tsv
+          python3 -I crates/pipeline/adapters/commonvoice.py --subset cv26 --work work --datasets "$DATASETS" --sessions-table work/sessions_table.tsv
           python3 -I crates/pipeline/tools/cv_session_lists.py --table work/sessions_table.tsv \
             --splits data/splits/m3_speakers_commonvoice.json --exclusions data/validation/exclusions_commonvoice.json \
             --drop-clients work/drop_clients.json --test-list bench/real/m3b_test_list_v3_commonvoice.json \
