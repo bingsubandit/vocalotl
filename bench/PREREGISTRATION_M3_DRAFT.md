@@ -146,3 +146,8 @@ Made on dev folds 0-4 only, before any locked, EARS, SAA or PTMV score. Evidence
 9. **Test 4 base voices.** 10 F and 10 M locked LibriSpeech speakers chosen by a fixed seeded hash of speaker id (seed 20261216), excluding the 4 band-limited speakers, fixed before any resynthesis. Hillenbrand & Clark shifts are the dev female-male mean differences (direction only); Gelfer & Bennett targets the median F0; Skuk & Schweinberger levels are rebuilt from one base voice (the supplement has no audio). All test 4 results are qualitative.
 10. **Sensitivity fits** (reported, never selected on): ε 1% everywhere, hum-flagged dropped (Common Voice has no flags in the checkout; stated), no /s/ cues, Common Voice age post-stratification.
 11. **Order.** Tests 1, 2, 3 and 6 are run once each by `score-locked`, in that order, which refuses to overwrite a report. Test 4 follows with its own tool.
+12. **Clarifications before freeze (lead, 2026-12-16).**
+    - EARS primary view: each speaker's 8 regular-style Rainbow files pooled into one speaker line (same pooling as training), core, voice-quality package and challenger (regular-only embeddings). The high- and low-pitch secondary contrasts use per-style pooled lines minus regular. The all-styles pooled line is a labelled sensitivity only.
+    - SAA cues are re-extracted with scale method 2 (2,971 speakers, matching the frozen list).
+    - Challenger "C = 0.01" is the L2 penalty on the mean class-weighted loss (`PENALTY_FROZEN` in `bench/m3/challenger.py`).
+    - Voice-quality rule (plan 106) made concrete: adopted only if, on EARS, the paired speaker-bootstrap 95% CI of Δ class-balanced log loss lies below 0 and the ΔECE upper bound is ≤ 0.01.
