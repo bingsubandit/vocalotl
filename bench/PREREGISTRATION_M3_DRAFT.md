@@ -127,3 +127,22 @@ Lead decisions from the dev run:
      - Gelfer & Bennett 2013 (doi:10.1016/j.jvoice.2012.11.008): pitch set to 116, 145, 155, 165 and 207 Hz with formants unchanged. Prediction: P(F) rises with F0.
      - Skuk & Schweinberger 2014: the three morph levels from the open CC BY 4.0 supplement. Prediction: P(F) rises with the morph level.
      - All are reported as qualitative checks, not pass/fail tests. Hillenbrand 1995 /hVd/ recordings are not used as base voices: they are a locked aligner test set.
+
+## Amendment 2: dev decisions that fix every prior (lead, 2026-12-16)
+Made on dev folds 0-4 only, before any locked, EARS, SAA or PTMV score. Evidence: `bench/m3/results/dev_v3.txt`, `dev_v3_selected.txt`, `dev_v3_round2.txt`, `dev_v3_challenger.txt`, `bench/m3/DECISIONS.md` (Round 2). This section becomes the registration when FROZEN.json is committed; its sha256 is recorded there.
+
+1. **Data.** Cue tables v3 (method 2), sha256 as on the `inputs` line of `dev_v3.txt`: Common Voice `5f1aca0e…b701c` (private), LibriSpeech `0a4e989a…99a3`, VCTK `ee6fcd7a…6fdb93`. Locked LibriSpeech /s/ blanks: `data/validation/exclusions_test_librispeech.json` (label-free band check, 4 speakers; the same rule reproduced the dev list 16/16).
+2. **Core model.** One full-covariance Gaussian per class (a 2-component mixture was worse on dev; 3 components was outside the decision set and its CI included 0). Spread cue `vowel_dispersion` (hull area tied). Corpus offsets on f0_sd, ln_speak and vdisp: a tie in CV, kept because leave-one-corpus-out favours them (0.127 vs 0.135) and tests 2-3 are new corpora. ε: LibriSpeech 0.0002327 (Beta prior mean), VCTK 0.002, Common Voice 0.02. Dev: class-balanced log loss 0.120, ECE 0.025, 50/50-reweighted ECE 0.011.
+3. **Voice-quality package** (H1\*-H2\*, CPPS; no offsets on these cues): frozen beside the core and decided on EARS by plan 106. Dev Δ log loss +0.004 (not an improvement).
+4. **Typicality.** Less certain = both class typicalities below the 2.5th percentile of own-class. Dev rate 0.020.
+5. **Calibration** is judged on 50/50-reweighted ECE and reliability; unweighted values are reported beside. Interval coverage is not a criterion (decision 4 above).
+6. **Challenger.** ECAPA-TDNN embedding, standardised, L2 logistic head, C = 0.01 (dev choice in every fold). No wav2vec-class alternative was tried; the default stands. Dev: log loss 0.091 vs core 0.124 in CV, but worse in leave-one-corpus-out and on LibriSpeech and VCTK. The section 8 rule is coded in `bench/m3/compare.py`; on dev predictions it would not ship (LibriSpeech, VCTK and two groups have Δ CIs above 0).
+7. **M3c cut-points** (wording comes later, by a mockup the owner approves): P(F) bands [0, 0.10), [0.10, 0.35), [0.35, 0.65), [0.65, 0.90), [0.90, 1]. Dev reliability is poor in the middle bins, so the middle band is wide. Test 1 reports observed F rates per band.
+8. **Predictions, amended from dev** (replaces the "prior" rows of section 7):
+   - Test 1 LibriSpeech: AUC ≥ 0.99, class-balanced log loss 0.015-0.06. Common Voice: AUC ≥ 0.96, log loss 0.12-0.22. Reweighted ECE ≤ 0.03 overall.
+   - Test 2 EARS: log loss above test 1's; ECE ≤ 0.05 predicted, the M3c "still being tested" bar stays at 0.10.
+   - Challenger: no clear win on EARS (unchanged).
+   - Voice quality: Δ log loss < 0.01 nats on EARS, not adopted (dev says no gain).
+9. **Test 4 base voices.** 10 F and 10 M locked LibriSpeech speakers chosen by a fixed seeded hash of speaker id (seed 20261216), excluding the 4 band-limited speakers, fixed before any resynthesis. Hillenbrand & Clark shifts are the dev female-male mean differences (direction only); Gelfer & Bennett targets the median F0; Skuk & Schweinberger levels are rebuilt from one base voice (the supplement has no audio). All test 4 results are qualitative.
+10. **Sensitivity fits** (reported, never selected on): ε 1% everywhere, hum-flagged dropped (Common Voice has no flags in the checkout; stated), no /s/ cues, Common Voice age post-stratification.
+11. **Order.** Tests 1, 2, 3 and 6 are run once each by `score-locked`, in that order, which refuses to overwrite a report. Test 4 follows with its own tool.
