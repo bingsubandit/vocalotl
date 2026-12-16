@@ -119,10 +119,10 @@ RETRY_BUDGET = 900  # seconds of waiting a single fetch may spend riding out thr
 
 
 def retry_delay(e, t):
-    """Seconds to wait after failure t (0-based) of a fetch, or None when it must not be retried. 429 and 5xx are retryable and a Retry-After header
+    """Seconds to wait after failure t (0-based) of a fetch, or None when it must not be retried. 429, 5xx and redirect-loop errors are retryable and a Retry-After header
     is honoured; other 4xx answers fail at once; network errors and short reads retry with the backoff 1, 2, 4, ... 60 s."""
     if isinstance(e, urllib.error.HTTPError):
-        if e.code != 429 and e.code < 500:
+        if e.code != 429 and e.code < 500 and not 300 <= e.code < 400:  # 3xx here is urllib giving up on a redirect loop (throttled server)
             return None
         try:
             ra = float(e.headers.get("Retry-After", ""))
