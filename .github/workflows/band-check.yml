@@ -1,0 +1,82 @@
+# Label-free band check of LibriSpeech (draft M3 pre-registration section 10, lead decision 7). Audio only: no labels, no model output, no cue values.
+#   shard  band limit of the 12 sampled files per speaker (data/validation/selection.v1.tsv), dev and locked-fold speakers alike
+#   merge  data/validation/scripts/band_check.py merge: reproduces the dev list of exclusions.json, writes the test-fold list and a report
+# Dispatch: gh api -X POST repos/vocalotl/vocalotl/actions/workflows/band-check.yml/dispatches -f ref=main
+name: band-check
+on:
+  workflow_dispatch:
+    inputs:
+      smoke:
+        description: "plumbing test: LibriSpeech dev-clean only"
+        type: boolean
+        default: false
+
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { lfs: false }
+      - run: python3 -m pip install --quiet numpy scipy pytest
+      - run: python3 -m pytest data/validation/tests/test_band_check.py -q
+
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.m.outputs.matrix }}
+    steps:
+      - id: m
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json
+          smoke = "${{ inputs.smoke }}" == "true"
+          if smoke:
+              inc = [dict(subset="dev-clean", shard=0, shards=1)]
+          else:
+              inc = [dict(subset=s, shard=0, shards=1) for s in ("dev-clean", "dev-other", "test-clean", "test-other")]
+              inc += [dict(subset="train-clean-360", shard=k, shards=12) for k in range(12)]
+              inc += [dict(subset="train-other-500", shard=k, shards=16) for k in range(16)]
+          print("matrix=" + json.dumps({"include": inc}))
+          PY
+
+  shard:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { lfs: false }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: python3 -m pip install --quiet numpy scipy soundfile pyarrow
+      - name: Band limit of the sampled files
+        run: |
+          mkdir -p out
+          python3 data/validation/scripts/band_check.py shard --subset ${{ matrix.subset }} --shard ${{ matrix.shard }} \
+            --shards ${{ matrix.shards }} --work work --out out/band.jsonl
+      - uses: actions/upload-artifact@v4
+        with:
+          name: band-${{ matrix.subset }}-${{ matrix.shard }}of${{ matrix.shards }}
+          path: out/band.jsonl
+          retention-days: 30
+
+  merge:
+    needs: shard
+    if: ${{ always() && needs.shard.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { lfs: false }
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: band-*
+          path: art
+      - run: |
+          mkdir -p res
+          python3 data/validation/scripts/band_check.py merge art --out-test res/exclusions_test_librispeech.json --out-report res/band_check.json
+      - uses: actions/upload-artifact@v4
+        with: { name: band-check-result, path: res, retention-days: 90 }
