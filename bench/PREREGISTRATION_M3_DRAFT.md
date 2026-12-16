@@ -55,7 +55,7 @@ Researcher draft, 2026-12-15. Nothing here was computed on a test fold, EARS, th
 | 1, LibriTTS-P | Spearman > 0 within each label | prior |
 | 2, EARS | log loss above test 1's, ECE ≤ 0.05 | prior |
 | 2, EARS styles | median Δ P(F) high-pitch minus regular > 0; low-pitch < 0 | datasets.md §2 |
-| 4, H&C 2009 | joint F0+formant shift flips class in 70-95% of voices; single shifts in < 40% | paper: about 82%; single shifts "mostly failed" (plan 126) |
+| 4, H&C 2009 | joint F0+formant shift flips class in most voices; single shifts flip fewer than the joint shift (direction only) | paper: about 82%; single shifts "mostly failed" (plan 126) |
 | 4, G&B 2013 | P(F) = 0.5 crossing at mid resonance lies in 145-165 Hz | plan 110, 127 |
 | 4, S&S 2014 | F0 effect > formant effect per morph step | plan 128; core has no spectrum-level cue |
 | 5 | Spearman of P(F) with femininity ratings > 0; CI may include 0 (n = 15, 12) | plan 59; Dahl & Mahler: F0 correlated, formants not |
@@ -117,3 +117,13 @@ Lead decisions from the dev run:
 4. **Interval coverage dropped (lead, after d90304f).** No per-speaker truth exists for P(F). On dev, the bootstrap half-width (median about 0.01 logit) is far below the calibration error (median about 0.23), and no inflation factor up to 1000 reaches nominal coverage. Interval coverage is removed as a criterion. M3c shows words, not percentages (plan line 544), so no numeric interval is displayed. Calibration is judged by the 50/50-reweighted ECE and reliability (dev: all 0.019, Common Voice 0.026).
 5. **Corpus prior.** The base-rate prior was checked descriptively: it lowers plain log loss but not class-balanced loss. It is not adopted.
 6. **Published trans-voice studies dropped as a test (owner, 2026-12-16: "Work without those papers").** Gelfer & Schofield 2000 and Dahl & Mahler 2020 are not scored. Their abstracts stay as background only: F0 relates to perceived femininity, and Dahl & Mahler found no formant correlation in 12 speakers. The trans and non-binary evaluation rests on the descriptive PTMV, EARS and Common Voice groups (at least 5 speakers each).
+7. **External sets and perception re-runs (lead, 2026-12-16; evidence in `docs/research/m3-external-sets.md`).**
+   - Licences: EARS (CC BY-NC 4.0), SAA (CC BY-NC-SA 4.0) and PTMV (CC BY-NC-ND 3.0 US) are accepted under the owner's non-commercial decision of 2026-12-12 (`docs/plan.md`, Licences). No adapted or resynthesised audio from SAA or PTMV is shared.
+   - EARS: scored (test 2). Only the Rainbow files are fetched, with byte-range reads. 103 F/M speakers; the other 4 are not reported. Men's age bands are merged where a band has fewer than 5 speakers.
+   - SAA: scored. FLAC copy from OSF. The speaker list is frozen before any fit and committed as hashed ids with the rule: speakers 18 or older, metadata row and audio both present, gender female or male. The sample rate is logged per file.
+   - PTMV: descriptive only, aggregates only, no per-speaker numbers. Groups: all 20 speakers, then non-binary (7) versus the other 13, by a literal text rule on the self-described identity that is committed before extraction. Its terms ask users to draw no conclusions about the people, so results are worded about the model, not the speakers.
+   - Perception re-runs: none can be scored against published numbers.
+     - Hillenbrand & Clark 2009: direction only (see the table above).
+     - Gelfer & Bennett 2013 (doi:10.1016/j.jvoice.2012.11.008): pitch set to 116, 145, 155, 165 and 207 Hz with formants unchanged. Prediction: P(F) rises with F0.
+     - Skuk & Schweinberger 2014: the three morph levels from the open CC BY 4.0 supplement. Prediction: P(F) rises with the morph level.
+     - All are reported as qualitative checks, not pass/fail tests. Hillenbrand 1995 /hVd/ recordings are not used as base voices: they are a locked aligner test set.
