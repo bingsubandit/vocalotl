@@ -1,0 +1,24 @@
+{
+ "corpus": "vctk",
+ "dropped_r3": 0,
+ "failures": {
+  "utterance: no vowel token long enough for the formant tracker": 3812
+ },
+ "hours_ok_speakers": 38.5,
+ "hours_ok_utterances": 38.5,
+ "pipeline_versions": {
+  "{\"align\": \"0.2.0\", \"dsp\": \"0.1.0\", \"git\": \"9e9cfc89ccd442094c241a0f12176e07f20acf53\", \"pipeline\": \"0.1.0\", \"scale_method\": 2, \"schema\": \"vocalotl-cues/1\"}": 43088,
+  "{\"align\": \"0.2.0\", \"dsp\": \"0.1.0\", \"git\": \"d19b667da7b126b5f2f7c966ba8f3728b824330f\", \"pipeline\": \"0.1.0\", \"scale_method\": 2, \"schema\": \"vocalotl-cues/1\"}": 1304
+ },
+ "sha256": {
+  "vctk.speakers.v3.jsonl": "ee6fcd7a1fb0c317083becc55e88567c2cc1b312bac7ab2ea809a77af75fdb93",
+  "vctk.utterances.v3.jsonl.gz": "e8c1e964cc936c33b6f2dd3e5fa27bfaac43924d66e82b23f78bed43bbf89e97"
+ },
+ "speaker_failure_rate": 0.0,
+ "speakers": 109,
+ "speakers_failed": 0,
+ "speakers_ok": 109,
+ "utterances": 44283,
+ "utterances_ok": 40471,
+ "version": "v3"
+}
