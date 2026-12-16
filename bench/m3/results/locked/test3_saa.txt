@@ -1,0 +1,120 @@
+M3 test 3: Speech Accent Archive (core, voice-quality package, challenger)
+==============================================================================
+FROZEN.json sha256 4883abd3f91a73f9cb4bd7931f5b545be0847ff60ad2bcf9a3e8189a44a477e1
+config sha256 5f92ed2c07ae3196; cue table version v3
+Aggregates only; no per-speaker rows. Scored once. Core model reported as it comes out; nothing here is re-tuned.
+input cues/saa_all_0of4.jsonl sha256 e863c97a759ce11dc768668e4e3010159a914a445f667e33ed8aad28867a6747
+input cues/saa_all_1of4.jsonl sha256 a4fc59509552abafc5c5e49a8b6b6915fd7eec71a04e4688e0bbf9fca4ffe0f3
+input cues/saa_all_2of4.jsonl sha256 647ab68d1783be6726bae9b697d0232184adafcd68d7edf76680915db6155b51
+input cues/saa_all_3of4.jsonl sha256 2c7cda3d5e323726f49a8902f96fe7276514096652d0abfd5adfd13fd031881c
+input emb/emb-saa-all-0of4.jsonl sha256 1bdb5c985447c46a3554f716df79c8317b223c087e4961663d21747a85ff437b
+input emb/emb-saa-all-1of4.jsonl sha256 af7a1525f2e7c8ae680462485f370e4beefaad65f90b2d61b6d26a6694e50dc4
+input emb/emb-saa-all-2of4.jsonl sha256 c7a8689f3871fa47f78cd3ce89fb416c84477dc229d1fdd7c06760f1e8a0f635
+input emb/emb-saa-all-3of4.jsonl sha256 f6a2e2a67f3980746179924b8f37f4bb68461fe1fde79fa663e51746a0c354f7
+input saa_frozen_list.json (file) sha256 e7c268bf77f8addce792fd38a5de3131fba3dca3b5fdf3caa7ac30cb7f547f61
+
+Frozen list 2971 speakers; speaker lines read 2971 (failed 0, not in the list 0); scored 2971; list entries without a cue line 0
+Native sample rate of the pooled speaker recordings (Hz: speakers): 16000: 6, 176400: 1, 22050: 49, 24000: 1, 32000: 4, 44000: 1, 44100: 2716, 48000: 193
+Labels: the archive's binary `gender` column (collection method unknown). /s/ cues are not blanked for band limits (no band check was run on SAA); see the no-/s/ sensitivity below.
+
+English-L1 speakers (n=653, F 311, M 342) [primary]
+------------------------------------------------------------------------------
+    core                       n=653  n_F=311  n_M=342  auc=0.994  logloss_cb=0.090  brier=0.022  brier_cb=0.023  ece=0.013
+  calibration 50/50 reweighted: core           unweighted: ECE=0.013 Brier=0.022 | 50/50 per corpus: ECE=0.015 Brier=0.023 logloss=0.090
+    core + voice quality       n=653  n_F=311  n_M=342  auc=0.992  logloss_cb=0.106  brier=0.026  brier_cb=0.027  ece=0.023
+    challenger (653 with embedding) n=653  n_F=311  n_M=342  auc=0.995  logloss_cb=0.106  brier=0.028  brier_cb=0.028  ece=0.039
+    core, same speakers        n=653  n_F=311  n_M=342  auc=0.994  logloss_cb=0.090  brier=0.022  brier_cb=0.023  ece=0.013
+  paired comparison (descriptive; the section 8 rule is applied on test 1 and EARS):
+  n=653, 1000 speaker-bootstrap resamples; delta = challenger minus core
+  class-balanced log loss: core 0.0897, challenger 0.1065, delta +0.0167 [-0.0260, +0.0557]
+  ECE (10 bins): core 0.0130, challenger 0.0391, delta +0.0260 [+0.0071, +0.0364]
+
+All frozen-list speakers (n=2971, F 1514, M 1457)
+------------------------------------------------------------------------------
+    core                       n=2971  n_F=1514  n_M=1457  auc=0.995  logloss_cb=0.082  brier=0.020  brier_cb=0.020  ece=0.007
+  calibration 50/50 reweighted: core           unweighted: ECE=0.007 Brier=0.020 | 50/50 per corpus: ECE=0.008 Brier=0.020 logloss=0.082
+    core + voice quality       n=2971  n_F=1514  n_M=1457  auc=0.994  logloss_cb=0.091  brier=0.023  brier_cb=0.023  ece=0.008
+    challenger (2971 with embedding) n=2971  n_F=1514  n_M=1457  auc=0.992  logloss_cb=0.125  brier=0.035  brier_cb=0.035  ece=0.028
+    core, same speakers        n=2971  n_F=1514  n_M=1457  auc=0.995  logloss_cb=0.082  brier=0.020  brier_cb=0.020  ece=0.007
+  paired comparison (descriptive; the section 8 rule is applied on test 1 and EARS):
+  n=2971, 1000 speaker-bootstrap resamples; delta = challenger minus core
+  class-balanced log loss: core 0.0817, challenger 0.1246, delta +0.0429 [+0.0244, +0.0620]
+  ECE (10 bins): core 0.0072, challenger 0.0278, delta +0.0206 [+0.0124, +0.0269]
+
+Non-English-L1 speakers (n=2318, F 1203, M 1115)
+------------------------------------------------------------------------------
+    core                       n=2318  n_F=1203  n_M=1115  auc=0.996  logloss_cb=0.081  brier=0.019  brier_cb=0.020  ece=0.012
+  calibration 50/50 reweighted: core           unweighted: ECE=0.012 Brier=0.019 | 50/50 per corpus: ECE=0.014 Brier=0.020 logloss=0.081
+    core + voice quality       n=2318  n_F=1203  n_M=1115  auc=0.995  logloss_cb=0.088  brier=0.021  brier_cb=0.022  ece=0.012
+    challenger (2318 with embedding) n=2318  n_F=1203  n_M=1115  auc=0.991  logloss_cb=0.129  brier=0.037  brier_cb=0.037  ece=0.029
+    core, same speakers        n=2318  n_F=1203  n_M=1115  auc=0.996  logloss_cb=0.081  brier=0.019  brier_cb=0.020  ece=0.012
+  paired comparison (descriptive; the section 8 rule is applied on test 1 and EARS):
+  n=2318, 1000 speaker-bootstrap resamples; delta = challenger minus core
+  class-balanced log loss: core 0.0807, challenger 0.1289, delta +0.0482 [+0.0278, +0.0676]
+  ECE (10 bins): core 0.0121, challenger 0.0286, delta +0.0165 [+0.0087, +0.0258]
+
+L1 family (secondary; mapping `external.SAA_FAMILIES` committed before scoring; families under 5 speakers are counts only), core
+  family                                           n    nF    nM  AUC                    logloss_cb            
+  austronesian                                    72    39    33  1.000                  0.034                 
+  dravidian                                       44    20    24  0.998                  0.103                 
+  english                                        653   311   342  0.994                  0.090                 
+  english-based creole                            18     7    11  1.000                  0.074                 
+  germanic                                       169    93    76  0.997                  0.086                 
+  indo-aryan                                     161    76    85  0.997                  0.106                 
+  iranian                                         85    48    37  0.997                  0.081                 
+  japonic-koreanic                               141    88    53  0.994                  0.079                 
+  mainland southeast asian and tibeto-burman      87    41    46  1.000                  0.051                 
+  niger-congo                                    118    48    70  1.000                  0.033                 
+  other                                           52    21    31  0.998                  0.076                 
+  other afroasiatic                               30    11    19  1.000                  0.122                 
+  other indo-european                             49    31    18  0.998                  0.077                 
+  romance                                        470   229   241  0.993                  0.099                 
+  semitic                                        249   118   131  0.999                  0.075                 
+  sinitic                                        220   136    84  0.998                  0.067                 
+  slavic                                         239   134   105  0.991                  0.063                 
+  turkic                                          71    31    40  0.996                  0.142                 
+  uralic                                          43    32    11  1.000                  0.021                 
+
+Group reports, core, all speakers (95% speaker-bootstrap CIs, 200 resamples; accent = first language, strings under 50 speakers pooled)
+  label (sex)
+    group                            n    nF    nM  AUC [95% CI]           logloss_cb [95% CI]    Brier [95% CI]         ECE [95% CI]          
+    F                             1514  1514     0    nan [  nan,  nan]    0.067 [0.048,0.087]    0.015 [0.011,0.022]    0.033 [0.028,0.040]   
+    M                             1457     0  1457    nan [  nan,  nan]    0.096 [0.077,0.116]    0.025 [0.019,0.032]    0.049 [0.040,0.059]   
+  age band
+    group                            n    nF    nM  AUC [95% CI]           logloss_cb [95% CI]    Brier [95% CI]         ECE [95% CI]          
+    18-29                         1664   830   834  0.998 [0.995,0.999]    0.071 [0.056,0.088]    0.018 [0.013,0.023]    0.017 [0.012,0.023]   
+    30-49                          867   426   441  0.995 [0.990,0.998]    0.076 [0.053,0.106]    0.018 [0.012,0.026]    0.008 [0.007,0.021]   
+    50-69                          374   214   160  0.987 [0.975,0.995]    0.126 [0.069,0.186]    0.030 [0.017,0.045]    0.027 [0.019,0.044]   
+    70+                             66    44    22  1.000 [1.000,1.000]    0.102 [0.039,0.184]    0.043 [0.011,0.078]    0.078 [0.034,0.123]   
+  accent group
+    group                            n    nF    nM  AUC [95% CI]           logloss_cb [95% CI]    Brier [95% CI]         ECE [95% CI]          
+    arabic                         197    90   107  0.999 [0.998,1.000]    0.088 [0.045,0.157]    0.025 [0.010,0.045]    0.034 [0.019,0.055]   
+    dutch                           54    32    22  0.997 [0.987,1.000]    0.134 [0.011,0.315]    0.032 [0.000,0.081]    0.033 [0.011,0.086]   
+    english                        653   311   342  0.994 [0.987,0.999]    0.090 [0.063,0.125]    0.022 [0.014,0.033]    0.013 [0.011,0.027]   
+    french                          83    45    38  0.996 [0.988,1.000]    0.073 [0.019,0.177]    0.015 [0.001,0.037]    0.022 [0.014,0.052]   
+    korean                          98    61    37  0.999 [0.996,1.000]    0.069 [0.013,0.178]    0.011 [0.000,0.030]    0.011 [0.007,0.030]   
+    mandarin                       155   100    55  0.998 [0.993,1.000]    0.088 [0.034,0.153]    0.022 [0.007,0.045]    0.027 [0.017,0.052]   
+    other (<50)                   1346   675   671  0.997 [0.995,0.999]    0.065 [0.046,0.086]    0.016 [0.011,0.021]    0.013 [0.010,0.020]   
+    portuguese                      67    35    32  0.998 [0.992,1.000]    0.080 [0.013,0.197]    0.021 [0.000,0.048]    0.027 [0.013,0.070]   
+    russian                         82    50    32  0.976 [0.927,1.000]    0.114 [0.020,0.290]    0.027 [0.001,0.063]    0.036 [0.015,0.073]   
+    spanish                        236   115   121  0.987 [0.967,0.998]    0.138 [0.069,0.210]    0.033 [0.014,0.051]    0.034 [0.020,0.059]   
+  F0 band (median, Hz)
+    group                            n    nF    nM  AUC [95% CI]           logloss_cb [95% CI]    Brier [95% CI]         ECE [95% CI]          
+    145-165 Hz                     205    56   149  0.931 [0.871,0.968]    0.331 [0.214,0.516]    0.092 [0.064,0.122]    0.083 [0.052,0.131]   
+    <145 Hz                       1270    15  1255  0.872 [0.700,0.986]    0.922 [0.513,1.322]    0.009 [0.005,0.013]    0.012 [0.009,0.018]   
+    >=165 Hz                      1493  1443    50  0.966 [0.947,0.981]    0.734 [0.516,0.956]    0.020 [0.014,0.026]    0.008 [0.006,0.017]   
+    missing                          3  (fewer than 5 speakers: count only)
+  SNR band
+    group                            n    nF    nM  AUC [95% CI]           logloss_cb [95% CI]    Brier [95% CI]         ECE [95% CI]          
+    15-25 dB                      1261   639   622  0.995 [0.992,0.998]    0.085 [0.064,0.112]    0.022 [0.016,0.028]    0.009 [0.009,0.020]   
+    <15 dB                        1020   535   485  0.993 [0.988,0.997]    0.093 [0.068,0.121]    0.022 [0.015,0.031]    0.010 [0.008,0.020]   
+    >=25 dB                        689   339   350  0.996 [0.989,1.000]    0.059 [0.037,0.088]    0.015 [0.009,0.023]    0.020 [0.015,0.030]   
+    missing                          1  (fewer than 5 speakers: count only)
+
+Sensitivity fits (section 9; refitted on dev only, scored here; reported, never selected on)
+------------------------------------------------------------------------------
+  no /s/ cues (ln_speak removed): n=2971
+    reference core        ll_cb 0.0817 ECE 0.0072 ECEw 0.0079 AUC 0.9949
+    sensitivity fit       ll_cb 0.0833 ECE 0.0090 ECEw 0.0097 AUC 0.9948
+
+summary: {"auc_english": 0.9938699911622572, "ll_cb_english": 0.08973037707586783, "n": 2971, "n_english": 653, "test": 3}

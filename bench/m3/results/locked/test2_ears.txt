@@ -1,0 +1,145 @@
+M3 test 2: EARS (Rainbow Passage, regular style pooled per speaker; core, voice-quality package, challenger)
+==============================================================================
+FROZEN.json sha256 4883abd3f91a73f9cb4bd7931f5b545be0847ff60ad2bcf9a3e8189a44a477e1
+config sha256 5f92ed2c07ae3196; cue table version v3
+Aggregates only; no per-speaker rows. Scored once. Core model reported as it comes out; nothing here is re-tuned.
+input cues-highpitch/ears_rainbow_highpitch_0of8.jsonl sha256 bc22dc4069988bd7d4d328e045b903a1c5920ce0d6505226d968fe99b9802970
+input cues-highpitch/ears_rainbow_highpitch_1of8.jsonl sha256 c3d1a58d5e67bfa92b694bf896ec8ce0be30791af8d9bb2a3e39e29140b73d51
+input cues-highpitch/ears_rainbow_highpitch_2of8.jsonl sha256 fda8ac23472f4b331459faa193429902454d309b090efca85a7b66a7dc7b0b49
+input cues-highpitch/ears_rainbow_highpitch_3of8.jsonl sha256 e5fc07239b29895cc953503edb5780f044581fec3694b88125e95af7f3b705ac
+input cues-highpitch/ears_rainbow_highpitch_4of8.jsonl sha256 57f0e9d0e0adfaf35d7f9e156ef9eea66b8467c6268718f134bf4f53ca42441c
+input cues-highpitch/ears_rainbow_highpitch_5of8.jsonl sha256 a07f486aeab66f53a14f6f8a39ceceecd9b8a8ee15d4eb2a4841f816dc535290
+input cues-highpitch/ears_rainbow_highpitch_6of8.jsonl sha256 d67643292fb00c9de4ee7cfc4302afa4f9958eec7cc4d289c954357f0f564b9f
+input cues-highpitch/ears_rainbow_highpitch_7of8.jsonl sha256 bd86ee313893483f776655d54dd7d716da7413228523d56014dfddc847b91c50
+input cues-lowpitch/ears_rainbow_lowpitch_0of8.jsonl sha256 5cd1beed8c2b1136e9aff7a28f2b0867ee6de55c8faf9566a14c6c10bf896b5a
+input cues-lowpitch/ears_rainbow_lowpitch_1of8.jsonl sha256 4da27b9279a24b1568c744ef848d8c3776bc9d82402694dfc3afcd712d6d9748
+input cues-lowpitch/ears_rainbow_lowpitch_2of8.jsonl sha256 13d2a0eb5315802e342df29ed0ae9f9dde5a3708ba181744e4d95c1d51af3df6
+input cues-lowpitch/ears_rainbow_lowpitch_3of8.jsonl sha256 8981432be6e545ebf9030b25a9c7e2d2fb84a30b558ac8c31a7626e798eef0d5
+input cues-lowpitch/ears_rainbow_lowpitch_4of8.jsonl sha256 d63e963a5220d9ba0ccddf83af6b6f4b5d417997b572bff8f767b67a6ad0d04b
+input cues-lowpitch/ears_rainbow_lowpitch_5of8.jsonl sha256 43535676758c12f2b6a520a4aa00c5482bfa6c66e9bd0cc85b542b2e59e0076d
+input cues-lowpitch/ears_rainbow_lowpitch_6of8.jsonl sha256 fbd4561aac86368d9855b76dc5724d30f201fbea5459643abcd9d622214cca56
+input cues-lowpitch/ears_rainbow_lowpitch_7of8.jsonl sha256 0a010f93c9d5445ef21f090a09ef224f81224acab249a4ddf5f3a12d05f33ade
+input cues-regular/ears_rainbow_regular_0of8.jsonl sha256 38385f5349d2b23b4e400456ee342bc81a17ee90764e0b43fe706f66539f62f9
+input cues-regular/ears_rainbow_regular_1of8.jsonl sha256 0ca3c745b41c042b631e0af0a0a0b3a963f26e68cbe774bf8bfa1aa55062b70d
+input cues-regular/ears_rainbow_regular_2of8.jsonl sha256 4dbc60d527611ea0f33223b12cf590fdb5c6f90d9dc2d54e28840982bfa23d74
+input cues-regular/ears_rainbow_regular_3of8.jsonl sha256 796b966215a869c2ceee096d24565837213e7edd20dc25d36175270e066c4c45
+input cues-regular/ears_rainbow_regular_4of8.jsonl sha256 29bcdeedcf41066b2fdd6d87b5c8039966914e289f8eda133b897f56a6bb9b4f
+input cues-regular/ears_rainbow_regular_5of8.jsonl sha256 e60ede9ce602b1634bb6fe0894a218999f51a672beefedcf7f7bd5dce41e2c16
+input cues-regular/ears_rainbow_regular_6of8.jsonl sha256 5667d4c37b174e1a2df390afa67d90028680c7c2277bee5f5d6b8b29678ecc8c
+input cues-regular/ears_rainbow_regular_7of8.jsonl sha256 9959b7e21ad10b8ac02e69a51543d4f5c69b05dba3fd314fa49f101757544d3c
+input emb-regular/emb-ears-rainbow-regular-0of8.jsonl sha256 2d95115436dc3a91adf8f1cad080d5cd6be7bb82b346527c24d5a62d295f2c2a
+input emb-regular/emb-ears-rainbow-regular-1of8.jsonl sha256 6854a7790084092a56febd0841c4c1a0000d0bcc0ccad9e528ab6f0c9129c3a1
+input emb-regular/emb-ears-rainbow-regular-2of8.jsonl sha256 51eee91bf937cdb35ca8f1c442605de5bbdfe71dfc3d4602735d0809d28c983f
+input emb-regular/emb-ears-rainbow-regular-3of8.jsonl sha256 07dfa2036663fe56eaf389e755f8048689256b0deb728d9df0762358491fa20c
+input emb-regular/emb-ears-rainbow-regular-4of8.jsonl sha256 5abc4a6e60746a33c923c20128ce02ccff5cbc413932330cbeb09b6caf478a89
+input emb-regular/emb-ears-rainbow-regular-5of8.jsonl sha256 f32106d160ffe118cc88ef2a80966feb554e6c8fba6a471818d75b56dd105ef6
+input emb-regular/emb-ears-rainbow-regular-6of8.jsonl sha256 5478a57302b8b109c5999baec5f7c3bd47aadfdca903f6368830551ee588e8bb
+input emb-regular/emb-ears-rainbow-regular-7of8.jsonl sha256 623976d8621052605db8a86f26614e83b25a5fe28ebbf6ca1e58f7bf70532ff6
+
+Speakers scored: 103 (F 60, M 43); expected 103. Speakers not F or M, not reported (fewer than 5): 4. Speaker lines failed: 0; failed files: 0.
+Style of the primary extraction (checked on its per-file lines): regular
+Age bands (decision 7: men's bands with fewer than 5 men merged, same map for all): 46-55->46-75, 56-65->46-75, 66-75->46-75 (others unchanged)
+Native sample rate of the pooled speaker recordings (Hz: speakers): 48000: 103
+
+VIEW (L7). Primary: the regular-style Rainbow files (8 per speaker) pooled into one speaker line, the same way the model's training speaker lines are pooled;
+the challenger's embedding is made from the regular files only. Secondary: within-speaker change of P(F) from the high-pitch and low-pitch pooled lines.
+The all-styles pooled lines, if given, are a labelled sensitivity line only.
+
+View: regular style pooled per speaker [primary] (n=103)
+==============================================================================
+  core                       n=103  n_F=60  n_M=43  auc=0.998  logloss_cb=0.124  brier=0.037  brier_cb=0.032  ece=0.057  less_certain=0.000
+  core + voice quality       n=103  n_F=60  n_M=43  auc=0.999  logloss_cb=0.074  brier=0.020  brier_cb=0.018  ece=0.034
+  calibration, 50/50 reweighted beside unweighted:
+  core           unweighted: ECE=0.057 Brier=0.037 | 50/50 per corpus: ECE=0.047 Brier=0.032 logloss=0.124
+  reliability (core):
+    bin      n   mean_p observed
+      0     45    0.012    0.044
+      3      3    0.361    1.000
+      4      1    0.434    1.000
+      6      1    0.644    1.000
+      7      1    0.735    1.000
+      8      4    0.844    1.000
+      9     48    0.986    1.000
+  observed F rate in the M3c bands (core):
+    P(F) band           n mean P(F)     obs F obs F (50/50)
+    [0.00, 0.10)     45     0.012     0.044     0.032
+    [0.10, 0.35)      1     0.317     1.000     1.000
+    [0.35, 0.65)      4     0.461     1.000     1.000
+    [0.65, 0.90)      5     0.822     1.000     1.000
+    [0.90, 1.00]     48     0.986     1.000     1.000
+  EARS ECE bar 0.10 (section 8; above it M3c keeps 'still being tested'): 50/50-reweighted ECE 0.0470 -> below; unweighted ECE 0.0567 -> below
+  Voice-quality ablation (plan 106, on EARS):
+  voice-quality package minus core (paired speaker bootstrap, 1000 resamples): delta class-balanced log loss -0.0507 [-0.0881, -0.0190]; delta ECE -0.0228 [-0.0413, -0.0083]
+  plan 106 rule: delta log loss CI below 0: True; delta ECE upper bound <= 0.01: True -> voice quality adopted: True
+  prediction (Amendment 2, item 8): delta log loss < 0.01 nats and not adopted -> met; NOT met (adopted)
+  Challenger (frozen head, regular-only embeddings), speakers with an embedding 103 of 103:
+    challenger                 n=103  n_F=60  n_M=43  auc=0.982  logloss_cb=0.205  brier=0.073  brier_cb=0.066  ece=0.095
+    core, same speakers        n=103  n_F=60  n_M=43  auc=0.998  logloss_cb=0.124  brier=0.037  brier_cb=0.032  ece=0.057
+  challenger     unweighted: ECE=0.095 Brier=0.073 | 50/50 per corpus: ECE=0.078 Brier=0.066 logloss=0.205
+  n=103, 1000 speaker-bootstrap resamples; delta = challenger minus core
+  class-balanced log loss: core 0.1243, challenger 0.2053, delta +0.0810 [-0.0041, +0.1615]
+  ECE (10 bins): core 0.0567, challenger 0.0948, delta +0.0381 [+0.0077, +0.0937]
+  per-group delta class-balanced log loss (groups of 5 or more speakers):
+    grouping     group                          n  delta [95% CI]
+    label        F                             60  +0.0875 [-0.0730, +0.2328]
+    label        M                             43  +0.0746 [+0.0314, +0.1281]  <- CI above 0
+    corpus       ears                         103  +0.0810 [-0.0041, +0.1615]
+    age band     18-25                         28  +0.0674 [-0.1311, +0.2395]
+    age band     26-35                         23  +0.0463 [-0.0078, +0.1030]
+    age band     36-45                         17  -0.0266 [-0.1621, +0.0929]
+    age band     46-75                         35  +0.1775 [+0.0047, +0.3496]  <- CI above 0
+    accent       unknown                      103  +0.0810 [-0.0041, +0.1615]
+    F0 band      145-165 Hz                     8  +0.1885 [-0.2542, +0.5472]
+    F0 band      <145 Hz                       46  -0.4429 [-0.8797, +0.0407]
+    F0 band      >=165 Hz                      49  +0.1984 [+0.0925, +0.3126]  <- CI above 0
+    SNR band     15-25 dB                      17  +0.2566 [-0.0493, +0.5264]
+    SNR band     <15 dB                        85  +0.0531 [-0.0325, +0.1320]
+  section 8 rule: delta log loss CI below 0: False; delta ECE upper bound <= 0.01: False; groups with CI above 0: 3 -> would ship: False
+  Section 8 on test 1 AND EARS: test 1 would ship: False; EARS would ship: False -> challenger ships: False
+  Group reports, core (95% speaker-bootstrap CIs, 200 resamples):
+  label (sex)
+    group                            n    nF    nM  AUC [95% CI]           logloss_cb [95% CI]    Brier [95% CI]         ECE [95% CI]          
+    F                               60    60     0    nan [  nan,  nan]    0.237 [0.073,0.457]    0.063 [0.020,0.115]    0.106 [0.056,0.163]   
+    M                               43     0    43    nan [  nan,  nan]    0.012 [0.010,0.016]    0.000 [0.000,0.001]    0.012 [0.010,0.015]   
+  age band
+    group                            n    nF    nM  AUC [95% CI]           logloss_cb [95% CI]    Brier [95% CI]         ECE [95% CI]          
+    18-25                           28    14    14  1.000 [1.000,1.000]    0.191 [0.016,0.518]    0.050 [0.001,0.134]    0.070 [0.017,0.169]   
+    26-35                           23    13    10  1.000 [1.000,1.000]    0.027 [0.011,0.054]    0.003 [0.000,0.009]    0.026 [0.010,0.052]   
+    36-45                           17     7    10  1.000 [1.000,1.000]    0.110 [0.010,0.245]    0.030 [0.000,0.084]    0.067 [0.010,0.155]   
+    46-75                           35    26     9  0.996 [0.977,1.000]    0.141 [0.018,0.353]    0.052 [0.002,0.125]    0.077 [0.023,0.153]   
+  F0 band (median, Hz)
+    group                            n    nF    nM  AUC [95% CI]           logloss_cb [95% CI]    Brier [95% CI]         ECE [95% CI]          
+    145-165 Hz                       8     6     2  1.000 [1.000,1.000]    0.225 [0.071,0.544]    0.104 [0.009,0.202]    0.223 [0.083,0.390]   
+    <145 Hz                         46     5    41  0.980 [0.933,1.000]    1.067 [0.363,2.053]    0.062 [0.014,0.123]    0.068 [0.024,0.140]   
+    >=165 Hz                        49    49     0    nan [  nan,  nan]    0.024 [0.012,0.041]    0.002 [0.000,0.007]    0.022 [0.012,0.035]   
+  SNR band
+    group                            n    nF    nM  AUC [95% CI]           logloss_cb [95% CI]    Brier [95% CI]         ECE [95% CI]          
+    15-25 dB                        17     7    10  1.000 [1.000,1.000]    0.085 [0.014,0.213]    0.023 [0.000,0.066]    0.054 [0.013,0.120]   
+    <15 dB                          85    53    32  0.998 [0.992,1.000]    0.129 [0.036,0.238]    0.040 [0.011,0.079]    0.062 [0.032,0.111]   
+    missing                          1  (fewer than 5 speakers: count only)
+
+Predictions (Amendment 2, item 8) next to outcomes
+------------------------------------------------------------------------------
+  EARS log loss above test 1's: met (EARS 0.1243, test 1 0.0885)
+  EARS ECE <= 0.05: met (reweighted 0.0470, unweighted 0.0567)
+  challenger: no clear win on EARS: met
+
+Within-speaker change of P(F) with style (core; per-speaker P(F) of the style's pooled speaker lines minus P(F) of the regular pooled lines; secondary, descriptive)
+------------------------------------------------------------------------------
+  highpitch minus regular: n=103 speakers; delta P(F): median +0.0090 [95% CI +0.0017, +0.1087], IQR [+0.0003, +0.8243], share > 0 1.000; delta log odds median +8.936
+    label F: n=60 median delta P(F) +0.0008, share > 0 1.000
+    label M: n=43 median delta P(F) +0.8602, share > 0 1.000
+    prediction (section 7): median delta P(F) > 0 -> met
+  lowpitch minus regular: n=103 speakers; delta P(F): median -0.0010 [95% CI -0.0029, -0.0002], IQR [-0.1728, -0.0000], share > 0 0.039; delta log odds median -3.978
+    label F: n=60 median delta P(F) -0.0882, share > 0 0.067
+    label M: n=43 median delta P(F) -0.0000, share > 0 0.000
+    prediction (section 7): median delta P(F) < 0 -> met
+
+Sensitivity (section 9), on the regular pooled speaker lines
+Sensitivity fits (section 9; refitted on dev only, scored here; reported, never selected on)
+------------------------------------------------------------------------------
+  no /s/ cues (ln_speak removed): n=103
+    reference core        ll_cb 0.1243 ECE 0.0567 ECEw 0.0470 AUC 0.9977
+    sensitivity fit       ll_cb 0.1422 ECE 0.0676 ECEw 0.0572 AUC 0.9961
+
+summary: {"primary": {"auc": 0.9976744186046511, "challenger_ships": false, "d_ll_ears": 0.08104255924703706, "d_ll_vq": -0.05069352377749234, "ece": 0.056701173424686425, "ece_flag": false, "ecew": 0.046977827905408394, "ll_cb": 0.1242861954692155, "n": 103, "ships_ears": false, "vq_adopted": true}, "style_delta_median": {"highpitch": 0.00902424630433074, "lowpitch": -0.0009704790140458996}, "test": 2, "view": "regular_pooled"}
