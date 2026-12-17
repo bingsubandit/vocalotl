@@ -1,0 +1,111 @@
+M3 test 4: perception re-runs (locked list, scored once; core and voice-quality package; qualitative, direction only; aggregates only)
+==============================================================================
+FROZEN.json sha256 4883abd3f91a73f9cb4bd7931f5b545be0847ff60ad2bcf9a3e8189a44a477e1
+config sha256 5f92ed2c07ae3196; cue table version v3
+Aggregates only; no per-speaker rows. Scored once. Core model reported as it comes out; nothing here is re-tuned.
+input base.jsonl sha256 d0cbb495c722edd3864ae357c006454927908c1102cc64b9509470532d8df2ea
+input test4_base_voices.json sha256 9940afe23fda7eac9ecfbe418b28387496c8a1b927dd862b7a70d62fccb365da
+input variants.jsonl sha256 8834041e5396f8361422608aadbfe6d8528c3341df39e6bc7d89f6bed1d429cb
+
+Base voices: 20 (bench/m3/test4_base_voices.json, seed 20261216, fixed before resynthesis); variants by Praat Change gender (bench/m3/resynth/README.md);
+cues by vocalotl-cues --scale-method 2; speakers pooled per variant; corpus LibriSpeech. The challenger head is not scored (no embeddings of resynthesised audio).
+Class = P(F) >= 0.5. Registered as direction-only checks: no test, no threshold, no pass/fail.
+
+core
+----
+Hillenbrand & Clark 2009 analogue: shift toward the other sex by the dev female-male mean differences (direction only)
+  'flip' = predicted class (P(F) >= 0.5) differs from the base voice's; 'toward other sex' = the flip goes to the sex the voice does not have (labelled sex).
+  shift = change of P(F) in the direction of the other sex (base minus variant for F voices, variant minus base for M voices).
+  F    n=10 base voices; base P(F) >= 0.5 share 0.90; correct class at base 0.90
+    control  flips  0/10 (toward other sex  0/10); among correctly classified bases: toward other sex  0/9; shift mean +0.001 median -0.000; mean P(F) 0.900
+    hc_f0    flips  5/10 (toward other sex  5/10); among correctly classified bases: toward other sex  5/9; shift mean +0.442 median +0.389; mean P(F) 0.460
+    hc_ff    flips  2/10 (toward other sex  2/10); among correctly classified bases: toward other sex  2/9; shift mean +0.264 median +0.234; mean P(F) 0.638
+    hc_both  flips  9/10 (toward other sex  9/10); among correctly classified bases: toward other sex  9/9; shift mean +0.855 median +0.999; mean P(F) 0.047
+  M    n=10 base voices; base P(F) >= 0.5 share 0.00; correct class at base 1.00
+    control  flips  0/10 (toward other sex  0/10); among correctly classified bases: toward other sex  0/10; shift mean -0.001 median +0.000; mean P(F) 0.023
+    hc_f0    flips  1/10 (toward other sex  1/10); among correctly classified bases: toward other sex  1/10; shift mean +0.078 median +0.001; mean P(F) 0.101
+    hc_ff    flips  1/10 (toward other sex  1/10); among correctly classified bases: toward other sex  1/10; shift mean +0.087 median +0.000; mean P(F) 0.111
+    hc_both  flips  9/10 (toward other sex  9/10); among correctly classified bases: toward other sex  9/10; shift mean +0.884 median +0.989; mean P(F) 0.908
+  all  n=20 base voices; base P(F) >= 0.5 share 0.45; correct class at base 0.95
+    control  flips  0/20 (toward other sex  0/20); among correctly classified bases: toward other sex  0/19; shift mean +0.000 median -0.000; mean P(F) 0.462
+    hc_f0    flips  6/20 (toward other sex  6/20); among correctly classified bases: toward other sex  6/19; shift mean +0.260 median +0.008; mean P(F) 0.280
+    hc_ff    flips  3/20 (toward other sex  3/20); among correctly classified bases: toward other sex  3/19; shift mean +0.176 median +0.014; mean P(F) 0.374
+    hc_both  flips 18/20 (toward other sex 18/20); among correctly classified bases: toward other sex 18/19; shift mean +0.870 median +0.992; mean P(F) 0.478
+
+Gelfer & Bennett 2013 analogue: median F0 set to 116, 145, 155, 165, 207 Hz, formants unchanged (direction only; the paper's listeners called 116-155 male-leaning and 207 female)
+  F    n=10  mean P(F) at 116/145/155/165/207 Hz: 0.222 0.944 0.963 0.984 0.925
+       median P(F): 0.162 0.991 0.998 0.999 1.000; share of voices with P(F) rising 116 -> 207: 1.00; non-decreasing at every step: 0.90
+       P(F) = 0.5 first reached: group-mean curve at 127 Hz; voices: 1 below 116 Hz, 9 within 116-207 Hz (median 129 Hz), 0 never by 207 Hz
+  M    n=10  mean P(F) at 116/145/155/165/207 Hz: 0.000 0.013 0.047 0.072 0.155
+       median P(F): 0.000 0.000 0.000 0.000 0.002; share of voices with P(F) rising 116 -> 207: 1.00; non-decreasing at every step: 0.90
+       P(F) = 0.5 first reached: group-mean curve not by 207 Hz; voices: 0 below 116 Hz, 1 within 116-207 Hz (median 159 Hz), 9 never by 207 Hz
+  all  n=20  mean P(F) at 116/145/155/165/207 Hz: 0.111 0.479 0.505 0.528 0.540
+       median P(F): 0.005 0.337 0.539 0.731 0.672; share of voices with P(F) rising 116 -> 207: 1.00; non-decreasing at every step: 0.90
+       P(F) = 0.5 first reached: group-mean curve at 153 Hz; voices: 1 below 116 Hz, 10 within 116-207 Hz (median 129 Hz), 9 never by 207 Hz
+
+Skuk & Schweinberger 2014 analogue: three morph levels (0, 50, 100%) built from one base voice; F0 only, formants only, both (direction only)
+  F    n=10
+    F0 only        mean P(F) at 0/50/100%: 0.000 0.623 0.894; rising at both steps 0.90; step 0->50 +0.623, step 50->100 +0.271, total +0.893
+    formants only  mean P(F) at 0/50/100%: 0.019 0.440 0.845; rising at both steps 1.00; step 0->50 +0.421, step 50->100 +0.405, total +0.826
+    both           mean P(F) at 0/50/100%: 0.000 0.652 0.905; rising at both steps 1.00; step 0->50 +0.652, step 50->100 +0.253, total +0.904
+    total 0->100 effect F0 only +0.893 vs formants only +0.826 (larger in F0 for 0.90 of voices); per step F0 +0.447 vs formants +0.413
+  M    n=10
+    F0 only        mean P(F) at 0/50/100%: 0.000 0.253 0.816; rising at both steps 1.00; step 0->50 +0.253, step 50->100 +0.563, total +0.816
+    formants only  mean P(F) at 0/50/100%: 0.003 0.117 0.638; rising at both steps 1.00; step 0->50 +0.114, step 50->100 +0.520, total +0.635
+    both           mean P(F) at 0/50/100%: 0.000 0.257 0.996; rising at both steps 1.00; step 0->50 +0.257, step 50->100 +0.739, total +0.996
+    total 0->100 effect F0 only +0.816 vs formants only +0.635 (larger in F0 for 1.00 of voices); per step F0 +0.408 vs formants +0.317
+  all  n=20
+    F0 only        mean P(F) at 0/50/100%: 0.000 0.438 0.855; rising at both steps 0.95; step 0->50 +0.438, step 50->100 +0.417, total +0.855
+    formants only  mean P(F) at 0/50/100%: 0.011 0.278 0.741; rising at both steps 1.00; step 0->50 +0.268, step 50->100 +0.463, total +0.730
+    both           mean P(F) at 0/50/100%: 0.000 0.454 0.950; rising at both steps 1.00; step 0->50 +0.454, step 50->100 +0.496, total +0.950
+    total 0->100 effect F0 only +0.855 vs formants only +0.730 (larger in F0 for 0.95 of voices); per step F0 +0.427 vs formants +0.365
+
+core + voice quality
+--------------------
+Hillenbrand & Clark 2009 analogue: shift toward the other sex by the dev female-male mean differences (direction only)
+  'flip' = predicted class (P(F) >= 0.5) differs from the base voice's; 'toward other sex' = the flip goes to the sex the voice does not have (labelled sex).
+  shift = change of P(F) in the direction of the other sex (base minus variant for F voices, variant minus base for M voices).
+  F    n=10 base voices; base P(F) >= 0.5 share 0.90; correct class at base 0.90
+    control  flips  0/10 (toward other sex  0/10); among correctly classified bases: toward other sex  0/9; shift mean +0.002 median -0.000; mean P(F) 0.901
+    hc_f0    flips  3/10 (toward other sex  3/10); among correctly classified bases: toward other sex  3/9; shift mean +0.367 median +0.243; mean P(F) 0.537
+    hc_ff    flips  2/10 (toward other sex  2/10); among correctly classified bases: toward other sex  2/9; shift mean +0.240 median +0.148; mean P(F) 0.663
+    hc_both  flips  8/10 (toward other sex  8/10); among correctly classified bases: toward other sex  8/9; shift mean +0.834 median +0.998; mean P(F) 0.069
+  M    n=10 base voices; base P(F) >= 0.5 share 0.00; correct class at base 1.00
+    control  flips  0/10 (toward other sex  0/10); among correctly classified bases: toward other sex  0/10; shift mean -0.003 median +0.000; mean P(F) 0.031
+    hc_f0    flips  1/10 (toward other sex  1/10); among correctly classified bases: toward other sex  1/10; shift mean +0.066 median +0.001; mean P(F) 0.100
+    hc_ff    flips  1/10 (toward other sex  1/10); among correctly classified bases: toward other sex  1/10; shift mean +0.118 median +0.001; mean P(F) 0.152
+    hc_both  flips  9/10 (toward other sex  9/10); among correctly classified bases: toward other sex  9/10; shift mean +0.876 median +0.991; mean P(F) 0.910
+  all  n=20 base voices; base P(F) >= 0.5 share 0.45; correct class at base 0.95
+    control  flips  0/20 (toward other sex  0/20); among correctly classified bases: toward other sex  0/19; shift mean -0.000 median +0.000; mean P(F) 0.466
+    hc_f0    flips  4/20 (toward other sex  4/20); among correctly classified bases: toward other sex  4/19; shift mean +0.216 median +0.010; mean P(F) 0.318
+    hc_ff    flips  3/20 (toward other sex  3/20); among correctly classified bases: toward other sex  3/19; shift mean +0.179 median +0.025; mean P(F) 0.408
+    hc_both  flips 17/20 (toward other sex 17/20); among correctly classified bases: toward other sex 17/19; shift mean +0.855 median +0.993; mean P(F) 0.489
+
+Gelfer & Bennett 2013 analogue: median F0 set to 116, 145, 155, 165, 207 Hz, formants unchanged (direction only; the paper's listeners called 116-155 male-leaning and 207 female)
+  F    n=10  mean P(F) at 116/145/155/165/207 Hz: 0.288 0.962 0.969 0.987 0.929
+       median P(F): 0.244 0.997 0.999 0.999 1.000; share of voices with P(F) rising 116 -> 207: 1.00; non-decreasing at every step: 0.90
+       P(F) = 0.5 first reached: group-mean curve at 125 Hz; voices: 3 below 116 Hz, 7 within 116-207 Hz (median 130 Hz), 0 never by 207 Hz
+  M    n=10  mean P(F) at 116/145/155/165/207 Hz: 0.001 0.017 0.060 0.081 0.147
+       median P(F): 0.000 0.000 0.001 0.001 0.003; share of voices with P(F) rising 116 -> 207: 1.00; non-decreasing at every step: 0.80
+       P(F) = 0.5 first reached: group-mean curve not by 207 Hz; voices: 0 below 116 Hz, 1 within 116-207 Hz (median 153 Hz), 9 never by 207 Hz
+  all  n=20  mean P(F) at 116/145/155/165/207 Hz: 0.144 0.489 0.514 0.534 0.538
+       median P(F): 0.009 0.423 0.637 0.811 0.663; share of voices with P(F) rising 116 -> 207: 1.00; non-decreasing at every step: 0.85
+       P(F) = 0.5 first reached: group-mean curve at 149 Hz; voices: 3 below 116 Hz, 8 within 116-207 Hz (median 130 Hz), 9 never by 207 Hz
+
+Skuk & Schweinberger 2014 analogue: three morph levels (0, 50, 100%) built from one base voice; F0 only, formants only, both (direction only)
+  F    n=10
+    F0 only        mean P(F) at 0/50/100%: 0.000 0.685 0.895; rising at both steps 0.90; step 0->50 +0.685, step 50->100 +0.209, total +0.894
+    formants only  mean P(F) at 0/50/100%: 0.032 0.535 0.885; rising at both steps 1.00; step 0->50 +0.503, step 50->100 +0.350, total +0.853
+    both           mean P(F) at 0/50/100%: 0.000 0.712 0.906; rising at both steps 1.00; step 0->50 +0.712, step 50->100 +0.194, total +0.905
+    total 0->100 effect F0 only +0.894 vs formants only +0.853 (larger in F0 for 0.90 of voices); per step F0 +0.447 vs formants +0.427
+  M    n=10
+    F0 only        mean P(F) at 0/50/100%: 0.000 0.288 0.828; rising at both steps 1.00; step 0->50 +0.288, step 50->100 +0.540, total +0.827
+    formants only  mean P(F) at 0/50/100%: 0.004 0.172 0.729; rising at both steps 1.00; step 0->50 +0.168, step 50->100 +0.557, total +0.725
+    both           mean P(F) at 0/50/100%: 0.000 0.293 0.998; rising at both steps 1.00; step 0->50 +0.293, step 50->100 +0.705, total +0.998
+    total 0->100 effect F0 only +0.827 vs formants only +0.725 (larger in F0 for 0.90 of voices); per step F0 +0.414 vs formants +0.362
+  all  n=20
+    F0 only        mean P(F) at 0/50/100%: 0.000 0.487 0.861; rising at both steps 0.95; step 0->50 +0.486, step 50->100 +0.374, total +0.861
+    formants only  mean P(F) at 0/50/100%: 0.018 0.353 0.807; rising at both steps 1.00; step 0->50 +0.336, step 50->100 +0.454, total +0.789
+    both           mean P(F) at 0/50/100%: 0.000 0.503 0.952; rising at both steps 1.00; step 0->50 +0.502, step 50->100 +0.449, total +0.951
+    total 0->100 effect F0 only +0.861 vs formants only +0.789 (larger in F0 for 0.90 of voices); per step F0 +0.430 vs formants +0.395
+

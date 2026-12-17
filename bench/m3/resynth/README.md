@@ -46,3 +46,6 @@ Tests: `python3 -m pytest bench/m3/resynth`.
 - S&S analogue: F0 and ln s increase with the level for 6 of 6 speakers in every applicable variant.
 - Control (same path, no change): median F0 change 0.07 st, so the path itself adds no bias in this sample.
 Small sample (6 speakers, one corpus, read speech); it checks the tool, not any perception result.
+
+## Locked run (test 4; `bench/m3/results/locked/test4_perception.txt`)
+Base voices: `bench/m3/test4_base_voices.json` (`test4_select.py`, committed before any resynthesis). Rehearsal on 2 dev speakers: workflow `resynth-locked.yml` mode `dry`, run 50154759217, scored with `python3 -m m3.test4 --dry-out` (report not kept). Locked run: mode `locked`, run 50155865104 (cue files only, no audio uploaded); scored once with `python3 -m m3.test4 --locked` (frozen core and voice-quality package; the challenger is not scored).
