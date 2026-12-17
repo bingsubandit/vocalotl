@@ -66,3 +66,11 @@ Settings is at 27 percent of before; first use 46 percent. The sound check is mo
 ## Open questions
 
 - Delete on a session removes its recording and results together. Should it offer recording only? (The session page menu still has "Delete recording".)
+
+## Follow-ups: mockups the Drive build needed and does not have
+
+Drive sync (`app/src/lib/drive/`) was built from the approved mockups. Three screens had none; the build uses the simplest reading, and the owner should say whether to design them (lead decision 2026-12-17: no new dialogs without mockups):
+
+- **Drive list view** (Settings, "View"): an inline list in the Drive card, one row per item with Download and Delete. No mockup exists for the list.
+- **Conflict notice**: when an item changed on two devices the Google Drive copy is kept and the sync row says "N items changed on two devices; the Google Drive copy was kept." There is no dialog to choose which copy to keep.
+- **Sign out with pending items** (security review section 4.4): Sign out revokes the token and keeps pending items on this device. It does not offer a "delete pending items?" choice.

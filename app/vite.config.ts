@@ -17,19 +17,14 @@ const devCsp = {
 
 // Google Drive sync (src/lib/drive, docs/design/drive-security-review.md section 3.1). When the build has it, the page's
 // Content-Security-Policy gains exactly the Google hosts the sign-in script and the Drive calls need, and nothing else.
-// The flag is the same as src/lib/features.ts: on in a production build (off with VITE_CLOUD_STORAGE=0), off in the dev
-// server and in unit tests unless VITE_CLOUD_STORAGE=1. The hosts only matter once the person asks to connect: the script is not loaded before.
-let building = false;
+// The flag is the same as src/lib/features.ts: off everywhere unless VITE_CLOUD_STORAGE=1. The hosts only matter once the person asks to connect: the script is not loaded before.
 const cloudCsp = {
   name: "cloud-csp",
-  configResolved: (c: { command: string }) => {
-    building = c.command === "build";
-  },
   transformIndexHtml: {
     order: "post" as const,
     handler(html: string) {
       const flag = process.env.VITE_CLOUD_STORAGE;
-      const on = building ? flag !== "0" : flag === "1";
+      const on = flag === "1";
       if (!on) return html;
       const g = "https://accounts.google.com/gsi/";
       return html

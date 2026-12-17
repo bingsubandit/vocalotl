@@ -19,7 +19,7 @@ Experimental (in the repository, limited or unfinished):
 - The perceived-gender estimate (the M3 model) is evaluated but is **not in the app**: the site shows no such number. Results of the locked tests, each scored once, are in `bench/m3/results/locked/`; protocol and decisions in `bench/m3/DECISIONS.md` and `docs/research/`.
 - The blinded listening audit page (`#/listen`) and the component gallery exist only in development builds; the public build shows Home for both addresses.
 
-Planned, not built: guided practice exercises; the perceived-gender estimate in the app; a vocal weight measure; optional sync to your own Google Drive (not built yet; when built it will not be encrypted by Vocalotl, and Vocalotl keeps no server copy); any voluntary research participation. Nothing about these is claimed to work.
+Planned, not built: guided practice exercises; the perceived-gender estimate in the app; a vocal weight measure; optional sync to your own Google Drive on the public site (built, but switched off behind a build flag until it has been tested with a real Google account; it is not encrypted by Vocalotl, and Vocalotl keeps no server copy); any voluntary research participation. Nothing about these is claimed to work.
 
 ## Privacy
 
