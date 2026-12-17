@@ -78,12 +78,10 @@ export interface AnalysisJson {
     /** Formant ceiling (Hz) the correction used. */
     formant_ceiling_hz: number | null;
     correction: string;
-    /** CPPS (dB) over the frames centred in the vowel intervals, and over the whole recording (Praat's number); null when not computed. */
+    /** CPPS (dB) over the frames centred in the vowel tokens (the cue of the M3 model); null when not computed. */
     cpps_praat_vowels_db: number | null;
-    cpps_praat_all_db: number | null;
-    /** The finite CPPS frames (2 ms step) behind each of the two. */
+    /** The finite CPPS frames (2 ms step) behind it. */
     cpps_praat_vowels_frames: number;
-    cpps_praat_all_frames: number;
     /** Trend fit of the CPPS: "robust" (Praat's fast Robust), "robust_slow", "least_squares", or null when CPPS was off. */
     cpps_praat_fit: string | null;
   };

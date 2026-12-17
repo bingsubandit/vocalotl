@@ -1,7 +1,7 @@
 //! End-to-end analysis: PCM + vowel intervals + vowel norms -> F0 summary, speaker scale, weight measures.
 
 use crate::ceiling::{AveragedFitCriterion, CeilingCandidate, CeilingCriterion, TokenFit};
-use crate::cpps::{cpps, Cpps, CppsSettings, TrendFit};
+use crate::cpps::{cpps_within, Cpps, CppsSettings, TrendFit};
 use crate::estimate::{bootstrap_draws, scale_with_ci, Residuals, ScaleResult};
 use crate::f0::{track_f0, F0Track};
 use crate::formants::{frame_times, Method, Tracker, CEILINGS};
@@ -29,7 +29,7 @@ pub struct Request {
     pub min_dur: f64,
     /// The norms are the shipped ARPA norms (the request had none).
     pub default_norms: bool,
-    /// Praat-compatible CPPS of the recording (`"cpps": false` skips it).
+    /// Praat-compatible CPPS over the frames centred in the vowel tokens (`"cpps": false` skips it).
     pub cpps: bool,
     /// Trend fit of the CPPS: Praat's "Robust" (fast), "Robust slow" (its default) or "Least squares".
     pub cpps_fit: TrendFit,
@@ -258,13 +258,11 @@ pub struct Analysis {
     /// Frames with a finite H2*-H4* and with a finite H1*-A3* (A3 needs a peak near F3).
     pub weight_frames_h2h4_star: usize,
     pub weight_frames_h1a3_star: usize,
-    /// Finite CPPS frames (2 ms step): inside the vowel intervals, and in the whole recording.
+    /// Finite CPPS frames (2 ms step) centred in the vowel tokens.
     pub cpps_frames_vowels: usize,
-    pub cpps_frames_all: usize,
     /// Per-frame measures with the token's index and the frame time in the recording (only if requested).
     pub frames: Option<Vec<(usize, f64, FrameWeight)>>,
-    /// Praat-compatible CPPS: mean over all frames of the recording, and over the frames inside the vowel intervals.
-    pub cpps_all_db: f64,
+    /// Praat-compatible CPPS: mean over the frames centred in the vowel tokens.
     pub cpps_vowels_db: f64,
     pub cpps_fit: Option<TrendFit>,
     pub n_samples: usize,
@@ -540,7 +538,7 @@ pub fn analyze(pcm: &[f32], fs: u32, req: &Request, crit: &dyn CeilingCriterion)
             fit: req.cpps_fit,
             ..CppsSettings::default()
         };
-        cpps(&x, fs, &st)
+        cpps_within(&x, fs, &st, Some(&ivs))
     } else {
         None
     };
@@ -582,9 +580,7 @@ pub fn analyze(pcm: &[f32], fs: u32, req: &Request, crit: &dyn CeilingCriterion)
         weight_frames_h2h4_star: all_frames.iter().filter(|f| f.h2h4_star().is_finite()).count(),
         weight_frames_h1a3_star: all_frames.iter().filter(|f| f.h1a3_star().is_finite()).count(),
         cpps_frames_vowels: pr.as_ref().map_or(0, |p| p.count_within(&ivs)),
-        cpps_frames_all: pr.as_ref().map_or(0, |p| p.cpp_db.iter().filter(|c| c.is_finite()).count()),
         frames: if req.weight_frames { Some(listed) } else { None },
-        cpps_all_db: pr.as_ref().map_or(f64::NAN, |p| p.cpps_db),
         cpps_vowels_db: pr.as_ref().map_or(f64::NAN, |p| p.mean_within(&ivs)),
         cpps_fit: pr.as_ref().map(|_| req.cpps_fit),
         n_samples: pcm.len(),
@@ -648,7 +644,7 @@ impl Analysis {
                 "\"h1h2_star_db\":{},\"h2h4_star_db\":{},\"h1a3_star_db\":{},\"h2h4_db_uncorrected\":{},",
                 "\"n_frames\":{},\"n_frames_corrected\":{},\"formant_ceiling_hz\":{},\"correction\":{},",
                 "\"n_frames_h2h4_star\":{},\"n_frames_h1a3_star\":{},",
-                "\"cpps_praat_vowels_db\":{},\"cpps_praat_all_db\":{},\"cpps_praat_vowels_frames\":{},\"cpps_praat_all_frames\":{},\"cpps_praat_fit\":{}{}}}}}"
+                "\"cpps_praat_vowels_db\":{},\"cpps_praat_vowels_frames\":{},\"cpps_praat_fit\":{}{}}}}}"
             ),
             num(self.n_samples as f64 / self.sample_rate as f64),
             self.sample_rate,
@@ -703,9 +699,7 @@ impl Analysis {
             self.weight_frames_h2h4_star,
             self.weight_frames_h1a3_star,
             num(self.cpps_vowels_db),
-            num(self.cpps_all_db),
             self.cpps_frames_vowels,
-            self.cpps_frames_all,
             match self.cpps_fit {
                 Some(TrendFit::Robust) => string("robust"),
                 Some(TrendFit::RobustSlow) => string("robust_slow"),
