@@ -57,14 +57,14 @@ beforeAll(async () => {
   )!.samples;
 });
 
-/** Stated tolerance, absolute, in the model's units (semitones, ln units, dB): same code on the same audio gives the same numbers up to
+/** Stated tolerance, absolute, in the model's units (semitones, ln units): same code on the same audio gives the same numbers up to
  *  the libm of the platform; measured differences here are below 1e-12 for every cue, clean and with hum. */
 const TOL: Record<string, number> = Object.fromEntries(
-  ['f0_med', 'f0_p90', 'f0_sd', 'ln_s', 'f2n', 'ln_speak', 'vdisp', 'h1h2', 'cpps'].map((k) => [k, 1e-6]),
+  ['f0_med', 'f0_p90', 'f0_sd', 'ln_s', 'f2n', 'ln_speak', 'vdisp'].map((k) => [k, 1e-6]),
 );
 
 describe.each(['clean', 'hum'] as const)('app cues equal the pipeline cues (%s)', (variant) => {
-  it('every model cue is within its tolerance', () => {
+  it('every model cue (and the stored H1*-H2* and CPPS) is within its tolerance', () => {
     const g = golden[variant];
     const r = analyzeRecording(eng, passage(variant === 'hum'), 16000);
     const { values } = cueVector(r.cues, model);
@@ -76,8 +76,6 @@ describe.each(['clean', 'hum'] as const)('app cues equal the pipeline cues (%s)'
       f2n: g.f2_norm_median,
       ln_speak: Math.log(g.s_peak_hz_median),
       vdisp: g.vowel_dispersion,
-      h1h2: g.h1h2_star_db,
-      cpps: g.cpps_praat_vowels_db,
     };
     const diffs: Record<string, number> = {};
     for (const k of Object.keys(TOL)) {
@@ -87,6 +85,9 @@ describe.each(['clean', 'hum'] as const)('app cues equal the pipeline cues (%s)'
       expect(Math.abs(diffs[k]), `${variant} ${k}`).toBeLessThanOrEqual(TOL[k]);
     }
     console.log('app minus pipeline', variant, JSON.stringify(diffs));
+    // the stored voice-quality measures still match the pipeline (they are not model inputs)
+    expect(Math.abs(r.cues.h1h2StarDb! - g.h1h2_star_db)).toBeLessThan(1e-6);
+    expect(Math.abs(r.cues.cppsDb! - g.cpps_praat_vowels_db)).toBeLessThan(1e-6);
     // and the whole chain: the app's cues go straight into the model
     const est = estimateM3(model, r.cues);
     expect(est.status).toBe('ok');

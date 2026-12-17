@@ -28,6 +28,8 @@ Phase 1 mockups, 2026-12-17. No app code. Critique and accessibility pass: `m3c-
 3. **After hiding.** Drawn: the Result page shows nothing in its place; only Settings says it is off. Alternative: a one-line reminder on Result.
 4. **Where the evidence lives.** Drawn: the evidence page links to the results files on GitHub (opens another site only on a click). Alternative: a static page in the app with the same tables, so the app never links out.
 5. **Voice-quality cues.** The EARS test met the pre-registered rule for adopting the voice-quality package (H1\*–H2\*, CPPS; `test2_ears.txt`). The cue list drawn shows the seven core cues only. Does the shipped model version include the voice-quality cues? If yes, they need rows and names.
+
+   *Lead note (2026-12-17):* the shipped model uses the 7 core cues only; H1\*–H2\* and CPPS are not inputs (`bench/m3/DECISIONS.md` A5). No rows or names are needed for them.
 6. **Cues without a number.** Vowel brightness, brightness of "s" and vowel spread appear only as bars with "no number yet", because the app shows no value for them anywhere else. Keep, or leave those cues out of the list until they have a measure on screen?
 7. **Less certain** lists which cues are unusual. Keep that detail, or show only the sentence?
 8. **The middle-band caution** and the evidence table (counts per band, including that only 58 of 1,254 held-out voices fell in the three middle bands). Is that level of candour right for this audience?

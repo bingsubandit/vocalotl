@@ -1,9 +1,9 @@
 """Generate the parity fixture for the app's TypeScript scorer (app/src/lib/m3.test.ts): synthetic cue vectors scored by the frozen
-voice-quality model in Python (model.Model.predict, a corpus the model has not seen). Synthetic only; no repository table is read.
+core model in Python (model.Model.predict, a corpus the model has not seen). Synthetic only; no repository table is read.
 
 Run: python3 -I bench/m3/gen_parity_fixture.py     (writes app/src/lib/m3_parity.fixture.json; deterministic, seed below)
-Cases: vectors drawn from each class and from a wide Gaussian (atypical ones), with random missing patterns including voice-quality
-cues missing (both, or one), F0 missing, only the minimum of cues, and the all-cues case. Expected values: p_true, log likelihood ratio,
+Cases: vectors drawn from each class and from a wide Gaussian (atypical ones), with random missing patterns including
+cues missing (pairs, singles), F0 missing, only the minimum of cues, and the all-cues case. Expected values: p_true, log likelihood ratio,
 typicality of each class, the less-certain flag, and the leave-one-out contribution of every observed cue.
 """
 import json
@@ -25,8 +25,8 @@ N = 240
 
 
 def main():
-    cfg = model.vq_config(json.load(open(os.path.join(HERE, "config.json"))))
-    mdl = model.Model.from_dict(cfg, json.load(open(os.path.join(HERE, "frozen_params_vq.json"))))
+    cfg = json.load(open(os.path.join(HERE, "config.json")))
+    mdl = model.Model.from_dict(cfg, json.load(open(os.path.join(HERE, "frozen_params.json"))))
     fit = mdl.fit
     cues = fit.cues
     d = len(cues)
@@ -41,7 +41,7 @@ def main():
         else:
             z = rng.multivariate_normal(0.5 * (fit.mu[0] + fit.mu[1]), 6 * fit.sigma[0])  # wide: often atypical for both
         X[i] = z * fit.scale + fit.center
-    vq = [cues.index("h1h2"), cues.index("cpps")]
+    vq = [cues.index("f2n"), cues.index("vdisp")]  # two cues dropped together (the former voice-quality slot)
     f0 = [cues.index(c) for c in ("f0_med", "f0_p90", "f0_sd")]
     mask = np.zeros((N, d), bool)
     for i in range(N):
@@ -92,7 +92,7 @@ def main():
                 contributions=contrib[i],
             )
         )
-    out = dict(seed=SEED, params_vq_sha256=json.load(open(os.path.join(HERE, "FROZEN.json")))["params_vq_sha256"], cues=cues, cases=cases)
+    out = dict(seed=SEED, params_sha256=json.load(open(os.path.join(HERE, "FROZEN.json")))["params_sha256"], cues=cues, cases=cases)
     with open(OUT, "w") as f:
         json.dump(out, f, separators=(",", ":"))
     print("wrote", os.path.abspath(OUT), len(cases), "cases;", "less_certain:", int(pr["less_certain"].sum()),

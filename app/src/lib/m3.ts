@@ -1,4 +1,4 @@
-// M3c: the frozen M3 voice-quality model (bench/m3, frozen_params_vq.json) scored in the app. No UI here. The model file
+// M3c: the frozen M3 core model (bench/m3, frozen_params.json, 7 cues) scored in the app. No UI here. The model file
 // (public/data/m3_model.json, written by bench/m3/export_app.py) holds aggregates only. Maths mirrors bench/m3/model.py:
 // one Gaussian per class on standardised cues; ln s carries its measurement variance; a new device has corpus offset 0 and
 // extra variance tau2 on the corpus-effect cues; missing cues are marginalised exactly (the observed sub-vector).
@@ -9,13 +9,11 @@ export interface M3Model {
   version: number;
   provenance: {
     frozen_json_sha256: string;
-    params_vq_sha256: string;
-    params_core_sha256: string;
+    params_sha256: string;
     config_sha256: string;
   };
   cues: string[];
   core_cues: string[];
-  voice_quality_cues: string[];
   ln_s_index: number;
   standardisation: { center: number[]; scale: number[] };
   classes: { order: ['F', 'M']; mu: number[][]; sigma: number[][][] };
@@ -35,12 +33,10 @@ export type M3Cue =
   | 'ln_s'
   | 'f2n'
   | 'ln_speak'
-  | 'vdisp'
-  | 'h1h2'
-  | 'cpps';
+  | 'vdisp';
 
-/** What the app measures. The first group exists in `Cues` today; the second is being plumbed into the session by another
- *  track. TODO(m3): confirm these exact field names when that lands (a missing/undefined/NaN field is treated as a missing cue). */
+/** What the model reads from `Cues` (analysis.ts fills them; a missing/undefined/NaN field is a missing cue). H1*-H2* and CPPS
+ *  (`h1h2StarDb`, `cppsDb`) stay on `Cues` for storage but are not model inputs. */
 export type M3Input = Pick<
   Cues,
   | 'f0MedianHz'
@@ -56,10 +52,6 @@ export type M3Input = Pick<
   sPeakHzMedian?: number | null;
   /** `vowel_dispersion`. */
   vowelDispersion?: number | null;
-  /** `dsp.weight.h1h2_star_db`: corrected H1*-H2*, dB. */
-  h1h2StarDb?: number | null;
-  /** `dsp.weight.cpps_praat_vowels_db`: CPPS over vowel frames, dB. */
-  cppsDb?: number | null;
 };
 
 export type M3Reason = 'too_few_cues';
@@ -123,8 +115,6 @@ export function cueVector(
       f2n: num(c.f2NormMedian),
       ln_speak: ln(num(c.sPeakHzMedian)),
       vdisp: num(c.vowelDispersion),
-      h1h2: num(c.h1h2StarDb),
-      cpps: num(c.cppsDb),
     },
     vLnS: sOk ? v : 0,
   };
@@ -285,13 +275,13 @@ export function bandOf(p: number, cuts: readonly number[]): 0 | 1 | 2 | 3 | 4 {
   return b as 0 | 1 | 2 | 3 | 4;
 }
 
-/** Score one recording's cues. Missing voice-quality cues are marginalised (the same model on fewer cues). */
+/** Score one recording's cues. Missing cues are marginalised (the same model on fewer cues). H1*-H2* and CPPS are not inputs (lead decision, DECISIONS.md A5). */
 export function estimateM3(m: M3Model, input: M3Input): M3Result {
   const { values, vLnS } = cueVector(input, m);
   const all = m.cues as M3Cue[];
   const observed = all.filter((c) => Number.isFinite(values[c]));
   const missingCues = all.filter((c) => !Number.isFinite(values[c]));
-  const modelSha = m.provenance.params_vq_sha256;
+  const modelSha = m.provenance.params_sha256;
   const coreSeen = observed.filter((c) => m.core_cues.includes(c)).length;
   if (coreSeen < m.min_core_cues)
     return { status: 'unusable', reason: 'too_few_cues', observed, missingCues, modelSha };

@@ -1,14 +1,13 @@
-"""Export the frozen voice-quality package to the app's model file (docs/plan.md M3c). Aggregates only.
+"""Export the frozen CORE model to the app's model file (docs/plan.md M3c). Aggregates only.
 
 Run: python3 -I bench/m3/export_app.py            (writes bench/m3/m3_model.json and app/public/data/m3_model.json)
 
-Decisions (lead outcome: the voice-quality package was ADOPTED on EARS, results/locked/test2_ears.txt, `vq_adopted: true`):
-- The app uses frozen_params_vq.json: the core cues plus h1h2 (H1*-H2*) and cpps. config.json still says voice_quality.adopted = false because
-  config.json is a frozen file (its sha is in FROZEN.json); the registered outcome is the EARS result, not that flag.
+Decisions:
+- The app ships the frozen core model (frozen_params.json, 7 cues), NOT the voice-quality package (lead decision, DECISIONS.md A5): H1*-H2* and
+  CPPS fail repeatability in the registered M1b comparison and carry no device term. frozen_params_vq.json stays frozen for a later version.
 - The app is a new device, so the corpus is unknown: delta = 0 and the variance tau2 is added on the corpus-effect cues, exactly as
   model._delta_extra does for a corpus not in the fit (leave-one-corpus-out and external scoring). tau2 is exported (effect cues only).
-- Missing cues are marginalised exactly (the observed sub-vector of the Gaussian), as model.class_stats does. A recording without usable
-  H1*-H2* / CPPS is therefore scored by the same model on the 7 core cues (a marginal of the same 9-d Gaussians, not a refit).
+- Missing cues are marginalised exactly (the observed sub-vector of the Gaussian), as model.class_stats does.
 - eps: p_true = P(true class = F | cues) is what the app shows. There is no label to flip for a user's own recording, so eps does not enter it;
   p_label = (1 - eps) p_true + eps (1 - p_true) is the quantity checked against corpus labels. eps for a new corpus is cfg eps_default
   (model.Model.eps_for); exported for provenance only.
@@ -37,31 +36,29 @@ def sha(path):
 def build():
     cfg = json.load(open(os.path.join(HERE, "config.json")))
     frozen = json.load(open(os.path.join(HERE, "FROZEN.json")))
-    vq_path = os.path.join(HERE, "frozen_params_vq.json")
+    vq_path = os.path.join(HERE, "frozen_params.json")
     vq_sha = sha(vq_path)
-    if vq_sha != frozen["params_vq_sha256"]:
-        raise SystemExit("frozen_params_vq.json does not match FROZEN.json")
+    if vq_sha != frozen["params_sha256"]:
+        raise SystemExit("frozen_params.json does not match FROZEN.json")
     d = json.load(open(vq_path))
     fit = d["fit"]
     assert len(fit["pi"][0]) == 1, "app scorer implements one Gaussian per class"
     cues = fit["cues"]
     core = list(cfg["cues"])
-    assert cues[: len(core)] == core and cues[len(core):] == cfg["voice_quality"]["extra_cues"]
+    assert cues == core
     effect = fit["effect_mask"]
     return {
         "version": 1,
-        "model": "m3-core+voice-quality",
+        "model": "m3-core",
         "provenance": {
             "frozen_json_sha256": sha(os.path.join(HERE, "FROZEN.json")),
-            "params_vq_sha256": vq_sha,
-            "params_core_sha256": frozen["params_sha256"],
+            "params_sha256": vq_sha,
             "config_sha256": frozen["config_sha256"],
             "cue_table_version": frozen["cue_table_version"],
-            "registration": "bench/PREREGISTRATION_M3_DRAFT.md Amendment 2; voice-quality package adopted on EARS (results/locked/test2_ears.txt)",
+            "registration": "bench/PREREGISTRATION_M3_DRAFT.md Amendment 2; core model shipped by lead decision (DECISIONS.md A5); the voice-quality package stays frozen, not shipped",
         },
         "cues": cues,
         "core_cues": core,
-        "voice_quality_cues": cfg["voice_quality"]["extra_cues"],
         "ln_s_index": cues.index("ln_s"),
         "standardisation": {"center": fit["center"], "scale": fit["scale"]},
         # class 0 = F, class 1 = M (model.F, model.M); standardised units
