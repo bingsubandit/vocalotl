@@ -280,6 +280,10 @@ export function parseExportFull(text: string): {
     ) {
       throw new Error('The export file is damaged (a session is incomplete).');
     }
+    if (typeof s.methodVersion !== 'number')
+      throw new Error(
+        'This export has sessions without a method version, so it cannot be imported. Nothing was changed.',
+      );
   }
   const rec = (v as { recordings?: Record<string, ExportedRecording> })
     .recordings;

@@ -11,7 +11,7 @@ export interface StorageSettings {
   keepProgress: boolean;
   /// The one place both kinds of data go (`StorageDestination.id`); 'browser' is this browser.
   destinationId: string;
-  /// The person has seen "Before you record" (new user) or the upgrade notice (data from before this setting).
+  /// The person has seen "Before you record".
   introduced: boolean;
 }
 
