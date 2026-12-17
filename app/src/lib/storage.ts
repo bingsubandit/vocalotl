@@ -58,15 +58,20 @@ interface Schema extends DBSchema {
   audio: { key: string; value: AudioRecord };
 }
 
+export const DB_VERSION = 2;
 let dbp: Promise<IDBPDatabase<Schema>> | null = null;
 export function db(name = 'vocalotl') {
-  dbp ??= openDB<Schema>(name, 1, {
+  // The version never goes down: a browser holding a higher version refuses to open a lower one (VersionError), and
+  // nothing saves. Version 2 is what browsers already hold; the stores are created only where missing.
+  dbp ??= openDB<Schema>(name, DB_VERSION, {
     upgrade(d) {
-      d.createObjectStore('sessions', { keyPath: 'id' }).createIndex(
-        'by-date',
-        'createdAt',
-      );
-      d.createObjectStore('audio', { keyPath: 'id' });
+      if (!d.objectStoreNames.contains('sessions'))
+        d.createObjectStore('sessions', { keyPath: 'id' }).createIndex(
+          'by-date',
+          'createdAt',
+        );
+      if (!d.objectStoreNames.contains('audio'))
+        d.createObjectStore('audio', { keyPath: 'id' });
     },
   });
   return dbp;

@@ -1,0 +1,79 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="../tokens.css"><link rel="stylesheet" href="assets/ui.css"><link rel="stylesheet" href="assets/perception.css">
+<script src="assets/icons.js"></script><script src="assets/goals-icons.js"></script><script src="assets/practice-icons.js"></script><script src="assets/shell.js"></script><script src="assets/perception.js"></script>
+<title>Evidence for the perception estimate (vocalotl mockup)</title>
+</head>
+<body data-page="home"><div class="app"><main class="main"><div class="wrap" id="w" style="max-width:900px"></div></main></div>
+<script>shell();
+// Every number below is copied from the scored reports in bench/m3/results/locked/ (test1_locked_fold.txt, test2_ears.txt, test3_saa.txt, test4_perception.txt).
+// No links leave the app. Source file names are plain text.
+const tbl=(cap,head,rows,o)=>{o=o||{};return `<table class="stk" ${o.id?`aria-labelledby="${o.id}"`:''}><thead><tr>${head.map((h,i)=>`<th scope="col" class="${i&&!o.left?'r':''}">${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr><th scope="row">${r[0]}</th>${r.slice(1).map((c,i)=>`<td class="${o.left?'':'r'}" data-l="${head[i+1].replace(/"/g,'')}">${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`;};
+const h=(id,t,sub,src)=>`<h3 class="evh" id="${id}">${t}</h3>${sub?`<p class="sm muted" style="max-width:var(--measure);margin-bottom:var(--sp-3)">${sub}</p>`:''}`;
+const src=t=>`<p class="xs muted" style="margin-top:var(--sp-2)">Source: ${t}</p>`;
+const bandRange=['below 0.10','0.10 to 0.35','0.35 to 0.65','0.65 to 0.90','0.90 and above'];
+const t1=[[834,'0.019',3,'0.4 %'],[25,'0.204',3,'12 %'],[17,'0.535',3,'17.6 %'],[16,'0.822',10,'62.5 %'],[362,'0.984',350,'96.7 %']];
+const t1rows=t1.map((r,i)=>[BANDS[i].title,bandRange[i],r[0],r[1],`${r[2]} of ${r[0]}`,r[3]]);
+const ears=[[45,2],[1,1],[4,4],[5,5],[48,48]];
+const earsRows=ears.map((r,i)=>[BANDS[i].title,r[0],`${r[1]} of ${r[0]}`]);
+const rel=[[0,834,'0.019','0.004'],[1,13,'0.132','0.154'],[2,7,'0.251','0.000'],[3,7,'0.345','0.143'],[4,3,'0.444','0.000'],[5,8,'0.566','0.250'],[6,6,'0.630','0.333'],[7,2,'0.733','1.000'],[8,12,'0.864','0.583'],[9,362,'0.984','0.967']];
+document.getElementById('w').innerHTML=`
+<div><a href="perception-why.html" class="row sm" style="gap:6px;min-height:44px">${icon('arrow-left',16)}Back to how this estimate was made</a>
+ <div class="pagehead" style="margin-top:var(--sp-1)"><div><div class="sub">Model version 3 · fingerprint 4883abd3</div><h1>Evidence for the estimate</h1></div></div></div>
+
+<section class="card" aria-labelledby="e0"><div class="card-head"><span class="ico">${icon('flask-conical',18)}</span><h2 id="e0">Read this first</h2></div>
+ <div class="note test" role="note">${icon('flask-conical',18)}<div><b>Still being tested.</b> <span>${TEST_NOTE}</span></div></div>
+ <ul class="sm" style="margin:var(--sp-4) 0 0;padding-left:var(--sp-5);display:flex;flex-direction:column;gap:var(--sp-2);max-width:var(--measure)">
+  <li>Every test was written down before it was run, and each was scored once. Nothing was changed afterwards.</li>
+  <li>The “labelled female” and “labelled male” columns are the labels that came with each dataset (what speakers reported, or how the dataset was collected). They are not listener judgements.</li>
+  <li><b>AUC</b> says how well the model ranks voices: 1.0 is perfect and 0.5 is a coin toss. <b>Calibration error</b> (ECE) says how far the model’s score is from what happened: 0 is perfect. For the EARS test the limit fixed in advance was 0.10.</li>
+  <li>The model score runs from 0 (masculine-sounding reference voices) to 1 (feminine-sounding). You never see it for your own recording: the app shows only the band.</li></ul></section>
+
+<section class="card" aria-labelledby="e1"><div class="card-head"><span class="ico">${icon('table-2',18)}</span><h2 id="e1">Held-out reference voices</h2></div>
+ ${h('e1a','What happened to the 1,254 voices, by band','Three datasets (Common Voice 947, LibriSpeech 303, VCTK 4), set aside before the model was fitted.')}
+ ${tbl('',['Band','Model score','Voices','Mean score','Labelled female','Share'],t1rows,{id:'e1a'})}
+ ${src('test1_locked_fold.txt, “Observed F rate in the M3c P(F) bands”.')}
+ <p class="sm" style="margin-top:var(--sp-3);max-width:var(--measure)">The two end bands held up. The three middle bands held only 58 voices, too few to say much, and their labels did not line up as neatly: 14 of the 17 voices in “Could be heard either way” were labelled male. That is why the middle carries a caution.</p>
+ ${h('e1b','How well the score matched what happened','Voices grouped by model score in ten steps. If the model were perfectly calibrated, “Labelled female” would equal “Mean score”.')}
+ ${tbl('',['Score step','Voices','Mean score','Labelled female (share)'],rel.map(r=>[`Step ${r[0]+1} of 10`,r[1],r[2],r[3]]),{id:'e1b'})}
+ ${src('test1_locked_fold.txt, “Reliability (all speakers, 10 bins of P(F))”.')}
+ ${h('e1c','Summary','')}
+ ${tbl('',['Group','Voices','AUC','Calibration error','Less certain'],[['All held-out voices',1254,'0.993','0.026','1.2 %'],['Common Voice',947,'0.992','0.033','1.3 %'],['LibriSpeech',303,'0.993','0.012','1.0 %'],['VCTK','4','count only, fewer than 5','','']],{id:'e1c'})}
+ ${src('test1_locked_fold.txt.')}
+</section>
+
+<section class="card" aria-labelledby="e2"><div class="card-head"><span class="ico">${icon('table-2',18)}</span><h2 id="e2">A different recording setting (EARS)</h2></div>
+ <p class="sm muted" style="max-width:var(--measure)">103 speakers (60 labelled female, 43 labelled male) reading the same passage, from a dataset kept apart from the training data.</p>
+ ${tbl('',['Measure','Result'],[['AUC','0.998'],['Calibration error, as recorded','0.057'],['Calibration error, classes weighted equally','0.047'],['Limit fixed in advance for calibration error','0.10 (met)'],['Voices the model called “less certain”','0']],{id:'e2',left:true}).replace('<table','<table style="margin-top:var(--sp-3)"')}
+ ${h('e2a','By band','')}
+ ${tbl('',['Band','Voices','Labelled female'],earsRows,{id:'e2a'})}
+ <p class="sm" style="margin-top:var(--sp-3);max-width:var(--measure)">Ten of the 103 voices fell in the three middle bands, and all 10 were labelled female. The 45 voices in the lowest band included 2 labelled female.</p>
+ ${src('test2_ears.txt.')}
+</section>
+
+<section class="card" aria-labelledby="e3"><div class="card-head"><span class="ico">${icon('table-2',18)}</span><h2 id="e3">Speech Accent Archive</h2></div>
+ <p class="sm muted" style="max-width:var(--measure)">2,971 speakers with many accents; 653 of them are English first-language speakers. Labels are the archive’s own binary column.</p>
+ ${tbl('',['Group','Voices','AUC','Calibration error'],[['English first language',653,'0.994','0.013'],['Other first languages',2318,'0.996','0.012'],['All speakers',2971,'0.995','0.007']],{id:'e3'}).replace('<table','<table style="margin-top:var(--sp-3)"')}
+ ${h('e3a','Where it is weakest: by median pitch (all 2,971)','The model is least certain for pitch between 145 and 165 Hz, where male and female voices overlap most.')}
+ ${tbl('',['Median pitch','Voices','Labelled female','AUC','Calibration error'],[['Below 145 Hz',1270,15,'0.872','0.012'],['145 to 165 Hz',205,56,'0.931','0.083'],['165 Hz and above',1493,1443,'0.966','0.008']],{id:'e3a'})}
+ ${src('test3_saa.txt.')}
+</section>
+
+<section class="card" aria-labelledby="e4"><div class="card-head"><span class="ico">${icon('ear',18)}</span><h2 id="e4">Agreement with listeners (LibriTTS-P)</h2></div>
+ <p class="sm muted" style="max-width:var(--measure)">299 voices that listeners rated for femininity. The number is a rank correlation: 1 means the model orders voices exactly as listeners did, 0 means no relation.</p>
+ ${tbl('',['Group','Voices','Agreement','95 % range'],[['All rated voices',299,'0.83','0.80 to 0.86'],['Labelled female',139,'0.11','−0.08 to 0.29'],['Labelled male',160,'0.41','0.25 to 0.53']],{id:'e4'}).replace('<table','<table style="margin-top:var(--sp-3)"')}
+ <p class="sm" style="margin-top:var(--sp-3);max-width:var(--measure)">Across all voices the estimate follows listener ratings closely. Within the female-labelled voices it hardly does, and within the male-labelled voices only partly. The listener ratings take few distinct values (9 overall, 6 and 3 within each label), which limits this check. This is the main reason the estimate is still being tested.</p>
+ ${src('test1_locked_fold.txt, “LibriTTS-P graded check”.')}
+</section>
+
+<section class="card" aria-labelledby="e5"><div class="card-head"><span class="ico">${icon('list-checks',18)}</span><h2 id="e5">Other tests</h2></div>
+ ${h('e5a','Re-runs of published listening studies','20 reference voices were resynthesised with pitch, resonance or both shifted, and the model’s score was checked for direction only. There was no pass or fail.')}
+ ${tbl('',['Change','Result'],[['Shift pitch and resonance together, toward the other sex','Score moved to the other side for 18 of 20 voices (unchanged copies: 0 of 20)'],['Shift pitch only','6 of 20 voices'],['Shift resonance only','3 of 20 voices'],['Median pitch set to 116, 145, 155, 165, 207 Hz','Score rose from 116 to 207 Hz for all 20 voices'],['Blend between a voice and its opposite, pitch only / resonance only / both','Score rose at both steps for 19 / 20 / 20 of 20 voices']],{id:'e5a',left:true})}
+ ${src('test4_perception.txt.')}
+ ${h('e5b','Voice-quality measures (H1*–H2*, CPPS)','')}
+ <p class="sm" style="max-width:var(--measure)">These were tested too. On the EARS voices they met the pre-set rule for adoption, but this model version does not use them. The seven cues above are all it uses.</p>
+ ${h('e5c','Trans and non-binary speakers (PTMV)','')}
+ <p class="sm" style="max-width:var(--measure)">${icon('lock',16)} The test was run once on 20 speakers, and group totals exist. They are not published here: the dataset’s terms ask for no conclusions about the speakers.</p>
+ ${h('e5d','Not done','')}
+ <p class="sm" style="max-width:var(--measure)">A study with new listeners rating recordings, scored against this model. Until it is done the estimate carries the “still being tested” note.</p>
+</section>`;
+</script></body></html>

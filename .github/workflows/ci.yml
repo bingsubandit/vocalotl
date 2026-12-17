@@ -37,6 +37,8 @@ jobs:
           lfs: false
       - name: Voice-quality comparison script on synthetic sessions
         run: python3 -m pip install --quiet numpy && python3 bench/test_voice_quality_compare.py
+      - name: Cue repeatability script on synthetic sessions
+        run: python3 bench/test_cue_repeatability.py
   crates:
     runs-on: ubuntu-latest
     steps:
