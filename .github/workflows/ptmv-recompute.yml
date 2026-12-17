@@ -1,0 +1,38 @@
+# Test 6 (PTMV, descriptive) recomputed on the runner with the frozen scoring, so that the report reaches the private release ext-ptmv of
+# vocalotl/vocalotl-data without passing through any public place. bench/m3/ptmv_recompute.py writes it to a temp dir outside the checkout; the log shows
+# only its sha256 (never the content). Needs DATA_REPO_TOKEN. The score-once marker of test 6 is already committed and is not touched.
+# Dispatch: gh api -X POST repos/vocalotl/vocalotl/actions/workflows/ptmv-recompute.yml/dispatches -f ref=main
+name: ptmv-recompute
+on:
+  workflow_dispatch:
+
+jobs:
+  recompute:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main, lfs: false }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: python3 -m pip install --quiet numpy scipy pandas
+      - name: PTMV cues from the private release ext-ptmv
+        env:
+          GH_TOKEN: ${{ secrets.DATA_REPO_TOKEN }}
+        run: |
+          [ -n "$GH_TOKEN" ] || { echo "DATA_REPO_TOKEN not set"; exit 1; }
+          mkdir -p "$RUNNER_TEMP/in"
+          gh release download ext-ptmv -R vocalotl/vocalotl-data -p 'ptmv_all_0of1-m2.jsonl' -D "$RUNNER_TEMP/in" --clobber
+      - name: Recompute test 6 (report outside the checkout; hash only)
+        env:
+          M3_LOCKED_OK: "1"
+          PYTHONPATH: bench
+        run: python3 -m m3.ptmv_recompute --ptmv-cues "$RUNNER_TEMP/in/ptmv_all_0of1-m2.jsonl" --out "$RUNNER_TEMP/out"
+      - name: Upload the report to ext-ptmv
+        env:
+          GH_TOKEN: ${{ secrets.DATA_REPO_TOKEN }}
+        run: |
+          sha256sum "$RUNNER_TEMP/out/test6_ptmv.txt" | cut -d' ' -f1
+          gh release upload ext-ptmv "$RUNNER_TEMP/out/test6_ptmv.txt" -R vocalotl/vocalotl-data --clobber
