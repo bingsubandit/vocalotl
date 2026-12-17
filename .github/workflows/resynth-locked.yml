@@ -1,0 +1,77 @@
+# Test 4 resynthesis for the registered base voices (bench/m3/test4_base_voices.json; Amendment 2 item 9) and its rehearsal.
+# mode=dry: 2 DEVELOPMENT LibriSpeech speakers (1 F, 1 M), to rehearse the whole chain. mode=locked: the 20 listed locked-fold speakers.
+# Fetch -> vocalotl-cues on the base voices -> resynthesis variants (Praat) -> vocalotl-cues on the variants -> verify. No model scores anything here
+# and no audio is ever uploaded: only the cue JSONL files (measurements) and the verify report are kept as 3-day artifacts. Scoring is bench/m3/test4.py.
+# Dispatch: gh api -X POST repos/vocalotl/vocalotl/actions/workflows/resynth-locked.yml/dispatches -f ref=main -f inputs[mode]=dry
+name: resynth-locked
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: dry (2 dev speakers) or locked (the registered list)
+        type: choice
+        options: ["dry", "locked"]
+        default: "dry"
+      utts:
+        description: Utterances per speaker
+        default: "10"
+
+jobs:
+  resynth:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with: { lfs: false }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Tools
+        run: |
+          command -v ffmpeg || (sudo apt-get update -qq || true; sudo apt-get install -y -qq ffmpeg)
+          python3 -m pip install --quiet numpy scipy soundfile pyarrow praat-parselmouth pytest
+      - name: Unit tests
+        run: python3 -m pytest bench/m3/resynth -q
+      - name: Rust toolchain and vocalotl-cues
+        working-directory: crates/pipeline
+        env:
+          VOCALOTL_GIT_SHA: ${{ github.sha }}
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          cargo build --release
+      - name: CMUdict (pinned by sha256)
+        run: |
+          curl -sSL --fail --retry 5 -o cmudict.dict https://raw.githubusercontent.com/cmusphinx/cmudict/master/cmudict.dict
+          echo "81917843c7f44ce2b094ac63873c2c7a4cf802040792c455ba3ca406891c3d22  cmudict.dict" | sha256sum -c -
+      - name: Base voices
+        run: |
+          if [ "${{ inputs.mode }}" = locked ]; then
+            python3 bench/m3/resynth/fetch_base_locked.py --utts ${{ inputs.utts }} --work work
+          else
+            python3 bench/m3/resynth/fetch_base.py --subset dev-clean --per-sex 1 --utts ${{ inputs.utts }} --work work
+          fi
+      - name: Cues of the base voices
+        run: |
+          mkdir -p out
+          crates/pipeline/target/release/vocalotl-cues --manifest work/manifest.tsv --cmudict cmudict.dict --scale-method 2 --out out/base.jsonl 2>&1 | tail -n 1
+      - name: Reference values (dev folds of the v3 table)
+        run: python3 -I bench/m3/resynth/make_reference.py out/reference.json | tail -n 12
+      - name: Resynthesis variants
+        run: |
+          python3 bench/m3/resynth/resynth.py make --manifest work/manifest.tsv --cues out/base.jsonl --reference out/reference.json \
+            --out-dir work/variants --out-manifest work/variants.tsv --out-plan out/plan.json
+      - name: Cues of the variants
+        run: crates/pipeline/target/release/vocalotl-cues --manifest work/variants.tsv --cmudict cmudict.dict --scale-method 2 --out out/variants.jsonl 2>&1 | tail -n 1
+      - name: Verify (F0 targets within 1 semitone, ln s directions)
+        run: python3 bench/m3/resynth/resynth.py verify --plan out/plan.json --base out/base.jsonl --variants out/variants.jsonl --out out/verify.json | tee out/verify.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: resynth-${{ inputs.mode }}-cues
+          retention-days: 3
+          path: |
+            out/base.jsonl
+            out/variants.jsonl
+            out/verify.json
+            out/verify.txt
+            out/plan.json
+            out/reference.json
