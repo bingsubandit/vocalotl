@@ -88,6 +88,42 @@ variants.push(
   ['drill', 'd=both&s=try', 'drill-both-try', [1440, 390]],
   ['drill', 'd=both&s=replay', 'drill-both-replay', [1440, 390]],
 );
+// Claims, Drive and voice quality round (2026-12-17). Review index: docs/design/progress-drive-vq-review-1.md.
+pages.push('settings-drive');
+dark.push('settings-drive');
+variants.push(
+  ['progress', 'v=none', 'progress-claim-none', [1440, 390], , ['light', 'dark']],
+  ['progress', 'v=up', 'progress-claim-up', [1440, 390]],
+  ['progress', 'v=down', 'progress-claim-down', [1440, 390]],
+  ['progress', 'v=nocomp', 'progress-claim-nocomp', [1440, 390], , ['light', 'dark']],
+  ['home-returning', 'v=none', 'home-claim-none', [1440, 390], , ['light', 'dark']],
+  ['home-returning', 'v=up', 'home-claim-up', [1440, 390]],
+  ['home-returning', 'v=nocomp', 'home-claim-nocomp', [1440, 390]],
+  ['session', 'v=none', 'session-claim-none', [1440, 390], , ['light', 'dark']],
+  ['session', 'v=up', 'session-claim-up', [1440, 390]],
+  ['session', 'v=down', 'session-claim-down', [1440, 390]],
+  ['session', 'v=nocomp', 'session-claim-nocomp', [1440, 390], , ['light', 'dark']],
+  ['session', 'v=none&q=noise', 'session-vq-noise', [1440, 390], , ['light', 'dark']],
+  ['session', 'v=none&q=shift', 'session-vq-shift', [1440, 390]],
+  ['session', 'v=none&q=nobase', 'session-vq-nobase', [1440, 390]],
+  ['session', 'v=none&q=gaps', 'session-vq-gaps', [1440, 390]],
+  ['session', 'v=none&q=device', 'session-vq-device', [1440, 390]],
+  ['progress', 'v=none&q=noise', 'progress-vq-noise', [1440, 390], , ['light', 'dark']],
+  ['progress', 'v=none&q=shift', 'progress-vq-shift', [1440, 390]],
+  ['progress', 'v=none&q=nobase', 'progress-vq-nobase', [1440, 390]],
+  ['progress', 'v=none&q=device', 'progress-vq-device', [1440, 390]],
+  ['settings-drive', 's=list', 'settings-drive-list', [1440, 390], , ['light', 'dark']],
+  ['settings-drive', 's=list-empty', 'settings-drive-list-empty', [1440, 390]],
+  ['settings-drive', 's=list-loading', 'settings-drive-list-loading', [1440, 390]],
+  ['settings-drive', 's=list-error', 'settings-drive-list-error', [1440, 390]],
+  ['settings-drive', 's=list-confirm', 'settings-drive-list-confirm', [1440, 390], , ['light', 'dark']],
+  ['settings-drive', 's=conflict', 'settings-drive-conflict', [1440, 390]],
+  ['settings-drive', 's=pending', 'settings-drive-pending', [1440, 390]],
+  ['settings-drive', 's=signout', 'settings-drive-signout', [1440, 390], , ['light', 'dark']],
+  ['settings-drive', 's=signout-offline', 'settings-drive-signout-offline', [1440, 390]],
+  ['settings-drive', 's=signout-clean', 'settings-drive-signout-clean', [1440, 390]],
+  ['settings-drive', 's=signedout', 'settings-drive-signedout', [1440, 390]],
+);
 const onlyAt = process.argv.indexOf('--only'); // --only first-use,result-save : render just those output names (prefix match)
 const onlyList = onlyAt > 0 ? process.argv[onlyAt + 1].split(',') : null;
 const axeAt = process.argv.indexOf('--axe');

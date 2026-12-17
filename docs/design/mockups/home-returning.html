@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="../tokens.css"><link rel="stylesheet" href="assets/ui.css">
-<script src="assets/icons.js"></script><script src="assets/shell.js"></script><script src="assets/reference-sample.js"></script><script src="assets/charts.js"></script>
+<script src="assets/icons.js"></script><script src="assets/shell.js"></script><script src="assets/reference-sample.js"></script><script src="assets/charts.js"></script><link rel="stylesheet" href="assets/claims.css"><script src="assets/claims-icons.js"></script><script src="assets/claims.js"></script>
 <title>Home, returning (vocalotl mockup)</title>
 <style>
 .banner{display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-3) var(--sp-4);border-radius:var(--r-lg);background:var(--accent-soft);border:1px solid color-mix(in srgb,var(--accent) 35%,transparent)}
@@ -28,14 +28,15 @@
   <div class="lrow"><div class="metric mini"><div class="label"><span data-i="waves" data-s="14"></span>Resonance</div><div class="top"><span class="val">0.99</span><span class="unit">scale</span></div><div class="xs muted">95% range 0.95–1.28</div></div><div class="strip" id="b"></div></div><div class="legend"><span><span class="mk f"></span>Female</span><span><span class="mk m"></span>Male</span><span><span class="mk you"></span>&nbsp;You</span><span class="spacer"></span><span class="row" style="gap:2px;color:var(--accent-link,var(--accent));font-weight:600">Open session<span data-i="chevron-right" data-s="14"></span></span></div></section>
  <section class="card link" aria-labelledby="ch"><div class="card-head"><span class="ico" data-i="chart-spline" data-s="18"></span><h2 id="ch">Since you started · 18 Oct</h2><span class="spacer"></span><span data-i="chevron-right" class="muted"></span></div>
   <div class="col" style="gap:var(--sp-4)">
-   <div class="trend"><span class="ic flat" data-i="move-up-right"></span><div style="flex:1"><b>Pitch +25 Hz</b><div class="sm muted">168 → 193 Hz · +2.4 st</div></div><div class="sp" id="sp1"></div></div>
+   <div id="tr" class="col" style="gap:var(--sp-4)"><div class="trend"><span class="ic flat" data-i="move-up-right"></span><div style="flex:1"><b>Pitch +25 Hz</b><div class="sm muted">168 → 193 Hz · +2.4 st</div></div><div class="sp" id="sp1"></div></div>
    <div class="trend"><span class="ic flat" data-i="equal"></span><div style="flex:1"><b>Resonance: no clear change yet</b><div class="sm muted">0.94 → 0.99 · still within measurement noise</div></div><div class="sp" id="sp2"></div></div>
-   <div><div class="xs muted" style="margin-bottom:var(--sp-1)">7 sessions in 8 weeks</div><div id="cal" style="max-width:360px"></div></div>
+   </div><div id="hn"></div><div><div class="xs muted" style="margin-bottom:var(--sp-1)">7 sessions in 8 weeks</div><div id="cal" style="max-width:360px"></div></div>
   </div></section>
 </div>
 <section class="card later row" style="gap:var(--sp-3)"><span data-i="dumbbell" class="muted"></span><div style="flex:1"><b>Practice is not available yet</b><div class="sm muted">Live meters with target zones, to train between check-ins.</div></div></section>
 </div></main></div>
 <script>shell();
+if(CL.v){document.getElementById('tr').innerHTML=CL.home();document.getElementById('hn').innerHTML=CL.homeNote();}
 strip(document.getElementById('a'),{metric:'f0',you:193,lo:183,hi:204,labels:false,h:120,aria:'Pitch 193 Hz, inside the female range'});strip(document.getElementById('b'),{metric:'scale',you:0.99,lo:0.95,hi:1.28,labels:false,h:120,aria:'Resonance 0.99, between the female and male ranges'});
 sparkline(document.getElementById('sp1'),'f0');sparkline(document.getElementById('sp2'),'sc');calendar(document.getElementById('cal'),{weeks:9});
 </script></body></html>

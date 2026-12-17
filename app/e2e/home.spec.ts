@@ -139,6 +139,7 @@ test('returning: check-in card, Latest, Since you started, Open session', async 
   await expect(page.getByTestId('home-resonance')).toContainText('0.99');
   await expect(page.getByTestId('dist-strip')).toHaveCount(2);
   await expect(page.getByTestId('change-pitch')).toContainText('Pitch +25 Hz');
+  await expect(page.getByTestId('change-pitch')).toContainText('no clear change yet');
   await expect(page.getByTestId('change')).toContainText('no clear change yet');
   await expect(page.getByTestId('calendar')).toContainText(
     '7 sessions in 9 weeks',

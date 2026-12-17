@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="../tokens.css"><link rel="stylesheet" href="assets/ui.css">
-<script src="assets/icons.js"></script><script src="assets/shell.js"></script><script src="assets/reference-sample.js"></script><script src="assets/charts.js"></script>
+<script src="assets/icons.js"></script><script src="assets/shell.js"></script><script src="assets/reference-sample.js"></script><script src="assets/charts.js"></script><link rel="stylesheet" href="assets/claims.css"><script src="assets/claims-icons.js"></script><script src="assets/claims.js"></script>
 <title>Session details (vocalotl mockup)</title>
 <style>
 .player{display:flex;align-items:center;gap:var(--sp-4);padding:var(--sp-4) var(--sp-5)}
@@ -35,6 +35,8 @@
 const Q=new URLSearchParams(location.search),NOA=Q.get('s')==='noaudio',MENU=Q.get('menu')==='1',phone=innerWidth<640;
 const D=NOA?{date:'Sun 22 Nov',n:5,time:'10:05',src:'Microphone',f0:186,f0ci:[179,193],p90:241,note:'F#3',sc:0.97,scci:[0.94,1.01],prev:'Fri 13 Nov',next:'Wed 2 Dec',dst:'+0.6',dsc:'+2%',checks:phone?'7 of 8 fine':'7 of 8 checks fine',warn:true}
  :{date:'Wed 2 Dec',n:6,time:'19:12',src:'Microphone',f0:190,f0ci:[183,198],p90:248,note:'F#3',sc:0.98,scci:[0.94,1.03],prev:'Sun 22 Nov',next:'Sat 12 Dec',dst:'+0.3',dsc:'+1%',checks:phone?'8 of 8 fine':'8 of 8 checks fine'};
+if(CL.v==='up'||CL.v==='down'){Object.assign(D,{date:'Sun 25 Oct',n:2,time:'19:40',f0:SESSIONS[1].f0,f0ci:SESSIONS[1].f0ci,p90:SESSIONS[1].f0+40,sc:0.95,scci:[0.92,0.98],dsc:'+4%',prev:'Sun 18 Oct',next:'Wed 4 Nov'});}
+if(CL.v==='nocomp'){Object.assign(D,{date:'Fri 13 Nov',n:4,f0:181,f0ci:[175,188],sc:0.95,scci:[0.92,0.99],src:'File'});}
 const fmt=v=>v.toFixed(2);
 const menu=`<div class="smenu" role="menu"><button role="menuitem" ${NOA?'aria-disabled="true"':''} data-i="download" data-s="16">Download recording (WAV)</button><hr><button role="menuitem" class="${NOA?'':'d'}" ${NOA?'aria-disabled="true"':''} data-i="mic-off" data-s="16">Delete recording only…</button><button role="menuitem" class="d" data-i="trash-2" data-s="16">Delete session…</button></div>`;
 const nav=`<div class="sessnav" role="group" aria-label="Sessions"><button class="iconbtn" aria-label="Previous session, ${D.prev}" title="Previous session, ${D.prev}" data-i="chevron-left"></button><button class="iconbtn" aria-label="Next session, ${D.next}" title="Next session, ${D.next}" data-i="chevron-right"></button></div>`;
@@ -52,8 +54,9 @@ document.getElementById('w').innerHTML=`
 </div>
 <section class="cmp" id="cmp" aria-label="Compared with your latest session">
  <div class="h">Change to latest<br class="desk-only"><span class="phone-only"> · </span><span class="muted" style="font-weight:400">Sat 12 Dec</span></div>
- <div class="m"><span data-i="audio-lines" data-s="16" class="ic"></span><span>Pitch <b>${D.dst} st</b></span><span class="muted">${D.f0} → 193 Hz · difference only</span></div>
+ ${CL.v?CL.cmp(D):`<div class="m"><span data-i="audio-lines" data-s="16" class="ic"></span><span>Pitch <b>${D.dst} st</b></span><span class="muted">${D.f0} → 193 Hz · difference only</span></div>
  <div class="m"><span data-i="waves" data-s="16" class="ic"></span><span>Resonance <b>${D.dsc}</b></span><span class="muted">${fmt(D.sc)} → 0.99 · within measurement noise</span></div>
+`}
 </section>
 ${NOA?`<section class="card noaudio"><span class="i" data-i="mic-off" data-s="20"></span><span><b>No recording kept.</b> <span class="muted">The audio was deleted; the results below stay.</span></span></section>`
  :`<section class="card player" aria-label="Recording of ${D.date}"><span id="pl"></span><div class="wf" id="wf"></div><span class="t">0:00 / 0:47</span></section>`}
@@ -71,6 +74,7 @@ ${NOA?`<section class="card noaudio"><span class="i" data-i="mic-off" data-s="20
   <div class="strip" id="s2"></div>
  </section>
 </div>
+${CL.q?VQ.session(CL.q):''}
 <div class="grid2">
  <section class="card" aria-labelledby="hm"><div class="card-head"><span class="ico" data-i="map" data-s="18"></span><h2 id="hm">Where this session is</h2><span class="spacer"></span><a href="#" class="row sm">Explore map<span data-i="arrow-up-right" data-s="16"></span></a></div>
   <div class="chart" id="mm"></div>
