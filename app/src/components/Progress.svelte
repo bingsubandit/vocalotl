@@ -31,6 +31,7 @@
   import TimeChart from './TimeChart.svelte';
   import CalendarStrip from './CalendarStrip.svelte';
   import TargetEditor from './TargetEditor.svelte';
+  import VoiceQualityProgress from './VoiceQualityProgress.svelte';
 
   const NO_POINTS: never[] = [];
   const RANGES = [
@@ -317,6 +318,7 @@
         >
       {/if}
     </div>
+    <VoiceQualityProgress {oldest} />
   {:else if sessions.length === 1}
     <section class="card empty" data-testid="one-session">
       <IconBadge icon={ChartSpline} name="chart-spline" size={80} />

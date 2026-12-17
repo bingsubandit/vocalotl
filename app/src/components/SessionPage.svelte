@@ -34,6 +34,7 @@
   import DistStrip from './DistStrip.svelte';
   import NearVoices from './NearVoices.svelte';
   import VoiceMap from './VoiceMap.svelte';
+  import VoiceQuality from './VoiceQuality.svelte';
   import Waveform from './Waveform.svelte';
   import ArrowLeft from '@lucide/svelte/icons/arrow-left';
   import ArrowLeftRight from '@lucide/svelte/icons/arrow-left-right';
@@ -695,6 +696,10 @@
         </div>
       </section>
     </div>
+
+    {#if sessions}
+      <VoiceQuality {session} {sessions} />
+    {/if}
 
     <div class="grid2">
       <section class="card" aria-labelledby="hm">
