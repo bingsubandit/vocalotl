@@ -449,7 +449,7 @@ test.describe('conflicts, a second device, a different account', () => {
 });
 
 test.describe('view, delete, sign out, reset', () => {
-  test('View lists what Drive holds; Download gives a file; Delete removes the item and marks it deleted in Drive', async ({ page }) => {
+  test('View lists what Drive holds; Download gives a file; Delete removes only the Drive copy (a Drive-only recording asks first)', async ({ page }) => {
     await signInOnSettings(page, [sessionOf('v1', 2, true), sessionOf('v2', 1)]);
     await page.getByTestId('move').click();
     await expect(toast(page, 'Moved to Google Drive.')).toBeVisible();
@@ -460,14 +460,42 @@ test.describe('view, delete, sign out, reset', () => {
     expect(dl.suggestedFilename()).toMatch(/^vocalotl-recording-.*\.wav$/);
     const [dl2] = await Promise.all([page.waitForEvent('download'), items.filter({ hasText: 'Session' }).first().getByRole('button', { name: /Download/ }).click()]);
     expect(dl2.suggestedFilename()).toMatch(/^vocalotl-session-.*\.json$/);
+    // Delete in the list removes the Drive copy only. The recording lives only in Drive (moved): asks first, "gone for good".
     await items.filter({ hasText: 'Recording' }).getByRole('button', { name: /Delete/ }).click();
+    const dlg = page.getByTestId('confirm-delete-drive-item');
+    await expect(dlg).toContainText('gone for good');
+    await dlg.getByRole('button', { name: 'Cancel' }).click();
+    expect(driveFiles('recording', false)).toBe(1); // cancel changes nothing
+    await items.filter({ hasText: 'Recording' }).getByRole('button', { name: /Delete/ }).click();
+    await dlg.getByRole('button', { name: 'Delete' }).click();
     await expect(items).toHaveCount(2);
-    expect(driveFiles('recording', true)).toBe(1);
     expect(driveFiles('recording', false)).toBe(0);
     expect(driveFiles('progress', false)).toBe(2); // the sessions stay
+    // a session: no dialog; the Drive copy goes, the session stays on this device
     await items.filter({ hasText: 'Session' }).first().getByRole('button', { name: /Delete/ }).click();
     await expect(items).toHaveCount(1);
-    expect(driveFiles('progress', true)).toBe(1);
+    expect(driveFiles('progress', false)).toBe(1);
+    expect(await dbCount(page, 'sessions')).toBe(2);
+    // and a sync does not bring it back or remove the local one
+    await page.getByTestId('sync-now').click();
+    await expect(title(page)).toHaveText('Up to date');
+    expect(driveFiles('progress', false)).toBe(1);
+    expect(await dbCount(page, 'sessions')).toBe(2);
+  });
+
+  test('Delete in the list for a recording that is also on this device needs no dialog and keeps the local audio', async ({ page }) => {
+    await signInOnSettings(page, [sessionOf('k1', 1, true)]);
+    await page.getByTestId('move').click();
+    await expect(toast(page, 'Moved to Google Drive.')).toBeVisible();
+    await seed(page, [sessionOf('k1', 1, true)]); // the audio is on this device again
+    expect(await dbCount(page, 'audio')).toBe(1);
+    await page.getByTestId('drive-view').click();
+    const items = page.getByTestId('drive-item');
+    await items.filter({ hasText: 'Recording' }).getByRole('button', { name: /Delete/ }).click();
+    await expect(items).toHaveCount(1); // the session item remains
+    await expect(page.getByTestId('confirm-delete-drive-item')).toHaveCount(0);
+    expect(driveFiles('recording', false)).toBe(0);
+    expect(await dbCount(page, 'audio')).toBe(1);
     expect(await dbCount(page, 'sessions')).toBe(1);
   });
 

@@ -44,6 +44,7 @@
     fetchRemote,
     keepHere,
     moveAllToDrive,
+    recordingOnlyInDrive,
     remoteItems,
     signIn,
     signOut,
@@ -338,12 +339,31 @@
       saveBlob(new Blob([encodeWav(pcm, rate) as BlobPart], { type: 'audio/wav' }), `vocalotl-recording-${id}.wav`);
     }
   }
+  // Delete in the Drive list removes the Drive copy only. A recording that exists only in Drive asks first.
+  let driveDelOpen = $state(false);
+  let driveDel = $state<{ kind: 'progress' | 'recording'; id: string } | null>(null);
   async function deleteOne(kind: 'progress' | 'recording', id: string) {
-    await withDrive(() => deleteItem(kind, id));
+    if (kind === 'recording' && (await recordingOnlyInDrive(id))) {
+      driveDel = { kind, id };
+      driveDelOpen = true;
+      return;
+    }
+    await doDeleteOne(kind, id);
+  }
+  async function doDeleteOne(kind: 'progress' | 'recording', id: string) {
+    const ok = await withDrive(async () => {
+      await deleteItem(kind, id);
+      return true;
+    });
+    if (!ok) return;
     localPlayer.forget(id);
     bumpSessions();
     await loadItems();
-    onMessage(kind === 'recording' ? 'Deleted the recording.' : 'Deleted the session.');
+    onMessage(
+      kind === 'recording'
+        ? 'Deleted the recording from Google Drive.'
+        : 'Deleted the session from Google Drive. It stays on this device.',
+    );
   }
 
   // Delete: recordings in Drive; Sign out
@@ -682,6 +702,18 @@
   summary={allInfo}
   cloudName={driveUi.linked && cloud ? cloud.displayName : ''}
   onconfirm={wipe}
+/>
+<ConfirmDialog
+  bind:open={driveDelOpen}
+  title="Delete this recording for good?"
+  body="This recording is only in Google Drive. Once it is deleted there it is gone for good. Your results are kept."
+  confirm="Delete"
+  cancel="Cancel"
+  onconfirm={() => {
+    driveDelOpen = false;
+    if (driveDel) void doDeleteOne(driveDel.kind, driveDel.id);
+  }}
+  testid="confirm-delete-drive-item"
 />
 <ConfirmDialog
   bind:open={cloudRecOpen}

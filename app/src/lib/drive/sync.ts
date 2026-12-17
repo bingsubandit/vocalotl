@@ -445,6 +445,33 @@ export async function listRemoteItems(): Promise<RemoteItem[]> {
     }));
 }
 
+/// Whether the recording of a session exists only in Drive (moved there; no audio blob on this device).
+export async function recordingOnlyInDrive(id: string): Promise<boolean> {
+  const d = await db();
+  const row = (await d.get('sessions', id)) as StoredRow | undefined;
+  if (!row?.audio) return false;
+  return (await d.getKey('audio', id)) === undefined;
+}
+
+/// Delete one item from Drive only: the Drive file is removed and the item is taken off the sync list, so it is not
+/// uploaded again. Local sessions and local audio are never touched. The one local change: a recording that lived only
+/// in Drive is gone for good, so its session loses the pointer to it (the results stay).
+export async function deleteRemoteItem(
+  kind: 'progress' | 'recording',
+  id: string,
+): Promise<void> {
+  const f = (await api.listAll()).find((r) => r.kind === kind && r.id === id);
+  if (f) await api.remove(f.fileId);
+  dropEntry(itemKey(kind, id));
+  if (kind !== 'recording') return;
+  const d = await db();
+  const row = (await d.get('sessions', id)) as StoredRow | undefined;
+  if (row?.audio && (await d.getKey('audio', id)) === undefined) {
+    if (isRecordingOnly(row)) await d.delete('sessions', id);
+    else await d.put('sessions', { ...row, audio: undefined });
+  }
+}
+
 /// The bytes of one item in Drive.
 export async function fetchRemote(
   kind: 'progress' | 'recording',

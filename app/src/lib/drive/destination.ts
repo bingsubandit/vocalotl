@@ -25,6 +25,8 @@ import { driveUi, refreshDriveUi } from './store.svelte';
 import {
   deleteEverythingInDrive,
   deleteRemoteRecordings,
+  deleteRemoteItem,
+  recordingOnlyInDrive,
   enroll,
   enrollAllLocal,
   fetchRemote,
@@ -165,12 +167,14 @@ export async function keepHere() {
   await refreshDriveUi();
 }
 
-/// Delete one item of Drive from the "View" list: the item goes everywhere (here too), as any delete does.
-export async function deleteItem(kind: BlobMeta['kind'], id: string) {
-  await driveDestination.delete(`${kind}/${id}`);
-  enrollForDelete(kind, id);
-  await syncNow();
+/// Delete one item of Drive from the "View" list: only the Drive copy goes; sessions and recordings on this device stay.
+export async function deleteItem(kind: 'progress' | 'recording', id: string) {
+  if (!navigator.onLine)
+    throw new DriveError('offline', 'You are offline. Google Drive was not touched.');
+  if (!hasToken()) throw new DriveError('auth', 'Sign in with Google to continue.');
+  await deleteRemoteItem(kind, id);
 }
+export { recordingOnlyInDrive };
 function enrollForDelete(kind: BlobMeta['kind'], id: string) {
   // an item that arrived from another device may not be on the list yet: it must be, for its delete to reach Drive
   const st = loadDriveState();
