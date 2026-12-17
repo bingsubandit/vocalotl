@@ -44,20 +44,18 @@ function inputOf(c: Case): M3Input {
     f2NormMedian: v.f2n,
     sPeakHzMedian: v.ln_speak === null ? null : Math.exp(v.ln_speak),
     vowelDispersion: v.vdisp,
-    h1h2StarDb: v.h1h2,
-    cppsDb: v.cpps,
   };
 }
 
 describe('m3 model file', () => {
-  it('matches the frozen package and holds aggregates only', () => {
-    expect(model.provenance.params_vq_sha256).toBe(frozen.params_vq_sha256);
+  it('matches the frozen core model and holds aggregates only', () => {
+    expect(model.provenance.params_sha256).toBe(frozen.params_sha256);
     expect(model.provenance.frozen_json_sha256).toBe(
       createHash('sha256')
         .update(fs.readFileSync(path.join(root, 'bench/m3/FROZEN.json')))
         .digest('hex'),
     );
-    expect(fixture.params_vq_sha256).toBe(frozen.params_vq_sha256);
+    expect(fixture.params_sha256).toBe(frozen.params_sha256);
     expect(Object.keys(model).sort()).not.toEqual(
       expect.arrayContaining(['boots']),
     );
@@ -65,7 +63,7 @@ describe('m3 model file', () => {
       expect(JSON.stringify(Object.keys(model))).not.toContain(`"${k}"`);
     expect(fs.statSync(modelPath).size).toBeLessThan(20_000);
     expect(model.bands.cut_points).toEqual([0.1, 0.35, 0.65, 0.9]);
-    expect(model.cues).toHaveLength(9);
+    expect(model.cues).toHaveLength(7);
   });
 });
 
@@ -98,7 +96,7 @@ describe('m3 parity with the frozen Python model (1e-6)', () => {
       ok++;
       expect(Math.abs(r.pTrue - c.p_true)).toBeLessThan(1e-6);
       expect(r.lessCertain).toBe(c.less_certain);
-      expect(r.modelSha).toBe(frozen.params_vq_sha256);
+      expect(r.modelSha).toBe(frozen.params_sha256);
       expect(r.missingCues.sort()).toEqual(
         Object.keys(c.values)
           .filter((k) => c.values[k as keyof typeof c.values] === null)
@@ -115,17 +113,12 @@ describe('m3 parity with the frozen Python model (1e-6)', () => {
     expect(ok).toBeGreaterThan(150);
   });
 
-  it('voice-quality missing is the same model on the core cues', () => {
+  it('voice-quality measures are not inputs: the score ignores them', () => {
     const c = cases.find((x) => Object.values(x.values).every((v) => v !== null))!;
-    const full = estimateM3(model, inputOf(c));
-    const noVq = estimateM3(model, {
-      ...inputOf(c),
-      h1h2StarDb: undefined,
-      cppsDb: null,
-    });
-    expect(full.status).toBe('ok');
-    expect(noVq.status).toBe('ok');
-    if (noVq.status === 'ok') expect(noVq.missingCues).toEqual(['h1h2', 'cpps']);
+    const a = estimateM3(model, inputOf(c));
+    const b = estimateM3(model, { ...inputOf(c), h1h2StarDb: 5, cppsDb: 30 } as M3Input);
+    expect(a.status).toBe('ok');
+    expect(b).toEqual(a);
   });
 });
 
