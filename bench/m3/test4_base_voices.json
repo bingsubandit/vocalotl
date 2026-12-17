@@ -1,0 +1,100 @@
+{
+ "excluded": [
+  "1544",
+  "6196",
+  "6978",
+  "7871"
+ ],
+ "inputs_sha256": {
+  "splits/m3_speakers.json": "92f19217247030e5cfd580a9d13e7ad1f1b3794962f7b547ea9560cbc1aba628",
+  "validation/exclusions_test_librispeech.json": "4eb52a809670dd0f646b606eb7211d9529d5191e7e8ce039a6e75e211b70c2ee"
+ },
+ "rule": "sha256('20261216:' + speaker id), ascending, first 10 per label among locked-fold LibriSpeech speakers not in the exclusion list",
+ "seed": 20261216,
+ "speakers": {
+  "F": [
+   {
+    "speaker": "4463",
+    "subset": "train-other-500"
+   },
+   {
+    "speaker": "2361",
+    "subset": "train-other-500"
+   },
+   {
+    "speaker": "4356",
+    "subset": "train-clean-360"
+   },
+   {
+    "speaker": "844",
+    "subset": "train-other-500"
+   },
+   {
+    "speaker": "2943",
+    "subset": "train-other-500"
+   },
+   {
+    "speaker": "6178",
+    "subset": "train-other-500"
+   },
+   {
+    "speaker": "612",
+    "subset": "train-clean-360"
+   },
+   {
+    "speaker": "7491",
+    "subset": "train-other-500"
+   },
+   {
+    "speaker": "8867",
+    "subset": "train-other-500"
+   },
+   {
+    "speaker": "5636",
+    "subset": "train-other-500"
+   }
+  ],
+  "M": [
+   {
+    "speaker": "4591",
+    "subset": "train-other-500"
+   },
+   {
+    "speaker": "128",
+    "subset": "train-other-500"
+   },
+   {
+    "speaker": "2496",
+    "subset": "train-other-500"
+   },
+   {
+    "speaker": "7828",
+    "subset": "train-clean-360"
+   },
+   {
+    "speaker": "2110",
+    "subset": "train-clean-360"
+   },
+   {
+    "speaker": "7949",
+    "subset": "train-clean-360"
+   },
+   {
+    "speaker": "7313",
+    "subset": "train-clean-360"
+   },
+   {
+    "speaker": "1121",
+    "subset": "train-clean-360"
+   },
+   {
+    "speaker": "1188",
+    "subset": "test-clean"
+   },
+   {
+    "speaker": "8619",
+    "subset": "train-clean-360"
+   }
+  ]
+ }
+}
