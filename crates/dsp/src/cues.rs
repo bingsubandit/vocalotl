@@ -435,3 +435,50 @@ mod tests {
         assert_eq!(clip_fraction(&[1.0, -1.0, 0.5, 0.2]), 0.5);
     }
 }
+
+// ---------------------------------------------------------------------------------------------------------------
+// The model cues that need the aligned tokens, in one place for the app and the batch pipeline
+// ---------------------------------------------------------------------------------------------------------------
+
+/// Normalised F2, vowel-space spread and /s/ cues of one recording: what `vl_analyze` returns under `cues`, and what the batch pipeline
+/// writes as `f2_norm_median`, `vowel_dispersion`, `vowel_hull_area`, `s_peak_hz_median`, `s_cog_hz_median`, `s_n_tokens`, `s_peak_edge_frac`.
+#[derive(Clone, Debug)]
+pub struct ModelCues {
+    pub f2_norm_median: f64,
+    pub vowel_dispersion: f64,
+    pub vowel_hull_area: f64,
+    pub vowel_n_categories: usize,
+    pub s_peak_hz_median: f64,
+    pub s_cog_hz_median: f64,
+    pub s_n_tokens: usize,
+    pub s_peak_edge_frac: f64,
+}
+
+/// `s_ivs`: the aligner's /s/ intervals in seconds (empty: the /s/ cues are NaN). Same slicing as the pipeline's `s_tokens`.
+pub fn model_cues(tokens: &[TokenMeasure], norms: &[(String, [f64; 3])], pcm: &[f32], fs: u32, s_ivs: &[(f64, f64)]) -> ModelCues {
+    let f2 = normalised_f2(tokens, norms);
+    let space = vowel_space(tokens, norms.len());
+    let x: Vec<f64> = if s_ivs.is_empty() { vec![] } else { pcm.iter().map(|&v| v as f64).collect() };
+    let toks: Vec<SPeak> = s_ivs
+        .iter()
+        .filter_map(|&(a, b)| {
+            let (a, b) = ((a * fs as f64) as usize, ((b * fs as f64) as usize).min(x.len()));
+            if b > a {
+                s_peak(&x[a..b], fs)
+            } else {
+                None
+            }
+        })
+        .collect();
+    let med = |f: fn(&SPeak) -> f64| median(&mut toks.iter().map(f).collect::<Vec<_>>());
+    ModelCues {
+        f2_norm_median: f2.1,
+        vowel_dispersion: space.dispersion,
+        vowel_hull_area: space.hull_area,
+        vowel_n_categories: space.n_categories,
+        s_peak_hz_median: med(|t| t.peak_hz),
+        s_cog_hz_median: med(|t| t.cog_hz),
+        s_n_tokens: toks.len(),
+        s_peak_edge_frac: if toks.is_empty() { f64::NAN } else { toks.iter().filter(|t| t.peak_at_edge).count() as f64 / toks.len() as f64 },
+    }
+}

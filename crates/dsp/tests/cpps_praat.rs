@@ -3,7 +3,7 @@
 //! default settings. Fixture: `tests/fixtures/cpps_praat.json` (`tools/gen_cpps_fixture.py`).
 //! Target (brief): within 0.5 dB median on real speech.
 
-use vocalotl_dsp::cpps::{cpps, CppsSettings, TrendFit};
+use vocalotl_dsp::cpps::{cpps, cpps_within, CppsSettings, TrendFit};
 use vocalotl_dsp::json::{parse, Value};
 use vocalotl_dsp::scale::median;
 
@@ -97,4 +97,24 @@ fn cpps_other_sample_rates_and_short_input() {
     println!("CPPS 16 kHz {a:.3}, naive 8 kHz decimation {b:.3}");
     assert!(a.is_finite() && b.is_finite());
     assert!(cpps(&x[..1000], 16000, &s).is_none());
+}
+
+#[test]
+fn cpps_within_intervals_equals_the_mean_of_the_full_run_over_those_frames_bit_for_bit() {
+    let x = clip();
+    let iv = [(0.4, 1.1), (2.0, 2.05), (3.3, 4.9), (14.0, 15.0), (20.0, 21.0)];
+    for (_, fit) in FITS {
+        let s = settings(fit);
+        let full = cpps(&x, 16000, &s).unwrap();
+        let part = cpps_within(&x, 16000, &s, Some(&iv)).unwrap();
+        assert!(!part.t.is_empty() && part.t.len() < full.t.len() / 2);
+        let mut it = full.t.iter().zip(&full.cpp_db);
+        for (t, c) in part.t.iter().zip(&part.cpp_db) {
+            let (_, fc) = it.find(|(ft, _)| *ft == t).expect("frame missing in the full run");
+            assert_eq!(c.to_bits(), fc.to_bits());
+        }
+        assert_eq!(part.cpps_db, part.mean_within(&iv));
+        assert_eq!(part.mean_within(&iv), full.mean_within(&iv));
+        assert_eq!(part.count_within(&iv), full.count_within(&iv));
+    }
 }

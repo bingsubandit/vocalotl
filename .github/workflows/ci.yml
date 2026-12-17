@@ -13,6 +13,14 @@ jobs:
           lfs: false
       - name: Clip selection rule tests
         run: python3 -I data/clips/test_select.py
+  m3-export:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+      - name: App model file equals a fresh export of the frozen package
+        run: python3 -I bench/m3/test_export_app.py
   listening:
     runs-on: ubuntu-latest
     steps:
@@ -21,6 +29,14 @@ jobs:
           lfs: false
       - name: Listening audit tests (item selection, scoring)
         run: python3 -m pip install --quiet pytest && python3 -m pytest data/validation/tests/test_listening.py -q
+  voice-quality-compare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+      - name: Voice-quality comparison script on synthetic sessions
+        run: python3 -m pip install --quiet numpy && python3 -I bench/test_voice_quality_compare.py
   crates:
     runs-on: ubuntu-latest
     steps:

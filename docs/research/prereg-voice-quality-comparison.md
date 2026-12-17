@@ -1,6 +1,6 @@
-# DRAFT pre-registration: comparison of weight and CPPS with other voices
+# Pre-registration: comparison of weight and CPPS with other voices
 
-Draft, 2026-12-17. Not a registration: the lead registers it and runs it. Nothing here has been scored; no weight or CPPS value of any Common Voice speaker exists yet. Plan: `docs/plan.md` "M1b Measurement integration", "Comparison with other voices (owner approved, 2026-12-15)". Measures and storage: `docs/research/m1b-measurement-integration.md`.
+Registered by the lead 2026-12-17, before anything was run. Thresholds, split and decision rule below are adopted as written; the usable frame limits are frozen at the end of the explore phase by an amendment before confirm is scored. No weight or CPPS value of any Common Voice speaker existed when this was registered. Plan: `docs/plan.md` "M1b Measurement integration", "Comparison with other voices (owner approved, 2026-12-15)". Measures and storage: `docs/research/m1b-measurement-integration.md`.
 
 Question: do differences between speakers clearly exceed recording-condition effects, for each of H1\*-H2\*, H2\*-H4\*, H1\*-A3\* and CPPS? Pass: the measure may go on the map and in comparisons with its uncertainty. Fail: it stays as change against the user's own same-device baseline.
 
@@ -13,8 +13,8 @@ Question: do differences between speakers clearly exceed recording-condition eff
 
 ## Measures (fixed now)
 - H1\*-H2\* (`weight.h1h2_star_db`), H2\*-H4\* (`h2h4_star_db`), H1\*-A3\* (`h1a3_star_db`): session median over voiced vowel frames, Iseli-Alwan corrected (`iseli-alwan-2007-z`).
-- CPPS: `cpps_praat_vowels_db` (frames centred in vowel intervals; Praat 6.4 defaults, Robust fit). The whole-recording `cpps_praat_all_db` is secondary: pauses and room noise count in it.
-- Usable session value: only if the app's rule leaves it unsuppressed: at least 150 corrected frames for the weight measure (its own frame count for each of the three), at least 1000 CPPS vowel frames, a tracked pitch (`VOICE_LIMITS` in `app/src/lib/voice.ts`, frozen at the commit of this registration). Speakers with fewer than 2 usable sessions for a measure drop out of that measure's analysis; drops are counted per measure and sex. The share of sessions suppressed is itself reported.
+- CPPS: `cpps_praat_vowels_db` (mean over frames centred in the vowel tokens; Praat 6.4 defaults, Robust fit). This is the only CPPS reading (the app and the pipeline compute exactly this; the whole-recording value was dropped, lead decision 2026-12-17) and the vowel-based cue of the M3 model.
+- Usable session value: only if the app's rule leaves it unsuppressed: at least 150 corrected frames for the weight measure (its own frame count for each of the three), at least 1000 CPPS vowel frames, a tracked pitch (`VOICE_LIMITS` in `app/src/lib/voice.ts`; the values 150 and 1000 are provisional and are frozen by an amendment at the end of the explore phase, before confirm; until then they may be changed on explore only). Speakers with fewer than 2 usable sessions for a measure drop out of that measure's analysis; drops are counted per measure and sex. The share of sessions suppressed is itself reported.
 
 ## Split
 The pass criterion is fixed below and nothing is fitted, so the dev speakers are not used to fit or select anything. They still get a split, because the pipeline checks and the predictions need a look at data first:
@@ -31,7 +31,7 @@ Within-sex, because the sexes differ in H1\*-H2\* and CPPS and pooling them woul
 - **SDC**: one pair per speaker, the two largest sessions, d = later minus earlier. SEM = SD(d) / sqrt(2), SDC = 1.96 sqrt(2) SEM, in dB, with the speaker-bootstrap 95% interval; mean d reported too. Also SDC divided by the between-speaker 10th-to-90th percentile range (under normality ICC 0.7 means a ratio of 0.70).
 - **Device change** (secondary, descriptive unless enough pairs): pairs split by the device proxy of the pitch draft (change of native sample rate or band limit class, `data/validation/band_limited_commonvoice.json`). ICC and SDC are reported for pairs with a change and without.
 - **Pitch and level** (secondary): ICC of the F0-adjusted value (residual of y on the session median F0 in semitones within sex), and the share of the within-speaker variance explained by the change in F0 between sessions. A measure whose between-speaker spread is just F0 is not a weight or breathiness reading.
-- **Corpus shift** (secondary, not part of the pass): LibriSpeech and VCTK dev speakers measured with the same pipeline, one value per speaker (all utterances pooled). Strata: sex x tercile of the speaker's median F0 (terciles of the pooled corpora within sex). Per stratum and reference corpus, shift = median(Common Voice) - median(reference); the pooled shift is the stratum-size-weighted mean, speaker-bootstrap 95% interval, divided by the Common Voice between-speaker SD of the same sex.
+- **Corpus shift** (secondary, not part of the pass): LibriSpeech and VCTK dev speakers, one value per speaker (all utterances pooled), from the v3 cue tables `data/cues/librispeech.speakers.v3.jsonl` and `vctk.speakers.v3.jsonl` (`dsp.weight.h1h2_star_db`, `h2h4_star_db`, `h1a3_star_db`, `cpps_praat_vowels_db`; all four are present; dev-fold speakers only, as listed in `data/splits/m3_speakers.json`, none in the locked test fold). Same code and Robust fit as the Common Voice sessions, but with a v3 dsp build; the weight and CPPS code is unchanged since. Strata: sex x tercile of the speaker's median F0 (terciles of the pooled corpora within sex). Per stratum and reference corpus, shift = median(Common Voice) - median(reference); the pooled shift is the stratum-size-weighted mean, speaker-bootstrap 95% interval, divided by the Common Voice between-speaker SD of the same sex.
 
 ## Pass criterion (per measure, fixed now)
 "Differences between speakers clearly exceed recording-condition effects" means, for **both** sexes, on confirm:
@@ -72,13 +72,32 @@ Aggregates only, in the format of `bench/RESULTS_v3.md`: counts (speakers, sessi
 - Weight and CPPS were never used to fit M3 or any other model, so dev speakers have not been selected on them.
 
 ## Data gaps
-1. The per-session pass must keep the `weight` object (with `cpps_praat_*`) in the private release. The pitch run's session lines hold the `dsp` block, but the retained table has to be checked. If it is not kept, one more Common Voice fetch is needed (MDC quota of 7 downloads a day).
-2. `cpps_praat_vowels_frames` and `n_frames_h2h4_star`, `n_frames_h1a3_star` exist only in the dsp built from commit of this change onward; earlier session lines lack the usable counts and the run must use the new build.
-3. LibriSpeech and VCTK values of the four measures need a pipeline pass (their cue tables hold no weight values; no per-speaker table of them exists). Needed only for the corpus-shift analysis.
+1. The per-session pass must keep the `weight` object (with `cpps_praat_*`) in the private release: the lead re-runs the dev session pass (session_set=dev only, never locked) with a dsp build from this change or later.
+2. `cpps_praat_vowels_frames`, `n_frames_h2h4_star` and `n_frames_h1a3_star` exist only in the dsp built from this change onward; earlier session lines lack the usable counts.
+3. The v3 reference tables carry only `n_frames` and `n_frames_corrected` (the H1\*-H2\* count) per speaker, no per-measure counts: the corpus-shift analysis cannot apply the usable rule to them beyond that, and uses all speakers with a finite value.
 4. The device proxy needs the band-limit table for the dev speakers' sessions (`band_limited_commonvoice.json` covers speakers, not sessions); if sessions are not covered, the split is by native sample rate only.
 5. The analysis script (ICC, bootstrap, SDC, strata) is not written; it should be committed and tested on synthetic data before the explore run.
 
-## Lead decisions needed
-1. Register the pass criterion as written (ICC 0.70, interval floor 0.60, both sexes, device check 0.50), or change it before explore is run.
-2. Confirm that dev speakers, not the fold-4 locked set, carry the single scored run (split 20% explore / 80% confirm).
-3. Confirm the provisional usable limits (150 weight frames, 1000 CPPS frames) as frozen for this test.
+## Lead decisions (2026-12-17)
+1. Adopted as written: ICC 0.70, interval floor 0.60, SDC at most 0.70 times the between-speaker 10th-to-90th range, both sexes; the device check stays as specified.
+2. Dev speakers of folds 0-3 carry the single scored run: 20% explore, 80% confirm by speaker hash; confirm is scored once.
+3. The usable frame limits are frozen at the end of the explore phase in a committed amendment before confirm.
+4. Order: dev session pass with the new dsp build, explore run, amendment, confirm run once; aggregates only go to `docs/research/voice-quality-comparison-results.md`, with the predictions next to the outcomes and the decision.
+
+## Amendment 1 (2026-12-17, end of the explore phase, before confirm is scored)
+
+Data: the dev session pass was re-run with a dsp build of commit fd837ef (session_set=dev only, subset names in the output names): 19 runs, all succeeded, 2,068 session lines for 518 speakers (122 F, 396 M), 2,067 with status ok, all with the new weight block and frame counts. Code: `bench/voice_quality_compare.py` (commit 2ab7772; tests on synthetic sessions `bench/test_voice_quality_compare.py`), run once on explore. Explore speakers by the hash rule: 24 F, 79 M. Confirm: 98 F, 317 M. Nothing of the locked sets was read.
+
+Explore result (aggregates; full tables in `docs/research/voice-quality-comparison-results.md`): F has only 24 explore speakers (not scorable by the rule, which applies to confirm); M within-sex ICC: H1\*-H2\* 0.55, H2\*-H4\* 0.43, H1\*-A3\* 0.59, CPPS 0.67; F: 0.70, 0.41, 0.69, 0.42. The criterion was not met by any measure on explore in M.
+
+Changes:
+1. **Usable limits frozen** at 150 corrected frames per weight measure and 1000 CPPS vowel frames (`bench/voice_quality_limits.json`), unchanged from the provisional values. Suppressed shares on explore: weight 12% of complete M sessions (1 of 65 F), CPPS 0%.
+2. **Corpus shift** uses the v3 cue tables as stated; the reference corpora hold only per-speaker values with `n_frames` (no per-measure counts), so every reference speaker with a finite value is used.
+3. **Final predictions for confirm** (set from explore; they replace the priors above for scoring):
+   - no measure meets the full criterion in both sexes (most likely outcome for all four);
+   - within-sex ICC on confirm within 0.15 of the explore value in M; in F wide (explore n 24); CPPS in M is the closest to 0.70 (0.55 to 0.75), H1\*-H2\* and H1\*-A3\* 0.45 to 0.70, H2\*-H4\* 0.30 to 0.55;
+   - SDC (dB): H1\*-H2\* 5-10, H2\*-H4\* 3.5-5.5, H1\*-A3\* 11-15, CPPS 2.3-3.3;
+   - SDC / P10-P90 range above 0.70 for H2\*-H4\* in both sexes and for H1\*-A3\* in M;
+   - device-change pairs are too few to be tested on explore (1 F, 7-8 M); on confirm the 60-pair rule is likely not met, so the result is "not tested";
+   - corpus shift: CPPS lower in Common Voice than in both reference corpora (not within 0.5 SD); LibriSpeech shift for H1\*-H2\* within the rule in both sexes.
+Nothing else in the registration changes.
