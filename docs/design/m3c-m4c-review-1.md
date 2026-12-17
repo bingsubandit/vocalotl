@@ -48,3 +48,17 @@ Phase 1 mockups, 2026-12-17. No app code. Critique and accessibility pass: `m3c-
 ## Owner feedback
 
 Not received yet. When it arrives it is quoted here verbatim, followed by a revision round and a second critique and accessibility pass, as `AGENTS.md` requires. No app code until approval.
+
+### Round 1 answers (owner, 2026-12-17, verbatim)
+> Use masculine feminine. Yes invitation first. What's the point of using the app if we hide everything? Yes page inside app. What are the core cues? And yes we should actually show those cues and quantify them. Yes keep list. Yes keep honesty. Yes don't publish. Yes keep split. Yes leave out live resonance until you actually add it. What is a drill attempt?
+
+Reading (lead):
+- Q1: wording B, masculine / feminine.
+- Q2: invitation on the first result.
+- Q3: open. The owner's question suggests hiding should not leave the result page empty; the lead clarified that hiding removes only the estimate (pitch, resonance and the other measures stay) and asked again.
+- Q4: evidence on a static page inside the app, no outbound links.
+- Q6: show the cues behind the estimate and quantify them (values with units and ranges), not bars marked "no number yet".
+- Q7, Q8, Q9, Q10: as drawn (keep the list, keep the candour, do not publish PTMV aggregates, keep the split).
+- Q11: leave live resonance out until it exists.
+- Q12: open; the lead explained what a drill attempt is and asked again.
+- Q13-Q17: not yet answered.
