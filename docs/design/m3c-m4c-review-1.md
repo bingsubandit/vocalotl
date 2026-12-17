@@ -62,3 +62,16 @@ Reading (lead):
 - Q11: leave live resonance out until it exists.
 - Q12: open; the lead explained what a drill attempt is and asked again.
 - Q13-Q17: not yet answered.
+
+### Round 1 answers, part 2 (owner, 2026-12-17, verbatim)
+> Approved, go with your recommendations
+
+Given in reply to the lead's recommendations for Q12-Q17 (and covering the lead's recommendation on Q3):
+- Q3: after hiding, the Result page shows nothing in the estimate's place; only Settings says it is off (hiding removes only the estimate; every other measure stays).
+- Q12: drill attempts are never saved; audio stays in memory until the drill is left.
+- Q13: the practice range is set on the practice screen; a goal with Raise and no end point gives an open "Aim above" line.
+- Q14: keep "small" and "large" with a one-line explanation; the first release uses two words, "heed" and "who'd".
+- Q15: keep the audio examples (generated tone; comparison voices only from licensed LibriSpeech and VCTK clips).
+- Q16: the Practice tab's "Soon" label is removed when practice ships.
+- Q17: time and length labels stay as placeholders, adjusted after the pilot.
+All seventeen questions are now answered. Live practice (M4c) is approved for build with these answers and without live resonance. The perception estimate (M3c) is built after the round 2 revision (wording B, in-app evidence page, quantified cues) is shown to the owner.
