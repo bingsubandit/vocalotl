@@ -1,0 +1,26 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="../tokens.css"><link rel="stylesheet" href="assets/ui.css"><link rel="stylesheet" href="assets/perception.css">
+<script src="assets/icons.js"></script><script src="assets/goals-icons.js"></script><script src="assets/practice-icons.js"></script><script src="assets/shell.js"></script><script src="assets/perception.js"></script>
+<title>Result with the perception estimate (vocalotl mockup)</title>
+<style>
+.mini .val{font-size:var(--fs-3xl)}
+.pstate{display:flex;gap:var(--sp-2);flex-wrap:wrap}
+@media (max-width:639px){.metric .val{font-size:var(--fs-3xl)}}
+</style></head>
+<body data-page="home"><div class="app"><main class="main"><div class="wrap" id="w"></div></main></div>
+<script>shell();
+const s=PQ.get('s')||'band',k=+(PQ.get('b')||4),menu=PQ.get('menu')==='1';
+const tile=(ic,name,val,unit,ci)=>`<section class="card metric mini" aria-label="${name}"><div class="label">${icon(ic,16)}${name}</div><div class="top"><span class="val">${val}</span><span class="unit">${unit}</span></div><div class="ci">${ci}</div></section>`;
+const hidden=s==='hidden',noMeasure=s==='short'||s==='noisy';
+const card=hidden?'':percCard(s==='hide-dialog'?'band':s,k,{menu});
+const dlg=s==='hide-dialog'?`<div class="dialogwrap"><div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="dt" aria-describedby="dd"><h2 id="dt" style="font-size:var(--fs-lg)">Hide the perception estimate for good?</h2>
+ <p id="dd" class="sm muted">It disappears from every result, including earlier ones. Nothing else changes. You can turn it back on in Settings.</p>
+ <div class="acts"><button class="btn btn-secondary">Keep showing it</button><button class="btn btn-primary">${icon('eye-off',18)}Hide for good</button></div></div></div>`:'';
+document.getElementById('w').innerHTML=`
+<div class="pagehead"><div><div class="sub row" style="gap:var(--sp-2);flex-wrap:wrap"><span>Sat 12 Dec · 21:40 · Microphone</span><span class="badge ok" role="status">${icon('check',12)}Saved to Progress</span></div><h1>Your result today</h1></div><span class="spacer"></span>
+ <button class="btn btn-secondary desk-only">${icon('mic',18)}New recording</button></div>
+${noMeasure?'':`<div class="grid2">${tile('audio-lines','Pitch','193','Hz','95% range 183–204 Hz · highest 10% above 263 Hz')}${tile('waves','Resonance','0.99','scale','95% range 0.95–1.28')}</div>`}
+${card}
+<details class="disc"><summary>${icon('circle-check',20)}Recording checks<span class="badge ok">${noMeasure?'3 fine':'7 fine'}</span><span class="badge warn">1 note</span><span class="chev">${icon('chevron-down',20)}</span></summary></details>
+${dlg}`;
+</script></body></html>

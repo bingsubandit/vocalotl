@@ -1,0 +1,18 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="../tokens.css"><link rel="stylesheet" href="assets/ui.css"><link rel="stylesheet" href="assets/goals.css"><link rel="stylesheet" href="assets/practice.css"><link rel="stylesheet" href="assets/perception.css">
+<script src="assets/icons.js"></script><script src="assets/goals-icons.js"></script><script src="assets/practice-icons.js"></script><script src="assets/shell.js"></script><script src="assets/practice.js"></script>
+<title>Practice (vocalotl mockup)</title></head>
+<body data-page="practice"><div class="app"><main class="main"><div class="wrap" id="w"></div></main></div>
+<script>shell();noSoon();
+const dr=(ic,t,d,chips,time,href)=>`<section class="card pcard" aria-labelledby="${href}"><div class="top"><span class="ic">${icon(ic,24)}</span><div><h3 id="${href}">${t}</h3><div class="xs muted">About ${time}</div></div></div><p class="sm">${d}</p><div class="chips">${chips.map(c=>`<span class="objtag">${icon(c[1],12)}${c[0]}</span>`).join('')}</div><a class="btn btn-secondary" href="drill.html?d=${href}">Start drill</a></section>`;
+document.getElementById('w').innerHTML=`
+<div class="pagehead"><div><div class="sub">Short exercises with live feedback</div><h1>Practice</h1></div></div>
+<section class="card" aria-labelledby="lp"><div class="row" style="gap:var(--sp-5);flex-wrap:wrap"><span>${iconBadge('audio-lines',72)}</span><div style="flex:1;min-width:240px"><h2 id="lp" style="font-size:var(--fs-lg)">Live pitch</h2><p class="sm muted" style="margin-top:var(--sp-1);max-width:var(--measure)">Speak and watch your pitch as you go. Set a range of your own, or just explore. Works with any goal, or none.</p></div><a class="btn btn-secondary" href="practice-live.html">${icon('mic',18)}Open live pitch</a></div></section>
+<div><h2 style="font-size:var(--fs-md);margin-bottom:var(--sp-3)">Guided drills</h2><div class="pcards">
+ ${dr('audio-lines','Pitch','Hear a target, then slide your pitch into your range and hold it.',[['Pitch: Raise, Lower, Keep or Explore','sliders-horizontal']],'3 minutes','pitch')}
+ ${dr('waves','Resonance, pitch held steady','Say four words in a small, neutral and large way while your pitch stays put.',[['Pitch: Keep','equal'],['Resonance: Explore','compass']],'4 minutes','resonance')}
+ ${dr('message-circle-question-mark','Both, in speech','Read one sentence with a pitch range, and compare how it sounds with an example.',[['Pitch: your choice','sliders-horizontal'],['Resonance: your choice','sliders-horizontal']],'3 minutes','both')}
+</div></div>
+<div class="later2" role="note">${icon('clock',20)}<div><b>Later: live resonance</b><div class="sm muted" style="margin-top:2px">A resonance meter that moves as you speak is not offered yet. It has to match the resonance from saved recordings first, and that check has not been run. Until then the drills give live pitch feedback and an example to compare by ear.</div></div></div>
+<div class="note" role="note">${icon('info',18)}<div>Practice is not saved to Progress. Progress shows check-ins only. Drill recordings stay in memory while you are in a drill and are released when you leave.</div></div>`;
+</script></body></html>

@@ -1,0 +1,31 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="../tokens.css"><link rel="stylesheet" href="assets/ui.css"><link rel="stylesheet" href="assets/goals.css"><link rel="stylesheet" href="assets/practice.css"><link rel="stylesheet" href="assets/perception.css">
+<script src="assets/icons.js"></script><script src="assets/goals-icons.js"></script><script src="assets/practice-icons.js"></script><script src="assets/shell.js"></script><script src="assets/practice.js"></script>
+<title>Live pitch (vocalotl mockup)</title></head>
+<body class="focus pfocus" data-page="practice"><div class="app">
+<header class="fhead"><button class="iconbtn" aria-label="Close live pitch" data-i="x" data-s="22"></button><h1 style="font-size:var(--fs-lg)">Live pitch</h1><span class="spacer"></span><button class="chip" aria-label="Microphone: Built-in microphone. Change"><span data-i="mic" data-s="16"></span>Built-in microphone</button></header>
+<main class="focusmain" id="w"></main>
+<section class="dock" id="dk" aria-label="Controls"></section></div>
+<script>
+const s=PQ.get('s')||'live',aim=PQ.get('aim')||(s==='explore'?'explore':'keep');
+const live=s!=='ready',silent=s==='silent',unsure=s==='uncertain';
+const band=aim==='explore'?null:(aim==='raise'?[185,185]:[180,200]);
+const data=live?sampleTrace(silent?'silent':'live'):[];
+const cur=silent?null:(unsure?'—':'188');
+const pos=silent?'':unsure?`<span class="pos unsure">${icon('circle-help',16)}Unsure reading, not counted</span>`:aim==='explore'?'':`<span class="pos ok">${icon('circle-check',16)}In your range</span>`;
+const voiced=!live?'':silent?`<span class="voiced off"><span class="dotm"></span>No voice heard</span>`:`<span class="voiced"><span class="dotm"></span>Voice heard</span>`;
+document.getElementById('w').innerHTML=`
+<section class="card" aria-label="Current reading"><div class="reading" aria-live="off">
+ <div><div class="xs muted" style="font-weight:600;text-transform:uppercase;letter-spacing:.06em;margin-bottom:var(--sp-2)">Pitch now</div><div class="big ${cur&&cur!=='—'?'':'dim'}">${live&&!silent?(unsure?'—':'188'):'—'}<small>Hz</small></div></div>
+ ${live&&!silent&&!unsure?`<span class="pillval" title="Nearest note">${noteOf(188)}</span>`:''}
+ <div class="pills">${voiced}${pos}</div></div>
+ ${silent?`<div class="note" style="margin-top:var(--sp-4)" role="status">${icon('info',18)}<div><b>No voice heard for 3 seconds.</b> <span class="muted">Say “aaah” or read a sentence. Whispering and background noise are not read as pitch.</span></div></div>`:''}
+ ${unsure?`<div class="note" style="margin-top:var(--sp-4)" role="status">${icon('circle-help',18)}<div><b>The last reading was unsure.</b> <span class="muted">It is drawn as an open dot and is not counted. This happens with creaky voice, a sudden jump, or background noise.</span></div></div>`:''}</section>
+<section class="card" aria-labelledby="tr"><div class="card-head"><span class="ico">${icon('audio-lines',18)}</span><h2 id="tr">Last 10 seconds</h2><span class="spacer"></span><span class="xs muted">${band?(aim==='raise'?'Aim: Raise':'Aim: Keep in range'):'Explore: no range'}</span></div><div class="trace" id="tc"></div><div style="margin-top:var(--sp-2)">${legendHtml}</div></section>
+<section class="card" aria-labelledby="ra"><div class="card-head"><span class="ico">${icon('target',18)}</span><h2 id="ra">Your range for this practice</h2></div>
+ <div class="aimrow" style="padding-top:0"><div class="nm"><span class="ic">${icon('audio-lines',18)}</span>Pitch</div><div class="ctl">${aimSeg('Pitch',aim)}${aim==='explore'?'<div class="sm muted">No range is drawn. You only see your pitch.</div>':aim==='raise'?'<div class="rangeline"><span class="muted">Aim above</span><span class="numin">185<span class="u">Hz</span></span><span class="muted">Your start was 168 Hz. This line is only for practice.</span></div>':rangeSlider(180,200)+rangeNums(180,200)}</div></div>
+ <div class="sm muted">Your goal “Higher and brighter” raises pitch with no end point, so this range is set here, for this practice only.</div></section>
+<div class="latertile" role="note">${icon('clock',20)}<div><b>Live resonance: later</b><div class="muted">Not offered yet. It has to be checked against saved recordings first. Resonance is measured in a check-in.</div></div></div>`;
+pitchTrace(document.getElementById('tc'),{band:band?(aim==='raise'?[185,185]:band):null,open:aim==='raise'?'up':null,data,cur:live&&!silent,noCur:unsure,aria:'Pitch over the last 10 seconds'+(band?', with your range':'')});
+document.getElementById('dk').innerHTML=`<div class="in"><div class="dockl"><span class="muted">${icon('mic',22)}</span><div><b>${live?'Listening':'Ready'}</b><div class="xs muted">Nothing is recorded or saved.</div></div></div>${live?`<button class="btn btn-stop btn-lg">${icon('square',18)}Stop</button>`:`<button class="btn btn-primary btn-lg">${icon('mic',20)}Start listening</button>`}</div>`;
+</script></body></html>
