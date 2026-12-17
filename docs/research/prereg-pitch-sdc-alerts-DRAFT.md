@@ -95,7 +95,7 @@ Eligible speakers (at least 2 sessions of at least 12 clips, rules above), F / M
 - Most speakers drop for having fewer than 2 such sessions (for example fold 0: 231 of 264 F, 736 of 846 M).
 The per-speaker table and both lists stay in the private release `cv-sessions`.
 
-## Proposed amendment (implementer, awaiting lead)
+## Amendment 1 (proposed by the implementer, adopted by the lead 2026-12-17 with the decisions below)
 
 Not a registration until the lead commits it. Source: `docs/research/pitch-sdc-dev-results.md` (dev only: 517 of 518 dev speakers, 507 with a pair; the locked pass was not run). Every number below is a dev figure; the locked set is untouched.
 
@@ -141,3 +141,13 @@ Baseline = session 1; R_n = mean of the last n sessions; alert when |R_n - B| > 
 ### 7. What the dev analysis does not show
 - Sessions are not days, devices are mixed (the sample-rate proxy shows more variance, pitch 4.6 st against 3.1 st), and the alert arm has no true drift or F0-formant coupling.
 - c_n and the frozen SDC were derived on these dev speakers and are in-sample there; the locked pass is the first honest test.
+
+## Lead decisions on Amendment 1 (2026-12-17): this file is now the registration
+Made on dev only (`docs/research/pitch-sdc-dev-results.md`); the locked session pass has not been run.
+1. **Adopted** as written: sections 1-4 and 6 of Amendment 1 (definitions, pitch SDC 3.8 st, alert thresholds c_n, predictions).
+2. **Scorability (section 5):** option (a) plus (b). The 30-speaker rule stands; a rule below it is reported "not scorable". The padded-sequence false-alert rate is reported beside it, labelled secondary, and decides nothing.
+3. **Resonance threshold.** Resonance cross-session SDC is scored on the same locked sessions. By the same rule as pitch (upper dev CI end, rounded up to 0.1 point) the frozen value is **7.6%** (`SDC_SCALE_REL` = 0.076), replacing 5.08%, which came from 29 speakers with longer sessions and falsely alerts 11.6% of dev pairs.
+4. **What ships**, decided now so the locked result cannot steer it:
+   - Pitch reliable change uses max(reading range, 3.8 st); resonance uses max(reading range, 7.6%). Each ships only if its locked two-session false reliable-change rate is at most 5%; otherwise the app makes no reliable-change claim for that measure until a new version passes on fresh data.
+   - A multi-session alert rule ships only if it is scorable and its locked false-alert rate is at most 5%. Otherwise it does not ship in Release 1.
+5. **Order.** The locked session pass (`session_set=locked`, `confirm_locked=LOCKED`) runs once, then the analysis code at the commit after this one is applied once to the locked sessions, and the report is committed as it comes out.
