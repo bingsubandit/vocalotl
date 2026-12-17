@@ -15,9 +15,7 @@ const base = (): Parameters<typeof voiceMeasures>[0] => ({
     formant_ceiling_hz: 5000,
     correction: 'iseli-alwan-2007-z',
     cpps_praat_vowels_db: 15,
-    cpps_praat_all_db: 8,
     cpps_praat_vowels_frames: 4255,
-    cpps_praat_all_frames: 21998,
     cpps_praat_fit: 'robust',
   },
 });
@@ -34,7 +32,6 @@ describe('voiceMeasures', () => {
     });
     expect(v.weight.h1a3Star.usable).toBe(300);
     expect(v.cpps.vowels.value).toBe(15);
-    expect(v.cpps.all.usable).toBe(21998);
     expect(v.cpps.fit).toBe('robust');
     expect(v.weight.method).toMatch(/iseli-alwan/);
     expect(v.cpps.method).toMatch(/praat/);
@@ -58,7 +55,6 @@ describe('voiceMeasures', () => {
       suppressed: 'too-few-frames',
     });
     expect(v.weight.h1h2Star.value).toBe(5.5);
-    expect(v.cpps.all.value).toBe(8);
   });
 
   it('the limit itself is enough, one frame less is not', () => {

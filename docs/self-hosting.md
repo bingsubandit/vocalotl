@@ -47,10 +47,41 @@ Serve `app/dist` from any static host, under any path (every URL is relative, `b
 
 Without the clips the app works; "Voices near you" and the map's play buttons then show an error when pressed. To rebuild the clips yourself, run the `clips` workflow (needs the LibriSpeech and VCTK downloads it describes) or follow `data/clips/README.md`.
 
+## Google Drive sync (optional)
+
+The official site lets people keep their data in their own Google Drive (Settings, Where to store). The code is in `app/src/lib/drive`; the design and its security review are `docs/design/storage-architecture.md` and `docs/design/drive-security-review.md`. Your data goes from the browser straight to the person's Drive, in the app's hidden folder (scope `drive.appdata` only, nothing else). There is no server, no client secret and no refresh token: the access token lives in memory only.
+
+**Which client id the build uses.** The official id (`649540462469-jja9onkioqa2cqa9qk4omqvpetltdve5.apps.googleusercontent.com`) is public and is registered for `https://vocalotl.github.io` only, so it does not work on another origin. For your own site, register your own client and build with it:
+
+```sh
+VITE_GOOGLE_CLIENT_ID=<your-client-id>.apps.googleusercontent.com npm run build
+```
+
+A client id is not a secret. There is no client secret anywhere in this app: never create, ask for or ship one. Your site's Drive folder is separate from the official site's (Drive keeps one app folder per client): nobody's data moves between the two.
+
+**Set up your own OAuth client** (Google Cloud console; use an account you will keep, with two-step verification on):
+
+1. Create a project (for example `my-vocalotl`) and enable "Google Drive API" (APIs and Services, Library).
+2. Google Auth Platform, Branding: app name, a support email, the application home page (your site) and the privacy policy link (`privacy.html` on your site; rewrite it if your hosting or contact details differ). Authorised domain: your site's domain.
+3. Audience: user type External. Data Access: add one scope, `https://www.googleapis.com/auth/drive.appdata`, and nothing else.
+4. Clients, Create client: type Web application. Authorised JavaScript origins: your site's origin only (`https://your.host`, no path, no trailing slash). No redirect URIs. Put `http://localhost:5173` in a separate development client, never in the production one.
+5. Copy the client id into `VITE_GOOGLE_CLIENT_ID` for the build. Ignore the client secret the console shows; do not store it anywhere.
+6. Before real users sign in, set the audience to "In production". While it is in "Testing" only listed test users can sign in and their consent lapses after 7 days. `drive.appdata` is a non-sensitive scope, so there is no scope review; the consent screen shows your domain until you also complete brand verification (optional).
+7. Keep the project. Deleting it cuts people off from the data they saved (they can then only delete it in their Google account, Settings, Manage apps).
+
+**What the build does with it.**
+
+- The Google sign-in script (`https://accounts.google.com/gsi/client`) is loaded only when a person presses "Sign in with Google" (or Sync now, Retry, Delete everything while signed out). A visit loads nothing from Google.
+- The page's Content-Security-Policy (a `<meta>` tag; GitHub Pages cannot set headers) names exactly `https://accounts.google.com/gsi/client`, `https://accounts.google.com/gsi/`, `https://accounts.google.com/gsi/style` and `https://www.googleapis.com`. `app/vite.config.ts` adds them to `index.html` in builds that have the feature. If you serve the page with real headers, send the same policy and add `frame-ancestors 'none'`.
+- Turn the feature off with `VITE_CLOUD_STORAGE=0` at build time: no Drive row, no Google host in the policy, no code path that can load the script.
+- Origin rule (security review, section 3.4): no other site you do not fully control on the same origin, since it could request tokens with your client id and read the stored sessions.
+
+**Test it.** `npm run e2e` runs `e2e/drive.spec.ts` against a fake Google (the sign-in script and the Drive API answered in memory by `e2e/support/fakeGoogle.ts`); it needs no account and no network. To try your real client, run `npx vite --port 5173` with your development client id and a test Google account, with synthetic recordings only.
+
 ## Check your build
 
 - End-to-end tests (Chromium, fake microphone): `cd app && npx playwright install --with-deps chromium && npm run e2e`.
-- Network behaviour: `E2E_BASE_URL=https://your.host/path/ npx playwright test --project=prod e2e/privacy.spec.ts` must pass against your deployment (own files only, no third-party hosts, nothing sent while offline).
+- Network behaviour (a fresh visit asks Google for nothing; the sign-in script loads only on request): `E2E_BASE_URL=https://your.host/path/ npx playwright test --project=prod e2e/privacy.spec.ts` must pass against your deployment (own files only, no third-party hosts, nothing sent while offline).
 - Everything is processed in the browser. Your host sees the requests for the site's files and for a reference clip when a user presses play, nothing else.
 
 ## Origin and storage

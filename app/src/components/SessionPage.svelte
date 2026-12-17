@@ -23,6 +23,10 @@
   } from '../lib/storage';
   import type { TakeStatus } from '../lib/sessionsStore.svelte';
   import StatusLine from './StatusLine.svelte';
+  import { activeDestination } from '../lib/destination';
+  import { storageSettings } from '../lib/settingsStore.svelte';
+  import { driveUi, takeSync, type TakeSync } from '../lib/drive/store.svelte';
+  import { syncNow } from '../lib/drive/destination';
   import Badge from '../design/Badge.svelte';
   import Button from '../design/Button.svelte';
   import Collapsible from '../design/Collapsible.svelte';
@@ -86,6 +90,20 @@
     ondelete?: (s: Session) => void;
     onnew: () => void;
   } = $props();
+
+  // With a cloud destination the status line also says whether the take is in the cloud yet.
+  let cloudSync = $state<TakeSync | null>(null);
+  $effect(() => {
+    void [driveUi.pending, driveUi.lastSyncAt, driveUi.error, driveUi.signedIn];
+    const sid = id;
+    if (!fresh || activeDestination(storageSettings).kind !== 'cloud') {
+      cloudSync = null;
+      return;
+    }
+    void takeSync(sid).then((v) => {
+      if (sid === id) cloudSync = v;
+    });
+  });
 
   let sessions = $state<Session[] | null>(null); // newest first
   $effect(() => {
@@ -569,6 +587,8 @@
       <StatusLine
         {status}
         {place}
+        sync={cloudSync}
+        onretry={() => void syncNow({ interactive: true })}
         ondelete={() => session && ondelete?.(session)}
       />
     {/if}

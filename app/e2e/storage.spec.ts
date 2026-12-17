@@ -118,7 +118,7 @@ test.describe('first use: Before you record', () => {
     await expect(
       page.getByRole('radio', { name: /This browser/ }),
     ).toBeChecked();
-    await expect(page.getByText('Cloud storage')).toHaveCount(0); // Drive is behind a flag, off in this build
+    await expect(page.getByText('Cloud storage').first()).toBeVisible(); // Google Drive sync is on
     await expect(page.getByRole('link', { name: 'Settings' })).toBeVisible();
     expect(await settingsOf(page)).toBeNull(); // nothing is stored until Continue
   });

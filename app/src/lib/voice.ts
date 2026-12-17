@@ -16,7 +16,7 @@ export const CPPS_METHOD = 'praat-6.4-compatible';
 export const VOICE_LIMITS = {
   /// Voiced vowel frames (10 ms apart) a weight reading needs: 1.5 s. The Rainbow Passage fixture gives 456.
   minWeightFrames: 150,
-  /// CPPS frames (2 ms apart) a CPPS reading needs: 2 s. The fixture gives 4255 inside vowels and 21998 in all.
+  /// CPPS frames (2 ms apart) a CPPS reading needs: 2 s. The fixture gives 4255.
   minCppsFrames: 1000,
   provisional: true,
 } as const;
@@ -78,10 +78,8 @@ export interface VoiceMeasures {
     trackerWorstErrorDb: number | null;
   };
   cpps: {
-    /** Frames centred in the vowel intervals. */
+    /** Frames centred in the vowel tokens, the definition of `cpps_praat_vowels_db` in the cue tables. Only these frames are computed. */
     vowels: Reading;
-    /** The whole recording (Praat's number; pauses and room noise count). */
-    all: Reading;
     method: string;
     /** "robust" (Praat's fast Robust), "robust_slow" or "least_squares"; null when it was not computed. */
     fit: string | null;
@@ -147,7 +145,6 @@ export function voiceMeasures(
     },
     cpps: {
       vowels: reading(w.cpps_praat_vowels_db, w.cpps_praat_vowels_frames, mc, false),
-      all: reading(w.cpps_praat_all_db, w.cpps_praat_all_frames, mc, false),
       method: CPPS_METHOD,
       fit: w.cpps_praat_fit,
     },

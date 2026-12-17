@@ -83,6 +83,18 @@ export interface Cues {
   scaleCi: [number, number];
   ceilingHz: number;
   vowelTokens: number;
+  /** The other model cues (bench/m3/features.py names in brackets); null: not computable. The dsp computes them with the code the batch
+   *  pipeline uses (crates/dsp cues::model_cues). `undefined` only in results saved before they existed. */
+  /** [f2n] Median over vowel tokens of ln F2 - ln mu_2(vowel). */
+  f2NormMedian?: number | null;
+  /** [ln_speak, as its exp] Median /s/ spectral peak, Hz. */
+  sPeakHzMedian?: number | null;
+  /** [vdisp] RMS distance of the vowel category medians from their centroid in (ln F1, ln F2). */
+  vowelDispersion?: number | null;
+  /** [h1h2] Corrected H1*-H2*, dB. */
+  h1h2StarDb?: number | null;
+  /** [cpps] Praat-compatible CPPS over the vowel frames, dB. */
+  cppsDb?: number | null;
 }
 export interface PassageStats {
   durationS: number;
@@ -152,10 +164,13 @@ export function extractIntervals(
   vowels: Interval[];
   speech: [number, number][];
   noise: [number, number][];
+  /** The aligned /s/ intervals (also in `speech`). */
+  s: [number, number][];
   garbage: number;
   vowelConf: number[];
 } {
   const vowels: Interval[] = [];
+  const s_: [number, number][] = [];
   const speech: [number, number][] = [];
   const noise: [number, number][] = [];
   const vowelConf: number[] = [];
@@ -166,13 +181,14 @@ export function extractIntervals(
     else {
       speech.push([s.start, s.end]);
       const name = CLASSES[graph[s.word][s.variant][s.phone]];
+      if (name === 's') s_.push([s.start, s.end]);
       if (VOWELS.includes(name)) {
         vowels.push({ label: name.toUpperCase(), start: s.start, end: s.end });
         vowelConf.push(s.conf);
       }
     }
   }
-  return { vowels, speech, noise, garbage, vowelConf };
+  return { vowels, speech, noise, s: s_, garbage, vowelConf };
 }
 
 /// Align the passage in a 16 kHz recording and cut it into the intervals the dsp needs. Throws the plain errors of the pipeline.
@@ -196,6 +212,7 @@ export function analysisRequest(iv: ReturnType<typeof extractIntervals>) {
     intervals: iv.vowels,
     speech: iv.speech,
     pauses: iv.noise,
+    s_intervals: iv.s,
     f0_track: true,
     bootstrap: 100,
     seed: 1,
@@ -252,6 +269,11 @@ export function analyzeRecording(
     scaleCi: an.formants.scale_ci95,
     ceilingHz: an.formants.ceiling,
     vowelTokens: an.formants.tokens_used,
+    f2NormMedian: an.cues.f2_norm_median,
+    sPeakHzMedian: an.cues.s_peak_hz_median,
+    vowelDispersion: an.cues.vowel_dispersion,
+    h1h2StarDb: an.weight.h1h2_star_db,
+    cppsDb: an.weight.cpps_praat_vowels_db,
   };
   const flags = assessPassage(passage, checks);
   return { cues, passage, checks, flags, voice: voiceMeasures(an, flags) };

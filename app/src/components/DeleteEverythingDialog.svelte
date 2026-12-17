@@ -3,17 +3,21 @@
   import { AlertDialog } from 'bits-ui';
   import Trash2 from '@lucide/svelte/icons/trash-2';
   import HardDrive from '@lucide/svelte/icons/hard-drive';
+  import Cloud from '@lucide/svelte/icons/cloud';
   import Button from '../design/Button.svelte';
   import IconBadge from '../design/IconBadge.svelte';
 
   let {
     open = $bindable(false),
     summary,
+    cloudName = '',
     onconfirm,
   }: {
     open?: boolean;
     /** What is on this device, e.g. "7 sessions, 3 recordings". */
     summary: string;
+    /** The cloud destination this browser is signed in to; its saved data is deleted too. Empty: none. */
+    cloudName?: string;
     onconfirm: () => void;
   } = $props();
   let typed = $state('');
@@ -43,6 +47,12 @@
           <span class="fi"><HardDrive size={20} aria-hidden="true" /></span>
           <b>This device: {summary}</b>
         </li>
+        {#if cloudName}
+          <li>
+            <span class="fi"><Cloud size={20} aria-hidden="true" /></span>
+            <b>{cloudName}</b>
+          </li>
+        {/if}
       </ul>
       <div class="field">
         <label for="confirm-type">Type DELETE to confirm</label>

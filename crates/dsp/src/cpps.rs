@@ -328,6 +328,13 @@ impl<'a> Trend<'a> {
 
 /// CPPS of `x` (any sample rate) with `s`. `None` when the signal is shorter than the analysis window.
 pub fn cpps(x: &[f64], fs: u32, s: &CppsSettings) -> Option<Cpps> {
+    cpps_within(x, fs, s, None)
+}
+
+/// As [`cpps`], but with `keep` only the frames whose centre lies in one of the intervals `[a, b)` (s) are computed and returned
+/// (`cpps_db` is their mean). Every returned frame is bit-identical to the one `cpps` gives: the frames of the time smoothing
+/// around it are computed too, the frames far from every interval are not (this is what makes it cheaper).
+pub fn cpps_within(x: &[f64], fs: u32, s: &CppsSettings, keep: Option<&[(f64, f64)]>) -> Option<Cpps> {
     let f = 2.0 * s.max_frequency;
     let fr = f as u32;
     let mut y = if fs == fr { x.to_vec() } else { resample_to(x, fs, fr) };
@@ -382,12 +389,22 @@ pub fn cpps(x: &[f64], fs: u32, s: &CppsSettings) -> Option<Cpps> {
     let mut out_t = Vec::with_capacity(nfr);
     let mut out_c = Vec::with_capacity(nfr);
     let ln10_10 = std::f64::consts::LN_10 / 10.0;
-    let mut next = 0usize; // next frame to compute stage 1
+    // which frame each ring slot holds (usize::MAX: none)
+    let mut held = vec![usize::MAX; ring_len];
     for k in 0..nfr {
+        if let Some(iv) = keep {
+            let t = t1 + k as f64 * dt;
+            if !iv.iter().any(|&(a, b)| t >= a && t < b) {
+                continue;
+            }
+        }
         // frames needed for output k: those in its time-weight support
         let tw = if smooth_t { mean_weights(k, nfr, ht) } else { vec![(k, 1.0)] };
-        let need = tw.iter().map(|&(j, _)| j).max().unwrap();
-        while next <= need {
+        for &(next, _) in &tw {
+            if held[next % ring_len] == next {
+                continue;
+            }
+            held[next % ring_len] = next;
             // stage 1 for frame `next`
             let t = t1 + next as f64 * dt;
             let i0 = ((t - 0.5 * wdur) * f - 0.5).round() as isize;
@@ -438,7 +455,6 @@ pub fn cpps(x: &[f64], fs: u32, s: &CppsSettings) -> Option<Cpps> {
                     slot[q] = if diff == 0.0 { at_trend } else { (diff * ln10_10).exp() - 1e-30 };
                 }
             }
-            next += 1;
         }
         // time smoothing
         col.fill(0.0);
@@ -480,7 +496,7 @@ pub fn cpps(x: &[f64], fs: u32, s: &CppsSettings) -> Option<Cpps> {
         out_t.push(t1 + k as f64 * dt);
         out_c.push(pk - (m * xp + b));
     }
-    let mean = out_c.iter().sum::<f64>() / out_c.len() as f64;
+    let mean = if out_c.is_empty() { f64::NAN } else { out_c.iter().sum::<f64>() / out_c.len() as f64 };
     Some(Cpps {
         cpps_db: mean,
         t: out_t,

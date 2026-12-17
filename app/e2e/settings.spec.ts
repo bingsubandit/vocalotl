@@ -392,7 +392,7 @@ test.describe('Your data: the three decisions', () => {
     await expect(
       page.getByRole('radio', { name: /This browser/ }),
     ).toBeChecked();
-    await expect(page.getByText('Cloud storage')).toHaveCount(0); // behind the cloud flag
+    await expect(page.getByText('Cloud storage').first()).toBeVisible(); // Google Drive sync is on
   });
 
   test('a switch is stored at once; turning one off says that saved data stays; both off dims the place', async ({ page }) => {

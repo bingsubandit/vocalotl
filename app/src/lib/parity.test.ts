@@ -132,7 +132,6 @@ describe.skipIf(process.env.UPDATE_PARITY === '1')('native/browser parity', () =
       ['h2h4_star_db', 0.01],
       ['h1a3_star_db', 0.01],
       ['cpps_praat_vowels_db', 0.01],
-      ['cpps_praat_all_db', 0.01],
       ['n_frames_corrected', 1],
       ['cpps_praat_vowels_frames', 1],
     ] as const) {
@@ -151,7 +150,6 @@ describe.skipIf(process.env.UPDATE_PARITY === '1')('native/browser parity', () =
       'h2h4_star_db',
       'h1a3_star_db',
       'cpps_praat_vowels_db',
-      'cpps_praat_all_db',
     ])
       expect(Number.isFinite(w[k]), k).toBe(true);
     expect(w.n_frames_corrected).toBeGreaterThan(100);
