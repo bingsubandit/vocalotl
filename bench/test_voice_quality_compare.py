@@ -37,7 +37,7 @@ def run(lines, phase="explore", extra=()):
     (d / "sessions_dev_x_0of1.jsonl").write_text("\n".join(lines) + "\n")
     (d / "limits.json").write_text(json.dumps({"min_weight_frames": 150, "min_cpps_frames": 1000}))
     out = d / "out.md"
-    r = subprocess.run([sys.executable, "-I", str(HERE / "voice_quality_compare.py"), "--phase", phase, "--limits", str(d / "limits.json"),
+    r = subprocess.run([sys.executable, str(HERE / "voice_quality_compare.py"), "--phase", phase, "--limits", str(d / "limits.json"),
                         "--out", str(out), str(d / "sessions_dev_x_0of1.jsonl"), *extra], capture_output=True, text=True)
     return r, out
 
@@ -88,13 +88,13 @@ def test_refuses_locked_inputs_and_second_confirm():
     d = Path(tempfile.mkdtemp())
     (d / "sessions_x.locked.jsonl").write_text("\n".join(make(5, 1, 1)))
     (d / "l.json").write_text("{}")
-    r = subprocess.run([sys.executable, "-I", str(HERE / "voice_quality_compare.py"), "--phase", "explore", "--limits", str(d / "l.json"),
+    r = subprocess.run([sys.executable, str(HERE / "voice_quality_compare.py"), "--phase", "explore", "--limits", str(d / "l.json"),
                         "--out", str(d / "o.md"), str(d / "sessions_x.locked.jsonl")], capture_output=True, text=True)
     assert r.returncode != 0 and "locked" in r.stderr
     r, out = run(make(400, 2, 1), phase="confirm")
     assert r.returncode == 0
     d2 = out.parent
-    r2 = subprocess.run([sys.executable, "-I", str(HERE / "voice_quality_compare.py"), "--phase", "confirm", "--limits", str(d2 / "limits.json"),
+    r2 = subprocess.run([sys.executable, str(HERE / "voice_quality_compare.py"), "--phase", "confirm", "--limits", str(d2 / "limits.json"),
                          "--out", str(out), str(d2 / "sessions_dev_x_0of1.jsonl")], capture_output=True, text=True)
     assert r2.returncode != 0 and "once" in r2.stderr
 
