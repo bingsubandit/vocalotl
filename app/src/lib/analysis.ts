@@ -5,6 +5,7 @@ import { DEFAULTS, loadAligner, type Aligner } from '@align/align.js';
 import { loadDsp, type CheckReport, type Dsp, type Interval } from './dsp';
 import { medianF0Ci } from './bootstrap';
 import { assessPassage, MIN_F0_VOICED_S, type Flag } from './quality';
+import { voiceMeasures, type VoiceMeasures } from './voice';
 
 export const RATE = 16000;
 /// Phone classes of the aligner (crates/align/train/classes.json), as crates/pipeline/src/text.rs.
@@ -101,6 +102,8 @@ export interface AnalysisResult {
   passage: PassageStats;
   checks: CheckReport;
   flags: Flag[];
+  /** Weight and CPPS, stored with units, usable counts and method names; suppressed when unusable. Not shown anywhere yet. */
+  voice: VoiceMeasures;
 }
 
 export function parseGraph(text: string): number[][][] {
@@ -172,13 +175,8 @@ export function extractIntervals(
   return { vowels, speech, noise, garbage, vowelConf };
 }
 
-export function analyzeRecording(
-  eng: Engines,
-  audio: Float32Array,
-  rate: number,
-): AnalysisResult {
-  const checks = eng.dsp.check(audio, rate);
-  const pcm = rate === RATE ? audio : eng.dsp.resample(audio, rate, RATE);
+/// Align the passage in a 16 kHz recording and cut it into the intervals the dsp needs. Throws the plain errors of the pipeline.
+export function alignPassage(eng: Engines, pcm: Float32Array) {
   const { T, lp } = eng.aligner.posteriors(pcm);
   const minFrames =
     eng.graph.reduce((a, w) => a + Math.min(...w.map((v) => v.length)), 0) *
@@ -189,18 +187,37 @@ export function analyzeRecording(
   if (al.visits.length === 0) throw new Error('no-alignment');
   const iv = extractIntervals(al.segs, eng.graph);
   if (iv.vowels.length === 0) throw new Error('no-vowels');
-  // The pitch statistics use the frames inside the aligned speech only; the mains line found in the aligner's silences is taken
-  // out of the audio before the pitch is tracked (crates/dsp/src/hum.rs, analysis.rs).
-  const an = eng.dsp.analyze(pcm, RATE, {
+  return { al, iv };
+}
+
+/// The request of `Dsp.analyze` for an aligned passage (the same one the parity test sends natively and in the browser).
+export function analysisRequest(iv: ReturnType<typeof extractIntervals>) {
+  return {
     intervals: iv.vowels,
     speech: iv.speech,
     pauses: iv.noise,
     f0_track: true,
     bootstrap: 100,
     seed: 1,
-    cpps: false,
+    // Praat-compatible CPPS, "Robust" fit (the fast one; `cpps_praat_fit` says which), and the weight measures, which the dsp
+    // always computes with the formant tracker.
+    cpps: true,
+    cpps_fit: 'robust',
     scale_method: 2,
-  });
+  };
+}
+
+export function analyzeRecording(
+  eng: Engines,
+  audio: Float32Array,
+  rate: number,
+): AnalysisResult {
+  const checks = eng.dsp.check(audio, rate);
+  const pcm = rate === RATE ? audio : eng.dsp.resample(audio, rate, RATE);
+  const { al, iv } = alignPassage(eng, pcm);
+  // The pitch statistics use the frames inside the aligned speech only; the mains line found in the aligner's silences is taken
+  // out of the audio before the pitch is tracked (crates/dsp/src/hum.rs, analysis.rs).
+  const an = eng.dsp.analyze(pcm, RATE, analysisRequest(iv));
   if (an.error) throw new Error(an.error);
   // Method 2 (fuse). When the dsp could not compute fuse (too few usable vowels) it returns the m0avg reading, which is
   // not this method's number: resonance is not measured, the same outcome as too few vowels.
@@ -236,7 +253,8 @@ export function analyzeRecording(
     ceilingHz: an.formants.ceiling,
     vowelTokens: an.formants.tokens_used,
   };
-  return { cues, passage, checks, flags: assessPassage(passage, checks) };
+  const flags = assessPassage(passage, checks);
+  return { cues, passage, checks, flags, voice: voiceMeasures(an, flags) };
 }
 
 export { loadDsp };

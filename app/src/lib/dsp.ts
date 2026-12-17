@@ -63,6 +63,30 @@ export interface AnalysisJson {
     /** Which criterion the scale comes from: "fuse" (scale_method 2), or "m0avg" (method 1, or the fallback of method 2). */
     criterion: string;
   };
+  /** Weight measures (crates/dsp/src/weight.rs) and Praat-compatible CPPS (crates/dsp/src/cpps.rs). Numbers are null when not computable. */
+  weight: {
+    /** Medians over the voiced vowel frames, Iseli-Alwan corrected for F1 to F3 (dB). */
+    h1h2_star_db: number | null;
+    h2h4_star_db: number | null;
+    h1a3_star_db: number | null;
+    /** Voiced vowel frames with a corrected H1*-H2*, with H2*-H4*, with H1*-A3*; all frames. */
+    n_frames_corrected: number;
+    n_frames_h2h4_star: number;
+    n_frames_h1a3_star: number;
+    n_frames: number;
+    n_tokens: number;
+    /** Formant ceiling (Hz) the correction used. */
+    formant_ceiling_hz: number | null;
+    correction: string;
+    /** CPPS (dB) over the frames centred in the vowel intervals, and over the whole recording (Praat's number); null when not computed. */
+    cpps_praat_vowels_db: number | null;
+    cpps_praat_all_db: number | null;
+    /** The finite CPPS frames (2 ms step) behind each of the two. */
+    cpps_praat_vowels_frames: number;
+    cpps_praat_all_frames: number;
+    /** Trend fit of the CPPS: "robust" (Praat's fast Robust), "robust_slow", "least_squares", or null when CPPS was off. */
+    cpps_praat_fit: string | null;
+  };
   error?: string;
 }
 export interface QualityJson {

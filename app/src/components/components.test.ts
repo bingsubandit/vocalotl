@@ -7,6 +7,7 @@ import VoiceMap from './VoiceMap.svelte';
 import { fireEvent } from '@testing-library/svelte';
 import type { AnalysisResult } from '../lib/analysis';
 import { findingsToFlags } from '../lib/quality';
+import { mkVoice } from '../lib/testkit';
 
 const result: AnalysisResult = {
   cues: {
@@ -36,6 +37,7 @@ const result: AnalysisResult = {
   flags: findingsToFlags([
     { id: 'bandlimit', status: 'suspect', value: 4000, detail: '' },
   ]),
+  voice: mkVoice(),
 };
 
 describe('Findings', () => {

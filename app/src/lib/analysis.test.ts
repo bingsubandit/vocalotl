@@ -57,6 +57,29 @@ describe('pipeline on the fixture', () => {
     expect(r.checks.findings.find((f) => f.id === 'gate')?.status).toBe('pass');
   });
 
+  it('stores weight and CPPS with units, usable counts and method names', () => {
+    const r = analyzeRecording(eng, rec.samples, rec.rate);
+    const v = r.voice;
+    for (const m of [
+      v.weight.h1h2Star,
+      v.weight.h2h4Star,
+      v.weight.h1a3Star,
+      v.cpps.vowels,
+      v.cpps.all,
+    ]) {
+      expect(m.suppressed).toBeNull();
+      expect(Number.isFinite(m.value)).toBe(true);
+      expect(m.unit).toBe('dB');
+      expect(m.tier).toBe('measured');
+    }
+    expect(v.weight.h1h2Star.usable).toBeGreaterThan(100);
+    expect(v.cpps.vowels.usable).toBeGreaterThan(1000);
+    expect(v.cpps.fit).toBe('robust');
+    expect(v.conditions.f0MedianHz).toBeCloseTo(r.cues.f0MedianHz, 0);
+    // the result is plain JSON: it survives the worker boundary, IndexedDB and the export file as it is
+    expect(JSON.parse(JSON.stringify(r.voice))).toEqual(r.voice);
+  });
+
   it('resamples a 48 kHz copy and still measures about the same', () => {
     const up = eng.dsp.resample(rec.samples, 16000, 48000);
     expect(up.length).toBe(rec.samples.length * 3);

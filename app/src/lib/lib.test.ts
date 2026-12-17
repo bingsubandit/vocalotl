@@ -9,6 +9,7 @@ import {
   summarize,
 } from './mapgeom';
 import { placeholder } from './prediction';
+import { mkVoice } from './testkit';
 import {
   assessPassage,
   findingsToFlags,
@@ -251,7 +252,13 @@ describe('storage', () => {
     device: { userAgent: 'x', sampleRate: 16000 },
     appVersion: '0.1.0',
     methodVersion: 2,
-    result: { cues, passage: {} as never, checks: {} as never, flags: [] },
+    result: {
+      cues,
+      passage: {} as never,
+      checks: {} as never,
+      flags: [],
+      voice: mkVoice(),
+    },
   });
   beforeEach(async () => {
     resetDb();
@@ -267,6 +274,23 @@ describe('storage', () => {
     await deleteSession('a');
     expect(await importSessions(parseExport(text))).toBe(1);
     expect((await listSessions()).map((s) => s.id)).toEqual(['b', 'a']);
+  });
+  it('keeps weight and CPPS readings, suppressed ones included, through the store and an export', async () => {
+    const s = session('v', '2026-03-01T00:00:00Z');
+    s.result.voice.weight.h1a3Star = {
+      value: null,
+      unit: 'dB',
+      usable: 12,
+      tier: 'measured',
+      suppressed: 'too-few-frames',
+    };
+    await saveSession(s);
+    const [got] = (await listSessions()).filter((x) => x.id === 'v');
+    expect(got.result.voice).toEqual(s.result.voice);
+    expect(got.result.voice.weight.h1a3Star.value).toBeNull();
+    expect(got.result.voice.cpps.vowels.value).toBe(15);
+    const back = parseExport(exportJson([got]))[0];
+    expect(back.result.voice).toEqual(s.result.voice);
   });
   it('rejects files that are not exports', () => {
     expect(() => parseExport('nope')).toThrow(/not JSON/);

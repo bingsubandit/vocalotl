@@ -114,11 +114,12 @@ CPPS (`cpps.rs`) follows Praat 6.4 `To PowerCepstrogram` (60 Hz, 2 ms, 5000 Hz, 
 20 ms, 0.5 ms, 60..330 Hz, parabolic, trend 1..50 ms, exponential decay, fit "Robust slow") from Praat's source/manual: Gaussian 100 ms window,
 power cepstrum of the log spectrum, per-frame trend subtracted and clipped at 0 dB, interpolated moving averages in power, trend refit,
 peak above trend. Note Praat's trend range 0.001-0.05 and the 100 ms window: it cannot run on a single short vowel.
-Result: `cpps_praat_vowels_db` (frames centred in vowel intervals), `cpps_praat_all_db` (whole recording = Praat's number), `cpps_praat_fit`;
+Result: `cpps_praat_vowels_db` (frames centred in vowel intervals), `cpps_praat_all_db` (whole recording = Praat's number), `cpps_praat_vowels_frames` and `cpps_praat_all_frames` (the finite 2 ms frames behind each), `cpps_praat_fit`; `n_frames_h2h4_star` and `n_frames_h1a3_star` count the frames behind the other two weight measures (H1*-A3* needs a peak near F3);
 `cpps_db` is the old per-token Hillenbrand value, not comparable to Praat. The fit defaults to Praat's fast "Robust" (Praat's own
 "Robust" and "Robust slow" differ by about 0.6 dB, so the label matters); `cpps_fit: "slow"` is Praat's default.
 Agreement with Praat (`tests/cpps_praat.rs`, LibriSpeech clip, 3 s pieces): median |diff| 0.033 (robust), 0.047 (slow), 0.028 (ls) dB,
 max 0.073. Wider check, 24 LibriSpeech dev-clean utterances (8 speakers, `tools/validate_cpps.py`): crate minus Praat, median diff +0.02 dB (all three fits), median |diff| 0.03, r = 0.985 to 0.988, max |diff| 1.0 to 1.2 dB, all from one 2.1 s utterance (84-121123-0000: 4.97 vs Praat 6.14; short clips are the least stable; cause not isolated, probably frame layout at the edges); the other 23 are within 0.4 dB.
+Native/browser parity: `examples/parity_dump.rs` runs every WASM entry point natively on `app/tests/fixtures/fixture.wav` (16 kHz and a 48 kHz copy); `tests/parity_golden.rs` keeps the committed reference `app/tests/fixtures/parity/golden.json` equal to the native output, and `app/src/lib/parity.test.ts` compares the built WASM with it field by field (tolerances in `app/src/lib/paritycompare.ts`; numbers in `docs/research/m1b-measurement-integration.md`). Regenerate with `app/scripts/update-parity.sh`.
 Remaining gap: the crate resampler vs Praat's. Cost (WASM, Node, 15 s): no CPPS 128 ms; with CPPS robust 667 ms; robust slow 8.3 s. H1*/H2*/H4* add about 7 ms.
 
 Limits. Absolute H1*-H2* and CPPS depend on device and processing (phones high-pass and compress; Penney et al. 2021): compare only against

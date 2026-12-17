@@ -83,6 +83,15 @@ pub struct Cpps {
 }
 
 impl Cpps {
+    /// Number of finite frame CPPs whose centre lies in one of the intervals `[a, b)`.
+    pub fn count_within(&self, intervals: &[(f64, f64)]) -> usize {
+        self.t
+            .iter()
+            .zip(&self.cpp_db)
+            .filter(|(t, c)| c.is_finite() && intervals.iter().any(|&(a, b)| **t >= a && **t < b))
+            .count()
+    }
+
     /// Mean CPP over the frames whose centre lies in one of the intervals `[a, b)` (NaN if none).
     pub fn mean_within(&self, intervals: &[(f64, f64)]) -> f64 {
         let (mut s, mut n) = (0.0, 0usize);
