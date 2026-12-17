@@ -16,6 +16,8 @@ export interface RemoteFile {
   id: string;
   rev: number;
   deleted: boolean;
+  /// A delete marker that means "only the Drive copy is gone": other devices keep their local copy and stop syncing it.
+  keep: boolean;
   size: number;
   storeId?: string;
 }
@@ -128,6 +130,7 @@ function parse(f: {
     id: p.id,
     rev: Number.isInteger(rev) && rev >= 0 ? rev : 0,
     deleted: p.deleted === '1',
+    keep: p.keep === '1',
     size: Number(f.size ?? 0) || 0,
     storeId: kind === 'store' ? p.storeId : undefined,
   };
@@ -194,6 +197,7 @@ export interface FileProps {
   id: string;
   rev: number;
   deleted?: boolean;
+  keep?: boolean;
   storeId?: string;
 }
 /// On an update a property is removed by sending null: a file that comes back to life must lose its "deleted" mark.
@@ -202,7 +206,11 @@ const props = (p: FileProps, create: boolean): Record<string, string | null> => 
   id: p.id,
   rev: String(p.rev),
   v: '1',
-  ...(p.deleted ? { deleted: '1' } : create ? {} : { deleted: null }),
+  ...(p.deleted
+    ? { deleted: '1', ...(p.keep ? { keep: '1' } : create ? {} : { keep: null }) }
+    : create
+      ? {}
+      : { deleted: null, keep: null }),
   ...(p.storeId ? { storeId: p.storeId } : {}),
 });
 const nameOf = (p: FileProps) =>

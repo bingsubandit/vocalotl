@@ -189,6 +189,11 @@ async function doSync(opts: { allowAudio: boolean }): Promise<SyncSummary> {
     const B = st.items[key] ?? null;
     const R = byKey.get(key) ?? null;
     const row = await getRow(id);
+    if (R?.deleted && R.keep && (!B || B.rev > 0)) {
+      // the Drive copy was deleted on purpose (the View list): the local copy stays and stops syncing
+      if (B) dropEntry(key);
+      continue;
+    }
     const hash = row ? fingerprint(rowText(row)) : '';
     const d = decide(row ? { hash } : null, R, B);
     if (d.conflict) sum.conflicts++;
@@ -255,6 +260,12 @@ async function doSync(opts: { allowAudio: boolean }): Promise<SyncSummary> {
     const key = itemKey('recording', e.id);
     const row = await getRow(e.id);
     const R = byKey.get(key) ?? null;
+    if (R?.deleted && R.keep && e.rev > 0) {
+      // deleted in Drive on purpose: a local recording stays and stops syncing; one that lived only in Drive is gone
+      dropEntry(key);
+      await forgetDriveOnlyRecording(e.id);
+      continue;
+    }
     if (!hasRecording(row)) {
       // the recording (or its session) was deleted here
       if (R && !R.deleted && e.rev > 0)
@@ -289,6 +300,11 @@ async function doSync(opts: { allowAudio: boolean }): Promise<SyncSummary> {
     await d.delete('audio', e.id); // verified in Drive: the one copy is there
     sum.pushed++;
   }
+
+  // a recording deleted in Drive on purpose that this device never fetched: its session no longer points at it
+  for (const r of remote)
+    if (r.kind === 'recording' && r.deleted && r.keep)
+      await forgetDriveOnlyRecording(r.id);
 
   updateDriveState((s) => {
     s.lastSyncAt = Date.now();
@@ -453,23 +469,33 @@ export async function recordingOnlyInDrive(id: string): Promise<boolean> {
   return (await d.getKey('audio', id)) === undefined;
 }
 
-/// Delete one item from Drive only: the Drive file is removed and the item is taken off the sync list, so it is not
-/// uploaded again. Local sessions and local audio are never touched. The one local change: a recording that lived only
-/// in Drive is gone for good, so its session loses the pointer to it (the results stay).
-export async function deleteRemoteItem(
-  kind: 'progress' | 'recording',
-  id: string,
-): Promise<void> {
-  const f = (await api.listAll()).find((r) => r.kind === kind && r.id === id);
-  if (f) await api.remove(f.fileId);
-  dropEntry(itemKey(kind, id));
-  if (kind !== 'recording') return;
+/// A recording that lived only in Drive is gone: its session loses the pointer to it (the results stay).
+async function forgetDriveOnlyRecording(id: string) {
   const d = await db();
   const row = (await d.get('sessions', id)) as StoredRow | undefined;
   if (row?.audio && (await d.getKey('audio', id)) === undefined) {
     if (isRecordingOnly(row)) await d.delete('sessions', id);
     else await d.put('sessions', { ...row, audio: undefined });
   }
+}
+
+/// Delete one item from Drive only: the Drive file becomes a "keep" delete marker, so other devices keep their local copy
+/// and stop syncing it instead of uploading it again. Local sessions and local audio are never touched here. The one
+/// local change: a recording that lived only in Drive is gone for good, so its session loses the pointer to it.
+export async function deleteRemoteItem(
+  kind: 'progress' | 'recording',
+  id: string,
+): Promise<void> {
+  const f = (await api.listAll()).find((r) => r.kind === kind && r.id === id);
+  if (f && !f.deleted)
+    await api.upload(
+      f.fileId,
+      { kind, id, rev: f.rev + 1, deleted: true, keep: true },
+      api.TOMBSTONE,
+      false,
+    );
+  dropEntry(itemKey(kind, id));
+  if (kind === 'recording') await forgetDriveOnlyRecording(id);
 }
 
 /// The bytes of one item in Drive.

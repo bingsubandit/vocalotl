@@ -426,6 +426,56 @@ test.describe('conflicts, a second device, a different account', () => {
     await ctx2.close();
   });
 
+  test('a Drive-list delete reaches the other device: it keeps its local copy, stops syncing it and does not upload it again', async ({ page, browser }) => {
+    await signInOnSettings(page, [sessionOf('t1', 2), sessionOf('t2', 1, true)]);
+    await page.getByTestId('move').click();
+    await expect(toast(page, 'Moved to Google Drive.')).toBeVisible();
+    const ctx2 = await browser.newContext({ storageState: driveSettings(), permissions: ['microphone'] });
+    await mockGoogle(ctx2, ORIGIN, m.g);
+    const p2 = await ctx2.newPage();
+    await p2.goto('./');
+    await openSettings(p2);
+    await p2.getByTestId('sign-in-drive').click();
+    await expect(p2.getByTestId('sync-now')).toHaveText('Sync now');
+    await expect(title(p2)).toHaveText('Up to date');
+    expect(await dbCount(p2, 'sessions')).toBe(2);
+    // device 1 deletes the session t1 and the Drive-only recording t2 from the Drive list
+    await page.getByTestId('drive-view').click();
+    const items = page.getByTestId('drive-item');
+    await expect(items).toHaveCount(3);
+    await items.filter({ hasText: 'Session' }).first().getByRole('button', { name: /Delete/ }).click();
+    await expect(items).toHaveCount(2);
+    await items.filter({ hasText: 'Recording' }).getByRole('button', { name: /Delete/ }).click();
+    await page.getByTestId('confirm-delete-drive-item').getByRole('button', { name: 'Delete' }).click();
+    await expect(items).toHaveCount(1);
+    expect(driveFiles('progress', false)).toBe(1);
+    expect(driveFiles('progress', true)).toBe(1); // a marker, not a missing file
+    expect(await dbCount(page, 'sessions')).toBe(2); // device 1 keeps both sessions
+    // device 2 syncs: nothing is deleted or uploaded again; it stops syncing the deleted items
+    await p2.getByTestId('sync-now').click();
+    await expect(title(p2)).toHaveText('Up to date');
+    expect(await dbCount(p2, 'sessions')).toBe(2);
+    expect(driveFiles('progress', false)).toBe(1);
+    expect(driveFiles('recording', false)).toBe(0);
+    await expect.poll(async () => Object.keys((await stateOf(p2)).items).sort()).toEqual([expect.stringMatching(/^progress\//)]);
+    // the recording lived only in Drive: neither device points at it any more
+    const audioOf = (pg: Page) =>
+      pg.evaluate(() => new Promise<unknown[]>((ok) => {
+        const o = indexedDB.open('vocalotl');
+        o.onsuccess = () => {
+          const r = o.result.transaction('sessions').objectStore('sessions').getAll();
+          r.onsuccess = () => ok((r.result as { id: string; audio?: unknown }[]).map((x) => x.audio ?? null));
+        };
+      }));
+    expect((await audioOf(p2)).every((a) => a === null)).toBe(true);
+    // a later sync on device 1 changes nothing either
+    await page.getByTestId('sync-now').click();
+    await expect(title(page)).toHaveText('Up to date');
+    expect(driveFiles('progress', false)).toBe(1);
+    expect(await dbCount(page, 'sessions')).toBe(2);
+    await ctx2.close();
+  });
+
   test('a different Google account is not uploaded to until the person signs out and chooses it', async ({ page }) => {
     await signInOnSettings(page, [sessionOf('x1', 1)]);
     await page.getByTestId('move').click();
