@@ -50,7 +50,7 @@ on:
         options: ["false", "true"]
         default: "false"
       session_set:
-        description: "With sessions=true: dev (list sessions_speakers_dev.txt, output sessions_dev_<k>of<n>.jsonl) or locked (list sessions_speakers_locked.locked.txt, output sessions_<k>of<n>.locked.jsonl; the locked set is scored once, run it only on the lead's decision)"
+        description: "With sessions=true: dev (list sessions_speakers_dev.txt, output sessions_dev_<datasets>_<k>of<n>.jsonl) or locked (list sessions_speakers_locked.locked.txt, output sessions_<datasets>_<k>of<n>.locked.jsonl; the locked set is scored once, run it only on the lead's decision)"
         type: choice
         options: [dev, locked]
         default: dev
@@ -155,9 +155,13 @@ jobs:
           SESSION_SET: ${{ inputs.session_set }}
           SHARD: ${{ inputs.shard }}
           SHARDS: ${{ inputs.shards }}
+          DATASETS: ${{ inputs.datasets }}
         run: |
           mkdir -p out
-          if [ "$SESSION_SET" = "locked" ]; then NAME="sessions_${SHARD}of${SHARDS}.locked.jsonl"; else NAME="sessions_dev_${SHARD}of${SHARDS}.jsonl"; fi
+          # the subset (dataset slug) is part of the name, so shards of different subsets never replace each other
+          TAG=$(printf '%s' "$DATASETS" | sed 's/common-voice-scripted-speech-26-0-//g; s/[^A-Za-z0-9-]/+/g')
+          if [ -z "$TAG" ]; then echo "sessions=true needs datasets"; exit 1; fi
+          if [ "$SESSION_SET" = "locked" ]; then NAME="sessions_${TAG}_${SHARD}of${SHARDS}.locked.jsonl"; else NAME="sessions_dev_${TAG}_${SHARD}of${SHARDS}.jsonl"; fi
           # method 2 (fuse) is forced: the session pass measures pitch and resonance together
           if [ ! -s work/manifest.tsv ]; then
             echo "0 sessions: no listed speaker in this subset (manifest empty); nothing written, upload skipped"
