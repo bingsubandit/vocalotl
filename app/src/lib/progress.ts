@@ -373,6 +373,8 @@ export interface PitchCard {
   diff: number;
   /** semitones */
   st: number;
+  /** The registered pitch rule (`SDC_F0_REL`, same microphone): 'none' = no clear change yet. */
+  dir: 'up' | 'down' | 'none';
 }
 export interface ScaleCard {
   from: number;
@@ -402,6 +404,7 @@ export function summaryCards(
       to: b,
       diff: b - a,
       st: missing ? 0 : semitones(b, a),
+      dir: trends(oldestFirst).find((t) => t.kind === 'pitch')?.dir ?? 'none',
     },
     scale: {
       from: first.result.cues.scale,

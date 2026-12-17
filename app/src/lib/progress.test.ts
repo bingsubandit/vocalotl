@@ -220,3 +220,28 @@ describe('time range and axes', () => {
     expect(short.every((t) => !t.line)).toBe(true);
   });
 });
+
+describe('pitch card verdict (registered rule, 3.8 st)', () => {
+  const mk = (id: string, day: number, f0: number, rate = 16000) =>
+    ({
+      id,
+      createdAt: new Date(2026, 11, day).toISOString(),
+      source: 'file',
+      device: { userAgent: 'u', sampleRate: rate },
+      appVersion: 't',
+      methodVersion: 2,
+      result: {
+        cues: {
+          f0MedianHz: f0,
+          f0MedianCi: [f0 * 0.99, f0 * 1.01],
+          scale: 1,
+          scaleCi: [0.99, 1.01],
+        },
+      },
+    }) as never;
+  it('+10 Hz is no clear change; +60 Hz (about 4.5 st) is; a different setup is not', () => {
+    expect(summaryCards([mk('a', 1, 190), mk('b', 5, 200)])!.pitch.dir).toBe('none');
+    expect(summaryCards([mk('a', 1, 190), mk('b', 5, 250)])!.pitch.dir).toBe('up');
+    expect(summaryCards([mk('a', 1, 190), mk('b', 5, 250, 48000)])!.pitch.dir).toBe('none');
+  });
+});

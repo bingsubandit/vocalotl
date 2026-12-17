@@ -185,10 +185,9 @@
             >
             <div class="sm muted">
               {cards.pitch.from.toFixed(0)} → {cards.pitch.to.toFixed(0)} Hz ({
-              signed(cards.pitch.st, 1)} semitones)<span class="hide-sm"
-                >. This is only the difference. There is no check yet for
-                whether it is a real change</span
-              >.
+              signed(cards.pitch.st, 1)} semitones){#if cards.pitch.dir === 'none'}<span class="hide-sm"
+                  >. No clear change yet</span
+                >{/if}.
             </div>
           {/if}
         </div>

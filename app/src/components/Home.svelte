@@ -7,7 +7,7 @@
   import { direction } from '../lib/change';
   import { describePitch, noteName } from '../lib/describe';
   import { summarize } from '../lib/summary';
-  import { semitones } from '../lib/progress';
+  import { semitones, trends } from '../lib/progress';
   import { visibleMask, ALL_ON } from '../lib/mapfilter';
   import IconBadge from '../design/IconBadge.svelte';
   import Badge from '../design/Badge.svelte';
@@ -93,6 +93,11 @@
   };
   // Pitch since the first session, as a plain difference (its reliable-change verdict, lib/change.ts SDC_F0_REL, has no
   // approved slot in the mockups yet).
+  const pitchClear = $derived(
+    sum?.change
+      ? trends([sum.first, sum.latest]).some((t) => t.kind === 'pitch')
+      : false,
+  );
   const pitch = $derived.by(() => {
     if (!sum?.change) return null;
     const a = cues(sum.first).f0MedianHz;
@@ -412,7 +417,8 @@
                   <b>Pitch {signed(pitch.d!)} Hz</b>
                   <div class="small muted">
                     {pitch.a!.toFixed(0)} → {pitch.b!.toFixed(0)} Hz ·
-                    {signed(pitch.st!, 1)} st
+                    {signed(pitch.st!, 1)} st{#if !pitchClear}
+                      · no clear change yet{/if}
                   </div>
                 </div>
               {/if}

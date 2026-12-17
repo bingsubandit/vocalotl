@@ -77,12 +77,12 @@ describe('Progress page', () => {
     expect(screen.getByTestId('trend-scale')).toHaveTextContent(
       'Resonance: clear change, 14% higher',
     );
-    // pitch is a plain difference with no verdict (no pitch SDC yet)
+    // pitch: the plain difference, and the registered rule (3.8 st) does not confirm +10 Hz (about 0.9 st)
     expect(screen.getByTestId('trend-pitch')).toHaveTextContent(
       'Pitch: +10 Hz since you started',
     );
     expect(screen.getByTestId('trend-pitch')).toHaveTextContent(
-      'There is no check yet for whether it is a real change',
+      'No clear change yet',
     );
     expect(screen.getAllByTestId('session-row')).toHaveLength(4);
     expect(screen.getByTestId('calendar')).toHaveTextContent(
