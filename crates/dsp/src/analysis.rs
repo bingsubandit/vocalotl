@@ -42,6 +42,8 @@ pub struct Request {
     /// Pause intervals (s) the hum detector may use, for example the aligner's silence. Absent: the complement of the speech intervals
     /// (level rule when the speech is absent too).
     pub pauses: Option<Vec<(f64, f64)>>,
+    /// The aligner's /s/ intervals (s), for the /s/ cues of `Analysis::model_cues`. Absent: those cues are NaN.
+    pub s_intervals: Option<Vec<(f64, f64)>>,
     /// Audio the F0 tracker uses instead of the recording after hum removal, when the caller already removed the lines (the pipeline,
     /// per utterance, before the utterances are pooled). Same length as the recording.
     pub f0_pcm: Option<Vec<f32>>,
@@ -73,6 +75,7 @@ impl Default for Request {
             gate_f0: true,
             speech: None,
             pauses: None,
+            s_intervals: None,
             f0_pcm: None,
             hum: None,
             f0_track: false,
@@ -160,6 +163,7 @@ impl Request {
         };
         r.speech = pairs("speech");
         r.pauses = pairs("pauses");
+        r.s_intervals = pairs("s_intervals");
         if let Some(m) = v.get("cpps_fit").and_then(Value::as_str) {
             r.cpps_fit = match m {
                 "robust" => TrendFit::Robust,
@@ -265,6 +269,8 @@ pub struct Analysis {
     pub cpps_fit: Option<TrendFit>,
     pub n_samples: usize,
     pub sample_rate: u32,
+    /// Normalised F2, vowel dispersion and /s/ cues (`cues::model_cues`), computed here so the app and the pipeline share the code.
+    pub model_cues: crate::cues::ModelCues,
 }
 
 const FUSE_MODELS: &str = include_str!("../../../data/m3b/models_real_dev.json");
@@ -538,6 +544,7 @@ pub fn analyze(pcm: &[f32], fs: u32, req: &Request, crit: &dyn CeilingCriterion)
     } else {
         None
     };
+    let tokens_for_cues = tokens.clone();
     Analysis {
         scale_m0avg,
         tokens,
@@ -582,6 +589,7 @@ pub fn analyze(pcm: &[f32], fs: u32, req: &Request, crit: &dyn CeilingCriterion)
         cpps_fit: pr.as_ref().map(|_| req.cpps_fit),
         n_samples: pcm.len(),
         sample_rate: fs,
+        model_cues: crate::cues::model_cues(&tokens_for_cues, &req.norms, pcm, fs, req.s_intervals.as_deref().unwrap_or(&[])),
     }
 }
 
@@ -609,7 +617,26 @@ pub fn f0_json(f: &crate::f0::F0Summary, track: Option<&[f64]>) -> String {
 }
 
 impl Analysis {
+    /// The result JSON: the analysis (`to_json_base`) plus the model cues of `cues::model_cues` under `cues`.
     pub fn to_json(&self) -> String {
+        let mut s = self.to_json_base();
+        let c = &self.model_cues;
+        s.pop();
+        s.push_str(&format!(
+            ",\"cues\":{{\"f2_norm_median\":{},\"vowel_dispersion\":{},\"vowel_hull_area\":{},\"vowel_n_categories\":{},\"s_peak_hz_median\":{},\"s_cog_hz_median\":{},\"s_n_tokens\":{},\"s_peak_edge_frac\":{}}}}}",
+            num(c.f2_norm_median),
+            num(c.vowel_dispersion),
+            num(c.vowel_hull_area),
+            c.vowel_n_categories,
+            num(c.s_peak_hz_median),
+            num(c.s_cog_hz_median),
+            c.s_n_tokens,
+            num(c.s_peak_edge_frac)
+        ));
+        s
+    }
+
+    fn to_json_base(&self) -> String {
         let f = &self.f0;
         format!(
             concat!(
