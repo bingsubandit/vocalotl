@@ -13,6 +13,14 @@ jobs:
           lfs: false
       - name: Clip selection rule tests
         run: python3 -I data/clips/test_select.py
+  m3-export:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+      - name: App model file equals a fresh export of the frozen package
+        run: python3 -I bench/m3/test_export_app.py
   listening:
     runs-on: ubuntu-latest
     steps:
