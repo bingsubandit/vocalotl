@@ -1,0 +1,57 @@
+name: drive-preview
+# Owner test build: the site with Google Drive sync switched on (VITE_CLOUD_STORAGE=1), for trying sign-in, sync and audio
+# playback against real Google. Not published on the public site: the build is a short-lived artifact.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust toolchain
+        run: |
+          rustup toolchain install stable --profile minimal --target wasm32-unknown-unknown
+          rustup default stable
+      - name: Build the dsp WASM
+        run: cd crates/dsp && cargo build --release --target wasm32-unknown-unknown
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - name: Install, check, unit tests
+        working-directory: app
+        run: |
+          set -e
+          npm ci
+          npm run prepare-data
+          npm run check
+          npm test
+      - name: Build with Drive sync on
+        working-directory: app
+        env:
+          VITE_CLOUD_STORAGE: "1"
+        run: npm run build
+      - name: Drive end-to-end tests (fake Google, synthetic data)
+        working-directory: app
+        env:
+          E2E_DRIVE: "1"
+        run: |
+          set -e
+          npx playwright install --with-deps chromium
+          npx playwright test --project=prod e2e/drive.spec.ts
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: e2e-results
+          path: app/test-results
+          retention-days: 3
+      - uses: actions/upload-artifact@v4
+        with:
+          name: drive-preview-dist
+          path: app/dist
+          retention-days: 3

@@ -7,7 +7,9 @@ import { mockGoogle, type GoogleMock } from './support/googleRoutes';
 
 // Google Drive sync (docs/design/drive-security-review.md section 6), against a fake Google: the sign-in script and the
 // Drive API are answered in memory by e2e/support/fakeGoogle.ts through route interception. Synthetic data only, no real
-// account. The build under test must have the feature on (`VITE_CLOUD_STORAGE=1`, the default of the production build).
+// account. The feature is off in the public build, so this file runs only against a build made with `VITE_CLOUD_STORAGE=1`
+// and `E2E_DRIVE=1` (the drive-preview workflow, or locally; see docs/self-hosting.md). Otherwise it is skipped.
+test.skip(process.env.E2E_DRIVE !== '1', 'Drive sync is off in this build (set E2E_DRIVE=1 with a VITE_CLOUD_STORAGE=1 build)');
 const ORIGIN = new URL(process.env.E2E_BASE_URL ?? 'http://localhost:4173/').origin;
 const fixture = resolve(import.meta.dirname, '../tests/fixtures/fixture.wav');
 const fixtureSeconds = (readFileSync(fixture).length - 44) / 32000;
