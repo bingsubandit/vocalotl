@@ -1,6 +1,6 @@
 # Asset, storage, network and hosting inventory
 
-Written 2026-12-15 for the "Establish trust" step of the lead handoff. Facts were read from `.github/workflows/pages.yml`, a build of `main` at `92e2f26` and the deployed site (https://bingsubandit.github.io/vocalotl/). Where a licence or permission is not established it says **UNCLEAR** and is listed in "Open items"; nothing was settled by guesswork.
+Written 2026-12-15 for the "Establish trust" step of the lead handoff. Facts were read from `.github/workflows/pages.yml`, a build of `main` at `92e2f26` and the deployed site (then https://bingsubandit.github.io/vocalotl/; since 2026-12-15 https://vocalotl.github.io/vocalotl/, see section 6). Where a licence or permission is not established it says **UNCLEAR** and is listed in "Open items"; nothing was settled by guesswork.
 
 Licence of the original software: MIT, `Copyright (c) 2026 Vocalotl contributors` (owner decision 2026-12-15; `LICENSE`). It covers the code of this repository only. Third-party material below keeps its own terms. Still to do for the notice: confirm the rights of every contributor of code (git history has 191 commits by Claude agents and 1 by the owner account; the owner confirms the line is accurate for the rights holders).
 
@@ -25,6 +25,8 @@ Deployed files (sizes and sha256 prefixes measured on the live site, 2026-12-15;
 | `data/reference.json`                     | reference-speaker table: for 1976 speakers (1871 LibriSpeech, 105 VCTK) F0, scale, range, label, corpus, clip name, clip length | 136,987 B, df3d936034cc                                               | measured on LibriSpeech and VCTK                                       | derived                       |
 | `data/thresholds.json`                    | sound-check thresholds read from the dsp crate                                                                                  | 58 B                                                                  | original                                                               | original                      |
 | `clips/webm/*.webm`, `clips/m4a/*.m4a`    | reference voice clips, one per speaker in the table (1976 of each), 24 kbit/s                                                   | release `clips-v2`: `clips-webm.tar` 99.4 MB, `clips-m4a.tar` 95.7 MB | LibriSpeech and VCTK (CC BY 4.0), re-encoded                           | third-party audio             |
+
+**Temporary spike, to be removed when Drive sync lands:** `app/public/drive-spike.html`, `drive-spike.css` and `drive-spike.js` are copied into `dist` by Vite (anything in `app/public/` is) and so are served on the public site as a standalone Google Drive sign-in test page, outside the app and its privacy tests. They are original code. Delete them with the Drive sync work and re-check this table.
 
 Not distributed: LICENSE, ATTRIBUTION.md and DATA_LICENCES.md are not copied into `dist` (the notices file is); the in-app credits (Settings, "Credits") name the main sources and now the software licence. The GitHub repository page carries the full text. Not distributed: training data, the aligner's training labels, test fixtures, `bench/`, `spikes/`, `eval_human/`, `data/` except what `prepare-data.mjs` derives.
 
@@ -71,7 +73,7 @@ Inventory made by reading every use of browser storage in `app/src` (the unit te
 
 | Where                                                     | Name               | Holds                                             | Removed by "Delete everything"            |
 | --------------------------------------------------------- | ------------------ | ------------------------------------------------- | ----------------------------------------- |
-| IndexedDB `vocalotl` (version 2), store `sessions`        | session id         | measurements, checks, device info, method version | yes                                       |
+| IndexedDB `vocalotl` (version 1), store `sessions`        | session id         | measurements, checks, device info, method version | yes                                       |
 | same database, store `audio`                              | session id         | the recording (16 kHz mono 16-bit)                | yes                                       |
 | IndexedDB `vocalotl-listening` (version 1), store `state` | key `v1`           | seed and ratings of the internal listening audit  | yes                                       |
 | localStorage                                              | `vocalotl-targets` | pitch and resonance target bands                  | yes                                       |
@@ -111,4 +113,4 @@ Recommendation: option 1 before sync or any audio-sharing feature ships; option 
 
 ## 7. Release links
 
-Each release should link its source revision (the commit of the deploy), the measurement method version (`app/src/lib/method.ts`, now 1: m0avg), the validation reports (`data/validation/README.md`, `bench/RESULTS_v2.md`, `docs/research/`) and the self-hosting instructions (`docs/self-hosting.md`). The root README links these. The deployed site does not yet show its source revision (Settings shows only "Early version 0.1.0"); adding the commit to the about line is a small UI change left for the design process.
+Each release should link its source revision (the commit of the deploy), the measurement method version (`app/src/lib/method.ts`, now 2: `fuse`), the validation reports (`data/validation/README.md`, `bench/RESULTS_v3.md`, `docs/research/`) and the self-hosting instructions (`docs/self-hosting.md`). The root README links these. The deployed site does not yet show its source revision (Settings shows only "Early version 0.1.0"); adding the commit to the about line is a small UI change left for the design process.

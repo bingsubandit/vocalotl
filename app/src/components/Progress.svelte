@@ -47,7 +47,7 @@
     reference?: Reference | null;
   } = $props();
   let sessions = $state<Session[] | null>(null);
-  // loads on mount and again whenever something changes the store (import, delete, recompute)
+  // loads on mount and again whenever something changes the store (import, delete)
   $effect(() => {
     void sessionsRev.n;
     void listSessions().then(

@@ -1,7 +1,7 @@
-// Stored recording format: mono, 16 kHz, 16-bit signed integers (the rate the analysis works at, so a recompute sees
-// the same samples it would have seen). About 1.9 MB per minute; a passage reading of about a minute is 2 to 2.5 MB.
-// Opus through WebCodecs would be about 20 times smaller but is lossy, so a recompute would not see the original
-// samples, and support is uneven (Safari, Firefox); Int16 keeps the numbers reproducible and works everywhere.
+// Stored recording format: mono, 16 kHz, 16-bit signed integers (the rate the analysis works at, so a replay sees
+// the same samples the analysis saw). About 1.9 MB per minute; a passage reading of about a minute is 2 to 2.5 MB.
+// Opus through WebCodecs would be about 20 times smaller but is lossy, so the stored samples would not be the
+// ones analysed, and support is uneven (Safari, Firefox); Int16 keeps the numbers reproducible and works everywhere.
 export const STORE_RATE = 16000;
 
 /// Float samples (-1..1) to Int16 with clipping.
