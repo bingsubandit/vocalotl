@@ -83,3 +83,21 @@ Aggregates only, in the format of `bench/RESULTS_v3.md`: counts (speakers, sessi
 2. Dev speakers of folds 0-3 carry the single scored run: 20% explore, 80% confirm by speaker hash; confirm is scored once.
 3. The usable frame limits are frozen at the end of the explore phase in a committed amendment before confirm.
 4. Order: dev session pass with the new dsp build, explore run, amendment, confirm run once; aggregates only go to `docs/research/voice-quality-comparison-results.md`, with the predictions next to the outcomes and the decision.
+
+## Amendment 1 (2026-12-17, end of the explore phase, before confirm is scored)
+
+Data: the dev session pass was re-run with a dsp build of commit fd837ef (session_set=dev only, subset names in the output names): 19 runs, all succeeded, 2,068 session lines for 518 speakers (122 F, 396 M), 2,067 with status ok, all with the new weight block and frame counts. Code: `bench/voice_quality_compare.py` (commit 2ab7772; tests on synthetic sessions `bench/test_voice_quality_compare.py`), run once on explore. Explore speakers by the hash rule: 24 F, 79 M. Confirm: 98 F, 317 M. Nothing of the locked sets was read.
+
+Explore result (aggregates; full tables in `docs/research/voice-quality-comparison-results.md`): F has only 24 explore speakers (not scorable by the rule, which applies to confirm); M within-sex ICC: H1\*-H2\* 0.55, H2\*-H4\* 0.43, H1\*-A3\* 0.59, CPPS 0.67; F: 0.70, 0.41, 0.69, 0.42. The criterion was not met by any measure on explore in M.
+
+Changes:
+1. **Usable limits frozen** at 150 corrected frames per weight measure and 1000 CPPS vowel frames (`bench/voice_quality_limits.json`), unchanged from the provisional values. Suppressed shares on explore: weight 12% of complete M sessions (1 of 65 F), CPPS 0%.
+2. **Corpus shift** uses the v3 cue tables as stated; the reference corpora hold only per-speaker values with `n_frames` (no per-measure counts), so every reference speaker with a finite value is used.
+3. **Final predictions for confirm** (set from explore; they replace the priors above for scoring):
+   - no measure meets the full criterion in both sexes (most likely outcome for all four);
+   - within-sex ICC on confirm within 0.15 of the explore value in M; in F wide (explore n 24); CPPS in M is the closest to 0.70 (0.55 to 0.75), H1\*-H2\* and H1\*-A3\* 0.45 to 0.70, H2\*-H4\* 0.30 to 0.55;
+   - SDC (dB): H1\*-H2\* 5-10, H2\*-H4\* 3.5-5.5, H1\*-A3\* 11-15, CPPS 2.3-3.3;
+   - SDC / P10-P90 range above 0.70 for H2\*-H4\* in both sexes and for H1\*-A3\* in M;
+   - device-change pairs are too few to be tested on explore (1 F, 7-8 M); on confirm the 60-pair rule is likely not met, so the result is "not tested";
+   - corpus shift: CPPS lower in Common Voice than in both reference corpora (not within 0.5 SD); LibriSpeech shift for H1\*-H2\* within the rule in both sexes.
+Nothing else in the registration changes.
