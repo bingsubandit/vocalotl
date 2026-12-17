@@ -250,6 +250,7 @@ describe('storage', () => {
     fileName: 'a.wav',
     device: { userAgent: 'x', sampleRate: 16000 },
     appVersion: '0.1.0',
+    methodVersion: 2,
     result: { cues, passage: {} as never, checks: {} as never, flags: [] },
   });
   beforeEach(async () => {

@@ -12,7 +12,6 @@ import {
 } from '../lib/storage';
 import { mkSession } from '../lib/testkit';
 import Progress from './Progress.svelte';
-import RecomputeNotice from './RecomputeNotice.svelte';
 import Waveform from './Waveform.svelte';
 
 async function clean() {
@@ -224,51 +223,6 @@ describe('Progress page', () => {
       expect(screen.queryAllByTestId('has-recording')).toHaveLength(0),
     );
     expect(screen.getAllByTestId('session-row')).toHaveLength(2);
-  });
-});
-
-describe('recompute notice', () => {
-  it('is absent when the methods are current, offers the recompute when not, and reports', async () => {
-    const a = mkSession('a', weeks(2), { bytes: 100 });
-    const b = mkSession('b', weeks(1));
-    const { unmount } = render(RecomputeNotice, {
-      sessions: [a, b],
-      current: 1,
-      ondone: vi.fn(),
-    });
-    expect(screen.queryByTestId('recompute-notice')).toBeNull();
-    unmount();
-    const run = vi.fn();
-    const ondone = vi.fn();
-    render(RecomputeNotice, { sessions: [a, b], current: 2, run, ondone });
-    const n = screen.getByTestId('recompute-notice');
-    expect(n).toHaveTextContent('1 session was measured with the old version');
-    expect(n).toHaveTextContent('1 session has no saved recording');
-    expect(screen.getByTestId('recompute')).toBeEnabled();
-  });
-});
-
-describe('recompute button', () => {
-  beforeEach(clean);
-  it('recomputes stored sessions (state proxies are cloned safely) and reports', async () => {
-    await saveSessionWithAudio(
-      mkSession('a', weeks(2), { methodVersion: 1 }),
-      new Int16Array(1600),
-    );
-    const fresh = mkSession('x', weeks(2), { scale: 1.3 }).result;
-    const run = vi.fn(async () => fresh);
-    const ondone = vi.fn();
-    const sessions = await listSessions();
-    render(RecomputeNotice, { sessions, current: 2, run, ondone });
-    await fireEvent.click(screen.getByTestId('recompute'));
-    expect(await screen.findByTestId('recompute-done')).toHaveTextContent(
-      'Measured 1 session again.',
-    );
-    expect(run).toHaveBeenCalledTimes(1);
-    const [s] = await listSessions();
-    expect(s.methodVersion).toBe(2);
-    expect(s.result.cues.scale).toBe(1.3);
-    expect(ondone).toHaveBeenCalled();
   });
 });
 

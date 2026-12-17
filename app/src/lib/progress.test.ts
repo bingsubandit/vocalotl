@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
   baselineF0,
   calendar,
-  methodBreaks,
   parseBand,
   semitones,
   series,
@@ -81,21 +80,6 @@ describe('scales', () => {
   });
 });
 
-describe('method breaks', () => {
-  it('marks where the method version changes', () => {
-    const l = [
-      S('a', '2026-01-01', { methodVersion: 1 }),
-      S('b', '2026-01-03', { methodVersion: 1 }),
-      S('c', '2026-01-05', { methodVersion: 2 }),
-    ];
-    const br = methodBreaks(series(l, 'scale'));
-    expect(br).toHaveLength(1);
-    expect(br[0]).toBe(
-      (Date.parse(l[1].createdAt) + Date.parse(l[2].createdAt)) / 2,
-    );
-  });
-});
-
 describe('trend sentence', () => {
   const up = [
     S('a', '2026-01-01', { scale: 1.0, scaleCi: [0.98, 1.02] }),
@@ -113,9 +97,8 @@ describe('trend sentence', () => {
     ];
     expect(trends(small)).toEqual([]);
   });
-  it('is silent with a single session or when the method changed between the two', () => {
+  it('is silent with a single session', () => {
     expect(trends([up[0]])).toEqual([]);
-    expect(trends([up[0], { ...up[1], methodVersion: 2 }])).toEqual([]);
   });
   it('pitch is reported when a pitch SDC exists (none yet in the app)', () => {
     const l = [
@@ -207,12 +190,8 @@ describe('summary cards', () => {
     const far = S('c', '2026-02-01', { scale: 1.2, scaleCi: [1.18, 1.22] });
     expect(summaryCards([a, far])!.scale.dir).toBe('up');
   });
-  it('is null with one session, and flags a method difference', () => {
+  it('is null with one session', () => {
     expect(summaryCards([a])).toBeNull();
-    expect(
-      summaryCards([a, { ...a, id: 'z', methodVersion: 2 }])!.scale
-        .methodDiffers,
-    ).toBe(true);
   });
 });
 

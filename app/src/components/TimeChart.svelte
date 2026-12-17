@@ -17,7 +17,7 @@
   // One time chart card of the Progress page (design v3, mockups/progress.html). Two are stacked and share the date axis
   // (the same `domain`, the same margins) and the hovered or focused session: a guide line and a ring on both, one card
   // with both values on the chart being used. Each session is a dot with a vertical capsule for its 95% range; the start
-  // is a dashed line, the target a tinted band with dotted edges; a method change is a dotted break. The right margin names
+  // is a dashed line, the target a tinted band with dotted edges. The right margin names
   // Start and Target and shows the typical female
   // (circle) and male (triangle) range of the reference voices. Hover, tap, focus and the arrow keys select a session;
   // a click, a second tap or Enter opens it.
@@ -32,7 +32,6 @@
     domain,
     baseline,
     target,
-    breaks,
     female = null,
     male = null,
     selected = $bindable(null),
@@ -50,7 +49,6 @@
     domain: [number, number];
     baseline: number | null;
     target: Band | null;
-    breaks: number[];
     female?: Spread | null;
     male?: Spread | null;
     selected: string | null;
@@ -279,12 +277,6 @@
         {#if baseline}
           <line class="base" x1="0" x2={pw} y1={startY} y2={startY} />
         {/if}
-        {#each breaks as b, i (b)}
-          <line class="brk" x1={x(b)} x2={x(b)} y1="0" y2={PH} />
-          {#if i === 0}
-            <text class="tick lab" x={x(b) + 4} y="11">App updated</text>
-          {/if}
-        {/each}
         {#each [{ g: female, off: 0, c: 'female' }, { g: male, off: 12, c: 'male' }] as r (r.c)}
           {#if r.g}
             {@const lo = ys(r.g.p75) > PH}
@@ -468,12 +460,6 @@
     font-size: var(--fs-xs);
     fill: var(--text-muted);
   }
-  .lab {
-    paint-order: stroke;
-    stroke: var(--surface);
-    stroke-width: 4px;
-    stroke-linejoin: round;
-  }
   .mlab {
     font-size: var(--fs-sm);
     font-weight: var(--fw-semibold);
@@ -493,12 +479,6 @@
     stroke: var(--text-muted);
     stroke-width: 1.5;
     stroke-dasharray: 6 4;
-  }
-  .brk {
-    stroke: var(--text-muted);
-    stroke-width: 1.5;
-    stroke-dasharray: 1 4;
-    stroke-linecap: round;
   }
   .guide {
     stroke: var(--text);

@@ -14,7 +14,6 @@
   import Button from '../design/Button.svelte';
   import DistStrip from './DistStrip.svelte';
   import MapPlot from './MapPlot.svelte';
-  import RecomputeNotice from './RecomputeNotice.svelte';
   import Sparkline from './Sparkline.svelte';
   import CalendarStrip from './CalendarStrip.svelte';
   import AudioLines from '@lucide/svelte/icons/audio-lines';
@@ -262,8 +261,6 @@
   </div>
 {:else}
   <div class="page-home">
-    <RecomputeNotice variant="banner" {sessions} ondone={bumpSessions} />
-
     <section class="card today" aria-labelledby="home-dash-h">
       <div class="grow">
         <div class="small muted">

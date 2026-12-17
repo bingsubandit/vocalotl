@@ -12,12 +12,10 @@
   import FileUp from '@lucide/svelte/icons/file-up';
   import Trash2 from '@lucide/svelte/icons/trash-2';
   import Gauge from '@lucide/svelte/icons/gauge';
-  import RefreshCw from '@lucide/svelte/icons/refresh-cw';
   import Info from '@lucide/svelte/icons/info';
   import Users from '@lucide/svelte/icons/users';
   import ArrowUpRight from '@lucide/svelte/icons/arrow-up-right';
   import Button from '../design/Button.svelte';
-  import Badge from '../design/Badge.svelte';
   import Segmented from '../design/Segmented.svelte';
   import Switch from '../design/Switch.svelte';
   import StorageDecisions from './StorageDecisions.svelte';
@@ -27,12 +25,10 @@
   import { storageSettings, updateSettings } from '../lib/settingsStore.svelte';
   import ConfirmDialog from '../design/ConfirmDialog.svelte';
   import type { Theme } from '../design/theme';
-  import { analyze } from '../lib/client';
   import { downloadExport } from '../lib/download';
   import { localPlayer } from '../lib/localplayer.svelte';
   import { METHOD_VERSION } from '../lib/method';
   import { formatBytes } from '../lib/pcm';
-  import { outdated, recomputeAll } from '../lib/recompute';
   import { deleteAllVocalotlData, ownedSummary } from '../lib/reset';
   import { bumpSessions, sessionsRev } from '../lib/sessionsStore.svelte';
   import {
@@ -187,31 +183,6 @@
     onMessage(`Deleted ${plural(n, 'session')} and all recordings.`);
     bumpSessions();
   }
-
-  // measurement method
-  const old = $derived(outdated(sessions));
-  let busy = $state(false);
-  let done = $state(0);
-  async function recompute() {
-    busy = true;
-    done = 0;
-    const r = await recomputeAll(
-      $state.snapshot(sessions) as Session[],
-      analyze,
-      {
-        onProgress: (d) => (done = d),
-      },
-    );
-    busy = false;
-    onMessage(
-      `Measured ${plural(r.done, 'session')} again.` +
-        (r.failed ? ` ${r.failed} could not be measured again.` : '') +
-        (r.skipped
-          ? ` ${r.skipped} without a recording keep their old numbers.`
-          : ''),
-    );
-    bumpSessions();
-  }
 </script>
 
 <div class="set" data-testid="settings">
@@ -317,31 +288,6 @@
           voices.</span
         >
       </div>
-      {#if old.recomputable.length || old.stuck.length}
-        <div class="ctl" data-testid="method-outdated">
-          <Badge kind="warn"
-            >{plural(old.recomputable.length + old.stuck.length, 'session')} on
-            an older version</Badge
-          >
-          {#if old.recomputable.length}
-            <Button
-              icon={RefreshCw}
-              disabled={busy}
-              onclick={recompute}
-              data-testid="settings-recompute"
-              >{
-                busy
-                  ? `Measuring ${done} of ${old.recomputable.length}`
-                  : 'Measure again'
-              }</Button
-            >
-          {/if}
-        </div>
-      {:else}
-        <Badge kind="ok"
-          ><span data-testid="method-ok">All up to date</span></Badge
-        >
-      {/if}
     </div>
   </section>
 

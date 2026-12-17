@@ -1,7 +1,5 @@
-import { openDB } from 'idb';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { LocalPlayer } from './localplayer.svelte';
-import { METHOD_VERSION } from './method';
 import {
   encodeWav,
   formatBytes,
@@ -11,7 +9,6 @@ import {
   toBase64,
   toInt16,
 } from './pcm';
-import { mergeRecompute, outdated, recomputeAll } from './recompute';
 import {
   db,
   deleteAllAudio,
@@ -62,40 +59,11 @@ describe('pcm', () => {
   });
 });
 
-describe('storage migration and audio', () => {
+describe('storage and audio', () => {
   beforeEach(async () => {
     resetDb();
     await deleteAllAudio();
     for (const s of await listSessions()) await deleteSession(s.id);
-  });
-
-  it('a version 1 database (sessions only, no audio store) still loads, and gains the audio store', async () => {
-    const name = 'vocalotl-v1-' + Math.random();
-    const old = await openDB(name, 1, {
-      upgrade(d) {
-        d.createObjectStore('sessions', { keyPath: 'id' }).createIndex(
-          'by-date',
-          'createdAt',
-        );
-      },
-    });
-    const s = mkSession('old', '2025-12-01T10:00:00Z');
-    delete (s as { audio?: unknown }).audio;
-    delete (s as { methodVersion?: unknown }).methodVersion;
-    await old.put('sessions', s);
-    old.close();
-    resetDb();
-    const d = await db(name);
-    expect(d.objectStoreNames.contains('audio')).toBe(true);
-    const list = await d.getAllFromIndex('sessions', 'by-date');
-    expect(list.map((x) => x.id)).toEqual(['old']);
-    expect(list[0].audio).toBeUndefined();
-    expect(
-      (list[0] as { methodVersion?: number }).methodVersion,
-    ).toBeUndefined(); // read as method 1
-    expect(await d.get('audio', 'old')).toBeUndefined();
-    d.close();
-    resetDb();
   });
 
   it('saves a session with its recording, lists metadata, loads, deletes one recording and all', async () => {
@@ -163,101 +131,6 @@ describe('storage migration and audio', () => {
     const p = parseExportFull(text);
     expect(await importSessions(p.sessions, p.recordings)).toBe(1);
     expect(await loadAudio('o')).toBeNull();
-  });
-});
-
-describe('recompute path', () => {
-  beforeEach(async () => {
-    resetDb();
-    await deleteAllAudio();
-    for (const s of await listSessions()) await deleteSession(s.id);
-  });
-  const fresh = (scale: number): AnalysisResult => ({
-    cues: {
-      ...mkSession('x', '2026-01-01T00:00:00Z').result.cues,
-      scale,
-      scaleCi: [scale - 0.01, scale + 0.01],
-    },
-    passage: {
-      ...mkSession('x', '2026-01-01T00:00:00Z').result.passage,
-      clipFrac: 0.5,
-    },
-    checks: { findings: [] } as never,
-    flags: [],
-  });
-
-  it('a session without methodVersion is method 1; only older sessions are outdated, split by recording', async () => {
-    const a = mkSession('a', '2026-01-01T00:00:00Z', { bytes: 100 });
-    const b = mkSession('b', '2026-01-02T00:00:00Z');
-    const c = mkSession('c', '2026-01-03T00:00:00Z', {
-      methodVersion: 2,
-      bytes: 100,
-    });
-    expect(outdated([a, b, c], 1)).toEqual({ recomputable: [], stuck: [] });
-    const o = outdated([a, b, c], 2);
-    expect(o.recomputable.map((s) => s.id)).toEqual(['a']);
-    expect(o.stuck.map((s) => s.id)).toEqual(['b']);
-    expect(METHOD_VERSION).toBeGreaterThanOrEqual(1);
-  });
-
-  it('re-runs the analysis on the stored audio, stamps the new version, keeps the recording checks', async () => {
-    const base = mkSession('a', '2026-01-01T00:00:00Z');
-    base.result.checks = { findings: [] } as never;
-    await saveSessionWithAudio(base, tone(1600));
-    await saveSessionWithAudio(mkSession('b', '2026-01-02T00:00:00Z'), null);
-    const analyze = vi.fn(async () => fresh(1.2));
-    const progress: number[] = [];
-    const out = await recomputeAll(await listSessions(), analyze, {
-      current: 2,
-      onProgress: (d) => progress.push(d),
-    });
-    expect(out).toEqual({ done: 1, failed: 0, skipped: 1 });
-    expect(progress).toEqual([1]);
-    expect(analyze).toHaveBeenCalledTimes(1);
-    const [audio, rate] = analyze.mock.calls[0] as unknown as [
-      Float32Array,
-      number,
-    ];
-    expect(audio).toHaveLength(1600);
-    expect(rate).toBe(16000);
-    const l = await listSessions();
-    const a = l.find((s) => s.id === 'a')!;
-    expect(a.result.cues.scale).toBe(1.2);
-    expect(a.methodVersion).toBe(2);
-    expect(a.result.checks).toEqual({ findings: [] });
-    expect(a.audio).toBeDefined();
-    expect(l.find((s) => s.id === 'b')!.result.cues.scale).toBe(1.0); // untouched
-    // nothing left to do
-    expect(outdated(l, 2).recomputable).toEqual([]);
-  });
-
-  it('counts a failing analysis and carries on', async () => {
-    await saveSessionWithAudio(
-      mkSession('a', '2026-01-01T00:00:00Z'),
-      tone(100),
-    );
-    await saveSessionWithAudio(
-      mkSession('b', '2026-01-02T00:00:00Z'),
-      tone(100),
-    );
-    let n = 0;
-    const out = await recomputeAll(
-      await listSessions(),
-      async () => {
-        if (n++ === 0) throw new Error('too-short');
-        return fresh(1.1);
-      },
-      { current: 2 },
-    );
-    expect(out).toMatchObject({ done: 1, failed: 1 });
-  });
-
-  it('mergeRecompute keeps the old clipping share and checks, takes the new cues', () => {
-    const old = mkSession('a', '2026-01-01T00:00:00Z').result;
-    old.passage = { ...old.passage, clipFrac: 0.01 };
-    const m = mergeRecompute(old, fresh(1.3));
-    expect(m.cues.scale).toBe(1.3);
-    expect(m.passage.clipFrac).toBe(0.01);
   });
 });
 

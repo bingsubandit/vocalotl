@@ -92,7 +92,7 @@ describe('delete everything (full reset)', () => {
 
   it('is not blocked by a second connection (another open tab)', async () => {
     await seed();
-    const tab2 = await openDB('vocalotl', 2);
+    const tab2 = await openDB('vocalotl', 1);
     let closed = false;
     tab2.addEventListener('close', () => (closed = true));
     await deleteAllVocalotlData();

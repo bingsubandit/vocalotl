@@ -105,7 +105,6 @@ test('theme: Dark and Light apply at once, are remembered, System follows the de
 test('delete choices: the recording count and size come from what is stored', async ({ page }) => {
   await seedThree(page);
   await expect(summary(page)).toContainText(/2 recordings,\s+6\d KB/); // 2 x 32 000 bytes
-  await expect(page.getByTestId('method-ok')).toBeVisible();
 });
 
 test('export: with and without recordings; nothing to export says so', async ({ page }) => {
@@ -200,30 +199,6 @@ test('import: an export file brings the sessions back', async ({ page }) => {
     toast(page, 'Imported 3 new sessions with recordings'),
   ).toBeVisible();
   await expect(summary(page)).toContainText('2 recordings');
-});
-
-test('measurement: an older session is flagged here, with a way to update it', async ({ page }) => {
-  await seedThree(page);
-  await page.evaluate(async () => {
-    const open = indexedDB.open('vocalotl');
-    const db = await new Promise<IDBDatabase>(
-      (ok) => (open.onsuccess = () => ok(open.result)),
-    );
-    const tx = db.transaction('sessions', 'readwrite');
-    const st = tx.objectStore('sessions');
-    const s = await new Promise<{ methodVersion?: number }>((ok) => {
-      const r = st.get('a');
-      r.onsuccess = () => ok(r.result);
-    });
-    st.put({ ...s, methodVersion: 0 });
-    await new Promise((ok) => (tx.oncomplete = ok));
-    db.close();
-  });
-  await page.reload();
-  await expect(page.getByTestId('method-outdated')).toContainText(
-    '1 session on an older version',
-  );
-  await expect(page.getByTestId('settings-recompute')).toBeVisible();
 });
 
 for (const width of [390, 800, 1440]) {

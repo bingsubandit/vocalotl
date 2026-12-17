@@ -11,7 +11,6 @@ interface Seed {
   daysAgo: number;
   f0: number;
   scale: number;
-  methodVersion?: number;
   pcm?: number[] | Int16Array;
 }
 const base = {
@@ -28,7 +27,7 @@ function session(s: Seed) {
     source: 'file',
     device: { userAgent: 'seed', sampleRate: 16000 },
     appVersion: '0.1.0',
-    methodVersion: s.methodVersion ?? 2,
+    methodVersion: 2,
     audio: s.pcm
       ? { rate: 16000, samples: s.pcm.length, bytes: s.pcm.length * 2 }
       : undefined,
@@ -299,34 +298,4 @@ test('a fresh measurement keeps its recording; delete one, export with audio, de
       .getByRole('status')
       .filter({ hasText: 'There are no recordings to delete' }),
   ).toBeVisible();
-});
-
-test('a session on an older method is recomputed from its stored recording', async ({ page }) => {
-  const wav = readFileSync(fixture);
-  const pcm = new Int16Array(
-    wav.buffer.slice(wav.byteOffset + 44, wav.byteOffset + wav.length),
-  );
-  await seed(page, [
-    { id: 'old', daysAgo: 5, f0: 111, scale: 0.5, methodVersion: 0, pcm },
-    { id: 'gone', daysAgo: 8, f0: 120, scale: 0.6, methodVersion: 0 },
-  ]);
-  await page.goto('./#/progress');
-  const notice = page.getByTestId('recompute-notice');
-  await expect(notice).toContainText('now measures differently');
-  await expect(notice).toContainText('1 session has no saved recording');
-  await page.getByTestId('recompute').click();
-  await expect(page.getByTestId('recompute-done')).toContainText(
-    'Measured 1 session again',
-    {
-      timeout: 90_000,
-    },
-  );
-  await expect(page.getByTestId('recompute-done')).toContainText(
-    '1 session has no recording',
-  );
-  // the old numbers are gone: the fixture's real ones replaced 111 Hz / 0.5
-  await expect(page.getByTestId('session-row').first()).not.toContainText(
-    '111 Hz',
-  );
-  await expect(page.getByTestId('recompute-notice')).toHaveCount(1); // the one without a recording still waits
 });

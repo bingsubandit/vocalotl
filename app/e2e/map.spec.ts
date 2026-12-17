@@ -23,7 +23,7 @@ async function seed(page: Page, sessions: ReturnType<typeof SESSION>[]) {
   await page.goto('./');
   await page.evaluate(async (items) => {
     // the app's own schema (version 2: sessions and audio), in case it has not created the database yet
-    const open = indexedDB.open('vocalotl', 2);
+    const open = indexedDB.open('vocalotl', 1);
     open.onupgradeneeded = () => {
       const d = open.result;
       if (!d.objectStoreNames.contains('sessions'))

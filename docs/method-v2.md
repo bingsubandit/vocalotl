@@ -20,7 +20,7 @@ The app's resonance scale switches from m0avg (method 1) to **fuse**, the BLUE b
   - `m0avg_matches_reference` is unchanged.
 
 ### 2. App (TypeScript)
-- `METHOD_VERSION = 2`. The existing recompute flow re-measures sessions that kept audio. Sessions without audio keep method-1 numbers, and the Progress chart shows the break (already built and approved).
+- `METHOD_VERSION = 2`. Every new session records it as provenance. There is no recompute flow, no "older method" state and no chart break: there are no real users yet, so nothing is stored from method 1 (AGENTS.md, "No real users yet").
 - `SDC_SCALE_REL = 0.0508`: fuse's cross-session SDC on the Common Voice locked test. It is the larger of the two real-corpus values (LibriSpeech 3.54%). Common Voice's mixed home devices are closest to how the app is used, so this choice is conservative.
 - Remove the 2-semitone pitch flag (`F0_FLAG_ST`, `f0Flagged`, the note in Progress). Owner, 2026-12-15: "let's allow those sessions". fuse removes most of the pitch bias (synthetic F0 slope +0.004 against +0.037).
 
@@ -34,5 +34,5 @@ The app's resonance scale switches from m0avg (method 1) to **fuse**, the BLUE b
 ## Order
 1. DSP and native tests.
 2. Reference re-measure (Actions).
-3. App constants, flag removal, recompute check.
+3. App constants and flag removal.
 4. One release with all three. Browser parity check: the same fixture gives the same scale natively and in the worker.

@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
 // Home, both states (docs/design/mockups/home-first.html, home-returning.html): first visit and returning with seven
-// sessions over eight weeks, six of them measured with an older method (so the update banner shows).
+// sessions over eight weeks.
 const DAY = 86400000;
 const WEEKS = [
   [56, 168, 0.94],
@@ -13,30 +13,20 @@ const WEEKS = [
   [8, 190, 0.98],
   [1, 193, 0.99],
 ];
-const tone = (n: number) =>
-  Array.from({ length: 16000 * n }, (_, i) =>
-    Math.round(14000 * Math.sin(i / 11) * (0.5 + 0.5 * Math.sin(i / 4000))),
-  );
 
-async function seed(page: Page, old: boolean) {
+async function seed(page: Page) {
   await page.goto('./');
   await expect(page.getByTestId('start-mic')).toBeVisible();
-  const data = WEEKS.map(([d, f0, sc], i) => ({
-    d,
-    i,
-    f0,
-    sc,
-    pcm: old && i < 6 ? tone(1) : null,
-  }));
+  const data = WEEKS.map(([d, f0, sc], i) => ({ d, i, f0, sc }));
   await page.evaluate(
-    async ({ data, DAY, old }) => {
+    async ({ data, DAY }) => {
       const open = indexedDB.open('vocalotl');
       const db = await new Promise<IDBDatabase>((ok, fail) => {
         open.onsuccess = () => ok(open.result);
         open.onerror = () => fail(open.error);
       });
-      const tx = db.transaction(['sessions', 'audio'], 'readwrite');
-      for (const { d, i, f0, sc, pcm } of data) {
+      const tx = db.transaction('sessions', 'readwrite');
+      for (const { d, i, f0, sc } of data) {
         const id = `h${i}`;
         tx.objectStore('sessions').put({
           id,
@@ -44,10 +34,7 @@ async function seed(page: Page, old: boolean) {
           source: 'file',
           device: { userAgent: 'seed', sampleRate: 16000 },
           appVersion: '0.1.0',
-          methodVersion: old && i < 6 ? 0 : 2,
-          audio: pcm
-            ? { rate: 16000, samples: pcm.length, bytes: pcm.length * 2 }
-            : undefined,
+          methodVersion: 2,
           result: {
             cues: {
               f0MedianHz: f0,
@@ -76,17 +63,11 @@ async function seed(page: Page, old: boolean) {
             flags: [],
           },
         });
-        if (pcm)
-          tx.objectStore('audio').put({
-            id,
-            rate: 16000,
-            pcm: Int16Array.from(pcm),
-          });
       }
       await new Promise((ok) => (tx.oncomplete = ok));
       db.close();
     },
-    { data, DAY, old },
+    { data, DAY },
   );
   await page.reload();
   await expect(page.getByTestId('home-pitch')).toBeVisible();
@@ -117,8 +98,8 @@ for (const width of [390, 800, 1440]) {
       await page.goto('./');
       await expect(page.getByTestId('banner')).toBeVisible();
       await axe(page, 'first');
-      await seed(page, true);
-      await expect(page.getByTestId('recompute-notice')).toBeVisible();
+      await seed(page);
+      await expect(page.getByTestId('home-pitch')).toBeVisible();
       await axe(page, 'returning');
     });
   }
@@ -141,12 +122,11 @@ test('first visit: hero, notice, steps, coming later; no sessions claims', async
     page.getByRole('heading', { name: 'Not available yet' }),
   ).toBeVisible();
   await expect(page.getByTestId('change')).toHaveCount(0);
-  await expect(page.getByTestId('recompute-notice')).toHaveCount(0);
 });
 
-test('returning: check-in card, Latest, Since you started, update banner with Later, Open session', async ({ page }) => {
+test('returning: check-in card, Latest, Since you started, Open session', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await seed(page, true);
+  await seed(page);
   await expect(
     page.getByRole('heading', { level: 1, name: /Record today/ }),
   ).toBeVisible();
@@ -164,23 +144,10 @@ test('returning: check-in card, Latest, Since you started, update banner with La
     '7 sessions in 9 weeks',
   );
   await expect(page.getByText('Practice is not available yet')).toBeVisible();
-  const notice = page.getByTestId('recompute-notice');
-  await expect(notice).toContainText('Measure 6 older sessions again');
-  await notice.getByRole('button', { name: 'Not now' }).click();
-  await expect(notice).toHaveCount(0);
   // the whole Latest card opens the session (its Open session button covers the card)
   const box = await page
     .getByRole('heading', { name: /^Latest/ })
     .boundingBox();
   await page.mouse.click(box!.x + 20, box!.y + box!.height / 2);
   await expect(page.getByTestId('pitch')).toBeVisible();
-});
-
-test('returning: Update recomputes the older sessions from their recordings', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await seed(page, true);
-  await page.getByTestId('recompute').click();
-  await expect(page.getByTestId('recompute-done')).toBeVisible({
-    timeout: 60_000,
-  });
 });

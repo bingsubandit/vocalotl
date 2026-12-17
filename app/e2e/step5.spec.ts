@@ -47,7 +47,7 @@ const SESSIONS = [
 async function seed(page: Page) {
   await page.goto('./');
   await page.evaluate(async (items) => {
-    const open = indexedDB.open('vocalotl', 2);
+    const open = indexedDB.open('vocalotl', 1);
     open.onupgradeneeded = () => {
       const d = open.result;
       if (!d.objectStoreNames.contains('sessions'))

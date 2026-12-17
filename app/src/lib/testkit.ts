@@ -1,11 +1,12 @@
 // Test helper: a stored session with chosen numbers.
 import type { Cues } from './analysis';
+import { METHOD_VERSION } from './method';
 import type { Session } from './storage';
 
 export function mkSession(
   id: string,
   iso: string,
-  o: Partial<Cues> & { methodVersion?: number; bytes?: number } = {},
+  o: Partial<Cues> & { bytes?: number } = {},
 ): Session {
   const cues: Cues = {
     f0MedianHz: 200,
@@ -25,7 +26,7 @@ export function mkSession(
     source: 'file',
     device: { userAgent: 'test', sampleRate: 16000 },
     appVersion: '0.1.0',
-    methodVersion: o.methodVersion,
+    methodVersion: METHOD_VERSION,
     audio: o.bytes
       ? { rate: 16000, samples: o.bytes / 2, bytes: o.bytes }
       : undefined,

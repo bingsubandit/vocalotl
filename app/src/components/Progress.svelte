@@ -5,7 +5,6 @@
     baselineF0,
     inRange,
     loadTargets,
-    methodBreaks,
     saveTargets,
     series,
     summaryCards,
@@ -32,7 +31,6 @@
   import TimeChart from './TimeChart.svelte';
   import CalendarStrip from './CalendarStrip.svelte';
   import TargetEditor from './TargetEditor.svelte';
-  import RecomputeNotice from './RecomputeNotice.svelte';
 
   const NO_POINTS: never[] = [];
   const RANGES = [
@@ -86,7 +84,6 @@
   );
   const baseF0 = $derived(baselineF0(oldest));
   const baseScale = $derived(oldest[0]?.result.cues.scale ?? null);
-  const breaks = $derived(methodBreaks(reson));
   const cards = $derived(summaryCards(oldest));
   const hasTarget = $derived(!!targets.pitch || !!targets.scale);
   const byId = $derived(new Map(oldest.map((s) => [s.id, s])));
@@ -160,7 +157,6 @@
       <TargetEditor {targets} onsave={setTargets} />
     {/if}
   </div>
-  <RecomputeNotice {sessions} ondone={refresh} />
   {#if ready && cards}
     <div class="trends" data-testid="trend">
       <div class="card tcard" data-testid="trend-pitch">
@@ -212,16 +208,7 @@
           {/if}
         </span>
         <div>
-          {#if cards.scale.methodDiffers}
-            <b>Resonance: not compared</b>
-            <div class="sm muted">
-              {cards.scale.from.toFixed(2)} → {cards.scale.to.toFixed(2)
-              }<span class="hide-sm"
-                >. The first and latest sessions were measured with different
-                versions of the app, so they cannot be compared</span
-              >.
-            </div>
-          {:else if cards.scale.dir === 'none'}
+          {#if cards.scale.dir === 'none'}
             <b>Resonance: no clear change yet</b>
             <div class="sm muted">
               {cards.scale.from.toFixed(2)} → {cards.scale.to.toFixed(2)
@@ -257,7 +244,6 @@
         {domain}
         baseline={baseF0}
         target={targets.pitch}
-        {breaks}
         female={groupSpread(reference, 'F', 'f0')}
         male={groupSpread(reference, 'M', 'f0')}
         {tipOf}
@@ -276,7 +262,6 @@
         {domain}
         baseline={baseScale}
         target={targets.scale}
-        {breaks}
         female={groupSpread(reference, 'F', 'scale')}
         male={groupSpread(reference, 'M', 'scale')}
         {tipOf}

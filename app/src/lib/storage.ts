@@ -21,8 +21,8 @@ export interface Session {
   sessionCheck?: CheckReport;
   result: AnalysisResult;
   appVersion: string;
-  /// Measurement method that produced `result` (`method.ts`); absent in sessions saved before versioning: 1.
-  methodVersion?: number;
+  /// Measurement method that produced `result` (`method.ts`): provenance.
+  methodVersion: number;
   /// Present when the recording is stored on this device (object store `audio`, same id).
   audio?: { rate: number; samples: number; bytes: number };
 }
@@ -59,15 +59,13 @@ interface Schema extends DBSchema {
 
 let dbp: Promise<IDBPDatabase<Schema>> | null = null;
 export function db(name = 'vocalotl') {
-  // Version 1: sessions. Version 2: the `audio` store; existing sessions load unchanged (no audio, method version 1).
-  dbp ??= openDB<Schema>(name, 2, {
-    upgrade(d, oldVersion) {
-      if (oldVersion < 1)
-        d.createObjectStore('sessions', { keyPath: 'id' }).createIndex(
-          'by-date',
-          'createdAt',
-        );
-      if (oldVersion < 2) d.createObjectStore('audio', { keyPath: 'id' });
+  dbp ??= openDB<Schema>(name, 1, {
+    upgrade(d) {
+      d.createObjectStore('sessions', { keyPath: 'id' }).createIndex(
+        'by-date',
+        'createdAt',
+      );
+      d.createObjectStore('audio', { keyPath: 'id' });
     },
   });
   return dbp;

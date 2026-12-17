@@ -8,7 +8,6 @@ import {
   direction,
   type Change,
 } from './change';
-import { methodOf } from './method';
 import type { Session } from './storage';
 
 export type Kind = 'pitch' | 'scale';
@@ -32,7 +31,6 @@ export interface Pt {
   hi: number | null;
   /** Semitones of F0 above the baseline (resonance tooltips). */
   f0St: number | null;
-  method: number;
 }
 
 /// Points of one chart, oldest first. Pitch leaves out sessions without a measured pitch.
@@ -48,7 +46,6 @@ export function series(oldestFirst: Session[], kind: Kind): Pt[] {
     const common = {
       id: s.id,
       t: Date.parse(s.createdAt),
-      method: methodOf(s),
       f0St,
     };
     if (kind === 'pitch') {
@@ -67,15 +64,6 @@ export function series(oldestFirst: Session[], kind: Kind): Pt[] {
         hi: c.scaleCi[1],
       });
   }
-  return out;
-}
-
-/// Times (midpoints) where the method differs between consecutive sessions: the chart draws a break there.
-export function methodBreaks(pts: Pt[]): number[] {
-  const out: number[] = [];
-  for (let i = 1; i < pts.length; i++)
-    if (pts[i].method !== pts[i - 1].method)
-      out.push((pts[i].t + pts[i - 1].t) / 2);
   return out;
 }
 
@@ -155,7 +143,7 @@ export interface Trend {
 }
 
 /// The trend sentences: baseline (first session) against the latest, only through `reliableChange` (the one rule,
-/// `change.ts`), and only when both sessions come from the same method version (a break is not a trend).
+/// `change.ts`).
 export function trends(
   oldestFirst: Session[],
   sdc: { scale: number | null; f0: number | null } = {
@@ -166,7 +154,6 @@ export function trends(
   if (oldestFirst.length < 2) return [];
   const first = oldestFirst[0];
   const last = oldestFirst[oldestFirst.length - 1];
-  if (methodOf(first) !== methodOf(last)) return [];
   const out: Trend[] = [];
   const rd = (s: Session, k: Kind) =>
     k === 'scale'
@@ -385,7 +372,6 @@ export interface ScaleCard {
   dir: 'up' | 'down' | 'none';
   pct: number;
   /** The first and the latest session were measured with different method versions: no verdict. */
-  methodDiffers: boolean;
 }
 
 /// The two summary cards: first session to latest. Pitch is a plain difference (no pitch SDC, `SDC_F0_REL`); the
@@ -413,7 +399,6 @@ export function summaryCards(
       to: last.result.cues.scale,
       dir: sc?.dir ?? 'none',
       pct: sc ? Math.abs(sc.change.rel * 100) : 0,
-      methodDiffers: methodOf(first) !== methodOf(last),
     },
   };
 }

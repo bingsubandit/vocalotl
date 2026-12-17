@@ -432,7 +432,7 @@
       memoryAudio.clear();
       let pcm: Int16Array | null = null;
       try {
-        // The recording is kept at 16 kHz mono (lib/pcm.ts) so a later method can recompute the session. It is always
+        // The recording is kept at 16 kHz mono (lib/pcm.ts) so the analysis can be re-run on it. It is always
         // made: a take that is not stored still plays from memory until the page closes.
         try {
           pcm = toInt16(rate === RATE ? audio : await resample16k(audio, rate));
