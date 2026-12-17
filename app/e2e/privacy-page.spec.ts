@@ -21,7 +21,7 @@ test('privacy.html loads with no external requests and no console errors, and ha
   await page.waitForLoadState('networkidle');
   await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Privacy');
-  await expect(page.getByText('Last updated 15 December 2026')).toBeVisible();
+  await expect(page.getByText('Last updated 17 December 2026')).toBeVisible();
 
   const origin = new URL(baseURL!).origin;
   expect(requests.length).toBeGreaterThan(0);

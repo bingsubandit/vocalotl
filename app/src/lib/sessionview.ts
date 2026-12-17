@@ -1,7 +1,7 @@
 // What a session's details page says about one session and about two sessions. Pure.
 import type { AnalysisResult } from './analysis';
 import type { Bands } from './bands';
-import { reliableChange, SDC_SCALE_REL, type Change } from './change';
+import { reliableChange, SDC_F0_REL, SDC_SCALE_REL, setupOf, type Change } from './change';
 import { semitones } from './progress';
 import type { Session } from './storage';
 
@@ -114,28 +114,36 @@ export function verdict(
 
 export interface Comparison {
   /** Pitch from `a` to `b`: the difference in semitones, null when either has no pitch. */
-  pitch: { a: number; b: number; st: number } | null;
+  pitch: { a: number; b: number; st: number; change: Change | null } | null;
   scale: { a: number; b: number; rel: number; change: Change | null };
 }
 
 /// The change from session `a` to a later session `b`. Resonance goes through the reliable-change rule (`change.ts`);
-/// pitch is a plain difference because it has no day-to-day limit yet (`SDC_F0_REL`).
+/// pitch is shown as a plain difference, with its own verdict (`pitch.change`, `SDC_F0_REL`) for when the design has a slot.
 export function compare(a: Session, b: Session): Comparison {
   const ca = a.result.cues;
   const cb = b.result.cues;
   const pitchOk =
     Number.isFinite(ca.f0MedianHz) && Number.isFinite(cb.f0MedianHz);
   const change = reliableChange(
-    { value: ca.scale, ci: ca.scaleCi },
-    { value: cb.scale, ci: cb.scaleCi },
+    { value: ca.scale, ci: ca.scaleCi, setup: setupOf(a) },
+    { value: cb.scale, ci: cb.scaleCi, setup: setupOf(b) },
     SDC_SCALE_REL,
   );
+  const pitchChange = pitchOk
+    ? reliableChange(
+        { value: ca.f0MedianHz, ci: ca.f0MedianCi, setup: setupOf(a) },
+        { value: cb.f0MedianHz, ci: cb.f0MedianCi, setup: setupOf(b) },
+        SDC_F0_REL,
+      )
+    : null;
   return {
     pitch: pitchOk
       ? {
           a: ca.f0MedianHz,
           b: cb.f0MedianHz,
           st: semitones(cb.f0MedianHz, ca.f0MedianHz),
+          change: pitchChange,
         }
       : null,
     scale: {

@@ -33,4 +33,16 @@ describe('summarize', () => {
   it('a small change is not reliable', () => {
     expect(summarize([s(9, 1.03), s(1, 1.0)])!.change!.reliable).toBe(false);
   });
+  it('a large change between two different microphones is not comparable and makes no claim', () => {
+    const mic = (day: number, scale: number, id: string) =>
+      ({
+        ...s(day, scale),
+        source: 'microphone',
+        device: { userAgent: 'u', settings: { deviceId: id }, sampleRate: 48000 },
+      }) as unknown as Session;
+    const r = summarize([mic(9, 1.3, 'b'), mic(1, 1.0, 'a')])!;
+    expect(r.change!.comparable).toBe(false);
+    expect(r.change!.reliable).toBe(false);
+    expect(summarize([mic(9, 1.3, 'a'), mic(1, 1.0, 'a')])!.change!.reliable).toBe(true);
+  });
 });

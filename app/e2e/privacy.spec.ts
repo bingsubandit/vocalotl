@@ -338,16 +338,26 @@ test("the built page carries a strict Content-Security-Policy meta tag", async (
     }),
   ) as Record<string, string[]>;
   expect(policy["default-src"]).toEqual(["'self'"]);
-  expect(policy["script-src"]).toEqual(["'self'", "'wasm-unsafe-eval'"]);
-  expect(policy["connect-src"]).toEqual(["'self'"]);
+  // Google Drive sync (on in the production build): only the sign-in script and the Drive API, nothing else
+  expect(policy["script-src"]).toEqual([
+    "'self'",
+    "'wasm-unsafe-eval'",
+    "https://accounts.google.com/gsi/client",
+  ]);
+  expect(policy["connect-src"]).toEqual([
+    "'self'",
+    "https://www.googleapis.com",
+    "https://accounts.google.com/gsi/",
+  ]);
   expect(policy["object-src"]).toEqual(["'none'"]);
   expect(policy["base-uri"]).toEqual(["'self'"]);
   expect(policy["form-action"]).toEqual(["'none'"]);
   expect(policy["worker-src"]).toEqual(["'self'"]);
   for (const d of ["script-src", "worker-src", "connect-src", "default-src"])
-    expect(policy[d].join(" "), d).not.toMatch(
-      /blob:|unsafe-inline|https?:|\*/,
-    );
+    expect(
+      policy[d].filter((v) => !/^https:\/\/(accounts|www)\.google/.test(v)).join(" "),
+      d,
+    ).not.toMatch(/blob:|unsafe-inline|https?:|\*/);
   // it comes before anything that loads, and no inline script or style block exists for it to block
   expect(html.indexOf("Content-Security-Policy")).toBeLessThan(
     html.indexOf("<script"),

@@ -5,6 +5,7 @@ import {
   reliableChange,
   SDC_F0_REL,
   SDC_SCALE_REL,
+  setupOf,
   direction,
   type Change,
 } from './change';
@@ -157,8 +158,16 @@ export function trends(
   const out: Trend[] = [];
   const rd = (s: Session, k: Kind) =>
     k === 'scale'
-      ? { value: s.result.cues.scale, ci: s.result.cues.scaleCi }
-      : { value: s.result.cues.f0MedianHz, ci: s.result.cues.f0MedianCi };
+      ? {
+          value: s.result.cues.scale,
+          ci: s.result.cues.scaleCi,
+          setup: setupOf(s),
+        }
+      : {
+          value: s.result.cues.f0MedianHz,
+          ci: s.result.cues.f0MedianCi,
+          setup: setupOf(s),
+        };
   for (const k of ['scale', 'pitch'] as const) {
     const c = reliableChange(
       rd(first, k),
@@ -374,8 +383,8 @@ export interface ScaleCard {
   /** The first and the latest session were measured with different method versions: no verdict. */
 }
 
-/// The two summary cards: first session to latest. Pitch is a plain difference (no pitch SDC, `SDC_F0_REL`); the
-/// resonance verdict goes through `reliableChange`. Null with fewer than two sessions.
+/// The two summary cards: first session to latest. Pitch is shown as a plain difference (its verdict, `SDC_F0_REL`, has no approved
+/// slot in the mockups yet); the resonance verdict goes through `reliableChange`. Null with fewer than two sessions.
 export function summaryCards(
   oldestFirst: Session[],
 ): { pitch: PitchCard; scale: ScaleCard } | null {

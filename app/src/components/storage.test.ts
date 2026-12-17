@@ -102,16 +102,40 @@ describe('Before you record', () => {
     expect(screen.getByRole('radio', { name: /This browser/ })).toBeEnabled();
   });
 
-  it('draws the cloud group only when the build registers a cloud destination, and it cannot be chosen yet', () => {
+  it('draws the cloud group only when the build registers a cloud destination; it can be chosen before signing in, and its button signs in', async () => {
+    const connect = vi.fn(async () => {});
+    const drive: StorageDestination = {
+      ...cloud,
+      status: () => ({ state: 'needs-reconnect' }),
+      connect,
+    };
+    render(FirstUse, {
+      oncontinue: () => {},
+      destinations: [browserDestination, drive],
+    });
+    expect(screen.getByText('Cloud storage')).toBeInTheDocument();
+    const radio = screen.getByRole('radio', { name: /Google Drive/ });
+    expect(radio).toBeEnabled();
+    await fireEvent.click(radio);
+    expect(storageSettings.destinationId).toBe('drive');
+    expect(
+      screen.getByText('Recordings stay on this device until you sign in.'),
+    ).toBeInTheDocument();
+    await fireEvent.click(
+      screen.getByRole('button', { name: 'Sign in with Google' }),
+    );
+    expect(connect).toHaveBeenCalledOnce();
+  });
+
+  it('shows "Signed in" instead of the button once connected', () => {
     render(FirstUse, {
       oncontinue: () => {},
       destinations: [browserDestination, cloud],
     });
-    expect(screen.getByText('Cloud storage')).toBeInTheDocument();
-    expect(screen.getByRole('radio', { name: /Google Drive/ })).toBeDisabled();
+    expect(screen.getByText('Signed in')).toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: 'Sign in with Google' }),
-    ).toBeDisabled();
+      screen.queryByRole('button', { name: 'Sign in with Google' }),
+    ).toBeNull();
   });
 
   it('Continue calls back', async () => {

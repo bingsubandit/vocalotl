@@ -1,7 +1,7 @@
 // What Home says about a list of sessions (newest first): the latest, the first (baseline), the change in resonance
 // since the first session, and the points for the sparkline. Pure.
 import type { Session } from './storage';
-import { reliableChange, SDC_SCALE_REL, type Change } from './change';
+import { reliableChange, SDC_SCALE_REL, setupOf, type Change } from './change';
 
 export interface HomeSummary {
   latest: Session;
@@ -18,6 +18,7 @@ export function summarize(sessionsNewestFirst: Session[]): HomeSummary | null {
   const rd = (s: Session) => ({
     value: s.result.cues.scale,
     ci: s.result.cues.scaleCi,
+    setup: setupOf(s),
   });
   return {
     latest,

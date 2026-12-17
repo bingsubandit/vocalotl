@@ -29,7 +29,7 @@ Analysis runs on the device. The site makes requests only for its own files and 
 
 - Source: this repository; each deploy is a commit of `main` (`.github/workflows/pages.yml`).
 - Measurement method version: 2, resonance by the `fuse` estimator (`app/src/lib/method.ts`). Sessions record the version that measured them, as provenance only: nothing is recomputed.
-- Validation and evaluation: `data/validation/README.md` (data checks), `bench/RESULTS_v3.md` (resonance estimator: `fuse` beat the earlier m0avg by the pre-registered rule on synthetic, LibriSpeech and Common Voice test sets; earlier report `bench/RESULTS_v2.md`), `bench/m3/results/locked/` (perception model, not in the app), `docs/research/` (protocols and decisions). Results are reported as measured, on held-out data where stated.
+- Validation and evaluation: `data/validation/README.md` (data checks), `bench/RESULTS_v3.md` (resonance estimator: `fuse` beat the earlier m0avg by the pre-registered rule on synthetic, LibriSpeech and Common Voice test sets; earlier report `bench/RESULTS_v2.md`), `docs/research/pitch-sdc-locked-results.md` (day-to-day change limits, scored once on a locked set: resonance 7.6%, pitch 3.8 st, no claim across microphones; multi-session alerts not scorable, not shipped), `bench/m3/results/locked/` (perception model, not in the app), `docs/research/` (protocols and decisions). Results are reported as measured, on held-out data where stated.
 - Self-hosting and build from a clean checkout: `docs/self-hosting.md`.
 - Project plan: `docs/plan.md` (a plan, parts of which are not built). Design system: `docs/design/design-system.md`.
 

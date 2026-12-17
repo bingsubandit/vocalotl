@@ -8,7 +8,9 @@
   import Cloud from '@lucide/svelte/icons/cloud';
   import Switch from '../design/Switch.svelte';
   import Button from '../design/Button.svelte';
+  import Badge from '../design/Badge.svelte';
   import type { StorageDestination } from '../lib/destination';
+  import { isFramed } from '../lib/framed';
 
   let {
     keepRecordings = $bindable(false),
@@ -32,9 +34,24 @@
     drive:
       'Anyone with access to your Google account can play these recordings.',
   };
-  // A destination row that is not "This browser" (or a cloud row, once it can sign in) is selectable only when it is
-  // connected; until then its own button signs in. No cloud destination can sign in yet.
-  const usable = (d: StorageDestination) => !d.needsConnection;
+  // A cloud row can be chosen before signing in (data then stays on this device until sign-in, then uploads); its own
+  // button signs in (docs/design/mockups/first-use.html?c=drive).
+  const framed = isFramed();
+  const signedIn = (d: StorageDestination) =>
+    ['connected', 'offline'].includes(d.status().state);
+  let signErr = $state('');
+  let signing = $state(false);
+  async function signIn(d: StorageDestination) {
+    signErr = '';
+    signing = true;
+    try {
+      await d.connect();
+    } catch (e) {
+      signErr = e instanceof Error ? e.message : 'Could not sign in.';
+    } finally {
+      signing = false;
+    }
+  }
 </script>
 
 <section class="card dec" aria-labelledby="{idPrefix}-rec">
@@ -89,11 +106,7 @@
       <div class="grouplabel">Cloud storage</div>
       {#each cloud as d (d.id)}
         <div class="cbox" class:sel={destinationId === d.id}>
-          <RadioGroup.Item
-            value={d.id}
-            class="choice"
-            disabled={none || !usable(d)}
-          >
+          <RadioGroup.Item value={d.id} class="choice" disabled={none}>
             <span class="rd" aria-hidden="true"></span>
             <span class="body">
               <b><Cloud size={18} aria-hidden="true" />{d.displayName}</b>
@@ -102,9 +115,33 @@
           </RadioGroup.Item>
           {#if d.needsConnection}
             <div class="extra">
-              <Button variant="secondary" disabled={none || !usable(d)}
-                >Sign in with Google</Button
-              >
+              {#if signedIn(d)}
+                <Badge kind="ok">Signed in</Badge>
+              {:else}
+                <Button
+                  variant={destinationId === d.id && !none
+                    ? 'primary'
+                    : 'secondary'}
+                  disabled={none || framed || signing}
+                  onclick={() => signIn(d)}
+                  data-testid="sign-in-{d.id}">Sign in with Google</Button
+                >
+                {#if destinationId === d.id && !none}
+                  <span class="d"
+                    >Recordings stay on this device until you sign in.</span
+                  >
+                {/if}
+                {#if framed}
+                  <span class="d" role="alert"
+                    >Open Vocalotl in its own tab to sign in.</span
+                  >
+                {/if}
+                {#if signErr}
+                  <span class="d err" role="alert" data-testid="sign-in-error"
+                    >{signErr}</span
+                  >
+                {/if}
+              {/if}
             </div>
           {/if}
         </div>
@@ -225,6 +262,9 @@
   .d {
     font-size: var(--fs-sm);
     color: var(--text-muted);
+  }
+  .err {
+    color: var(--danger);
   }
   .extra {
     display: flex;
