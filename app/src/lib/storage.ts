@@ -3,6 +3,7 @@ import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
 import type { AnalysisResult } from './analysis';
 import type { CheckReport } from './dsp';
 import { fromBase64, STORE_RATE, toBase64 } from './pcm';
+import { validateRecording, validateRow } from './drive/validate';
 
 export const EXPORT_FORMAT = 'vocalotl-sessions/1';
 
@@ -131,10 +132,24 @@ export async function saveSessionWithAudio(
   return { audioSaved: false };
 }
 
+/// A recording that lives in the cloud and not in this browser is fetched by this hook (set by the cloud destination).
+let remoteAudio: ((id: string) => Promise<AudioRecord | null>) | null = null;
+export function setRemoteAudio(f: (id: string) => Promise<AudioRecord | null>) {
+  remoteAudio = f;
+}
+/// The session says it has a recording but this browser holds none: it is in the cloud.
+export async function isRemoteAudio(id: string): Promise<boolean> {
+  if (!remoteAudio || memoryAudio.has(id)) return false;
+  const d = await db();
+  return !!(await d.get('sessions', id))?.audio && !(await d.get('audio', id));
+}
+
 export async function loadAudio(id: string): Promise<AudioRecord | null> {
   const m = memoryAudio.get(id);
   if (m) return m;
-  return (await (await db()).get('audio', id)) ?? null;
+  return (
+    (await (await db()).get('audio', id)) ?? (await remoteAudio?.(id)) ?? null
+  );
 }
 
 /// Delete one session's recording; its numbers stay.
@@ -272,6 +287,9 @@ export function parseExportFull(text: string): {
   const o = v as { format?: string; sessions?: unknown };
   if (o?.format !== EXPORT_FORMAT || !Array.isArray(o.sessions))
     throw new Error('This file is not a vocalotl export.');
+  // An export file is untrusted input, and what is imported can be uploaded to a cloud account later: every row is checked
+  // and only its known fields are kept (docs/design/drive-security-review.md section 3.10).
+  const checked: Session[] = [];
   for (const s of o.sessions as Session[]) {
     if (
       typeof s?.id !== 'string' ||
@@ -284,6 +302,11 @@ export function parseExportFull(text: string): {
       throw new Error(
         'This export has sessions without a method version, so it cannot be imported. Nothing was changed.',
       );
+    try {
+      checked.push(validateRow(s) as Session);
+    } catch {
+      throw new Error('The export file is damaged (a session is not valid).');
+    }
   }
   const rec = (v as { recordings?: Record<string, ExportedRecording> })
     .recordings;
@@ -294,16 +317,20 @@ export function parseExportFull(text: string): {
         throw new Error(
           'The export file is damaged (a recording is incomplete).',
         );
-      recordings.push({ id, rate: r.rate, pcm: fromBase64(r.pcm16) });
+      const rec1 = { id, rate: r.rate, pcm: fromBase64(r.pcm16) };
+      validateRecording(rec1);
+      recordings.push(rec1);
     }
   const alone = (v as { recordingOnly?: unknown }).recordingOnly;
-  const recordingOnly = (Array.isArray(alone) ? alone : []).filter(
-    (r): r is RecordingOnlyRow =>
-      typeof r?.id === 'string' &&
-      typeof r.createdAt === 'string' &&
-      r.recordingOnly === true,
-  );
-  return { sessions: o.sessions as Session[], recordings, recordingOnly };
+  const recordingOnly = (Array.isArray(alone) ? alone : []).flatMap((r) => {
+    if (r?.recordingOnly !== true) return [];
+    try {
+      return [validateRow(r) as RecordingOnlyRow];
+    } catch {
+      return [];
+    }
+  });
+  return { sessions: checked, recordings, recordingOnly };
 }
 
 /// Import: sessions with an id already stored are kept as they are. Returns how many were added.

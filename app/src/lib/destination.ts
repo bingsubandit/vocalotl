@@ -1,136 +1,30 @@
-// Storage destinations (design: docs/design/storage-architecture.md). The app talks to the interface; "This browser" is
-// the one implementation in this step and wraps the existing IndexedDB stores (`sessions`, `audio`).
+// Storage destinations (design: docs/design/storage-architecture.md). The app talks to the interface; "This browser" and
+// Google Drive are the two implementations. The registry, the active destination and what a finished take stores live here.
 import { FEATURES } from './features';
+import { driveDestination } from './drive/destination';
 import { STORE_RATE } from './pcm';
 import { savePlan, type StorageSettings } from './storageSettings';
+import type { RecordingOnlyRow, Session } from './storage';
 import {
-  db,
-  deleteAudio,
-  deleteSession,
-  loadAudio,
-  requestPersistence,
-  saveSession,
-  type RecordingOnlyRow,
-  type Session,
-} from './storage';
+  blobId,
+  browserDestination,
+  type StorageDestination,
+} from './destinationBase';
 
-export type Kind = 'none' | 'local' | 'cloud';
-export type DestinationStatus =
-  | { state: 'connected' }
-  | { state: 'needs-reconnect' }
-  | { state: 'offline' }
-  | { state: 'error'; message: string };
-
-/// What a stored blob is. `progress` bytes are the session as UTF-8 JSON; `recording` bytes are 16 kHz mono Int16 PCM
-/// (little endian, `pcm.ts`). `id` is the session id in both cases.
-export interface BlobMeta {
-  kind: 'recording' | 'progress';
-  id: string;
-  bytes?: number;
-}
-
-export interface StorageDestination {
-  id: string;
-  displayName: string;
-  kind: Kind;
-  needsConnection: boolean;
-  status(): DestinationStatus;
-  connect(): Promise<void>;
-  disconnect(): Promise<void>;
-  put(blobId: string, bytes: Uint8Array, meta: BlobMeta): Promise<void>;
-  get(blobId: string): Promise<Uint8Array>;
-  delete(blobId: string): Promise<void>;
-  list(): Promise<BlobMeta[]>;
-  usage?(): Promise<{ usedBytes: number; quotaBytes?: number }>;
-}
-
-export const blobId = (kind: BlobMeta['kind'], id: string) => `${kind}/${id}`;
-function parseBlobId(b: string): { kind: BlobMeta['kind']; id: string } {
-  const i = b.indexOf('/');
-  const kind = b.slice(0, i);
-  if (kind !== 'recording' && kind !== 'progress')
-    throw new Error(`Unknown blob id: ${b}`);
-  return { kind, id: b.slice(i + 1) };
-}
+export { blobId, browserDestination };
+export type {
+  BlobMeta,
+  DestinationStatus,
+  Kind,
+  StorageDestination,
+} from './destinationBase';
 
 const enc = new TextEncoder();
-const dec = new TextDecoder();
-
-/// This browser: IndexedDB on this device. A recording is a row of the `audio` store, progress a row of `sessions`.
-export const browserDestination: StorageDestination = {
-  id: 'browser',
-  displayName: 'This browser',
-  kind: 'local',
-  needsConnection: false,
-  status: () => ({ state: 'connected' }),
-  connect: async () => {},
-  disconnect: async () => {},
-  async put(blob, bytes, meta) {
-    const { kind, id } = parseBlobId(blob);
-    if (kind !== meta.kind || id !== meta.id)
-      throw new Error('The blob id does not match its metadata.');
-    if (kind === 'progress') {
-      await saveSession(
-        JSON.parse(dec.decode(bytes)) as Session | RecordingOnlyRow,
-      );
-      return;
-    }
-    const pcm = new Int16Array(
-      bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength),
-    );
-    await (await db()).put('audio', { id, rate: STORE_RATE, pcm });
-    void requestPersistence();
-  },
-  async get(blob) {
-    const { kind, id } = parseBlobId(blob);
-    if (kind === 'progress') {
-      const s = await (await db()).get('sessions', id);
-      if (!s) throw new Error(`Not found: ${blob}`);
-      return enc.encode(JSON.stringify(s));
-    }
-    const a = await loadAudio(id);
-    if (!a) throw new Error(`Not found: ${blob}`);
-    return new Uint8Array(a.pcm.buffer, a.pcm.byteOffset, a.pcm.byteLength);
-  },
-  async delete(blob) {
-    const { kind, id } = parseBlobId(blob);
-    if (kind === 'progress') await deleteSession(id);
-    else await deleteAudio(id);
-  },
-  async list() {
-    const d = await db();
-    const out: BlobMeta[] = [];
-    for (const k of await d.getAllKeys('sessions'))
-      out.push({ kind: 'progress', id: k });
-    for (const a of await d.getAll('audio'))
-      out.push({ kind: 'recording', id: a.id, bytes: a.pcm.byteLength });
-    return out;
-  },
-  async usage() {
-    const e = await navigator.storage?.estimate?.();
-    return { usedBytes: e?.usage ?? 0, quotaBytes: e?.quota };
-  },
-};
-
-/// Google Drive as a placeholder row, registered only when `FEATURES.cloudStorage` is on. It cannot sign in yet.
-const driveRow: StorageDestination = {
-  id: 'drive',
-  displayName: 'Google Drive',
-  kind: 'cloud',
-  needsConnection: true,
-  status: () => ({ state: 'needs-reconnect' }),
-  connect: () => Promise.reject(new Error('Not available yet.')),
-  disconnect: async () => {},
-  put: () => Promise.reject(new Error('Not available yet.')),
-  get: () => Promise.reject(new Error('Not available yet.')),
-  delete: () => Promise.reject(new Error('Not available yet.')),
-  list: async () => [],
-};
 
 /// Every destination the build offers, in the order the UI lists them (This browser first, then cloud storage).
 export function registeredDestinations(): StorageDestination[] {
   return FEATURES.cloudStorage
-    ? [browserDestination, driveRow]
+    ? [browserDestination, driveDestination]
     : [browserDestination];
 }
 

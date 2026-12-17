@@ -2,7 +2,7 @@
   import { onDestroy } from 'svelte';
   import ClipButton from './ClipButton.svelte';
   import { localPlayer, type LocalPlayer } from '../lib/localplayer.svelte';
-  import { loadAudio } from '../lib/storage';
+  import { isRemoteAudio, loadAudio } from '../lib/storage';
   import { peaks } from '../lib/pcm';
 
   // Your own recording as a waveform: precomputed peaks (scaled to the loudest part), a playhead that follows the
@@ -23,6 +23,9 @@
   let pk = $state<number[] | null>(null);
   let dur = $state(0);
   let missing = $state(false);
+  // The recording lives in the cloud: "Loading from Google Drive" while it is fetched, a sign-in hint if it cannot be.
+  let remote = $state(false);
+  let signInNeeded = $state(false);
   let pos = $state(0);
   let raf = 0;
   let dragging = false;
@@ -32,16 +35,27 @@
     const want = id;
     pk = null;
     missing = false;
+    remote = false;
+    signInNeeded = false;
+    void isRemoteAudio(want).then((v) => {
+      if (want === id) remote = v;
+    });
     void loadAudio(want).then(
       (r) => {
         if (want !== id) return;
+        remote = false;
         if (!r) missing = true;
         else {
           pk = peaks(r.pcm, bins);
           dur = r.pcm.length / r.rate;
         }
       },
-      () => (missing = true),
+      (e: unknown) => {
+        if (want !== id) return;
+        remote = false;
+        if ((e as { kind?: string })?.kind === 'auth') signInNeeded = true;
+        else missing = true;
+      },
     );
   });
   const on = $derived(source.active(id));
@@ -146,6 +160,14 @@
       {/if}
     </span>
   </div>
+{:else if remote}
+  <p class="small muted" role="status" data-testid="audio-loading">
+    Loading from Google Drive…
+  </p>
+{:else if signInNeeded}
+  <p class="small muted" data-testid="audio-signin">
+    Sign in with Google in <a href="#/settings">Settings</a> to play this recording.
+  </p>
 {:else if missing}
   <p class="small muted" data-testid="no-recording">
     There is no saved recording for this session.

@@ -5,14 +5,22 @@ import { THEME_KEY } from '../design/theme';
 import { MIC_KEY } from './micpref';
 import { TARGETS_KEY } from './progress';
 import { STORAGE_SETTINGS_KEY } from './storageSettings';
+import { DRIVE_STATE_KEY } from './drive/state';
 import { listSessions } from './storage';
 
 /// Name of the listening-audit database (the dev-only #/listen page, lib/listen.ts); kept here so a reset still empties ratings of an earlier session without shipping the page.
 export const LISTEN_DB = 'vocalotl-listening';
 
 export const OWNED_STORAGE = {
-  /// localStorage keys: pitch and resonance targets, theme, chosen microphone id.
-  localStorage: [TARGETS_KEY, THEME_KEY, MIC_KEY, STORAGE_SETTINGS_KEY],
+  /// localStorage keys: pitch and resonance targets, theme, chosen microphone id, storage settings, Drive sync state
+  /// (no token: that lives in memory only).
+  localStorage: [
+    TARGETS_KEY,
+    THEME_KEY,
+    MIC_KEY,
+    STORAGE_SETTINGS_KEY,
+    DRIVE_STATE_KEY,
+  ],
   /// IndexedDB databases and the object stores in them.
   indexedDB: {
     vocalotl: ['sessions', 'audio'],
@@ -33,7 +41,7 @@ export async function ownedSummary(): Promise<{
   try {
     // The storage settings alone are not data to delete (they are removed with everything else, but never block "no data").
     for (const k of OWNED_STORAGE.localStorage)
-      if (k !== STORAGE_SETTINGS_KEY && localStorage.getItem(k) !== null)
+      if (k !== STORAGE_SETTINGS_KEY && k !== DRIVE_STATE_KEY && localStorage.getItem(k) !== null)
         localKeys.push(k);
   } catch {
     /* storage blocked: nothing to remove there */
