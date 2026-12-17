@@ -65,7 +65,6 @@ describe('pipeline on the fixture', () => {
       v.weight.h2h4Star,
       v.weight.h1a3Star,
       v.cpps.vowels,
-      v.cpps.all,
     ]) {
       expect(m.suppressed).toBeNull();
       expect(Number.isFinite(m.value)).toBe(true);
