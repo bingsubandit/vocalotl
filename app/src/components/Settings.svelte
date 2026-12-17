@@ -84,7 +84,7 @@
     }
   }
   onMount(refresh);
-  // a change made elsewhere (an import, a recompute) refreshes the numbers
+  // a change made elsewhere (an import) refreshes the numbers
   $effect(() => {
     void sessionsRev.n;
     void refresh();

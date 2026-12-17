@@ -31,6 +31,8 @@ copy('crates/align/models/vocalotl_align.wasm', 'align.wasm');
 copy('crates/align/models/align.bin', 'align.bin');
 copy('crates/align/data/rainbow.graph', 'rainbow.graph');
 copy('crates/align/data/rainbow.txt', 'rainbow.txt');
+// M3c: the frozen voice-quality model (aggregates only), written by bench/m3/export_app.py and committed.
+copy('bench/m3/m3_model.json', 'm3_model.json');
 
 // Reference speakers: DEV-FOLD speakers only (folds 0 to 4 of data/splits/m3_speakers.json). The locked test fold
 // ('test') never enters the app. Speaker ids are not carried; only the label of the corpus metadata, F0 and scale.

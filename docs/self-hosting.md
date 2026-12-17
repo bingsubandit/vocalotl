@@ -37,13 +37,13 @@ Serve `app/dist` from any static host, under any path (every URL is relative, `b
 
 ## Inputs, by name
 
-| Input                                                             | Where it comes from                                                                                                                                                                                                  |
-| ----------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `crates/dsp` source, built to `vocalotl_dsp.wasm`                 | this repository (step 1)                                                                                                                                                                                             |
-| aligner `align.wasm`, `align.bin`, `rainbow.graph`, `rainbow.txt` | committed in `crates/align/models` and `crates/align/data` (Git LFS or plain git, as stored)                                                                                                                         |
-| speaker table (`reference.json`)                                  | built by `app/scripts/prepare-data.mjs` from `data/cues/*.speakers.v1.jsonl`, `data/splits/m3_speakers.json`, `data/validation/exclusions.json` and `data/clips/selection.v2.json` (all committed)                   |
-| reference clips                                                   | GitHub release `clips-v2` (`clips-webm.tar`, `clips-m4a.tar`), built by `.github/workflows/clips.yml` from LibriSpeech and VCTK (rules in `data/clips/README.md`); never committed                                   |
-| listening audit audio                                             | release `listening-v1`, built by `listening.yml`; only needed for the internal `#/listen` page; `pages.yml` unpacks it into `app/public/listening/`. Leave it out of a self-hosted copy: the page then shows nothing |
+| Input                                                             | Where it comes from                                                                                                                                                                                |
+| ----------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `crates/dsp` source, built to `vocalotl_dsp.wasm`                 | this repository (step 1)                                                                                                                                                                           |
+| aligner `align.wasm`, `align.bin`, `rainbow.graph`, `rainbow.txt` | committed in `crates/align/models` and `crates/align/data` (Git LFS or plain git, as stored)                                                                                                       |
+| speaker table (`reference.json`)                                  | built by `app/scripts/prepare-data.mjs` from `data/cues/*.speakers.v1.jsonl`, `data/splits/m3_speakers.json`, `data/validation/exclusions.json` and `data/clips/selection.v2.json` (all committed) |
+| reference clips                                                   | GitHub release `clips-v2` (`clips-webm.tar`, `clips-m4a.tar`), built by `.github/workflows/clips.yml` from LibriSpeech and VCTK (rules in `data/clips/README.md`); never committed                 |
+| listening audit audio                                             | release `listening-v1`, built by `listening.yml`; only for the development-only `#/listen` page. `pages.yml` does not use it; leave it out of a self-hosted copy                                   |
 
 Without the clips the app works; "Voices near you" and the map's play buttons then show an error when pressed. To rebuild the clips yourself, run the `clips` workflow (needs the LibriSpeech and VCTK downloads it describes) or follow `data/clips/README.md`.
 
@@ -60,5 +60,5 @@ Browser storage belongs to the origin (scheme, host, port), not the path. Do not
 ## Versions
 
 - Source revision: the commit you built (`git rev-parse HEAD`).
-- Measurement method version: `app/src/lib/method.ts` (`METHOD_VERSION`); sessions record the version that measured them.
-- Validation: `data/validation/README.md`, `bench/RESULTS_v2.md`, `docs/research/`.
+- Measurement method version: `app/src/lib/method.ts` (`METHOD_VERSION`); now 2 (resonance by `fuse`); sessions record the version that measured them, as provenance only.
+- Validation: `data/validation/README.md`, `bench/RESULTS_v3.md`, `docs/research/`.

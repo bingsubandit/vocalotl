@@ -34,8 +34,7 @@
   import { placeDisabled, savePlan } from './lib/storageSettings';
   import { storageSettings, updateSettings } from './lib/settingsStore.svelte';
   import FirstUse from './components/FirstUse.svelte';
-  import UpgradeNotice from './components/UpgradeNotice.svelte';
-  import { bumpSessions, justSaved } from './lib/sessionsStore.svelte';
+    import { bumpSessions, justSaved } from './lib/sessionsStore.svelte';
   import { applyTheme, loadTheme, type Theme } from './design/theme';
   import IconBadge from './design/IconBadge.svelte';
   import AudioLines from '@lucide/svelte/icons/audio-lines';
@@ -142,28 +141,6 @@
       : ['Sound check', 'Read', 'Result'],
   );
 
-  // People with data from before the storage settings get a one-time notice on Home (nothing is moved or deleted).
-  let upgrade = $state<{ sessions: number; recordings: number } | null>(null);
-  let upgradeCheck: Promise<void> = Promise.resolve();
-  onMount(() => {
-    if (storageSettings.introduced) return;
-    upgradeCheck = listSessions().then(
-      (all) => {
-        if (all.length > 0 && !storageSettings.introduced)
-          upgrade = {
-            sessions: all.length,
-            recordings: all.filter((x) => x.audio).length,
-          };
-      },
-      () => {},
-    );
-  });
-  function closeUpgrade(keep: boolean) {
-    updateSettings(
-      keep ? { introduced: true, keepRecordings: true } : { introduced: true },
-    );
-    upgrade = null;
-  }
   async function firstUseDone() {
     updateSettings({ introduced: true });
     const f = pendingFile;
@@ -295,8 +272,7 @@
     saveThis = true;
     // The first recording starts with "Before you record"; the microphone is asked for after it.
     if (!storageSettings.introduced) {
-      await upgradeCheck;
-      if (!upgrade) step = 'first-use'; // otherwise the upgrade notice is up and answers first
+      step = 'first-use';
       return;
     }
     try {
@@ -516,11 +492,8 @@
     input.value = ''; // the same file can be chosen again
     if (!f) return;
     if (!storageSettings.introduced) {
-      await upgradeCheck;
-      if (!upgrade) {
-        pendingFile = f;
-        step = 'first-use';
-      }
+      pendingFile = f;
+      step = 'first-use';
       return;
     }
     await processFile(f);
@@ -752,15 +725,6 @@
       onclose={() => void commitDelete()}
     />
   </div>
-{/if}
-
-{#if upgrade && router.route === 'home' && step === 'start'}
-  <UpgradeNotice
-    sessions={upgrade.sessions}
-    recordings={upgrade.recordings}
-    onkeep={() => closeUpgrade(true)}
-    onclose={() => closeUpgrade(false)}
-  />
 {/if}
 
 <ConfirmDialog

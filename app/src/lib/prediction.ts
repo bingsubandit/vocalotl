@@ -33,3 +33,6 @@ export let predictor: Predictor = placeholder;
 export function setPredictor(p: Predictor) {
   predictor = p;
 }
+
+// M3c: the frozen M3 model is scored by `estimateM3` in ./m3 (screens stay unwired until the mockups are approved).
+export { estimateM3, loadM3Model } from './m3';

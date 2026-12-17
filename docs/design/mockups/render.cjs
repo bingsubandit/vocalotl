@@ -55,6 +55,39 @@ variants.push(
 // Privacy policy round (2026-12-15): static page app/public/privacy.html. Review index: docs/design/privacy-review-1.md.
 pages.push('privacy');
 dark.push('privacy');
+// Perception estimate and practice round (M3c and M4c, 2026-12-17). Review index: docs/design/m3c-m4c-review-1.md.
+const m3Pages = ['perception-result', 'perception-why', 'perception-settings', 'perception-bands', 'practice', 'practice-live', 'drill'];
+pages.push(...m3Pages);
+dark.push('perception-result', 'perception-why', 'practice-live', 'drill');
+variants.push(
+  ['perception-result', 'b=1', 'perception-result-b1', [1440, 390]],
+  ['perception-result', 'b=2', 'perception-result-b2', [1440]],
+  ['perception-result', 'b=3', 'perception-result-b3', [1440, 390]],
+  ['perception-result', 'b=5', 'perception-result-b5', [1440]],
+  ['perception-result', 's=less', 'perception-result-less', [1440, 390], , ['light', 'dark']],
+  ['perception-result', 's=short', 'perception-result-short', [1440, 390]],
+  ['perception-result', 's=noisy', 'perception-result-noisy', [1440, 390]],
+  ['perception-result', 's=invite', 'perception-result-invite', [1440, 390]],
+  ['perception-result', 's=hidden', 'perception-result-hidden', [1440]],
+  ['perception-result', 's=hide-dialog', 'perception-result-hide-dialog', [1440, 390], 'viewport'],
+  ['perception-result', 'menu=1', 'perception-result-menu', [1440], 'viewport'],
+  ['perception-why', 's=less', 'perception-why-less', [1440]],
+  ['perception-settings', 's=off', 'perception-settings-off', [1440, 390]],
+  ['practice-live', 's=ready', 'practice-live-ready', [1440, 390]],
+  ['practice-live', 's=uncertain', 'practice-live-uncertain', [1440, 390]],
+  ['practice-live', 's=silent', 'practice-live-silent', [1440, 390]],
+  ['practice-live', 's=explore', 'practice-live-explore', [1440]],
+  ['practice-live', 'aim=raise', 'practice-live-raise', [1440]],
+  ['drill', 'd=pitch&s=listen', 'drill-pitch-listen', [1440, 390]],
+  ['drill', 'd=pitch&s=try', 'drill-pitch-try', [1440, 390]],
+  ['drill', 'd=pitch&s=replay', 'drill-pitch-replay', [1440, 390]],
+  ['drill', 'd=resonance&s=listen', 'drill-resonance-listen', [1440, 390], , ['light', 'dark']],
+  ['drill', 'd=resonance&s=try', 'drill-resonance-try', [1440, 390]],
+  ['drill', 'd=resonance&s=replay', 'drill-resonance-replay', [1440, 390]],
+  ['drill', 'd=both&s=listen', 'drill-both-listen', [1440, 390]],
+  ['drill', 'd=both&s=try', 'drill-both-try', [1440, 390]],
+  ['drill', 'd=both&s=replay', 'drill-both-replay', [1440, 390]],
+);
 const onlyAt = process.argv.indexOf('--only'); // --only first-use,result-save : render just those output names (prefix match)
 const onlyList = onlyAt > 0 ? process.argv[onlyAt + 1].split(',') : null;
 const axeAt = process.argv.indexOf('--axe');
