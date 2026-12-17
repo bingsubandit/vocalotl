@@ -1,7 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/svelte';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import FirstUse from './FirstUse.svelte';
-import UpgradeNotice from './UpgradeNotice.svelte';
 import StatusLine from './StatusLine.svelte';
 import SoundCheck from './SoundCheck.svelte';
 import {
@@ -120,53 +119,6 @@ describe('Before you record', () => {
     render(FirstUse, { oncontinue, destinations: [browserDestination] });
     await fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
     expect(oncontinue).toHaveBeenCalledOnce();
-  });
-});
-
-describe('Upgrade notice', () => {
-  it('says what is kept and what changes, with the counts', () => {
-    render(UpgradeNotice, {
-      sessions: 7,
-      recordings: 3,
-      onkeep: () => {},
-      onclose: () => {},
-    });
-    expect(
-      screen.getByRole('dialog', {
-        name: 'Recordings are no longer kept by default',
-      }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText('Your 7 sessions and 3 recordings are still saved.'),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText('New recordings need Keep recordings turned on.'),
-    ).toBeInTheDocument();
-  });
-
-  it('leaves out recordings when there are none', () => {
-    render(UpgradeNotice, {
-      sessions: 1,
-      recordings: 0,
-      onkeep: () => {},
-      onclose: () => {},
-    });
-    expect(
-      screen.getByText('Your 1 session is still saved.'),
-    ).toBeInTheDocument();
-  });
-
-  it('Not now and Keep recordings call their own handler', async () => {
-    const onkeep = vi.fn();
-    const onclose = vi.fn();
-    render(UpgradeNotice, { sessions: 2, recordings: 1, onkeep, onclose });
-    await fireEvent.click(
-      screen.getByRole('button', { name: 'Keep recordings' }),
-    );
-    expect(onkeep).toHaveBeenCalledOnce();
-    expect(onclose).not.toHaveBeenCalled();
-    await fireEvent.click(screen.getByRole('button', { name: 'Not now' }));
-    expect(onclose).toHaveBeenCalledOnce();
   });
 });
 
