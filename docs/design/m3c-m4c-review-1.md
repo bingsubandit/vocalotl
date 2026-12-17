@@ -7,7 +7,8 @@ Phase 1 mockups, 2026-12-17. No app code. Critique and accessibility pass: `m3c-
 | # | Screen | States (query) | PNGs (`png/`) |
 |---|---|---|---|
 | 1 | Result with the estimate (`perception-result`) | five bands `b=1..5` (default 4); `s=less`; `s=short`; `s=noisy`; `s=invite`; `s=hidden`; `s=hide-dialog`; `menu=1` | [band 4](png/perception-result-1440-full.png), [phone](png/perception-result-390-full.png), [band 1](png/perception-result-b1-1440-full.png), [band 3](png/perception-result-b3-1440-full.png), [band 5](png/perception-result-b5-1440-full.png), [less certain](png/perception-result-less-1440.png), [dark](png/perception-result-less-dark-1440.png), [too short](png/perception-result-short-1440.png), [too noisy](png/perception-result-noisy-1440.png), [first time](png/perception-result-invite-1440.png), [hidden](png/perception-result-hidden-1440.png), [hide dialog](png/perception-result-hide-dialog-1440.png) |
-| 2 | Cues, limits and evidence (`perception-why`) | default; `s=less` | [1440](png/perception-why-1440-full.png), [phone](png/perception-why-390-full.png), [dark](png/perception-why-dark-1440-full.png), [less certain](png/perception-why-less-1440-full.png) |
+| 2 | Cues, limits and evidence summary (`perception-why`; round 2: quantified cues) | default; `s=less` | [1440](png/perception-why-1440-full.png), [phone](png/perception-why-390-full.png), [dark](png/perception-why-dark-1440-full.png), [less certain](png/perception-why-less-1440-full.png) |
+| 2b | Evidence tables, in the app (`perception-evidence`, round 2) | | [1440](png/perception-evidence-1440-full.png), [phone](png/perception-evidence-390-full.png), [dark](png/perception-evidence-dark-1440-full.png); cues without Experimental badges: [why, no badges](png/perception-why-noexp-1440-full.png) |
 | 3 | Settings (`perception-settings`) | on; `s=off` | [on](png/perception-settings-1440.png), [off](png/perception-settings-off-1440.png) |
 | 4 | Band wording for you (`perception-bands`) | | [1440](png/perception-bands-1440-full.png) |
 | 5 | Practice (`practice`) | | [1440](png/practice-1440.png), [phone](png/practice-390-full.png) |
@@ -75,3 +76,27 @@ Given in reply to the lead's recommendations for Q12-Q17 (and covering the lead'
 - Q16: the Practice tab's "Soon" label is removed when practice ships.
 - Q17: time and length labels stay as placeholders, adjusted after the pilot.
 All seventeen questions are now answered. Live practice (M4c) is approved for build with these answers and without live resonance. The perception estimate (M3c) is built after the round 2 revision (wording B, in-app evidence page, quantified cues) is shown to the owner.
+
+## Round 2 (2026-12-17): perception estimate and live practice revised
+
+Sources in `mockups/`; critique and accessibility pass in `m3c-m4c-self-critique.md` (round 2 section). PNGs re-rendered in `png/`. Still no app code and nothing published outside the repository.
+
+### What changed
+1. **Wording B everywhere**: "May be heard as masculine / May lean masculine / Could be heard either way / May lean feminine / May be heard as feminine". Scale labels, cue-effect words and the scale ends use masculine/feminine too. The middle-band note (a mixed estimate is not evidence of an androgynous sound) stays. Alternative A is removed, including from `perception-bands`, now a single-column spec. "Labelled female / labelled male" in the evidence tables stays: those are dataset labels, not the estimate's words.
+2. **Invitation first**: unchanged (`perception-result?s=invite`).
+3. **Evidence page inside the app**: new `perception-evidence` with the locked results' tables as plain numbers and no outbound links (the GitHub links and the "read what was registered" button are gone from `perception-why`, which now links only to the in-app page): per-band counts of the 1,254 held-out voices; the 10-step calibration table; AUC and calibration error by corpus; EARS (AUC, calibration error against the 0.10 limit, per-band counts); Speech Accent Archive (by first language and by median pitch, where it is weakest); LibriTTS-P agreement with listeners (0.83 overall, 0.11 within female-labelled, 0.41 within male-labelled); the re-runs of published listening studies; the voice-quality measures (tested, not used by this model version); PTMV as "group totals exist, not published"; and what is not done (a new-listener study). Source file names appear as plain text. Correction: the old page said the listening-study re-runs were "not run yet"; `test4_perception.txt` shows they were scored, so the page now reports them (direction only, no pass or fail).
+4. **Cues quantified** (`perception-why`): each of the seven core cues has its plain explanation, its value in the sample recording, its likely range (a bar with this recording marked), the direction of pull, and its effect in this recording: pitch median (Hz), upper pitch range p90 (Hz), pitch variation (st), resonance (%), vowel brightness (normalised F2), "s" brightness (kHz), vowel spread. The "Experimental" badge slot exists on every cue and shows only where set (`?exp=none` and `?exp=all` draw the extremes). It also appears in the Result card's cue rows. The first-release label wording and which cues carry it follow the repeatability test.
+5. **Live resonance removed** from Practice (the "Later" tile), live pitch (the "later" tile) and every drill step (the tile, "Not measured" fact and "nothing measures it live" wording). The drills still ask for a resonance change and let you compare by ear.
+6. **Applied from the owner's part-2 answers**: Q3 as drawn; Q12 as drawn (attempts never saved); Q13 as drawn; Q14 the resonance drill uses only "heed" and "who'd", with one line explaining small and large; Q15 and Q17 as drawn; Q16 the "Soon" label is removed when Practice ships (drawn that way).
+
+### How the numbers on `perception-why` were made
+- Likely ranges are the middle 90 % of the reference voices **as the frozen model describes them** (`bench/m3/m3_model.json`: one Gaussian per class, male and female weighted equally), converted to the unit shown. They are not raw histograms.
+- Pull direction is the sign of the class difference: higher pitch, upper pitch, resonance, vowel brightness, "s" brightness and (weakly) vowel spread lean feminine. Pitch variation has no steady direction on its own (the two classes overlap and differ mainly in spread).
+- Values in the example recording are illustrative, matching the Result tiles (193 Hz, highest 10% above 263 Hz, resonance 0.99 = 99 %). The old card said 252 Hz for upper pitch; it now says 263 Hz to agree with the tile.
+
+### Still open
+- **Question 3 (hiding)**: answered by the owner as drawn; nothing open.
+- **Question 12 (drill attempts)**: answered by the owner as drawn; nothing open.
+- **Questions 13 to 17**: answered; nothing open.
+
+For the owner in this round: look at the revised perception screens (`perception-result`, `perception-why`, `perception-evidence`, `perception-bands`). Three things in them are my placeholders and not decisions: which five cues carry the Experimental badge in the drawing (I put it on upper pitch, pitch variation, vowel brightness, "s" brightness and vowel spread, leaving pitch and resonance, the app's established measures, without); resonance written as a percentage on `perception-why` while the Result tile still reads 0.99; and the evidence tables showing model scores for the reference voices (not for a person's recording).

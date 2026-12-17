@@ -6,30 +6,24 @@
 <body data-page="home"><div class="app"><main class="main"><div class="wrap" id="w" style="max-width:860px"></div></main></div>
 <script>shell();
 const less=PQ.get('s')==='less';
-const REPO='https://github.com/vocalotl/vocalotl/blob/main/';
-const bandRows=[[1,834,3],[2,25,3],[3,17,3],[4,16,10],[5,362,350]];
-const ext=(h,t)=>`<a href="${REPO}${h}" class="row sm" style="gap:6px">${t}${icon('external-link',14)}</a>`;
-const test=(st,ico,name,what,res,link)=>({st,ico,name,what,res,link});
-const T=[
- test('done','circle-check','Held-out reference voices','1,254 speakers from three datasets, set aside before the model was fitted.','It separated the labelled female and male voices very well. Estimates in the middle bands were the least reliable (table above).','bench/m3/results/locked/test1_locked_fold.txt'),
- test('done','circle-check','A different recording setting (EARS)','103 speakers reading the same passage, from a dataset kept apart from the training data.','Same pattern. The model’s confidence matched the labels well enough to pass the bar fixed in advance.','bench/m3/results/locked/test2_ears.txt'),
- test('done','circle-check','Speech Accent Archive','2,971 speakers with many accents; 653 of them English first-language speakers.','Same pattern for the English first-language group.','bench/m3/results/locked/test3_saa.txt'),
- test('part','flask-conical','Listener ratings (LibriTTS-P)','299 voices that listeners rated for femininity.','Across all voices the estimate follows listener ratings closely. Within female-labelled voices it hardly does, and within male-labelled voices only partly. This is why the estimate is still being tested.','bench/m3/results/locked/test1_locked_fold.txt'),
- test('none','clock','Re-runs of published listening studies','Voices resynthesised with shifted pitch and resonance, checked for direction only.','Not run yet.',''),
- test('priv','lock','Trans and non-binary speakers (PTMV)','20 speakers, group totals only.','Run once. The dataset’s terms ask for no conclusions about the speakers, so its results are not shown here.','')];
-const stat={done:['ok','circle-check','Scored once'],part:['warn','flask-conical','Partly supports'],none:['','clock','Not run yet'],priv:['','lock','Group totals only']};
-const badge=s=>`<span class="badge ${stat[s][0]}">${icon(stat[s][1],12)}${stat[s][2]}</span>`;
-const maxn=Math.max(...bandRows.map(r=>r[1]));
+const pct=(c,v)=>(v-c.min)/(c.max-c.min)*100;
+const qcue=c=>{const l=pct(c,c.lo),h=pct(c,c.hi),v=Math.min(98,Math.max(2,pct(c,c.val)));
+ return `<li class="qcue" aria-labelledby="q-${c.id}"><div class="qh"><span class="ic">${icon(c.ic,20)}</span><div><h3 id="q-${c.id}">${c.name}${expBadge(c)}</h3><p>${c.what}</p><p>${c.same}</p></div></div>
+ <div class="qv"><div class="qnum"><b>${c.fmt(c.val)}</b><span>in this recording</span></div>
+  <div class="qrange" role="img" aria-label="Likely range ${c.fmt(c.lo)} to ${c.fmt(c.hi)}. This recording: ${c.fmt(c.val)}."><span class="rail"></span><span class="span" style="left:${l}%;width:${h-l}%"></span><span class="you" style="left:${v}%"></span><span class="lbl l" style="left:${l}%">${c.fmt(c.lo)}</span><span class="lbl r" style="right:${100-h}%">${c.fmt(c.hi)}</span></div>
+  <dl class="qfacts"><div><dt>Likely range</dt><dd>${c.fmt(c.lo)} to ${c.fmt(c.hi)}</dd></div><div><dt>Pull on the estimate</dt><dd>${PULL[c.pull]}</dd></div><div style="grid-column:1/-1"><dt>In this recording</dt><dd>${cueArrow(c)}${cueWords(c)}</dd></div></dl></div></li>`;};
 document.getElementById('w').innerHTML=`
 <div><a href="perception-result.html" class="row sm" style="gap:6px;min-height:44px">${icon('arrow-left',16)}Back to your result</a>
  <div class="pagehead" style="margin-top:var(--sp-1)"><div><div class="sub">Sat 12 Dec result · Model version 3 · fingerprint 4883abd3</div><h1>How this estimate was made</h1></div></div></div>
 
-<section class="card" aria-labelledby="c1"><div class="card-head"><span class="ico">${icon('list-checks',18)}</span><h2 id="c1">${less?'Why there is no estimate':'Which cues moved the estimate'}</h2></div>
+<section class="card" aria-labelledby="c1"><div class="card-head"><span class="ico">${icon('list-checks',18)}</span><h2 id="c1">${less?'Why there is no estimate':'The seven cues behind the estimate'}</h2></div>
 ${less?`<p class="sm muted" style="max-width:var(--measure)">The model also measures how typical a recording is for the reference voices. When it is unusual for every group the model knows, the model says “Less certain” and gives no estimate, so there are no cue effects to show.</p>
- <div class="cuelist" role="list" style="margin-top:var(--sp-3)"><div class="cuerow two" role="listitem"><div class="nm"><span class="ic">${icon('activity',18)}</span><div><b>Pitch movement</b><span class="xs">7.9 st</span></div></div><div class="w n">Wider than almost all reference voices</div></div>
- <div class="cuerow two" role="listitem"><div class="nm"><span class="ic">${icon('audio-lines',18)}</span><div><b>Pitch with resonance</b><span class="xs">193 Hz, 0.84</span></div></div><div class="w n">A combination few reference voices have</div></div></div>`
-:`<p class="sm muted" style="max-width:var(--measure);margin-bottom:var(--sp-3)">Each bar compares one cue with the middle point between the reference voices. The cues work together, so the bars do not add up to the answer. Cues without a number are still being tested and are not shown anywhere else in the app.</p>
- <div class="cuehead" aria-hidden="true"><span>Cue</span><span class="ends"><span>← male-sounding</span><span>female-sounding →</span></span><span>Effect</span></div>${cueRows()}`}
+ <div class="cuelist" role="list" style="margin-top:var(--sp-3)"><div class="cuerow two" role="listitem"><div class="nm"><span class="ic">${icon('activity',18)}</span><div><b>Pitch variation</b><span class="xs">7.9 st</span></div></div><div class="w n">Wider than almost all reference voices</div></div>
+ <div class="cuerow two" role="listitem"><div class="nm"><span class="ic">${icon('audio-lines',18)}</span><div><b>Pitch with resonance</b><span class="xs">193 Hz, 84 %</span></div></div><div class="w n">A combination few reference voices have</div></div></div>`
+:`<p class="sm muted" style="max-width:var(--measure)">The model reads these seven measurements from your recording and compares them with reference voices. Each is shown with its value, the range most reference voices fall in, and which way it pulls. The cues work together, so no single one decides the answer.</p>
+ <div class="note" style="margin:var(--sp-4) 0 var(--sp-5)" role="note">${icon('flask-conical',18)}<div><b>Experimental</b> <span>marks a cue whose repeatability, meaning how closely it repeats across recordings of the same voice, is still being tested. Its label may change when the test finishes.</span></div></div>
+ <ul class="qcues" aria-label="Cues">${PCUES.map(qcue).join('')}</ul>
+ <p class="xs muted" style="margin-top:var(--sp-4);max-width:var(--measure)">“Likely range” is where the middle 90 % of the model’s reference voices fall, male-labelled and female-labelled voices counted equally. The dark mark is this recording. Outside the range is not wrong; it only means fewer reference voices sound like that. Values here are examples.</p>`}
 </section>
 
 <section class="card" aria-labelledby="c2"><div class="card-head"><span class="ico">${icon('shield-check',18)}</span><h2 id="c2">Limits of this estimate</h2></div>
@@ -48,17 +42,8 @@ ${less?`<p class="sm muted" style="max-width:var(--measure)">The model also meas
 
 <section class="card" aria-labelledby="c3"><div class="card-head"><span class="ico">${icon('flask-conical',18)}</span><h2 id="c3">Evidence for this model version</h2></div>
  <div class="note test" role="note">${icon('flask-conical',18)}<div><b>Still being tested.</b> <span>${TEST_NOTE}</span></div></div>
- <p class="sm muted" style="max-width:var(--measure);margin:var(--sp-4) 0 var(--sp-3)">Every test below was written down before it was run and scored once. The labels come from the datasets (what each speaker reported or how the dataset was collected). They are not listener judgements.</p>
- <h3 style="font-size:var(--fs-md);margin-bottom:var(--sp-2)">What happened to the 1,254 held-out voices, by band</h3>
- <table class="ev tbl bandtbl"><thead><tr><th scope="col">Band the model gave</th><th scope="col" class="num-r">Voices</th><th scope="col">Labelled female</th><th scope="col" style="width:30%"><span class="vh">Share</span></th></tr></thead><tbody>
- ${bandRows.map(r=>`<tr><th scope="row" style="text-align:left;font-weight:var(--fw-medium);color:var(--text);font-size:var(--fs-sm);padding:var(--sp-3) var(--sp-3) var(--sp-3) 0;border-top:1px solid var(--border)">${BANDS[r[0]-1].title}</th><td class="num-r">${r[1]}</td><td>${r[2]} of ${r[1]}</td><td><span class="bar" aria-hidden="true"><i style="width:${r[2]/r[1]*100}%"></i></span></td></tr>`).join('')}</tbody></table>
- <div class="evcards" role="list" aria-label="Held-out voices by band">${bandRows.map(r=>`<div class="evc" role="listitem"><b>${BANDS[r[0]-1].title}</b><span>${r[1]} voices · ${r[2]} labelled female</span><span class="bar bandtbl" aria-hidden="true" style="display:block;height:8px;border-radius:999px;background:var(--surface-2);overflow:hidden"><i style="display:block;height:100%;width:${r[2]/r[1]*100}%;background:var(--accent-data)"></i></span></div>`).join('')}</div>
- <p class="xs muted" style="margin-top:var(--sp-2)">The two end bands held up. The three middle bands held only 58 voices, too few to say much, and their labels did not line up as neatly: 14 of the 17 voices in “Could be heard either way” were labelled male. That is why the middle carries a caution.</p>
- <h3 style="font-size:var(--fs-md);margin:var(--sp-5) 0 var(--sp-1)">All tests</h3>
- <div class="evcards" role="list">${T.map(t=>`<div class="evc" role="listitem" style="gap:var(--sp-1)"><div class="row" style="gap:var(--sp-2);flex-wrap:wrap"><b>${t.name}</b>${badge(t.st)}</div><span class="muted">${t.what}</span><span>${t.res}</span>${t.link?ext(t.link,'Read the results'):''}</div>`).join('')}</div>
- <table class="ev tbl" style="margin-top:0"><thead class="vh"><tr><th>Test</th><th>What</th><th>Result</th></tr></thead><tbody>${T.map(t=>`<tr><td style="width:24%"><b>${t.name}</b><div style="margin-top:6px">${badge(t.st)}</div></td><td style="width:28%" class="muted">${t.what}</td><td>${t.res}${t.link?`<div style="margin-top:var(--sp-2)">${ext(t.link,'Read the results')}</div>`:''}</td></tr>`).join('')}</tbody></table>
- <div class="row" style="gap:var(--sp-3);flex-wrap:wrap;margin-top:var(--sp-4)"><a class="btn btn-secondary" href="${REPO}bench/PREREGISTRATION_M3_DRAFT.md">${icon('file-text',18)}Read what was registered in advance${icon('external-link',14)}</a><span class="xs muted">Opens GitHub in a new tab. Nothing about you is sent.</span></div>
-</section>
+ <p class="sm muted" style="max-width:var(--measure);margin:var(--sp-4) 0 var(--sp-3)">Every test was written down before it was run and scored once. On 1,254 held-out reference voices the model separated the labelled female and male voices very well (AUC 0.993). The middle bands were the least reliable: only 58 of the 1,254 voices fell in the three middle bands. The full tables are on one page inside the app, and nothing on it opens another site.</p>
+ <a class="btn btn-secondary" href="perception-evidence.html">${icon('table-2',18)}Open the evidence tables</a></section>
 
 <section class="card row" style="gap:var(--sp-4);flex-wrap:wrap" aria-label="Turn the estimate off"><span class="muted">${icon('eye-off',20)}</span><div style="flex:1;min-width:220px"><b>Not useful to you?</b><div class="sm muted">Hide the estimate for good. Everything else in the app keeps working.</div></div><button class="btn btn-secondary">${icon('eye-off',18)}Hide for good…</button></section>`;
 </script></body></html>

@@ -61,3 +61,39 @@ Automated: axe-core 4 (wcag2a, wcag2aa, wcag21aa, best-practice) over every page
 - **Cue effect sizes ("a lot / some / a little") need a rule** derived on dev data before build: how the leave-one-cue-out change in log odds maps to the three steps. Not designed here.
 - **Resonance 0.84 with 193 Hz in the less-certain example is invented** to show a typicality failure; the real list comes from per-cue typicality in `bench/m3`.
 - Dark mode was drawn for the Result states, live pitch and one drill; the other states use the same tokens.
+
+---
+
+## Round 2 (2026-12-17): wording B, quantified cues, in-app evidence, no live resonance
+
+Supersedes the earlier text where they differ: wording is masculine/feminine (no alternative A); the evidence page has no outbound links and lives at `perception-evidence`; the seven cues carry values, ranges and pull (no "no number yet"); live resonance is not drawn anywhere (the "later" tiles are gone); the resonance drill has two words (heed, who'd). Changed files: `perception-why`, `perception-bands`, `practice`, `practice-live`, `drill`, `assets/perception.js|css`, `assets/practice.css`, `render.cjs`; new `perception-evidence`.
+
+### Pass 1: design critique (round 2 renders)
+
+| Finding | Severity | Change made |
+|---|---|---|
+| Cue rows on the Result card read "0.99" for resonance while the cue page says 99 % | yellow | Card rows now use the same formatter as the cue page; the cue page says "0.99 there, 99 % here" and the mismatch with the tile is flagged to the owner |
+| Upper pitch said 252 Hz on the card but the tile says "highest 10% above 263 Hz" | yellow | Both 263 Hz |
+| "Likely range" appears as a bar and again as text | green | Kept on purpose: the bar is a picture for sighted users, the text is what screen readers read; low cost |
+| Evidence tables would not fit a phone | yellow | Tables become labelled stacked rows below 640 px (no sideways scrolling) |
+| Old evidence page said the listening-study re-runs were "not run yet" | red | Corrected from `test4_perception.txt`: reported as direction-only results |
+| An inference I wrote about EARS middle-band voices went beyond the table | red | Removed; the sentence now states only the counts (10 of 103 in the middle bands, all labelled female) |
+| Hierarchy | ok | Why page: cues first, limits, evidence summary with one button, hide. Evidence page: reading guide first, then tables from the strongest evidence to the weakest. One filled button at most |
+
+### Pass 2: accessibility review (WCAG 2.1 AA)
+
+Automated: axe-core 4 (wcag2a, wcag2aa, wcag21aa, best-practice) over every perception, practice and drill page and state, light and dark where drawn, 1440 and 390: 78 scans, 0 violations.
+
+| Check | Result |
+|---|---|
+| Contrast | Only existing tokens. The Experimental badge is accent on accent-soft (4.7:1 light). The likely-range bar and mark are decoration with the values as text beside them (and in the `aria-label`) |
+| Colour alone | Never. The range bar has its numbers as labels; pull and effect are words with an arrow; Experimental is a word and an icon |
+| Tables | Real tables with column headers and row headers (`scope`); the phone layout keeps the header text with each value ("Voices: 834") |
+| Screen readers | Each cue is a list item labelled by its heading; the bar is `role=img` with the range and value as a sentence |
+| Targets, keyboard, motion | Unchanged from round 1 (no new controls except one link button) |
+
+### Not fixed (and why)
+- **Which cues are Experimental, and the final label**, depend on the repeatability test now running. The slot and wording of its explanation are drawn; the choice of five cues in the drawing is a placeholder.
+- **Likely ranges come from the fitted model**, not raw data histograms. If the owner wants observed ranges, they need a new pass over the cue tables.
+- **Sample values** (for example 5.2 kHz, +0.06) are illustrative.
+- **The dedicated "effect size" rule** (a lot / some / a little) is still to be derived on dev data before build, as in round 1.

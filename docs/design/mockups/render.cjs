@@ -56,9 +56,9 @@ variants.push(
 pages.push('privacy');
 dark.push('privacy');
 // Perception estimate and practice round (M3c and M4c, 2026-12-17). Review index: docs/design/m3c-m4c-review-1.md.
-const m3Pages = ['perception-result', 'perception-why', 'perception-settings', 'perception-bands', 'practice', 'practice-live', 'drill'];
+const m3Pages = ['perception-result', 'perception-why', 'perception-evidence', 'perception-settings', 'perception-bands', 'practice', 'practice-live', 'drill'];
 pages.push(...m3Pages);
-dark.push('perception-result', 'perception-why', 'practice-live', 'drill');
+dark.push('perception-result', 'perception-why', 'perception-evidence', 'practice-live', 'drill');
 variants.push(
   ['perception-result', 'b=1', 'perception-result-b1', [1440, 390]],
   ['perception-result', 'b=2', 'perception-result-b2', [1440]],
@@ -72,6 +72,7 @@ variants.push(
   ['perception-result', 's=hide-dialog', 'perception-result-hide-dialog', [1440, 390], 'viewport'],
   ['perception-result', 'menu=1', 'perception-result-menu', [1440], 'viewport'],
   ['perception-why', 's=less', 'perception-why-less', [1440]],
+  ['perception-why', 'exp=none', 'perception-why-noexp', [1440]],
   ['perception-settings', 's=off', 'perception-settings-off', [1440, 390]],
   ['practice-live', 's=ready', 'practice-live-ready', [1440, 390]],
   ['practice-live', 's=uncertain', 'practice-live-uncertain', [1440, 390]],
