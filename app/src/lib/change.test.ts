@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { direction, logSe, reliableChange, SDC_SCALE_REL } from './change';
+import {
+  direction,
+  logSe,
+  reliableChange,
+  SDC_F0_REL,
+  SDC_SCALE_REL,
+  setupOf,
+} from './change';
 
 const rd = (value: number, lo: number, hi: number) => ({
   value,
@@ -65,5 +72,70 @@ describe('reliableChange', () => {
     ).toBe(false);
     expect(reliableChange(rd(0, 0, 1), rd(2, 1.9, 2.1), 0.05)).toBeNull();
     expect(reliableChange(rd(1, 0.9, 1.1), rd(NaN, 1, 2), 0.05)).toBeNull();
+  });
+});
+
+describe('registered thresholds (docs/research/pitch-sdc-locked-results.md)', () => {
+  it('resonance 7.6%, pitch 3.8 st', () => {
+    expect(SDC_SCALE_REL).toBe(0.076);
+    expect(12 * Math.log2(1 + SDC_F0_REL)).toBeCloseTo(3.8, 10);
+    expect(SDC_F0_REL).toBeCloseTo(0.2454, 4);
+  });
+  it('a 5% resonance change is no longer reliable, a 10% one is', () => {
+    const a = rd(1, 0.99, 1.01);
+    expect(reliableChange(a, rd(1.05, 1.04, 1.06), SDC_SCALE_REL)!.reliable).toBe(false);
+    expect(reliableChange(a, rd(1.1, 1.09, 1.11), SDC_SCALE_REL)!.reliable).toBe(true);
+  });
+  it('pitch: 2 st is not reliable, 5 st is (tight ranges)', () => {
+    const f = (hz: number) => rd(hz, hz * 0.99, hz * 1.01);
+    expect(reliableChange(f(200), f(200 * 2 ** (2 / 12)), SDC_F0_REL)!.reliable).toBe(false);
+    const up = reliableChange(f(200), f(200 * 2 ** (5 / 12)), SDC_F0_REL)!;
+    expect(up.reliable).toBe(true);
+    expect(direction(up)).toBe('up');
+  });
+  it('pitch uses the larger of its range and 3.8 st', () => {
+    const wide = (hz: number) => rd(hz, hz * 0.8, hz * 1.25);
+    const c = reliableChange(wide(200), wide(200 * 2 ** (5 / 12)), SDC_F0_REL)!;
+    expect(c.threshold).toBeGreaterThan(Math.log1p(SDC_F0_REL));
+    expect(c.reliable).toBe(false);
+  });
+});
+
+describe('different microphone or setup', () => {
+  const mic = (id: string, rate = 48000, ua = 'ua') =>
+    setupOf({
+      source: 'microphone',
+      device: { userAgent: ua, settings: { deviceId: id }, sampleRate: rate },
+    });
+  it('the same device, rate and browser give the same key; a change in any of them does not', () => {
+    expect(mic('a')).toBe(mic('a'));
+    expect(mic('a')).not.toBe(mic('b'));
+    expect(mic('a')).not.toBe(mic('a', 44100));
+    expect(mic('a')).not.toBe(mic('a', 48000, 'other'));
+  });
+  it('the label is used when there is no device id; a file is never a microphone session', () => {
+    const lab = (l: string) =>
+      setupOf({ source: 'microphone', device: { userAgent: 'u', label: l, sampleRate: 48000 } });
+    expect(lab('USB')).not.toBe(lab('Built-in'));
+    const file = setupOf({ source: 'file', device: { userAgent: 'u', sampleRate: 48000 } });
+    expect(file).not.toBe(lab(''));
+  });
+  it('a large change across two setups is not comparable and makes no claim, for resonance and pitch', () => {
+    const a = { ...rd(1.0, 0.99, 1.01), setup: mic('a') };
+    const b = { ...rd(1.3, 1.29, 1.31), setup: mic('b') };
+    const c = reliableChange(a, b, SDC_SCALE_REL)!;
+    expect(c.comparable).toBe(false);
+    expect(c.reliable).toBe(false);
+    expect(direction(c)).toBe('none');
+    const p = reliableChange(
+      { ...rd(200, 198, 202), setup: mic('a') },
+      { ...rd(300, 297, 303), setup: mic('b') },
+      SDC_F0_REL,
+    )!;
+    expect(p.comparable).toBe(false);
+    expect(p.reliable).toBe(false);
+    const same = reliableChange({ ...a }, { ...b, setup: mic('a') }, SDC_SCALE_REL)!;
+    expect(same.comparable).toBe(true);
+    expect(same.reliable).toBe(true);
   });
 });

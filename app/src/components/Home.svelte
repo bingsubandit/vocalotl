@@ -91,8 +91,8 @@
     const r = Number(v.toFixed(digits));
     return `${r > 0 ? '+' : r < 0 ? '−' : ''}${Math.abs(r).toFixed(digits)}`;
   };
-  // Pitch since the first session, as a plain difference (no reliability claim: the pitch has no calibrated
-  // day-to-day limit yet, lib/change.ts SDC_F0_REL).
+  // Pitch since the first session, as a plain difference (its reliable-change verdict, lib/change.ts SDC_F0_REL, has no
+  // approved slot in the mockups yet).
   const pitch = $derived.by(() => {
     if (!sum?.change) return null;
     const a = cues(sum.first).f0MedianHz;

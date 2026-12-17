@@ -73,7 +73,7 @@ describe('Progress page', () => {
     expect(res.every((g) => !('flag' in g.dataset))).toBe(true);
     expect(screen.getByTestId('target-scale')).toBeInTheDocument();
     expect(screen.queryByTestId('target-pitch')).toBeNull();
-    // 1.0 -> 1.14 is a 14% rise, above both the noise and the 5.08% SDC
+    // 1.0 -> 1.14 is a 14% rise, above both the noise and the 7.6% SDC
     expect(screen.getByTestId('trend-scale')).toHaveTextContent(
       'Resonance: clear change, 14% higher',
     );
