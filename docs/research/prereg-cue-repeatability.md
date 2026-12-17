@@ -62,3 +62,20 @@ Aggregates only in `docs/research/cue-repeatability-results.md`, same table form
 
 ## Threats
 As the parent registration (sessions are not days, devices unknown, sentences differ between sessions, 12 pooled clips, volunteers not training their voices). In addition: the cues are not independent of F0 (F2 and the /s/ peak shift with vocal tract and microphone); the F0 SD and the vowel spread are computed from a pooled 60 s that contains artificial 0.5 s gaps; usable limits for the /s/ and vowel cues are provisional until the amendment.
+
+## Amendment 1 (2026-12-17, end of the explore phase, before confirm is scored)
+
+Data: the 19 dev session files of the re-run with dsp commit fd837ef, 2,068 session lines, all with `version.git` fd837ef, for 518 speakers (122 F, 396 M). One line (status not ok) has no `cues` block and carries none of the five keys; every other line carries all five (null where not computable). Nothing is re-extracted. Code: `bench/cue_repeatability.py` (commit of this branch before this amendment; synthetic test `bench/test_cue_repeatability.py`), run once on explore (24 F, 79 M speakers by the hash rule). Nothing of the locked sets was read.
+
+Explore result (aggregates; tables in `docs/research/cue-repeatability-results.md`). F has 24 explore speakers, so it is not scorable on explore (the rule applies to confirm). M within-sex ICC: F0 p90 0.69, F0 SD 0.62, normalised F2 0.68, /s/ peak 0.60, vowel spread 0.51; F: 0.68, 0.26, 0.72, 0.59, 0.45. No cue met the criterion on explore in M.
+
+Changes:
+1. **Usable limits frozen unchanged**: `bench/cue_repeatability_limits.json`: 200 uncensored F0 frames, 8 /s/ tokens, 5 vowel categories. Suppressed shares on explore: 0% for both F0 cues and normalised F2; /s/ peak 1 of 237 M sessions; vowel spread 2 of 65 F and 13 of 237 M sessions.
+2. **Final predictions for confirm** (set from explore; they replace the priors above for scoring):
+   - at most one cue meets the criterion in both sexes; normalised F2 is the only candidate (explore ICC 0.72 F, 0.68 M, lower bound in M 0.58, SDC/range 0.64 to 0.71);
+   - F0 p90 fails (SDC/range above 0.70 in M); F0 SD fails (F ICC below 0.5); /s/ peak fails; vowel spread fails (SDC/range above 0.9);
+   - within-sex ICC on confirm within 0.15 of the explore value in M for every cue;
+   - SDC: F0 p90 4-6.5 st, F0 SD 1.8-2.5 st, normalised F2 0.065-0.095, /s/ peak 0.19-0.28 ln Hz (about 1,100-1,500 Hz), vowel spread 0.10-0.13;
+   - suppressed share below 10% for every cue and sex;
+   - device-change pairs fewer than 60 per sex, so "not tested".
+Nothing else in the registration changes.
