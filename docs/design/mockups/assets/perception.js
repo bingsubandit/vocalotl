@@ -17,20 +17,21 @@ window.BANDS=[
 // -1 toward masculine, 0 no consistent direction. eff/mag: effect in THIS recording (+1 toward feminine, -1 toward masculine, 0 little; mag 1..3).
 // exp: the "Experimental" badge slot (repeatability under test; which cues carry it, and its final label, follow the test outcome: placeholder).
 window.PCUES=[
- {id:'f0', name:'Pitch (median)',     ic:'audio-lines',    val:193,  fmt:v=>v+' Hz',            lo:96,  hi:236, min:70,  max:330, pull:+1, eff:+1,mag:3, exp:false,
+ {id:'f0', noise:'3.8 st', name:'Pitch (median)',     ic:'audio-lines',    val:193,  fmt:v=>v+' Hz',            lo:96,  hi:236, min:70,  max:330, pull:+1, eff:+1,mag:3, exp:false,
   what:'The middle pitch of your voiced speech, in hertz. Higher pitch is heard as more feminine on average.', same:'Same measure as the Pitch tile above.'},
- {id:'p90',name:'Upper pitch range',  ic:'trending-up',    val:263,  fmt:v=>v+' Hz',            lo:118, hi:314, min:80,  max:400, pull:+1, eff:+1,mag:2, exp:true,
+ {id:'p90', noise:'6.8 st',name:'Upper pitch range',  ic:'trending-up',    val:263,  fmt:v=>v+' Hz',            lo:118, hi:314, min:80,  max:400, pull:+1, eff:+1,mag:2, exp:true,
   what:'The pitch your voice reaches in its highest 10%, in hertz. It shows how far up you go when you speak with emphasis.', same:'Same measure as “highest 10% above” in the Pitch tile.'},
- {id:'var',name:'Pitch variation',    ic:'activity',       val:3.1,  fmt:v=>v.toFixed(1)+' st', lo:1.7, hi:5.5, min:0,   max:8,   pull:0,  eff:+1,mag:1, exp:true,
+ {id:'var', noise:'2.6 st',name:'Pitch variation',    ic:'activity',       val:3.1,  fmt:v=>v.toFixed(1)+' st', lo:1.7, hi:5.5, min:0,   max:8,   pull:0,  eff:+1,mag:1, exp:true,
   what:'How much your pitch moves up and down while you speak, in semitones. Livelier speech has a larger number.', same:'A measure the app already reports with your pitch.'},
- {id:'sc', name:'Resonance',          ic:'waves',          val:99,   fmt:v=>v+' %',             lo:87,  hi:115, min:80,  max:125, pull:+1, eff:0, mag:0, exp:false,
+ {id:'sc', noise:'7.6 %', name:'Resonance',          ic:'waves',          val:99,   fmt:v=>v+' %',             lo:87,  hi:115, min:80,  max:125, pull:+1, eff:0, mag:0, exp:false,
   what:'How small or large your vocal tract sounds, from the vowels. 100 % is the reference voice. A higher number means a shorter tract, which is heard as brighter.', same:'The same measure as the Resonance tile above (0.99 there; 99 % here).'},
- {id:'f2', name:'Vowel brightness',   ic:'scan-search',    val:0.06, fmt:v=>(v>=0?'+':'−')+Math.abs(v).toFixed(2), lo:-0.15, hi:0.14, min:-0.25, max:0.25, pull:+1, eff:+1,mag:1, exp:true,
+ {id:'f2', noise:'0.11 (about 11 %)', name:'Vowel brightness',   ic:'scan-search',    val:0.06, fmt:v=>(v>=0?'+':'−')+Math.abs(v).toFixed(2), lo:-0.15, hi:0.14, min:-0.25, max:0.25, pull:+1, eff:+1,mag:1, exp:true,
   what:'How high the second formant sits in your vowels, compared with a reference voice saying the same vowels (0 = the reference). Brighter, more forward vowels are a positive number.', same:'Not shown anywhere else in the app.'},
- {id:'sp', name:'“s” brightness',     ic:'audio-waveform', val:5.2,  fmt:v=>v.toFixed(1)+' kHz',lo:4.1, hi:6.8, min:3,   max:8,   pull:+1, eff:-1,mag:1, exp:true,
+ {id:'sp', noise:'×/÷ 1.24 (about 1,200 Hz)', name:'“s” brightness',     ic:'audio-waveform', val:5.2,  fmt:v=>v.toFixed(1)+' kHz',lo:4.1, hi:6.8, min:3,   max:8,   pull:+1, eff:-1,mag:1, exp:true,
   what:'The pitch of the hiss in your “s” sounds, where the sound is loudest, in kilohertz. A higher, sharper “s” is heard as more feminine.', same:'Not shown anywhere else in the app.'},
- {id:'vd', name:'Vowel spread',       ic:'move-horizontal',val:0.37, fmt:v=>v.toFixed(2),       lo:0.29,hi:0.45,min:0.2, max:0.55,pull:+1, eff:0, mag:0, exp:true,
+ {id:'vd', noise:'0.14', name:'Vowel spread',       ic:'move-horizontal',val:0.37, fmt:v=>v.toFixed(2),       lo:0.29,hi:0.45,min:0.2, max:0.55,pull:+1, eff:0, mag:0, exp:true,
   what:'How far apart your vowels are from each other in the mouth. Clearer, more distinct vowels give a larger number. It is a weak cue, and it hardly depends on voice size.', same:'Not shown anywhere else in the app.'}];
+if(Q.get('m')==='1'){const v=PCUES.find(c=>c.id==='vd');v.missing=true;v.why='Too few different vowels were clear enough in this recording (at least 5 are needed). This can happen in up to about 1 in 7 recordings.';}
 if(Q.get('exp')==='none')PCUES.forEach(c=>c.exp=false);
 if(Q.get('exp')==='all')PCUES.forEach(c=>c.exp=true);
 window.PULL={'1':'Higher values pull toward feminine','-1':'Higher values pull toward masculine','0':'No steady direction on its own'};
@@ -45,7 +46,7 @@ window.stepsHtml=function(k,opts){opts=opts||{};const none=!k;
 
 // Cue list (diverging bars). opts.max limits the rows (card shows 3, detail page all 7).
 window.cueRows=function(max,only){const list=(only||PCUES).slice();
- const sorted=list.sort((a,b)=>(b.mag-a.mag));const rows=max?sorted.slice(0,max):list;
+ const sorted=list.filter(c=>!c.missing).sort((a,b)=>(b.mag-a.mag));const rows=max?sorted.slice(0,max):sorted;
  const bar=c=>{const w=c.mag*15;return `<div class="div" aria-hidden="true">${c.eff===0?'<span class="dot"></span>':`<span class="f ${c.eff>0?'r':'l'}" style="width:${w}%"></span>`}</div>`;};
  return `<div class="cuelist" role="list">${rows.map(c=>`<div class="cuerow" role="listitem"><div class="nm"><span class="ic">${icon(c.ic,18)}</span><div><b>${c.name}</b><span class="xs">${c.fmt(c.val)}${c.exp?' · experimental':''}</span></div></div>${bar(c)}<div class="w ${c.eff===0?'n':''}">${cueArrow(c)}${cueWords(c)}</div></div>`).join('')}</div>`;};
 
@@ -68,6 +69,7 @@ window.percCard=function(state,k,o){o=o||{};k=k||4;
   <div class="col" style="gap:var(--sp-2)">${stepsHtml(k)}</div>
   <p class="sm">${LIMIT_NOTE}</p>
   <div><div class="label sm muted" style="font-weight:var(--fw-semibold);text-transform:uppercase;letter-spacing:.06em;margin-bottom:var(--sp-1)">What moved it most</div>${cueRows(3)}</div>
+  ${PCUES.some(c=>c.missing)?`<div class="note" role="note">${icon('info',18)}<div>${PCUES.filter(c=>c.missing).map(c=>c.name).join(', ')} could not be measured in this recording. The estimate uses the other cues.</div></div>`:''}
   ${foot}
   <div class="row" style="gap:var(--sp-3);flex-wrap:wrap"><a href="perception-why.html" class="btn btn-secondary">${icon('list-checks',18)}All cues, limits and evidence</a><span class="xs muted">It never changes your goal or progress.</span></div></section>`;}
  if(state==='less')return `<section class="card perc" aria-labelledby="ph">${head(o.menu)}

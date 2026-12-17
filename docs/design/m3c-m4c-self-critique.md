@@ -82,7 +82,7 @@ Supersedes the earlier text where they differ: wording is masculine/feminine (no
 
 ### Pass 2: accessibility review (WCAG 2.1 AA)
 
-Automated: axe-core 4 (wcag2a, wcag2aa, wcag21aa, best-practice) over every perception, practice and drill page and state, light and dark where drawn, 1440 and 390: 78 scans, 0 violations.
+Automated: axe-core 4 (wcag2a, wcag2aa, wcag21aa, best-practice) over every perception, practice and drill page and state, light and dark where drawn, 1440 and 390: after a second pass (noise bands and the not-measured state; one `definition-list` violation found and fixed) 82 scans, 0 violations.
 
 | Check | Result |
 |---|---|
@@ -93,7 +93,8 @@ Automated: axe-core 4 (wcag2a, wcag2aa, wcag21aa, best-practice) over every perc
 | Targets, keyboard, motion | Unchanged from round 1 (no new controls except one link button) |
 
 ### Not fixed (and why)
-- **Which cues are Experimental, and the final label**, depend on the repeatability test now running. The slot and wording of its explanation are drawn; the choice of five cues in the drawing is a placeholder.
+- **Noise bands and Experimental badges** now come from the scored repeatability test (all five cues failed). The Experimental label's wording is mine and can change.
+- **"Not measured" state** is drawn for vowel spread only (`?m=1`); the same layout would serve "s" brightness.
 - **Likely ranges come from the fitted model**, not raw data histograms. If the owner wants observed ranges, they need a new pass over the cue tables.
 - **Sample values** (for example 5.2 kHz, +0.06) are illustrative.
 - **The dedicated "effect size" rule** (a lot / some / a little) is still to be derived on dev data before build, as in round 1.

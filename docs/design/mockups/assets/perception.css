@@ -141,3 +141,4 @@
 }
 .evh{font-size:var(--fs-md);margin:var(--sp-5) 0 var(--sp-2)}
 .evh:first-of-type{margin-top:var(--sp-4)}
+.qcue .qnum.miss b{font-family:var(--font-sans);font-size:var(--fs-lg);color:var(--text-muted);font-weight:var(--fw-semibold)}

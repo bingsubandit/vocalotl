@@ -72,6 +72,8 @@ variants.push(
   ['perception-result', 's=hide-dialog', 'perception-result-hide-dialog', [1440, 390], 'viewport'],
   ['perception-result', 'menu=1', 'perception-result-menu', [1440], 'viewport'],
   ['perception-why', 's=less', 'perception-why-less', [1440]],
+  ['perception-why', 'm=1', 'perception-why-missing', [1440, 390]],
+  ['perception-result', 'm=1', 'perception-result-missing', [1440, 390]],
   ['perception-why', 'exp=none', 'perception-why-noexp', [1440]],
   ['perception-settings', 's=off', 'perception-settings-off', [1440, 390]],
   ['practice-live', 's=ready', 'practice-live-ready', [1440, 390]],
