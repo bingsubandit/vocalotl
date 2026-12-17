@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="../tokens.css"><link rel="stylesheet" href="assets/ui.css">
-<script src="assets/icons.js"></script><script src="assets/shell.js"></script><script src="assets/reference-sample.js"></script><script src="assets/charts.js"></script>
+<script src="assets/icons.js"></script><script src="assets/shell.js"></script><script src="assets/reference-sample.js"></script><script src="assets/charts.js"></script><link rel="stylesheet" href="assets/claims.css"><script src="assets/claims-icons.js"></script><script src="assets/claims.js"></script>
 <title>Progress (vocalotl mockup)</title>
 <style>
 .trends{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-4)}
@@ -28,14 +28,16 @@
 <div class="pagehead"><h1>Progress</h1><span class="sub">7 sessions since 18 Oct</span><span class="spacer"></span>
  <div class="seg" role="group" aria-label="Time range"><button aria-pressed="false">1M</button><button aria-pressed="true">3M</button><button aria-pressed="false">All</button></div>
  <button class="btn btn-secondary" data-i="target" data-s="18">Targets</button></div>
-<div class="trends">
+<div class="trends" id="tr">
  <div class="card tcard"><span class="ic flat" data-i="move-up-right"></span><div><b>Pitch: +25 Hz since you started</b><div class="sm muted">168 → 193 Hz (+2.4 semitones)<span class="hide-sm">. A plain difference: pitch has no measurement-noise check yet</span>.</div></div></div>
  <div class="card tcard"><span class="ic flat" data-i="equal"></span><div><b>Resonance: no clear change yet</b><div class="sm muted">0.94 → 0.99<span class="hide-sm">. Still within measurement noise; keep recording</span>.</div></div></div>
 </div>
+<div id="cn"></div>
 <section class="card chartcard" aria-labelledby="c1"><div class="card-head"><span class="ico" data-i="audio-lines" data-s="16"></span><h2 id="c1">Pitch</h2><span class="xs muted">Hz, median per session</span></div><div class="chart" id="p1"></div>
  <div class="ctip" id="tip" style="display:none"></div></section>
 <section class="card chartcard" aria-labelledby="c2"><div class="card-head"><span class="ico" data-i="waves" data-s="16"></span><h2 id="c2">Resonance</h2><span class="xs muted">scale</span></div><div class="chart" id="p2"></div></section>
 <div class="legend"><span><svg width="18" height="14"><rect x="5" y="0" width="8" height="14" rx="4" fill="var(--accent-data)" fill-opacity=".28"/><circle cx="9" cy="7" r="4" fill="var(--accent-data)"/></svg>Session, 95% range</span><span><svg width="22" height="6"><line x1="0" x2="22" y1="3" y2="3" stroke="var(--text-muted)" stroke-dasharray="6 4"/></svg>Start</span><span><svg width="18" height="12"><rect width="18" height="12" rx="2" fill="var(--accent-soft)" stroke="var(--accent-data)" stroke-dasharray="2 2"/></svg>Target</span><span><svg width="14" height="14"><circle cx="7" cy="7" r="5" fill="none" stroke="var(--accent-data)" stroke-width="2"/></svg>Pitch 2+ semitones above start: resonance reads slightly high</span><span><span class="mk f"></span><span class="mk m"></span>&nbsp;Typical female / male range</span></div>
+<div id="vqp" style="display:flex;flex-direction:column;gap:var(--sp-4)"></div>
 <div class="lower">
  <section class="card" aria-labelledby="cal"><div class="card-head"><span class="ico" data-i="calendar" data-s="18"></span><h2 id="cal">When you recorded</h2></div><div class="calwrap"><div id="calg"></div></div></section>
  <section class="card sess" aria-labelledby="sl" style="position:relative;padding:var(--sp-3) var(--sp-3)"><div class="card-head" style="padding:var(--sp-2) var(--sp-3) 0"><span class="ico" data-i="list" data-s="18"></span><h2 id="sl">Sessions</h2></div><div class="list" id="rows"></div>
@@ -43,6 +45,8 @@
 </div>
 </div></main></div>
 <script>shell();
+if(CL.v){document.getElementById('tr').innerHTML=CL.progress();document.getElementById('cn').innerHTML=CL.claimNote()+CL.how();}
+if(CL.q){document.getElementById('vqp').innerHTML=VQ.progress(CL.q);}
 const Q=new URLSearchParams(location.search),HOV=Q.get('hover')==='1',desk=innerWidth>=640;
 if(Q.get('menu')==='1')document.getElementById('menu').style.display='block';
 const a=series(document.getElementById('p1'),{metric:'f0',target:[185,215],hoverIdx:HOV?5:null,h:innerWidth<640?200:230,aria:'Pitch over 7 sessions. Each point opens its session.'});
