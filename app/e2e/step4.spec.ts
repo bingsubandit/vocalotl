@@ -137,6 +137,7 @@ test('progress charts: points, target band, trend, tooltip, keyboard', async ({ 
 
   // hover shows the tooltip of the nearest session in the chart under the pointer
   const dots = page.getByTestId('pt-scale').locator('circle.dot');
+  await dots.nth(3).scrollIntoViewIfNeeded(); // the claim cards and "How we decide" push the chart down
   const box = (await dots.nth(3).boundingBox())!;
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await expect(page.getByTestId('tip-scale')).toContainText('108 %');
