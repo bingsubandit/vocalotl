@@ -21,3 +21,6 @@ These are layout fixes with no design choice in them; they are done at build tim
 
 ## Later, not in this round
 When perceived gender is measured (M3), it becomes one more part of a goal, with its own Keep / Raise / Lower / Target, and the starting points can aim at it. Other new measures (for example weight) are added the same way. The goal model is a list of parts, so this needs new rows, not a new layout.
+
+## Owner approval
+2026-12-18, "Approved": the round 2 mockups are approved for build, trimmed to the fewer-words rule ("Don't use too many words. Use visual cues."): one short line where a paragraph was, values shown with bars, ranges and icons, explanations behind a disclosure.
