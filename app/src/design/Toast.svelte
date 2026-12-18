@@ -10,6 +10,7 @@
     onaction,
     onclose,
     ms = 5000,
+    error = false,
   }: {
     message: string;
     icon?: Component<{ size?: number; 'aria-hidden'?: 'true' }>;
@@ -17,6 +18,8 @@
     onaction?: () => void;
     onclose?: () => void;
     ms?: number;
+    /** A failure: a red edge (the icon is the caller's, a circle-alert). */
+    error?: boolean;
   } = $props();
   let paused = $state(false);
   onMount(() => {
@@ -37,6 +40,7 @@
 
 <div
   class="toast"
+  class:error
   role="status"
   onmouseenter={() => (paused = true)}
   onmouseleave={() => (paused = false)}
@@ -64,6 +68,11 @@
     box-shadow: var(--elev-3);
     font-size: var(--fs-sm);
     animation: toast-in var(--dur-slow) var(--ease-standard);
+  }
+  .toast.error {
+    box-shadow:
+      inset 4px 0 0 var(--danger),
+      var(--elev-3);
   }
   .act {
     margin-left: var(--sp-4);

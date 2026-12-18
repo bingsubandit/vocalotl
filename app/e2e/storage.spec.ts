@@ -349,8 +349,8 @@ test.describe('status line on the result', () => {
     await expect(status(page)).toContainText(
       'Recording and results saved to this browser.',
     );
-    await expect(page.getByTestId('wave-time')).toContainText(
-      'from this browser',
+    await expect(page.getByTestId('wave-time')).not.toContainText(
+      'temporary copy',
     );
     await page.getByTestId('status-delete').click();
     const toast = page
@@ -404,8 +404,8 @@ test.describe('status line on the result', () => {
     await expect(status(page)).toContainText(
       'Recording saved to this browser.',
     );
-    await expect(page.getByTestId('wave-time')).toContainText(
-      'from this browser',
+    await expect(page.getByTestId('wave-time')).not.toContainText(
+      'temporary copy',
     );
     expect([await count(page, 'sessions'), await count(page, 'audio')]).toEqual(
       [1, 1],

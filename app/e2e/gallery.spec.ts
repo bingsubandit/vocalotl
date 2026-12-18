@@ -7,7 +7,7 @@ import { expect, test } from '@playwright/test';
 test('the sidebar background spans the whole page on a long page', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 500 });
   await page.goto('./#/gallery');
-  await expect(page.getByRole('heading', { level: 1 })).toBeVisible(); // the gallery loads on demand
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible({ timeout: 30_000 }); // the gallery loads on demand (the first dev-server compile is slow)
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
   const nav = await page.locator('.sidebar').boundingBox();
   expect(nav!.y).toBeCloseTo(0, 0);

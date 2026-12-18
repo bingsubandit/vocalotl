@@ -14,13 +14,11 @@
     type VqPoint,
   } from '../lib/voicequality';
   import Badge from '../design/Badge.svelte';
-  import VoiceQualityHow from './VoiceQualityHow.svelte';
   import Activity from '@lucide/svelte/icons/activity';
   import AudioLines from '@lucide/svelte/icons/audio-lines';
   import Equal from '@lucide/svelte/icons/equal';
   import FlaskConical from '@lucide/svelte/icons/flask-conical';
   import Hourglass from '@lucide/svelte/icons/hourglass';
-  import Info from '@lucide/svelte/icons/info';
   import Mic from '@lucide/svelte/icons/mic';
   import MoveDownRight from '@lucide/svelte/icons/move-down-right';
   import MoveUpRight from '@lucide/svelte/icons/move-up-right';
@@ -46,9 +44,10 @@
   const at = (m: VqMeasure) =>
     m.points.find((p) => p.id === session.id) as VqPoint;
 
-  let howOpen = $state(false);
   const pct = (x: number, span: number) =>
     50 + Math.max(-1, Math.min(1, x / span)) * 50;
+  // the shaded chance band around a plain reading: half-width as a share of the bar
+  const BAND_W = { weight: 40, breath: 40 } as const;
   const v1 = (x: number) => x.toFixed(1);
 </script>
 
@@ -112,20 +111,28 @@
           </div>
         </div>
       {:else if p.state === 'nobase' || p.inBaseline}
+        {@const bandW = BAND_W[r.kind]}
         <div class="meas">
           <span class="val num">{v1(p.value as number)} dB</span>
           {#if p.state === 'nobase'}
-            <span class="vqnum" data-testid="{id}-limit">{limitText(r.kind, p.f0Hz)}</span>
+            <div
+              class="trk"
+              role="img"
+              data-testid="{id}-limit"
+              aria-label="{r.name}: {v1(p.value as number)} decibels, {limitText(r.kind, p.f0Hz)}"
+            >
+              <div class="vqtrack" aria-hidden="true">
+                <div class="rail"></div>
+                <div class="band" style="left:{50 - bandW}%;width:{bandW * 2}%"></div>
+                <div class="dot in" style="left:50%"></div>
+              </div>
+            </div>
           {/if}
         </div>
       {/if}
     </div>
   {/each}
-  <button type="button" class="linkbtn how" onclick={() => (howOpen = true)}>
-    <Info size={14} aria-hidden="true" />How this is measured
-  </button>
 </section>
-<VoiceQualityHow bind:open={howOpen} />
 
 <style>
   .vq {
@@ -193,11 +200,6 @@
     flex: 1;
     min-width: 0;
   }
-  .vqnum {
-    font-size: var(--fs-sm);
-    color: var(--text-muted);
-    font-variant-numeric: tabular-nums;
-  }
   .vqtrack {
     position: relative;
     height: 36px;
@@ -255,27 +257,9 @@
     left: 50%;
     transform: translateX(-50%);
   }
-  .linkbtn {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--sp-2);
-    align-self: flex-start;
-    background: none;
-    border: 0;
-    padding: 0;
-    font: inherit;
-    font-size: var(--fs-sm);
-    color: var(--accent-link, var(--accent));
-    text-decoration: underline;
-    cursor: pointer;
-  }
   @media (max-width: 639px) {
     .val {
       min-width: 5.5rem;
-    }
-    .meas:has(.vqnum) {
-      flex-wrap: wrap;
-      gap: var(--sp-1) var(--sp-4);
     }
   }
 </style>

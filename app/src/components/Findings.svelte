@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Flag } from '../lib/quality';
-  let { flags }: { flags: Flag[] } = $props();
+  // `caveat`: the one place that says the checks are still being tested (the sound check result).
+  let { flags, caveat = false }: { flags: Flag[]; caveat?: boolean } = $props();
   const problems = $derived(flags.filter((f) => f.level === 'problem'));
   const notes = $derived(flags.filter((f) => f.level === 'note'));
 </script>
@@ -11,7 +12,7 @@
   <ul class="flags" data-testid="problems">
     {#each problems as f (f.id)}
       <li class="notice">
-        <strong><span aria-hidden="true">⚠ </span>{f.title}</strong>
+        <strong>{f.title}</strong>
         <p>{f.fix}</p>
         <details class="small">
           <summary>How this affects your numbers</summary>
@@ -28,7 +29,7 @@
     {/each}
   </ul>
 {/if}
-<p class="small muted">These checks are still being tested and may change.</p>
+{#if caveat}<p class="small muted">These checks are still being tested and may change.</p>{/if}
 
 <style>
   .flags {

@@ -1,4 +1,5 @@
 // Local storage of sessions in IndexedDB, with JSON export and import. Everything stays on this device.
+import { announceSessionsChanged } from './crosstab';
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
 import type { AnalysisResult } from './analysis';
 import type { CheckReport } from './dsp';
@@ -115,6 +116,7 @@ export async function withDb<T>(
 
 export async function saveSession(s: StoredRow) {
   await withDb((d) => d.put('sessions', s));
+  announceSessionsChanged();
 }
 /// Store one recording (16 kHz Int16), keyed by its session id.
 export async function saveAudio(id: string, pcm: Int16Array) {
@@ -144,6 +146,7 @@ export async function deleteSession(id: string) {
     tx.objectStore('audio').delete(id),
     tx.done,
   ]);
+  announceSessionsChanged();
 }
 
 /// Save a session with its recording. If the browser refuses the recording (quota), the session is saved without it;
@@ -166,6 +169,7 @@ export async function saveSessionWithAudio(
         tx.done,
       ]);
       void requestPersistence();
+      announceSessionsChanged();
       return { audioSaved: true };
     } catch {
       /* quota or a blocked store: keep the numbers without the recording */
@@ -207,6 +211,7 @@ export async function deleteAudio(id: string) {
   else if (s?.audio)
     await tx.objectStore('sessions').put({ ...s, audio: undefined });
   await Promise.all([tx.objectStore('audio').delete(id), tx.done]);
+  announceSessionsChanged();
 }
 
 /// Delete every recording; the sessions' numbers stay. Returns how many were deleted.
@@ -219,6 +224,7 @@ export async function deleteAllAudio(): Promise<number> {
     if (isRecordingOnly(s)) await store.delete(s.id);
     else if (s.audio) await store.put({ ...s, audio: undefined });
   await Promise.all([tx.objectStore('audio').clear(), tx.done]);
+  announceSessionsChanged();
   return n;
 }
 
@@ -437,5 +443,6 @@ export async function importSessions(
     await d.put('sessions', { ...s, audio: undefined });
     added++;
   }
+  announceSessionsChanged();
   return added;
 }

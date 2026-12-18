@@ -114,7 +114,6 @@
       <span class="bigico"><Ear size={32} aria-hidden="true" /></span>
       <div class="inv">
         <h2 id="ph">See how you may sound?</h2>
-        <p class="muted">Optional model estimate. Off any time.</p>
         <div class="acts">
           <Button variant="secondary" icon={Eye} onclick={() => setPerception('on')} data-testid="perception-show"
             >Show</Button
@@ -146,7 +145,6 @@
             </li>
           {/each}
         </ol>
-        <div class="ends" aria-hidden="true"><span>← masculine</span><span>feminine →</span></div>
       </div>
       <ul class="cuelist" aria-label="Cues that moved it most">
         {#each v.top as c (c.meta.id)}{@render cuerow(c)}{/each}
@@ -160,7 +158,7 @@
         <a class="btn secondary" href={whyHref} data-testid="perception-why"
           ><ListChecks size={18} aria-hidden="true" />Cues and evidence</a
         >
-        <span class="xs muted">An estimate of how it may sound. Not your gender.</span>
+        <span class="xs muted">Not your gender.</span>
       </div>
     {:else if v.kind === 'less'}
       <div class="lessrow">
@@ -317,9 +315,6 @@
     flex: 1;
     min-width: 0;
   }
-  .inv p {
-    margin: var(--sp-1) 0 0;
-  }
   .acts {
     display: flex;
     gap: var(--sp-2);
@@ -376,14 +371,6 @@
     .steps li[aria-current='true'] .sl {
       display: block;
     }
-  }
-  .ends {
-    display: flex;
-    justify-content: space-between;
-    margin-top: var(--sp-1);
-    font-size: var(--fs-xs);
-    color: var(--text-muted);
-    font-weight: var(--fw-semibold);
   }
   .cuelist {
     display: flex;

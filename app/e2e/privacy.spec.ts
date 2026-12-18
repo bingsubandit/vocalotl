@@ -260,6 +260,7 @@ test("reference clips: requested only after an explicit play, and the request ca
     .textContent())!.trim();
 
   const near = page.getByRole("region", { name: "Voices near you" });
+  await near.locator("summary").click(); // the list is a closed disclosure
   const buttons = near.getByRole("button", { name: /^Play voice/ });
   await expect(buttons).toHaveCount(5);
   await page.waitForTimeout(2000); // time for any prefetch to show itself
@@ -436,6 +437,7 @@ test("no Content-Security-Policy violation while recording, analysing, replaying
 
   // reference clip
   const near = page.getByRole("region", { name: "Voices near you" });
+  await near.locator("summary").click(); // the list is a closed disclosure
   await near.getByRole("button").nth(0).click();
   await expect(near.getByRole("button").nth(0)).toHaveAttribute(
     "data-state",

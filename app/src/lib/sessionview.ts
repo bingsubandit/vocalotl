@@ -54,7 +54,7 @@ export function checkTiles(r: AnalysisResult, noiseChecked = true): Tile[] {
       'Volume',
       st('level'),
       `${signed(level?.value ?? c?.peak_db ?? 0)} dB`,
-      `${signed(level?.value ?? c?.peak_db ?? 0)} dB, too quiet`,
+      `${signed(level?.value ?? c?.peak_db ?? 0)} dB`,
     ),
     tile(
       'clipping',
@@ -65,17 +65,17 @@ export function checkTiles(r: AnalysisResult, noiseChecked = true): Tile[] {
     ),
     tile(
       'noise',
-      'Background noise',
+      'Noise',
       noiseChecked ? st('noise') : undefined,
-      `Voice ${Math.round(c?.snr_db ?? 0)} dB louder than noise`,
-      `Voice ${Math.round(c?.snr_db ?? 0)} dB louder than noise`,
+      `${Math.round(c?.snr_db ?? 0)} dB`,
+      `${Math.round(c?.snr_db ?? 0)} dB`,
     ),
-    tile('gate', 'Quiet sound cut off', gateStatus, 'off', 'on'),
-    tile('agc', 'Automatic volume', st('agc-release'), 'off', 'on'),
+    tile('gate', 'Sound cut off', gateStatus, 'off', 'on'),
+    tile('agc', 'Auto volume', st('agc-release'), 'off', 'on'),
     tile('band', 'High sounds', st('bandlimit'), 'present', 'missing'),
     tile(
       'isolation',
-      'Voice Isolation',
+      'Isolation',
       // the detector only reports when it finds the signature; it ran whenever the band check could
       st('voice-isolation') ??
         (st('bandlimit') === 'pass' || st('bandlimit') === 'suspect'

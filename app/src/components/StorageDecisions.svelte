@@ -18,12 +18,15 @@
     destinationId = $bindable('browser'),
     destinations,
     idPrefix = 'dec',
+    compact = false,
   }: {
     keepRecordings?: boolean;
     keepProgress?: boolean;
     destinationId?: string;
     destinations: StorageDestination[];
     idPrefix?: string;
+    /** Settings: the switch names speak for themselves; the one-line explanations stay on the first-use screen. */
+    compact?: boolean;
   } = $props();
 
   const none = $derived(!keepRecordings && !keepProgress);
@@ -58,7 +61,7 @@
   <div class="decrow">
     <div class="t">
       <h2 id="{idPrefix}-rec">Keep recordings</h2>
-      <p>Save your recordings to play them later.</p>
+      {#if !compact}<p>Save your recordings to play them later.</p>{/if}
     </div>
     <Switch bind:checked={keepRecordings} labelledby="{idPrefix}-rec" />
   </div>
@@ -68,7 +71,7 @@
   <div class="decrow">
     <div class="t">
       <h2 id="{idPrefix}-prog">Keep progress</h2>
-      <p>Save your results to track changes over time.</p>
+      {#if !compact}<p>Save your results to track changes over time.</p>{/if}
     </div>
     <Switch bind:checked={keepProgress} labelledby="{idPrefix}-prog" />
   </div>

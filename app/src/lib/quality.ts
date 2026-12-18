@@ -52,6 +52,11 @@ export const CHECK_COPY: Record<string, Copy> = {
     fix: 'Move the microphone farther away or lower the input volume.',
     effect: 'Cut-off sound changes the result, and the resonance will be off.',
   },
+  'voice-held': {
+    title: 'No voice was heard.',
+    fix: 'Say “aaah” steadily while the bar fills.',
+    effect: 'Without a voice, the level and noise checks cannot be trusted.',
+  },
   noise: {
     title: 'There is too much background noise.',
     fix: 'Find a quieter room and hold the microphone closer.',

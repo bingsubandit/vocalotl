@@ -21,7 +21,7 @@ async function expectResults(page: import('@playwright/test').Page) {
   expect(hz).toBeGreaterThan(100);
   expect(hz).toBeLessThan(300);
   await expect(page.getByTestId('resonance')).toContainText(
-    /95% range \d+–\d+ %/,
+    /\d+–\d+ %/,
   );
   await expect(page.getByTestId('prediction')).toHaveCount(0);
 }
@@ -31,6 +31,8 @@ test('uploading a recording gives results, a map and a saved session', async ({ 
   await page.getByTestId('file-input').setInputFiles(fixture);
   await expectResults(page);
   await page.getByTestId('checks-chip').click();
+  await expect(page.getByTestId('check-level')).toBeVisible();
+  await page.getByTestId('how-measured').locator('summary').click();
   await expect(page.getByText(/still being tested/).first()).toBeVisible();
   // the page has a map preview; the interactive map is one click away, focused on this session
   await expect(
@@ -94,6 +96,7 @@ test('reference voices play: a dot, then the nearest-voices list, one at a time'
   await page.getByTestId('file-input').setInputFiles(fixture);
   await expectResults(page);
   const near = page.getByRole('region', { name: 'Voices near you' });
+  await near.locator('summary').click(); // the list is a closed disclosure
   const buttons = near.getByRole('button', { name: /^Play voice/ });
   await expect(buttons).toHaveCount(5);
 

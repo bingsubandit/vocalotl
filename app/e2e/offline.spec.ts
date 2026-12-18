@@ -95,3 +95,58 @@ test('after the preload, offline: live pitch practice reads the voice, no reques
   await page.getByTestId('live-stop').click();
   expect(seen.slice(mark).map((r) => `${r.method} ${r.url}`)).toEqual([]);
 });
+
+// iOS Safari: a context made outside a tap starts suspended and the page may hold only a few. The recorder's spare context
+// is resumed inside the tap, and every context no longer used is closed.
+test('audio contexts: resumed inside the tap, never more than 2 open over 10 mic sessions', async ({ page }) => {
+  test.setTimeout(240_000);
+  await page.addInitScript(() => {
+    const w = window as unknown as {
+      __ctx: { open: number; max: number; resumes: { active: boolean; state: string }[] };
+    };
+    w.__ctx = { open: 0, max: 0, resumes: [] };
+    const Orig = window.AudioContext;
+    window.AudioContext = class extends Orig {
+      constructor(...a: ConstructorParameters<typeof Orig>) {
+        super(...a);
+        w.__ctx.max = Math.max(w.__ctx.max, ++w.__ctx.open);
+      }
+      close() {
+        if (this.state !== 'closed') w.__ctx.open--;
+        return super.close();
+      }
+      resume() {
+        w.__ctx.resumes.push({ active: navigator.userActivation.isActive, state: this.state });
+        return super.resume();
+      }
+    } as typeof AudioContext;
+  });
+  await page.goto('./');
+  await page.waitForFunction(() => (window as unknown as { __preload?: unknown }).__preload);
+  for (let i = 0; i < 5; i++) {
+    // recording: open the mic, leave the sound check
+    await page.goto('./#/');
+    await page.getByTestId('start-mic').click();
+    await expect(page.getByTestId('phase')).toBeVisible();
+    await page.getByTestId('focus-close').click();
+    const leave = page.getByRole('button', { name: 'Delete and leave' });
+    if (await leave.isVisible().catch(() => false)) await leave.click();
+    // practice live
+    await page.goto('./#/practice/live');
+    await page.getByTestId('live-start').click();
+    await expect(page.getByTestId('live-state')).toHaveText('Listening');
+    await page.getByTestId('live-stop').click();
+    await page.getByRole('button', { name: 'Close' }).click();
+  }
+  await page.waitForTimeout(500);
+  const c = await page.evaluate(
+    () => (window as unknown as { __ctx: { open: number; max: number; resumes: { active: boolean; state: string }[] } }).__ctx,
+  );
+  console.log(`contexts: max open ${c.max}, open now ${c.open}, resumes ${c.resumes.length}`);
+  expect(c.max).toBeLessThanOrEqual(2);
+  expect(c.open).toBeLessThanOrEqual(1);
+  expect(c.resumes.length).toBeGreaterThanOrEqual(10);
+  // the first resume of each open happens while the tap's activation is live (the spare starts suspended)
+  expect(c.resumes.filter((r) => r.active).length).toBeGreaterThanOrEqual(10);
+  expect(c.resumes.some((r) => r.state === 'suspended')).toBe(true);
+});

@@ -677,14 +677,14 @@
       class="axis"
       text-anchor="middle"
     >
-      Pitch (Hz)
+      {preview ? 'Pitch' : 'Pitch (Hz)'}
     </text>
     <text
       transform="translate(13 {(box.t + H - box.b) / 2}) rotate(-90)"
       class="axis"
       text-anchor="middle"
     >
-      Resonance (%)
+      {preview ? 'Resonance' : 'Resonance (%)'}
     </text>
     {#if !preview}
       <!-- what the directions mean, not who is where -->
@@ -1050,7 +1050,7 @@
     </div>
   {/if}
 
-  <span class="sr-only" data-testid="domain">Showing {domainText}</span>
+  {#if !preview}<span class="sr-only" data-testid="domain">Showing {domainText}</span>{/if}
 </div>
 
 <style>

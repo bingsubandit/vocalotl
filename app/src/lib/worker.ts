@@ -1,4 +1,5 @@
 // Web Worker: alignment and resonance analysis off the UI thread.
+import { withHeldVoice } from './voicing';
 import {
   analyzeRecording,
   createEngines,
@@ -51,7 +52,7 @@ self.onmessage = async (e: MessageEvent<Request>) => {
     const eng = await load();
     const result =
       m.type === 'check'
-        ? eng.dsp.check(m.audio, m.rate)
+        ? withHeldVoice(eng.dsp.check(m.audio, m.rate), eng.dsp.f0Track(m.audio, m.rate))
         : m.type === 'resample'
           ? eng.dsp.resample(m.audio, m.rate, RATE)
           : analyzeRecording(eng, m.audio, m.rate);

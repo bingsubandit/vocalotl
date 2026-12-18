@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { loadDsp } from './dsp';
+import { withHeldVoice } from './voicing';
 import { CHECK_S, LEAD_S, TAIL_S, VOWEL_S } from './level';
 
 // The sound check was 2.5 s quiet + 4 s "aaah" + 2.5 s quiet (9 s). It is now shorter; the check reads the noise floor
@@ -106,5 +107,46 @@ describe('sound check length', () => {
     for (const id of ['level', 'clipping', 'noise', 'gate', 'agc-release'])
       expect(status(id), id).toBe('pass');
     expect(r.findings.find((f) => f.id === 'voice')).toBeUndefined();
+  });
+});
+
+describe('voice in the "aaah" window', () => {
+  const heldVoice = async (x: Float32Array, sr: number) => {
+    const dsp = await loadDsp(
+      readFileSync(resolve(process.cwd(), 'public/data/dsp.wasm')),
+    );
+    const r = withHeldVoice(dsp.check(x, sr), dsp.f0Track(x, sr));
+    return r.findings.find((f) => f.id === 'voice-held')!;
+  };
+  /// Loud steady noise for the whole take, no speech (the B7 case: it used to read "All good").
+  const noiseOnly = (sr: number, amp: number) => {
+    const g = new Rng(7);
+    const x = new Float32Array(Math.round(CHECK_S * sr));
+    for (let i = 0; i < x.length; i++) x[i] = amp * g.next();
+    return x;
+  };
+
+  it('loud steady noise with no speech has no voice', async () => {
+    for (const sr of [16000, 48000])
+      for (const amp of [0.05, 0.3, 0.9]) {
+        const f = await heldVoice(noiseOnly(sr, amp), sr);
+        expect(f.status, `${sr} ${amp}`).toBe('suspect');
+        expect(f.value).toBeLessThan(0.2);
+      }
+  });
+
+  it('a held vowel in noise has a voice, also when it starts late', async () => {
+    for (const sr of [16000, 48000])
+      for (const late of [0, 0.4]) {
+        const f = await heldVoice(take(NEW, sr, -50, 'white', 1, late), sr);
+        expect(f.status, `${sr} ${late}`).toBe('pass');
+      }
+  });
+
+  it('a steady tone that is already voiced in the opening quiet part is not a voice', async () => {
+    const sr = 16000;
+    const x = new Float32Array(Math.round(CHECK_S * sr));
+    for (let i = 0; i < x.length; i++) x[i] = 0.05 * Math.sin((2 * Math.PI * 120 * i) / sr);
+    expect((await heldVoice(x, sr)).status).toBe('suspect');
   });
 });

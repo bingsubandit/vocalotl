@@ -71,6 +71,7 @@ for (const [name, size] of [
           page.getByRole('button', { name: n, exact: true }),
         ).toBeVisible();
       }
+      await page.getByText('Credits', { exact: true }).click(); // closed until asked for
       await expect(page.getByText('Lucide (ISC)')).toBeVisible();
     });
 

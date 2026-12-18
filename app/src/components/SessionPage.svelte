@@ -3,7 +3,7 @@
   // The details page of one saved session (`#/session/<id>`), and the result screen right after a recording (the same
   // page with the result header). Header, compare panel, player, pitch and resonance, map preview, nearest voices and the
   // recording checks; docs/design/mockups/session.html and result.html.
-  import { Dialog, DropdownMenu } from 'bits-ui';
+  import { DropdownMenu } from 'bits-ui';
   import { onMount } from 'svelte';
   import type { Reference } from '../lib/reference';
   import { groupBands } from '../lib/bands';
@@ -38,6 +38,7 @@
   import NearVoices from './NearVoices.svelte';
   import VoiceMap from './VoiceMap.svelte';
   import VoiceQuality from './VoiceQuality.svelte';
+  import VoiceQualityHowBody from './VoiceQualityHowBody.svelte';
   import PerceptionCard from './PerceptionCard.svelte';
   import Waveform from './Waveform.svelte';
   import ArrowLeft from '@lucide/svelte/icons/arrow-left';
@@ -56,6 +57,7 @@
   import MapIcon from '@lucide/svelte/icons/map';
   import Mic from '@lucide/svelte/icons/mic';
   import MicOff from '@lucide/svelte/icons/mic-off';
+  import MoveHorizontal from '@lucide/svelte/icons/move-horizontal';
   import Minus from '@lucide/svelte/icons/minus';
   import Activity from '@lucide/svelte/icons/activity';
   import AudioWaveform from '@lucide/svelte/icons/audio-waveform';
@@ -199,12 +201,12 @@
       : null,
   );
   const VERDICT = {
-    female: 'In the typical female range',
-    male: 'In the typical male range',
-    both: 'In both ranges',
-    above: 'Above both ranges',
-    below: 'Below both ranges',
-    between: 'Between the two ranges',
+    female: 'Female range',
+    male: 'Male range',
+    both: 'Both ranges',
+    above: 'Above both',
+    below: 'Below both',
+    between: 'Between',
   } as const;
   const marks = (v: keyof typeof VERDICT) => ({
     f: v === 'female' || v === 'both',
@@ -287,29 +289,11 @@
   }
   const downloadWav = () => (session ? downloadRecording(session) : undefined);
 
-  let help = $state<'pitch' | 'resonance' | null>(null);
-  let helpOpen = $state(false);
-  const askHelp = (k: 'pitch' | 'resonance') => {
-    help = k;
-    helpOpen = true;
-  };
-
   onMount(() => window.scrollTo({ top: 0 }));
   const source = $derived(
     session?.source === 'file' ? 'From a file' : 'Microphone',
   );
 </script>
-
-{#snippet help_btn(k: 'pitch' | 'resonance')}
-  <button
-    type="button"
-    class="qbtn"
-    aria-label="About {k}"
-    onclick={() => askHelp(k)}
-  >
-    <CircleHelp size={18} aria-hidden="true" />
-  </button>
-{/snippet}
 
 {#snippet sessnav()}
   <div class="sessnav" role="group" aria-label="Sessions">
@@ -553,10 +537,8 @@
       <Waveform
         id={session.id}
         where={
-          fresh
-            ? status === 'both' || status === 'recording'
-              ? `from ${place}`
-              : 'temporary copy'
+          fresh && status !== 'both' && status !== 'recording'
+            ? 'temporary copy'
             : undefined
         }
       />
@@ -587,11 +569,7 @@
     <div class="grid2">
       <section class="card metric" aria-labelledby="hp" data-testid="pitch">
         <div class="label" id="hp">
-          <AudioLines size={16} aria-hidden="true" />Pitch<span
-            class="spacer"
-          ></span>
-          {@render help_btn('pitch')}
-        </div>
+          <AudioLines size={16} aria-hidden="true" />Pitch</div>
         {#if Number.isFinite(cues.f0MedianHz)}
           <div class="top">
             <span class="val num">{cues.f0MedianHz.toFixed(0)}</span
@@ -618,10 +596,12 @@
           </div>
           <div class="ci num">
             {#if cues.f0MedianCi}
-              95% range {cues.f0MedianCi[0].toFixed(0)}–{
-              cues.f0MedianCi[1].toFixed(0)} Hz ·
+              <span class="rg" title="95% range"
+                ><MoveHorizontal size={16} aria-hidden="true" />{cues.f0MedianCi[0].toFixed(0)}–{
+                cues.f0MedianCi[1].toFixed(0)} Hz</span
+              >
             {/if}
-            highest 10% above {cues.f0P90Hz.toFixed(0)} Hz
+            <span title="Highest 10% above">p90 {cues.f0P90Hz.toFixed(0)} Hz</span>
           </div>
           <div class="strip">
             <DistStrip
@@ -643,11 +623,7 @@
       </section>
       <section class="card metric" aria-labelledby="hr" data-testid="resonance">
         <div class="label" id="hr">
-          <Waves size={16} aria-hidden="true" />Resonance<span
-            class="spacer"
-          ></span>
-          {@render help_btn('resonance')}
-        </div>
+          <Waves size={16} aria-hidden="true" />Resonance</div>
         <div class="top">
           <span class="val num">{resPct(cues.scale)}</span
           ><span class="unit">%</span>
@@ -669,8 +645,9 @@
           {/if}
         </div>
         <div class="ci num">
-          95% range {resPct(cues.scaleCi[0])}–{resPct(cues.scaleCi[1])} % ·
-          100 % is the reference
+          <span class="rg" title="95% range"
+            ><MoveHorizontal size={16} aria-hidden="true" />{resPct(cues.scaleCi[0])}–{resPct(cues.scaleCi[1])} %</span
+          >
         </div>
         <div class="strip">
           <DistStrip
@@ -718,7 +695,7 @@
           <span><span class="mk m"></span>Male</span>
           <span
             ><span class="mk you"></span>&nbsp;{
-            fresh ? 'You' : shortDay(session.createdAt)}, 95% range</span
+            fresh ? 'You' : shortDay(session.createdAt)}</span
           >
         </div>
       </section>
@@ -758,7 +735,6 @@
           <CircleCheck size={20} aria-hidden="true" class="tok" />
         {/if}
         Recording checks
-        <Badge kind="ok">{fine} fine</Badge>
         {#if notes + (problems > notes ? problems - notes : 0) > 0}
           <Badge kind="warn"
             >{Math.max(notes, problems)}
@@ -795,43 +771,52 @@
                 <span class="muted"> {f.fix}</span>
               {/if}
               {#if f.effect}
-                <span class="muted"> {f.effect}</span>
+                <details class="why small">
+                  <summary>Why</summary>
+                  <span class="muted">{f.effect}</span>
+                </details>
               {/if}
             </div>
           </div>
         {/each}
-        <p class="small muted">
-          These checks are still being tested and may change.
-        </p>
       </div>
     </details>
 
-    {#if fresh}
-      <div class="grid2 last">
-        <Collapsible title="How are these measured?" icon={CircleHelp}>
-          <p>
-            The app finds each vowel in your reading and measures how it
-            resonates. It compares this with typical values measured from the
-            comparison voices. The resonance number is the average ratio over
-            all vowels. Pitch is measured across the whole recording. Everything
-            is done in your browser. Nothing is uploaded.
-          </p>
-          <p>{describeQuality(session.result.passage)}</p>
-          <p>
-            The comparison voices are {reference?.n ?? 0} recordings from two
-            public collections (LibriSpeech and VCTK). Female and Male are the
-            labels those collections give. A person may describe themselves
-            differently.
-          </p>
-          <p>
-            Voice clips: LibriSpeech (Panayotov et al., 2015) and VCTK
-            (Yamagishi et al., University of Edinburgh), both
-            <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a
-            >. Clips are loudness-normalised and re-encoded.
-          </p>
-        </Collapsible>
-      </div>
-    {/if}
+    <div data-testid="how-measured">
+      <Collapsible title="How this is measured" icon={CircleHelp}>
+        <h3>Pitch</h3>
+        <p>
+          The middle value of your voice while you read. The 95% range shows how
+          sure the number is; p90 is the level your highest 10% of speech is
+          above.
+        </p>
+        <h3>Resonance</h3>
+        <p>
+          The app finds each vowel in your reading and measures how it
+          resonates, then compares it with typical values from the comparison
+          voices. The number is the average ratio over all vowels; 100 % is the
+          reference voice. Everything is done in your browser. Nothing is
+          uploaded.
+        </p>
+        <p>
+          The comparison voices are {reference?.n ?? 0} recordings from two
+          public collections (LibriSpeech and VCTK). Female and Male are the
+          labels those collections give. A person may describe themselves
+          differently.
+        </p>
+        <h3>Weight and breathiness</h3>
+        <div data-testid="vq-how"><VoiceQualityHowBody /></div>
+        <h3>Recording</h3>
+        <p>{describeQuality(session.result.passage)}</p>
+        <p>The recording checks are still being tested and may change.</p>
+        <p class="small">
+          Voice clips: LibriSpeech (Panayotov et al., 2015) and VCTK (Yamagishi
+          et al., University of Edinburgh), both
+          <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
+          Clips are loudness-normalised and re-encoded.
+        </p>
+      </Collapsible>
+    </div>
 
     {#if media.compact && !fresh && !transient}
       <Button
@@ -856,23 +841,6 @@
     {/if}
   </div>
 {/if}
-
-<Dialog.Root bind:open={helpOpen}>
-  <Dialog.Portal>
-    <Dialog.Overlay class="overlay" />
-    <Dialog.Content class="dialog" data-testid="help-dialog">
-      <Dialog.Title class="dialog-title"
-        >{help === 'pitch' ? 'About pitch' : 'About resonance'}</Dialog.Title
-      >
-      <Dialog.Description class="muted">
-        {help === 'pitch' ? pitch?.detail : scaleText?.detail}
-      </Dialog.Description>
-      <Dialog.Close class="btn primary dialog-close">
-        <X size={18} aria-hidden="true" />Close
-      </Dialog.Close>
-    </Dialog.Content>
-  </Dialog.Portal>
-</Dialog.Root>
 
 <ConfirmDialog
   bind:open={confirmOpen}
@@ -1176,8 +1144,29 @@
     color: var(--male-text);
   }
   .ci {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sp-1) var(--sp-4);
     font-size: var(--fs-sm);
     color: var(--text-muted);
+  }
+  .rg {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sp-1);
+  }
+  [data-testid='how-measured'] :global(h3) {
+    margin: var(--sp-3) 0 var(--sp-1);
+    font-size: var(--fs-sm);
+    font-weight: var(--fw-semibold);
+  }
+  .why {
+    display: block;
+  }
+  .why summary {
+    cursor: pointer;
+    color: var(--accent-link, var(--accent));
   }
   .miss {
     margin: 0;

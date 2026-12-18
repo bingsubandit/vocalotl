@@ -13,6 +13,7 @@
   import Trash2 from '@lucide/svelte/icons/trash-2';
   import Gauge from '@lucide/svelte/icons/gauge';
   import Info from '@lucide/svelte/icons/info';
+  import ChevronDown from '@lucide/svelte/icons/chevron-down';
   import Users from '@lucide/svelte/icons/users';
   import ArrowUpRight from '@lucide/svelte/icons/arrow-up-right';
   import Button from '../design/Button.svelte';
@@ -91,7 +92,7 @@
   }: {
     theme: Theme;
     onTheme: (t: Theme) => void;
-    onMessage: (m: string) => void;
+    onMessage: (m: string, kind?: 'error') => void;
     version: string;
   } = $props();
 
@@ -176,6 +177,7 @@
         err instanceof Error
           ? err.message
           : 'Import failed. Choose a Vocalotl export file.',
+        'error',
       );
     }
     input.value = '';
@@ -293,7 +295,7 @@
       if (!hasToken()) await signIn();
       return await f();
     } catch (e) {
-      onMessage(e instanceof Error ? e.message : 'Google Drive did not answer.');
+      onMessage(e instanceof Error ? e.message : 'Google Drive did not answer.', 'error');
     } finally {
       driveBusy = false;
       await refreshDriveUi();
@@ -463,6 +465,7 @@
 
   <h2 class="sr-only">Your data</h2>
   <StorageDecisions
+    compact
     bind:keepRecordings={() => storageSettings.keepRecordings,
     (v) => setKeep('keepRecordings', v)}
     bind:keepProgress={() => storageSettings.keepProgress,
@@ -479,7 +482,7 @@
       <h2 id="g-drive">{cloud.displayName}</h2>
       <div class="srow">
         <span class="ic"><Cloud size={20} aria-hidden="true" /></span>
-        <div class="t"><b>Google account</b></div>
+        <div class="t"></div>
         <div class="btns">
           <Badge kind="ok">Signed in</Badge>
           <Button variant="secondary" icon={LogOut} onclick={askSignOut} data-testid="sign-out">Sign out</Button>
@@ -658,7 +661,7 @@
     <div class="srow danger-row">
       <span class="ic"><Trash2 size={20} aria-hidden="true" /></span>
       <div class="t">
-        <b>Everything</b><span>{cloud ? 'Your data on this device and in cloud storage.' : 'Your data on this device.'}</span>
+        <b>Everything</b>
       </div>
       <Button
         variant="danger"
@@ -721,12 +724,7 @@
     <div class="srow">
       <span class="ic"><Gauge size={20} aria-hidden="true" /></span>
       <div class="t">
-        <b>Measurement method {METHOD_VERSION}</b
-        ><span
-          >Pitch: the middle value of your voice while you read. Resonance: how
-          your vowels resonate, compared with typical values from the comparison
-          voices.</span
-        >
+        <b>Measurement method {METHOD_VERSION}</b>
       </div>
     </div>
   </section>
@@ -745,8 +743,8 @@
     </div>
     <div class="srow">
       <span class="ic"><Users size={20} aria-hidden="true" /></span>
-      <div class="t">
-        <b>Credits</b>
+      <details class="t cred">
+        <summary><b>Credits</b><span class="chev"><ChevronDown size={18} aria-hidden="true" /></span></summary>
         <div class="credits">
           <span class="muted">Vocalotl software</span>
           <span>MIT licence, © 2026 Vocalotl contributors</span>
@@ -776,7 +774,7 @@
           labels those collections give. A person may describe themselves
           differently.</span
         >
-      </div>
+      </details>
       <span class="links">
         <a
           class="src"
@@ -1011,6 +1009,28 @@
   }
   .xs {
     font-size: var(--fs-xs);
+  }
+  .cred summary {
+    cursor: pointer;
+    list-style: none;
+    min-height: var(--touch);
+    display: flex;
+    align-items: center;
+  }
+  .cred summary::-webkit-details-marker {
+    display: none;
+  }
+  .cred .chev {
+    display: inline-flex;
+    margin-left: var(--sp-2);
+    color: var(--text-muted);
+    transition: transform var(--dur-base) var(--ease-standard);
+  }
+  .cred[open] .chev {
+    transform: rotate(180deg);
+  }
+  .cred[open] summary {
+    margin-bottom: var(--sp-2);
   }
   .credits {
     display: grid;
