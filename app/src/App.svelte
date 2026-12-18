@@ -459,7 +459,9 @@
           unsavedStatus = status;
           unsavedNote = '';
         }
-      } catch {
+      } catch (e) {
+        // Shown and logged on this device only; the name says which failure it was (e.g. UnknownError).
+        console.error('Save failed', e);
         if (pcm) memoryAudio.set(s.id, { id: s.id, rate: STORE_RATE, pcm });
         unsaved = pcm
           ? {
@@ -472,8 +474,7 @@
             }
           : s;
         unsavedStatus = 'none';
-        unsavedNote =
-          'Your result could not be saved. This can happen in a private window. You can see it now, but it will be gone when you close the page.';
+        unsavedNote = `Not saved (${(e as Error)?.name || 'Error'}). Gone when you close this page.`;
       }
       mic?.close();
       mic = null;
