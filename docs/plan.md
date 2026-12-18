@@ -539,6 +539,7 @@ Wording after the tests pass: "Your voice is analysed on this device. If you ena
   - **Multi-session alerts do not ship in Release 1.** At most 29 locked speakers reached 3 sessions and 17 reached 4, under the registered 30: not scorable (padded false-alert rates 4.6-6.0%, secondary).
   - The 3.0% figure (M1) is within one recording; 4.27% (fuse) was a dev figure of the m3b draw.
   - Interface: the owner approved the claims wording for Progress, Home and Session on 2026-12-18 (pitch verdict and "Different mic" included; `lib/claims.ts`, `ClaimMark.svelte`).
+- **Passages (2026-12-18, proposed, not shipped).** Measured on 105 VCTK dev speakers reading four texts (`docs/research/passage-shift-results.md`, pre-registered): pitch is comparable across texts, resonance is not (false claims 5.9-9.4%, at most 5% allowed). Until shown otherwise, a progress claim compares only sessions of the same passage: the passage joins the comparison key in `change.ts` (`setupOf`) with its own reason, "Not compared · Different text". Candidates and design: `docs/research/extra-passages.md`, `docs/design/passages-review-1.md` (awaiting owner review).
 - Possible later work: same-device different-day repeats and known shifts on real recordings (the dev and locked sessions mix devices; sessions are not days); multi-session alert rules once enough sessions per speaker exist. Thresholds are derived on dev speakers only; a false-alert rate of at most 5% is the target.
 - Where evidence is weak, show the numeric difference and its limit; never "no improvement".
 

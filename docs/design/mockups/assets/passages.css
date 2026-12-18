@@ -1,0 +1,30 @@
+/* Passages round (2026-12-18). Each passage has a tint so its mark reads at a glance; the tints are decoration only (the
+   name or an accessible label always goes with the mark), so they need no text contrast. */
+.pmark{display:inline-grid;place-items:center;border-radius:var(--r-sm);flex:none}
+.pm-rainbow{background:var(--accent-soft);color:var(--accent-link,var(--accent))}
+.pm-wind{background:var(--warn-soft);color:var(--warn)}
+.pm-bakery{background:var(--ok-soft);color:var(--ok)}
+.pm-storm{background:var(--surface-3);color:var(--text)}
+.difftext{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;color:var(--text-muted);font-size:var(--fs-sm)}
+.difftext b{color:var(--text)}
+.difftext .ne{display:inline-grid;color:var(--text-muted)}
+/* Picker: one radio tile per passage. Dots = your sessions with that text (filled up to 5, then a number). */
+.picker{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--sp-2);max-width:var(--measure);margin:0 auto;width:100%}
+.ptile{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;padding:var(--sp-3) var(--sp-2);border:1px solid var(--border);border-radius:var(--r-md);background:var(--surface);font:inherit;color:var(--text);cursor:pointer;min-height:44px}
+.ptile[aria-checked="true"]{border:2px solid var(--accent);padding:calc(var(--sp-3) - 1px) calc(var(--sp-2) - 1px);background:var(--accent-soft)}
+.ptile .nm{font-size:var(--fs-sm);font-weight:var(--fw-semibold);line-height:1.2;text-align:center}
+.ptile .dots{display:flex;gap:3px;align-items:center;height:10px;font-size:var(--fs-xs);color:var(--text-muted)}
+.ptile .dots i{width:6px;height:6px;border-radius:50%;background:var(--text-muted)}
+.ptile .dots.none i{background:none;border:1px solid var(--border-strong)}
+.ptile .ck{position:absolute;top:6px;right:6px;color:var(--accent-link,var(--accent));display:none}
+.ptile[aria-checked="true"] .ck{display:grid}
+.newnote{display:flex;justify-content:center;max-width:var(--measure);margin:0 auto}
+@media (max-width:639px){.ptile{padding:var(--sp-2) 4px}.ptile[aria-checked="true"]{padding:calc(var(--sp-2) - 1px) 3px}.ptile .nm{font-size:var(--fs-xs)}}
+/* Result and Progress */
+.chg{display:flex;flex-direction:column;gap:var(--sp-3)}
+.chg .r{display:flex;align-items:center;gap:var(--sp-3);flex-wrap:wrap}
+.chg .r .k{display:inline-flex;align-items:center;gap:6px;width:120px;font-weight:var(--fw-semibold)}
+.pfilter .seg button .c{font-variant-numeric:tabular-nums;color:var(--text-muted);font-weight:var(--fw-regular)}
+.ptrend{display:flex;gap:var(--sp-3);align-items:center}
+.ptrend .big{font-family:var(--font-display);font-size:var(--fs-xl);font-weight:var(--fw-semibold);font-variant-numeric:tabular-nums}
+.mini{width:100%;height:auto;display:block}

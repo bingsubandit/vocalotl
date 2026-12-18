@@ -127,6 +127,14 @@ variants.push(
   ['settings-drive', 's=signout-clean', 'settings-drive-signout-clean', [1440, 390]],
   ['settings-drive', 's=signedout', 'settings-drive-signedout', [1440, 390]],
 );
+// Passages round (2026-12-18). Review index: docs/design/passages-review-1.md.
+pages.push('passage-pick', 'passage-result', 'passage-progress');
+dark.push('passage-pick', 'passage-result', 'passage-progress');
+variants.push(
+  ['passage-pick', 'p=wind', 'passage-pick-wind', [1440, 390], , ['light', 'dark']],
+  ['passage-result', 's=same', 'passage-result-same', [1440, 390]],
+  ['passage-progress', 'f=wind', 'passage-progress-wind', [1440, 390], , ['light', 'dark']],
+);
 const onlyAt = process.argv.indexOf('--only'); // --only first-use,result-save : render just those output names (prefix match)
 const onlyList = onlyAt > 0 ? process.argv[onlyAt + 1].split(',') : null;
 const axeAt = process.argv.indexOf('--axe');

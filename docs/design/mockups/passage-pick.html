@@ -1,0 +1,35 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="../tokens.css"><link rel="stylesheet" href="assets/ui.css"><link rel="stylesheet" href="assets/passages.css">
+<script src="assets/icons.js"></script><script src="assets/passages-icons.js"></script><script src="assets/shell.js"></script><script src="assets/passages.js"></script>
+<title>Choose a passage, before recording (vocalotl mockup)</title>
+<style>
+.focusmain{gap:var(--sp-4)}
+.passage{font-size:1.25rem;line-height:1.65;max-width:var(--measure);margin:0 auto;color:var(--text)}
+.timer{font-family:var(--font-display);font-size:var(--fs-xl);font-weight:var(--fw-semibold);font-variant-numeric:tabular-nums}
+.recbtn{display:grid;place-items:center;width:72px;height:72px;border-radius:50%;border:0;background:var(--record);color:#fff;cursor:pointer;flex:none}
+.save{display:flex;align-items:center;gap:var(--sp-2);margin-left:auto;font-size:var(--fs-sm)}
+@media (max-width:639px){.passage{font-size:1.1rem}}
+</style></head>
+<body class="focus" data-page="home"><div class="app">
+<header class="fhead"><button class="iconbtn" aria-label="Cancel and go back" data-i="x" data-s="22"></button>
+ <nav class="stepper" aria-label="Steps"><span class="st done"><span class="n">✓</span><span class="lbl">Sound check</span></span><span class="ln"></span><span class="st cur" aria-current="step"><span class="n">2</span><span class="lbl">Read</span></span><span class="ln"></span><span class="st"><span class="n">3</span><span class="lbl">Result</span></span></nav><span class="badge" data-i="mic" data-s="14">MacBook mic</span></header>
+<main class="focusmain"><h1 class="vh">Choose a text, then read it aloud</h1>
+ <div class="picker" role="radiogroup" aria-label="Text to read" id="pk"></div>
+ <div class="newnote" id="nn"></div>
+ <article class="passage" id="tx"></article>
+</main></div>
+<section class="dock" aria-label="Recording controls"><div class="in">
+ <button class="recbtn" aria-label="Start recording"><span data-i="mic" data-s="30" style="display:grid"></span></button>
+ <div class="col" style="gap:0"><span class="timer" id="tm">0:40</span><span class="xs muted">about</span></div>
+ <label class="save"><span>Save</span><span class="switch on" role="switch" aria-checked="true" aria-label="Save this session" tabindex="0"></span></label>
+</div></section>
+<script>
+const sel=new URLSearchParams(location.search).get('p')||'rainbow';
+const dots=(n)=>n===0?'<span class="dots none"><i></i></span>':n<=5?`<span class="dots">${'<i></i>'.repeat(n)}</span>`:`<span class="dots"><i></i><i></i><i></i>${n}</span>`;
+document.getElementById('pk').innerHTML=PASSAGES.map(p=>`<button class="ptile" role="radio" aria-checked="${p.id===sel}" aria-label="${p.name}, ${p.n} of your sessions"><span class="ck">${icon('check',14)}</span>${pmark(p.id,36)}<span class="nm">${p.name}</span>${dots(p.n)}</button>`).join('');
+const cur=P(sel);
+document.getElementById('tx').textContent=cur.text;
+document.getElementById('tm').textContent='0:'+String(Math.round(cur.text.split(/\s+/).length/150*60)).padStart(2,'0');
+// Said once, at the moment of choice: a text other than your usual one starts its own line in Progress.
+if(sel!=='rainbow')document.getElementById('nn').innerHTML=`<span class="badge warn">${icon('equal-not',14)}Compared only with ${cur.name}</span>`;
+</script></body></html>

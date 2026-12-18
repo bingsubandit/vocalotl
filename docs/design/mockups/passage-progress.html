@@ -1,0 +1,46 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="../tokens.css"><link rel="stylesheet" href="assets/ui.css"><link rel="stylesheet" href="assets/passages.css">
+<script src="assets/icons.js"></script><script src="assets/passages-icons.js"></script><script src="assets/shell.js"></script><script src="assets/passages.js"></script>
+<title>Progress with two passages (vocalotl mockup)</title>
+<style>
+.trends{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-4)}
+.tcard{display:flex;gap:var(--sp-3);align-items:center}
+.tcard .ic{display:grid;place-items:center;width:40px;height:40px;border-radius:var(--r-md);flex:none;background:var(--surface-2);color:var(--text-muted)}
+.tcard .ic.up{background:var(--accent-soft);color:var(--accent-link,var(--accent))}
+.sess .li{gap:var(--sp-3)}
+.lg{display:flex;gap:var(--sp-4);flex-wrap:wrap;font-size:var(--fs-xs);color:var(--text-muted);align-items:center}
+.lg span{display:inline-flex;align-items:center;gap:6px}
+@media (max-width:899px){.trends{grid-template-columns:1fr}}
+@media (max-width:639px){.pfilter .seg button{padding:0 var(--sp-2)}}
+</style></head>
+<body data-page="progress"><div class="app"><main class="main"><div class="wrap" style="gap:var(--sp-5)">
+<div class="pagehead"><h1>Progress</h1><span class="spacer"></span>
+ <div class="pfilter"><div class="seg" role="group" aria-label="Text" id="flt"></div></div></div>
+<div class="trends" id="tr"></div>
+<section class="card" aria-labelledby="c1"><div class="card-head"><span class="ico" data-i="audio-lines" data-s="16"></span><h2 id="c1">Pitch</h2><span class="xs muted">Hz</span></div><div id="ch"></div>
+ <div class="lg" id="lg"></div></section>
+<section class="card sess" aria-labelledby="sl"><div class="card-head"><span class="ico" data-i="list" data-s="18"></span><h2 id="sl">Sessions</h2></div><div class="list" id="rows"></div></section>
+</div></main></div>
+<script>shell();
+const f=new URLSearchParams(location.search).get('f')||'rainbow';
+const S=[['2026-10-18','rainbow',168],['2026-10-25','rainbow',171],['2026-11-04','rainbow',176],['2026-11-13','rainbow',181],['2026-11-22','rainbow',186],['2026-12-02','rainbow',190],['2026-12-10','wind',186],['2026-12-12','rainbow',193],['2026-12-18','wind',191]];
+document.getElementById('flt').innerHTML=['rainbow','wind'].map(id=>`<button aria-pressed="${id===f}">${pmark(id,22)}${P(id).name}<span class="c">${S.filter(s=>s[1]===id).length}</span></button>`).join('');
+const mine=S.filter(s=>s[1]===f),a=mine[0][2],b=mine[mine.length-1][2];
+document.getElementById('tr').innerHTML=f==='rainbow'
+ ?`<div class="card tcard"><span class="ic up">${icon('move-up-right',22)}</span><div><b>Pitch +25 Hz</b><div class="sm muted">${a} → ${b} Hz</div></div></div><div class="card tcard"><span class="ic">${icon('equal',22)}</span><div><b>Resonance</b><div class="sm muted">Within noise</div></div></div>`
+ :`<div class="card tcard"><span class="ic">${icon('equal',22)}</span><div><b>Pitch</b><div class="sm muted">${a} → ${b} Hz · within noise</div></div></div><div class="card tcard"><span class="ic">${icon('equal',22)}</span><div><b>Resonance</b><div class="sm muted">Within noise</div></div></div>`;
+// Chart: the chosen text joined by a line; the other text's sessions as faint hollow marks, never joined.
+const W=innerWidth<640?340:1000,H=innerWidth<640?190:230,L=40,R=12,T=12,B=26,t0=Date.parse('2026-10-15'),t1=Date.parse('2026-12-21');
+const x=d=>L+(Date.parse(d)-t0)/(t1-t0)*(W-L-R),y=v=>T+(205-v)/(205-160)*(H-T-B);
+let g='';[160,175,190,205].forEach(v=>{g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--border)"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="var(--text-muted)">${v}</text>`;});
+[['2026-11-01','Nov'],['2026-12-01','Dec']].forEach(([d,l])=>{g+=`<text x="${x(d)}" y="${H-6}" font-size="11" fill="var(--text-muted)">${l}</text>`;});
+const other=S.filter(s=>s[1]!==f),col=f==='rainbow'?'var(--accent-data)':'var(--warn)',ocol=f==='rainbow'?'var(--warn)':'var(--accent-data)';
+other.forEach(s=>{g+=`<rect x="${x(s[0])-5}" y="${y(s[2])-5}" width="10" height="10" rx="2" fill="none" stroke="${ocol}" stroke-width="1.5" stroke-dasharray="2 2" opacity=".8"/>`;});
+g+=`<polyline fill="none" stroke="${col}" stroke-width="2.5" points="${mine.map(s=>x(s[0])+','+y(s[2])).join(' ')}"/>`;
+mine.forEach(s=>{g+=`<circle cx="${x(s[0])}" cy="${y(s[2])}" r="5" fill="${col}"/>`;});
+document.getElementById('ch').innerHTML=`<svg class="mini" viewBox="0 0 ${W} ${H}" role="img" aria-label="Pitch of your ${P(f).name} sessions, ${a} to ${b} Hz. ${other.length} sessions of another text shown faint, not compared.">${g}</svg>`;
+const o=f==='rainbow'?'wind':'rainbow';
+document.getElementById('lg').innerHTML=`<span><svg width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="${col}"/></svg>${P(f).name}</span><span><svg width="14" height="14" aria-hidden="true"><rect x="2" y="2" width="10" height="10" rx="2" fill="none" stroke="${ocol}" stroke-width="1.5" stroke-dasharray="2 2"/></svg>${P(o).name} · not compared</span>`;
+const fmt=d=>new Date(d+'T12:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
+document.getElementById('rows').innerHTML=[...S].reverse().slice(0,5).map(s=>`<div class="li" style="${s[1]===f?'':'opacity:.7'}">${pmark(s[1],28)}<span class="sm" style="width:110px">${fmt(s[0])}</span><span class="pillval">${s[2]} Hz</span><span class="spacer"></span><span class="go muted">${icon('chevron-right',18)}</span></div>`).join('');
+</script></body></html>

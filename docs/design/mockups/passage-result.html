@@ -1,0 +1,39 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="../tokens.css"><link rel="stylesheet" href="assets/ui.css"><link rel="stylesheet" href="assets/passages.css">
+<script src="assets/icons.js"></script><script src="assets/passages-icons.js"></script><script src="assets/shell.js"></script><script src="assets/passages.js"></script>
+<title>Result read from another passage (vocalotl mockup)</title>
+<style>
+.heads{display:flex;gap:var(--sp-2);flex-wrap:wrap;align-items:center}
+.ptag{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 var(--sp-3) 0 4px;border-radius:var(--r-full);background:var(--surface-2);font-size:var(--fs-sm);font-weight:var(--fw-semibold)}
+.val{font-family:var(--font-display);font-size:var(--fs-4xl);font-weight:var(--fw-semibold);line-height:1;font-variant-numeric:tabular-nums}
+.rng{position:relative;height:10px;border-radius:var(--r-full);background:var(--surface-2);margin-top:var(--sp-3)}
+.rng .b{position:absolute;top:0;bottom:0;border-radius:var(--r-full);background:var(--accent-data);opacity:.35}
+.rng .d{position:absolute;top:-3px;width:16px;height:16px;border-radius:50%;background:var(--accent-data);transform:translateX(-50%);border:2px solid var(--surface)}
+.ft{display:flex;align-items:center;gap:6px;font-variant-numeric:tabular-nums}
+</style></head>
+<body data-page="home"><div class="app"><main class="main"><div class="wrap">
+<div class="pagehead"><div class="col" style="gap:var(--sp-2)"><span class="sub">Fri 18 Dec · 09:12</span><h1>Your result</h1>
+ <div class="heads"><span class="ptag" id="pt"></span><span class="badge" data-i="mic" data-s="12">MacBook mic</span><span class="badge ok" data-i="check" data-s="12">Saved</span></div></div></div>
+
+<section class="card" aria-labelledby="ch"><div class="card-head"><span class="ico" data-i="chart-spline" data-s="18"></span><h2 id="ch">Since 18 Oct</h2></div>
+ <div class="chg" id="chg"></div></section>
+
+<div class="grid2">
+ <section class="card" aria-labelledby="hp"><div class="card-head"><span class="ico" data-i="audio-lines" data-s="16"></span><h2 id="hp">Pitch</h2></div>
+  <div class="row" style="align-items:baseline"><span class="val">191</span><span class="muted">Hz</span></div>
+  <div class="rng" aria-hidden="true"><span class="b" style="left:52%;width:14%"></span><span class="d" style="left:59%"></span></div></section>
+ <section class="card" aria-labelledby="hr"><div class="card-head"><span class="ico" data-i="waves" data-s="16"></span><h2 id="hr">Resonance</h2></div>
+  <div class="row" style="align-items:baseline"><span class="val">101</span><span class="muted">%</span></div>
+  <div class="rng" aria-hidden="true"><span class="b" style="left:44%;width:18%"></span><span class="d" style="left:53%"></span></div></section>
+</div>
+</div></main></div>
+<script>shell();
+const same=new URLSearchParams(location.search).get('s')==='same';
+document.getElementById('pt').innerHTML=pmark('wind',24)+'North Wind';
+const rows=same
+ ?[['audio-lines','Pitch','<span class="ft">186 → 191 Hz</span><span class="badge">Within noise</span>'],['waves','Resonance','<span class="ft">99 → 101 %</span><span class="badge">Within noise</span>']]
+ :null;
+document.getElementById('ch').textContent=same?'Since 10 Dec':'Since 18 Oct';
+if(same)document.querySelector('.card-head .ico').insertAdjacentHTML('afterend',pmark('wind',20));
+document.getElementById('chg').innerHTML=!rows?`<div class="r"><span class="k" style="width:auto"><span class="vh">Pitch and resonance</span>${icon('audio-lines',16)}${icon('waves',16)}</span>${difftext('rainbow','wind')}</div>`:rows.map(([i,k,v])=>`<div class="r"><span class="k">${icon(i,16)}${k}</span>${v}</div>`).join('');
+</script></body></html>
