@@ -100,3 +100,11 @@ Sources in `mockups/`; critique and accessibility pass in `m3c-m4c-self-critique
 - **Questions 13 to 17**: answered; nothing open.
 
 For the owner in this round: look at the revised perception screens (`perception-result`, `perception-why`, `perception-evidence`, `perception-bands`). Two things in them are my choices and not decisions: resonance written as a percentage on `perception-why` while the Result tile still reads 0.99; and the evidence tables showing model scores for the reference voices (not for a person's recording).
+
+### Round 2 owner answer (owner, 2026-12-18, verbatim)
+> Yes
+
+Given in reply to the round 2 revision and the two choices flagged at its end. Reading (lead):
+- The round-2 perception screens (`perception-result`, `perception-why`, `perception-evidence`, `perception-bands`, `perception-settings`) are approved for build as drawn.
+- Resonance is shown as a percentage of the reference (for example "99 %" instead of "0.99 scale") everywhere, including the Result tile. Stored data stays unchanged.
+- Model scores appear only for reference voices on the evidence page, never for the user's own recording.
