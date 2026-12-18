@@ -1,4 +1,4 @@
-"""Build the evaluation sets from LibriSpeech + MFA alignments (anyspeech/librispeech_MFA_alignments).
+"""Build the evaluation sets from LibriSpeech + MFA alignments (scripts/fetch.sh: our release mfa-labels-v1).
 
 usage: prep_eval.py LIBRI_ROOT(LibriSpeech/<split>) SPEAKERS.TXT MFA_PARQUET SPLITNAME OUT_DIR N_SPK_PER_CELL UTTS_PER_SPK
 Per speaker: sex from SPEAKERS.TXT, median F0 from autocorrelation on the speaker's utterances.

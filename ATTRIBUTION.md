@@ -19,7 +19,7 @@ This repository contains small excerpts of third-party data (test fixtures) and 
 
 The benchmark in `bench/` uses VocalTractLab (GPL-3.0) as an external Python dependency. It is not shipped in the app.
 
-Not distributed but used as training input: the MFA label set `anyspeech/librispeech_MFA_alignments` (**no licence stated**, re-checked 2026-12-18 at revision `a16beefe986c`; to be replaced with our own MFA labels before launch, plan M7 item 7), RIRS_NOISES, DEMAND (see `crates/align/DATA_LICENCES.md`).
+Not distributed with the site but used as training input: our own MFA phone labels of LibriSpeech (release `mfa-labels-v1`, CC BY 4.0; made with Montreal Forced Aligner, MIT, and its english_us_arpa v3.0.0 acoustic model and dictionary, CC BY 4.0, McAuliffe and Sonderegger 2024), RIRS_NOISES, DEMAND (see `crates/align/DATA_LICENCES.md`).
 
 Licence sources (read 2026-12-18): LibriSpeech "License: CC BY 4.0" (https://www.openslr.org/12/); VCTK 0.92 "Creative Commons Attribution 4.0 International Public License" (https://datashare.ed.ac.uk/handle/10283/3443); Common Voice English "CC0-1.0" (https://mozilladatacollective.com). Both CC BY 4.0 corpora allow redistributing the re-encoded clips with credit and a statement of changes, which `THIRD-PARTY-NOTICES.txt` carries.
 

@@ -186,7 +186,7 @@ jobs:
       - name: Fetch corpora (the labels are this run's; fetch_data.sh skips files that exist)
         run: |
           ls -la "$DATA/ref"
-          sh crates/align/train/fetch_data.sh "$DATA" libri evalsets rirs demand cmudict ${{ !inputs.smoke && 'fleurs' || '' }}
+          LABELS_UNCHECKED=1 sh crates/align/train/fetch_data.sh "$DATA" libri evalsets rirs demand cmudict ${{ !inputs.smoke && 'fleurs' || '' }}
           df -h / | tail -1
       - name: Pools (noise, RIR, codec; built from this run's labels)
         working-directory: crates/align/train

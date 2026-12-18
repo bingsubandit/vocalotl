@@ -1,15 +1,15 @@
 {
  "n_utterances": 120,
  "words": 2510,
- "words_found": 2527,
- "garbage_share": 0.00851255320345752,
- "mean_word_conf": 0.4597272655322516,
- "median_word_conf": 0.4584,
- "stability_new_le20": 0.8764700069176796,
- "stability_new_le40": 0.9358632275916593,
- "stability_m0_le20": 0.7104456962150411,
- "stability_m0_le40": 0.8258227097539282,
- "agree_new_vs_m0_le20": 0.9125901768949501,
- "agree_new_vs_m0_le40": 0.9622986461112758,
- "n_boundaries": 20238
+ "words_found": 2482,
+ "garbage_share": 0.011831323945774661,
+ "mean_word_conf": 0.5239686140209509,
+ "median_word_conf": 0.5239,
+ "stability_new_le20": 0.8912083500602168,
+ "stability_new_le40": 0.9436471296668005,
+ "stability_m0_le20": 0.7107085507828181,
+ "stability_m0_le40": 0.8246186270574066,
+ "agree_new_vs_m0_le20": 0.8873444399839422,
+ "agree_new_vs_m0_le40": 0.9585507828181453,
+ "n_boundaries": 19928
 }

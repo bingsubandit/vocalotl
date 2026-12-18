@@ -15,8 +15,9 @@ Off-the-shelf wav2vec2 phoneme CTC (candidate a) is accurate enough but 244x lar
 
 ## Reference, split, metrics
 
-- Reference: Montreal Forced Aligner phone alignments of LibriSpeech, as published at HF `anyspeech/librispeech_MFA_alignments`
-  (10 ms resolution; ARPAbet without stress). Audio: OpenSLR LibriSpeech dev-clean and test-clean. MFA is itself automatic, so
+- Reference: Montreal Forced Aligner phone alignments of LibriSpeech from a third-party set that stated no licence (10 ms resolution;
+  ARPAbet without stress); `scripts/fetch.sh` now fetches our own MFA labels instead (release `mfa-labels-v1`, CC BY 4.0), so rerunning
+  the spike gives slightly different numbers. Audio: OpenSLR LibriSpeech dev-clean and test-clean. MFA is itself automatic, so
   "error" below means disagreement with MFA, not with a human labeller. No open hand-labelled set (TIMIT, Buckeye) could be fetched in this spike.
 - The aligner is given the reference phone sequence with silences removed (the MFA lexical choice; the real app will use a
   CMUdict G2P of the Rainbow Passage, untested here).

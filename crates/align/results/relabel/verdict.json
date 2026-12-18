@@ -1,0 +1,8 @@
+{
+ "parts": {
+  "h/human.json": true,
+  "g/gate.json": true,
+  "g/cues.json": true
+ },
+ "ship": true
+}

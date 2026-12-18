@@ -1,0 +1,28 @@
+{
+ "lines_old": 419,
+ "lines_new": 419,
+ "ok_old": 419,
+ "ok_new": 419,
+ "pitch": {
+  "n": 418,
+  "mean": -0.0015850652838986774,
+  "median_abs": 0.004688608833727237,
+  "p95_abs": 0.08021985539049159,
+  "max_abs": 0.24171032526950853
+ },
+ "res": {
+  "n": 419,
+  "mean": -0.0013252410610733577,
+  "median_abs": 0.0040808446219076505,
+  "p95_abs": 0.018405662422957096,
+  "max_abs": 0.03613975076793738
+ },
+ "pass": {
+  "ok_lines": true,
+  "pitch_median": true,
+  "pitch_max": true,
+  "res_mean": true,
+  "res_p95": true
+ },
+ "passed": true
+}

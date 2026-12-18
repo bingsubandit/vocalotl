@@ -1,0 +1,173 @@
+{
+ "old": {
+  "synth": {
+   "wrong": {
+    "n": 120,
+    "pass_gate": 0
+   },
+   "right/bakery": {
+    "n": 4,
+    "pass_gate": 4
+   },
+   "right/north_wind_ipa1912": {
+    "n": 4,
+    "pass_gate": 4
+   },
+   "right/north_wind_townsend": {
+    "n": 4,
+    "pass_gate": 4
+   },
+   "right/rainbow": {
+    "n": 4,
+    "pass_gate": 4
+   },
+   "right/stella": {
+    "n": 4,
+    "pass_gate": 4
+   },
+   "right/storm": {
+    "n": 4,
+    "pass_gate": 4
+   }
+  },
+  "real": {
+   "rainbow_app/own": {
+    "n": 104,
+    "words_found_median": 0.9897959183673469,
+    "words_found_min": 0.9081632653061225,
+    "garbage_median": 0.001420058061909191,
+    "garbage_max": 0.02784431137724551,
+    "pass_gate": 104
+   },
+   "rainbow_app/wrong": {
+    "n": 104,
+    "words_found_median": 0.4492753623188406,
+    "words_found_min": 0.34782608695652173,
+    "garbage_median": 0.4103352238788659,
+    "garbage_max": 0.48954558126568165,
+    "pass_gate": 0
+   },
+   "rainbow_rest/own": {
+    "n": 105,
+    "words_found_median": 0.98,
+    "words_found_min": 0.88,
+    "garbage_median": 0.004303797468354431,
+    "garbage_max": 0.033385093167701864,
+    "pass_gate": 105
+   },
+   "rainbow_rest/wrong": {
+    "n": 105,
+    "words_found_median": 0.4782608695652174,
+    "words_found_min": 0.2753623188405797,
+    "garbage_median": 0.45206914614981664,
+    "garbage_max": 0.5269052836620404,
+    "pass_gate": 0
+   },
+   "stella/own": {
+    "n": 105,
+    "words_found_median": 0.9855072463768116,
+    "words_found_min": 0.8985507246376812,
+    "garbage_median": 0.004230769230769231,
+    "garbage_max": 0.045950155763239874,
+    "pass_gate": 105
+   },
+   "stella/wrong": {
+    "n": 105,
+    "words_found_median": 0.3979591836734694,
+    "words_found_min": 0.10204081632653061,
+    "garbage_median": 0.368824531516184,
+    "garbage_max": 0.4491904925938684,
+    "pass_gate": 0
+   }
+  }
+ },
+ "new": {
+  "synth": {
+   "wrong": {
+    "n": 120,
+    "pass_gate": 0
+   },
+   "right/bakery": {
+    "n": 4,
+    "pass_gate": 4
+   },
+   "right/north_wind_ipa1912": {
+    "n": 4,
+    "pass_gate": 4
+   },
+   "right/north_wind_townsend": {
+    "n": 4,
+    "pass_gate": 4
+   },
+   "right/rainbow": {
+    "n": 4,
+    "pass_gate": 4
+   },
+   "right/stella": {
+    "n": 4,
+    "pass_gate": 4
+   },
+   "right/storm": {
+    "n": 4,
+    "pass_gate": 4
+   }
+  },
+  "real": {
+   "rainbow_app/own": {
+    "n": 104,
+    "words_found_median": 0.9897959183673469,
+    "words_found_min": 0.8775510204081632,
+    "garbage_median": 0.0028383921553615777,
+    "garbage_max": 0.036771042803792016,
+    "pass_gate": 104
+   },
+   "rainbow_app/wrong": {
+    "n": 104,
+    "words_found_median": 0.37681159420289856,
+    "words_found_min": 0.2318840579710145,
+    "garbage_median": 0.4574701400117456,
+    "garbage_max": 0.5402439024390244,
+    "pass_gate": 0
+   },
+   "rainbow_rest/own": {
+    "n": 105,
+    "words_found_median": 0.9753086419753086,
+    "words_found_min": 0.87,
+    "garbage_median": 0.007796708056598325,
+    "garbage_max": 0.050724637681159424,
+    "pass_gate": 105
+   },
+   "rainbow_rest/wrong": {
+    "n": 105,
+    "words_found_median": 0.42028985507246375,
+    "words_found_min": 0.2318840579710145,
+    "garbage_median": 0.4957040572792363,
+    "garbage_max": 0.5624022521113544,
+    "pass_gate": 0
+   },
+   "stella/own": {
+    "n": 105,
+    "words_found_median": 0.9855072463768116,
+    "words_found_min": 0.8985507246376812,
+    "garbage_median": 0.003566333808844508,
+    "garbage_max": 0.051134179161860825,
+    "pass_gate": 105
+   },
+   "stella/wrong": {
+    "n": 105,
+    "words_found_median": 0.35714285714285715,
+    "words_found_min": 0.09183673469387756,
+    "garbage_median": 0.40961182994454715,
+    "garbage_max": 0.4894936272821219,
+    "pass_gate": 0
+   }
+  }
+ },
+ "pass": {
+  "synth_right_all": true,
+  "synth_wrong_none": true,
+  "real_wrong_none": true,
+  "real_right_vs_old": true
+ },
+ "passed": true
+}

@@ -6,9 +6,9 @@ mkdir -p data/test data/dev data/ref model_w2v
 curl -L -o data/test-clean.tar.gz https://www.openslr.org/resources/12/test-clean.tar.gz
 curl -L -o data/dev-clean.tar.gz  https://www.openslr.org/resources/12/dev-clean.tar.gz
 tar xzf data/test-clean.tar.gz -C data/test; tar xzf data/dev-clean.tar.gz -C data/dev
-B=https://huggingface.co/datasets/anyspeech/librispeech_MFA_alignments/resolve/main/data   # MFA phone alignments of LibriSpeech
-curl -L -o data/ref/test.parquet $B/test.clean-00000-of-00001-35bbc6f2952efd6e.parquet
-curl -L -o data/ref/dev.parquet  $B/dev.clean-00000-of-00001-2989bd68edb9ffdb.parquet
+B=https://github.com/vocalotl/vocalotl/releases/download/mfa-labels-v1   # our MFA phone labels of LibriSpeech (CC BY 4.0; the spike itself used an earlier third-party set)
+curl -L -o data/ref/test.parquet $B/test.parquet
+curl -L -o data/ref/dev.parquet  $B/dev.parquet
 M=https://huggingface.co/mostafaashahin/wav2vec2-base-timit-phoneme-arpa-39/resolve/main
 for f in config.json preprocessor_config.json vocab.json pytorch_model.bin; do curl -L -o model_w2v/$f $M/$f; done
 echo 'next: pip install onnxruntime transformers torch onnx pyarrow pandas soundfile scipy'

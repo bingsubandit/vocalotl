@@ -57,11 +57,19 @@ beforeAll(async () => {
   )!.samples;
 });
 
-/** Stated tolerance, absolute, in the model's units (semitones, ln units): same code on the same audio gives the same numbers up to
- *  the libm of the platform; measured differences here are below 1e-12 for every cue, clean and with hum. */
-const TOL: Record<string, number> = Object.fromEntries(
-  ['f0_med', 'f0_p90', 'f0_sd', 'ln_s', 'f2n', 'ln_speak', 'vdisp'].map((k) => [k, 1e-6]),
-);
+/** Stated tolerance, absolute, in the model's units (semitones, ln units). Same code on the same audio; what differs is the alignment
+ *  (strict in the pipeline, robust in the app). With the aligner retrained on our own MFA labels (2026-12-18) the two decodes no longer
+ *  pick identical frames on this fixture: measured app minus pipeline, clean / hum, f0_med -0.0075 / -0.0095 st, f0_p90 +0.020 / +0.004 st,
+ *  f0_sd +0.007 / +0.009 st, ln_s -0.0003 / -0.0002; f2n, ln_speak and vdisp below 1e-12. Tolerances: about 2.5x the largest of these. */
+const TOL: Record<string, number> = {
+  f0_med: 0.05,
+  f0_p90: 0.05,
+  f0_sd: 0.05,
+  ln_s: 0.001,
+  f2n: 1e-6,
+  ln_speak: 1e-6,
+  vdisp: 1e-6,
+};
 
 describe.each(['clean', 'hum'] as const)('app cues equal the pipeline cues (%s)', (variant) => {
   it('every model cue (and the stored H1*-H2* and CPPS) is within its tolerance', () => {

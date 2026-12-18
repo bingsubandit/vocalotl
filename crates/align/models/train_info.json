@@ -1,1 +1,1 @@
-{"width": 256, "dil": [1, 2, 4, 8, 16], "scale": 2.383497476577759, "steps": 2361, "seconds": 2700.0969858169556, "batch": 24, "bytes": 1057408, "seed": 0, "noaug": false}
+{"width": 256, "dil": [1, 2, 4, 8, 16], "scale": 2.400183916091919, "steps": 4822, "seconds": 2700.2376799583435, "batch": 24, "bytes": 1057408, "seed": 0, "noaug": false}
