@@ -1,7 +1,7 @@
 import { defineConfig } from '@playwright/test';
 import { resolve } from 'node:path';
 
-const fixture = resolve(import.meta.dirname, 'tests/fixtures/fixture.wav');
+const fixture = resolve(import.meta.dirname, 'tests/fixtures/mic.wav'); // the fake microphone: fixture.wav with a 5 s sound check in front (make_mic_fixture.py)
 const external = process.env.E2E_BASE_URL; // e.g. the GitHub Pages URL
 
 /// Storage settings every spec starts with, except the ones that test the first visit (they use an empty state): the

@@ -104,8 +104,7 @@ test('the level words agree with the audio check: a take that passes the level c
     const badge = page.locator('.zone-badge');
     if (await badge.count()) {
       const t = await badge.first().textContent({ timeout: 500 }).catch(() => null);
-      // the fixture starts to speak 2.5 s in, so the first words of the vowel window are the silence before it
-      if (t && (seen.size || t.trim() !== 'Too quiet')) seen.add(t.trim());
+      if (t) seen.add(t.trim());
     }
     await page.waitForTimeout(300);
   }

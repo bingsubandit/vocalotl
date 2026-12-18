@@ -68,5 +68,5 @@ npm run build && npm run e2e   # Playwright against `vite preview`; E2E_BASE_URL
 ```
 
 Fixture: `tests/fixtures/fixture.wav` (1.4 MB, synthetic: Piper TTS, LJ Speech voice, public domain, made by
-`make_fixture.py`; the one audio file in git, small and not a person's voice). The e2e microphone test plays it through
-Chromium's fake capture device. It is 16 kHz, so the band-limit check correctly flags it, and the test expects that.
+`make_fixture.py`; small and not a person's voice) and `tests/fixtures/mic.wav` (the same length: the passage of the first, with a 5 s
+sound check in front, `make_mic_fixture.py`). The e2e microphone tests play `mic.wav` through Chromium's fake capture device. It is 16 kHz, so the band-limit check correctly flags it, and the test expects that.

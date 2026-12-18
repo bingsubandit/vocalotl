@@ -33,8 +33,6 @@
   import Ear from '@lucide/svelte/icons/ear';
   import BookOpen from '@lucide/svelte/icons/book-open';
   import Dumbbell from '@lucide/svelte/icons/dumbbell';
-  import WandSparkles from '@lucide/svelte/icons/wand-sparkles';
-  import Users from '@lucide/svelte/icons/users';
 
   let {
     reference,
@@ -211,38 +209,6 @@
             >See your pitch and resonance on a map. The result is saved in
             Progress.</span
           >
-        </div>
-      </div>
-    </section>
-    <section aria-labelledby="later-h">
-      <h2 id="later-h" class="eyebrow">Not available yet</h2>
-      <div class="later-row">
-        <div class="soon">
-          <Dumbbell size={20} aria-hidden="true" />
-          <div>
-            <b>Practice</b>
-            <div class="small muted">
-              Live pitch and resonance meters with a target range.
-            </div>
-          </div>
-        </div>
-        <div class="soon">
-          <WandSparkles size={20} aria-hidden="true" />
-          <div>
-            <b>Hear your voice changed</b>
-            <div class="small muted">
-              Play your recording with a higher or lower pitch or resonance.
-            </div>
-          </div>
-        </div>
-        <div class="soon">
-          <Users size={20} aria-hidden="true" />
-          <div>
-            <b>How others hear you</b>
-            <div class="small muted">
-              A guess at whether listeners hear your voice as female or male.
-            </div>
-          </div>
         </div>
       </div>
     </section>
@@ -452,15 +418,13 @@
       <a class="btn ghost setgoal" href="#/goal" data-testid="set-goal">Set a goal</a>
     {/if}
 
-    <section class="soon coming" aria-labelledby="pc">
+    <a class="soon coming" href="#/practice" data-testid="home-practice">
       <Dumbbell size={20} aria-hidden="true" />
       <div>
-        <b id="pc">Practice is not available yet</b>
-        <div class="small muted">
-          Live meters and a target range, to practise between recordings.
-        </div>
+        <b>Practice</b>
+        <div class="small muted">Live meters, target range</div>
       </div>
-    </section>
+    </a>
   </div>
 {/if}
 
@@ -549,8 +513,7 @@
   .badge-art {
     display: none;
   }
-  .steps,
-  .later-row {
+  .steps {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     gap: var(--sp-4);
@@ -573,23 +536,15 @@
     color: var(--accent-link, var(--accent));
     flex: none;
   }
-  .eyebrow {
-    margin: 0 0 var(--sp-3);
-    font-family: var(--font-sans);
-    font-size: var(--fs-sm);
-    font-weight: var(--fw-semibold);
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: var(--text-muted);
-  }
   .soon {
     display: flex;
     gap: var(--sp-3);
     align-items: center;
     padding: var(--sp-4);
-    border: 1px dashed var(--border-strong);
+    border: 1px solid var(--border);
     border-radius: var(--r-lg);
     color: var(--text-muted);
+    text-decoration: none;
   }
   .soon b {
     color: var(--text);
@@ -841,8 +796,7 @@
 
   @media (max-width: 899px) {
     .grid2,
-    .steps,
-    .later-row {
+    .steps {
       grid-template-columns: 1fr;
     }
     .hero {

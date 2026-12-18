@@ -429,7 +429,7 @@ test.describe('conflicts, a second device, a different account', () => {
     await p2.getByTestId('sign-in-drive').click();
     await expect(p2.getByTestId('sync-now')).toHaveText('Sync now');
     await expect(title(p2)).toHaveText('Up to date');
-    expect(await p2.evaluate(() => JSON.parse(localStorage.getItem('vocalotl-goal') ?? 'null')?.name)).toBe('Brighter');
+    await expect.poll(() => p2.evaluate(() => JSON.parse(localStorage.getItem('vocalotl-goal') ?? 'null')?.name)).toBe('Brighter');
     // the goal page on the second device shows it
     await p2.goto('./#/goal/edit');
     await expect(p2.getByTestId('goal-name')).toHaveValue('Brighter');
@@ -457,7 +457,7 @@ test.describe('conflicts, a second device, a different account', () => {
     await expect(p2.getByTestId('drive-group')).toBeVisible();
     await expect(p2.getByTestId('sync-now')).toHaveText('Sync now');
     await expect(title(p2)).toHaveText('Up to date');
-    expect(await dbCount(p2, 'sessions')).toBe(2);
+    await expect.poll(() => dbCount(p2, 'sessions')).toBe(2);
     expect(await dbCount(p2, 'audio')).toBe(0); // the recording stays in Drive until played
     await p2.getByTestId('drive-view').click();
     await expect(p2.getByTestId('drive-item')).toHaveCount(3);
@@ -476,7 +476,7 @@ test.describe('conflicts, a second device, a different account', () => {
     await p2.getByTestId('sign-in-drive').click();
     await expect(p2.getByTestId('sync-now')).toHaveText('Sync now');
     await expect(title(p2)).toHaveText('Up to date');
-    expect(await dbCount(p2, 'sessions')).toBe(2);
+    await expect.poll(() => dbCount(p2, 'sessions')).toBe(2);
     // device 1 deletes the session t1 and the Drive-only recording t2 from the Drive list
     await page.getByTestId('drive-view').click();
     const items = page.getByTestId('drive-item');
@@ -489,11 +489,11 @@ test.describe('conflicts, a second device, a different account', () => {
     await expect(items).toHaveCount(1);
     expect(driveFiles('progress', false)).toBe(1);
     expect(driveFiles('progress', true)).toBe(1); // a marker, not a missing file
-    expect(await dbCount(page, 'sessions')).toBe(2); // device 1 keeps both sessions
+    await expect.poll(() => dbCount(page, 'sessions')).toBe(2); // device 1 keeps both sessions
     // device 2 syncs: nothing is deleted or uploaded again; it stops syncing the deleted items
     await p2.getByTestId('sync-now').click();
     await expect(title(p2)).toHaveText('Up to date');
-    expect(await dbCount(p2, 'sessions')).toBe(2);
+    await expect.poll(() => dbCount(p2, 'sessions')).toBe(2);
     expect(driveFiles('progress', false)).toBe(1);
     expect(driveFiles('recording', false)).toBe(0);
     await expect.poll(async () => Object.keys((await stateOf(p2)).items).sort()).toEqual([expect.stringMatching(/^progress\//)]);
@@ -511,7 +511,7 @@ test.describe('conflicts, a second device, a different account', () => {
     await page.getByTestId('sync-now').click();
     await expect(title(page)).toHaveText('Up to date');
     expect(driveFiles('progress', false)).toBe(1);
-    expect(await dbCount(page, 'sessions')).toBe(2);
+    await expect.poll(() => dbCount(page, 'sessions')).toBe(2);
     await ctx2.close();
   });
 

@@ -72,12 +72,12 @@
   const what = (j: number, d = 0, e = 2) =>
     `${reference.f0[j].toFixed(d)} Hz, resonance ${e > 2 ? (reference.scale[j] * 100).toFixed(1) : Math.round(reference.scale[j] * 100)} %`;
 
-  // The two differences from you. Bars are full at 6 semitones and at 12% (drawn scales, not thresholds).
+  // The two differences from you. Bars are full at 6 semitones and at 12 points (drawn scales, not thresholds).
   const dSt = $derived(
     user && i >= 0 ? compareRatio(reference.f0[i] / user.f0).semitones : 0,
   );
   const dPct = $derived(
-    user && i >= 0 ? compareRatio(reference.scale[i] / user.scale).percent : 0,
+    user && i >= 0 ? (reference.scale[i] - user.scale) * 100 : 0,
   );
   const sign = (v: number, d: number) => {
     const r = Number(v.toFixed(d));
@@ -124,8 +124,8 @@
   const pctRange = $derived(
     user && i >= 0
       ? [
-          compareRatio(reference.scale[i] / user.ci[1]).percent,
-          compareRatio(reference.scale[i] / user.ci[0]).percent,
+          (reference.scale[i] - user.ci[1]) * 100,
+          (reference.scale[i] - user.ci[0]) * 100,
         ]
       : null,
   );
@@ -223,7 +223,7 @@
         <span class="sm muted">%</span>
         {#if user}
           <div class="xs muted" data-testid="vs-you">
-            {sign(dSt, 1)} st · {sign(dPct, 0)}% vs you
+            {sign(dSt, 1)} st · {sign(dPct, 0)} pts vs you
           </div>
         {/if}
       </div>
@@ -291,10 +291,10 @@
             <span class="z"></span
             ><span class="v" style={fill(dPct, 12)}></span>
           </div>
-          <b class="num" data-testid="cmp-res">{sign(dPct, 0)}%</b>
+          <b class="num" data-testid="cmp-res">{sign(dPct, 0)} pts</b>
         </div>
         {#if pctRange}
-          <div class="xs muted rng num">{sign(pctRange[0], 0)} to {sign(pctRange[1], 0)}%</div>
+          <div class="xs muted rng num">{sign(pctRange[0], 0)} to {sign(pctRange[1], 0)} pts</div>
         {/if}
         <p class="xs muted">{sentence}</p>
       </section>

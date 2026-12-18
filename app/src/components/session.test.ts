@@ -25,7 +25,7 @@ const days = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString();
 const noop = () => {};
 
 describe('SessionPage, from memory (a session the browser would not store)', () => {
-  it('shows the result: numbers with ranges, the coming-later prediction card, the checks chip that expands', async () => {
+  it('shows the result: numbers with ranges, the checks chip that expands', async () => {
     const s = mkSession('t', days(0), {
       f0MedianHz: 200,
       scale: 1.05,
@@ -53,9 +53,7 @@ describe('SessionPage, from memory (a session the browser would not store)', () 
     expect(screen.getByTestId('resonance')).toHaveTextContent(
       '95% range 101–110 %',
     );
-    expect(await screen.findByTestId('prediction')).toHaveTextContent(
-      /not available yet/i,
-    );
+    expect(screen.queryByTestId('prediction')).toBeNull(); // the perception card replaces the placeholder
     expect(screen.getByTestId('saved-note')).toHaveTextContent(
       'would not store',
     );

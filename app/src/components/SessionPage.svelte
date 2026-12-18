@@ -10,7 +10,6 @@
   import { describePitch, describeScale, noteName } from '../lib/describe';
   import { describeQuality } from '../lib/describe';
   import { sessionsRev, bumpSessions } from '../lib/sessionsStore.svelte';
-  import { predictor, type PredictionResult } from '../lib/prediction';
   import { localPlayer } from '../lib/localplayer.svelte';
   import { media } from '../lib/media.svelte';
   import { downloadRecording } from '../lib/download';
@@ -295,11 +294,6 @@
     helpOpen = true;
   };
 
-  let prediction = $state<PredictionResult | null>(null);
-  $effect(() => {
-    const c = cues;
-    if (c && fresh) void predictor.predict(c).then((p) => (prediction = p));
-  });
   onMount(() => window.scrollTo({ top: 0 }));
   const source = $derived(
     session?.source === 'file' ? 'From a file' : 'Microphone',
@@ -814,21 +808,6 @@
 
     {#if fresh}
       <div class="grid2 last">
-        <section class="soon" data-testid="prediction">
-          <Users size={20} aria-hidden="true" />
-          <div>
-            <b>How listeners may hear you</b>
-            <div class="small muted">
-              {
-                prediction?.status === 'unavailable'
-                  ? 'Not available yet'
-                  : prediction
-                    ? prediction.explanation
-                    : 'Not available yet'
-              }
-            </div>
-          </div>
-        </section>
         <Collapsible title="How are these measured?" icon={CircleHelp}>
           <p>
             The app finds each vowel in your reading and measures how it
@@ -1362,18 +1341,6 @@
   }
   .last {
     align-items: start;
-  }
-  .soon {
-    display: flex;
-    align-items: center;
-    gap: var(--sp-3);
-    padding: var(--sp-5);
-    border: 1px dashed var(--border-strong);
-    border-radius: var(--r-lg);
-    color: var(--text-muted);
-  }
-  .soon b {
-    color: var(--text);
   }
   :global(.menu-item.danger) {
     color: var(--danger);

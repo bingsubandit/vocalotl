@@ -227,9 +227,9 @@ export const signed = (v: number, d: number) => {
   return `${r > 0 ? '+' : r < 0 ? '−' : ''}${Math.abs(r).toFixed(d)}`;
 };
 
-/// The difference of a part between two sessions as text: semitones for pitch, the difference for movement, percentage points for resonance.
+/// The difference of a part between two sessions as text: semitones for pitch, the difference for movement, from → to for resonance (a difference of two percentages reads as relative, so it is not shown).
 export function diffText(part: PartId, base: number, now: number): string {
-  if (part === 'sc') return `${signed((now - base) * 100, 0)} %`;
+  if (part === 'sc') return `${Math.round(base * 100)} → ${Math.round(now * 100)} %`;
   if (part === 'var') return `${signed(now - base, 1)} st`;
   return `${signed(stDiff(base, now), 1)} st`;
 }
