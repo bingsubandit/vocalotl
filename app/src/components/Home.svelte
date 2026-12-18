@@ -7,6 +7,9 @@
   import { groupBands } from '../lib/bands';
   import { claimsFor } from '../lib/claims';
   import ClaimMark from './ClaimMark.svelte';
+  import NcIcon from './NcIcon.svelte';
+  import { reasonText } from '../lib/notcompared';
+  import { passageOf } from '../lib/passages';
   import { describePitch, noteName } from '../lib/describe';
   import { summarize } from '../lib/summary';
   import { visibleMask, ALL_ON } from '../lib/mapfilter';
@@ -197,7 +200,7 @@
         <div>
           <b>Read aloud</b>
           <span class="small muted"
-            >Read the Rainbow Passage shown on screen.</span
+            >Read the text shown on screen.</span
           >
         </div>
       </div>
@@ -373,10 +376,10 @@
           {:else}
             {#if claims && !claims.comparable}
               <div class="trend" data-testid="change-nocomp">
-                <ClaimMark verdict="nocomp" />
+                <NcIcon why={claims.why} from={passageOf(sum.first)} to={passageOf(sum.latest)} />
                 <div class="grow">
                   <b>Not compared</b>
-                  <div class="small muted">Different mic</div>
+                  <div class="small muted">{reasonText(claims.why)}</div>
                 </div>
               </div>
             {:else if claims}

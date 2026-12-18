@@ -206,7 +206,7 @@ export function startAndLatest(g: Goal | null, newestFirst: Session[]): { base: 
 // ---- What a goal says about two sessions
 
 export type Tone = 'ok' | 'n';
-export type StateIcon = 'circle-check' | 'arrow-up' | 'arrow-down' | 'equal' | 'move-up-right' | 'mic' | 'none';
+export type StateIcon = 'circle-check' | 'arrow-up' | 'arrow-down' | 'equal' | 'move-up-right' | 'mic' | 'equal-not' | 'none';
 export interface GoalRow {
   part: PartId;
   obj: Objective | 'explore';
@@ -299,7 +299,7 @@ export function goalRows(g: Goal | null, base: Session | null, now: Session | nu
     if (!ch) {
       row.label = 'Not measured';
     } else if (!ch.comparable) {
-      Object.assign(row, { label: 'Different mic', icon: 'mic' });
+      Object.assign(row, ch.why === 'text' ? { label: 'Different text', icon: 'equal-not' } : { label: 'Different mic', icon: 'mic' });
     } else if (!ch.reliable) {
       if (obj.o === 'keep') Object.assign(row, { label: 'Kept', icon: 'circle-check', tone: 'ok' });
       else Object.assign(row, { label: 'No clear change yet', icon: 'equal' });

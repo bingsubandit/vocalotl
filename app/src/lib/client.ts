@@ -1,6 +1,7 @@
 // Promise client of the analysis worker.
 import type { AnalysisResult } from './analysis';
 import type { CheckReport } from './dsp';
+import type { PassageId } from './passages';
 
 let worker: Worker | null = null;
 let next = 1;
@@ -53,18 +54,19 @@ function call<T>(
   type: 'check' | 'analyze' | 'resample',
   audio: Float32Array,
   rate: number,
+  passage?: PassageId,
 ): Promise<T> {
   return new Promise<T>((ok, fail) => {
     const id = next++;
     pending.set(id, { ok: ok as (v: never) => void, fail });
-    get().postMessage({ id, type, audio, rate });
+    get().postMessage({ id, type, audio, rate, passage });
   });
 }
 
 export const checkAudio = (audio: Float32Array, rate: number) =>
   call<CheckReport>('check', audio, rate);
-export const analyze = (audio: Float32Array, rate: number) =>
-  call<AnalysisResult>('analyze', audio, rate);
+export const analyze = (audio: Float32Array, rate: number, passage: PassageId) =>
+  call<AnalysisResult>('analyze', audio, rate, passage);
 /// The recording at 16 kHz, the rate it is stored and analysed at.
 export const resample16k = (audio: Float32Array, rate: number) =>
   call<Float32Array>('resample', audio, rate);

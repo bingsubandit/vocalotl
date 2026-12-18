@@ -6,6 +6,7 @@ import {
   SDC_F0_REL,
   SDC_SCALE_REL,
   setupOf,
+  whyNotComparable,
 } from './change';
 
 const rd = (value: number, lo: number, hi: number) => ({
@@ -137,5 +138,36 @@ describe('different microphone or setup', () => {
     const same = reliableChange({ ...a }, { ...b, setup: mic('a') }, SDC_SCALE_REL)!;
     expect(same.comparable).toBe(true);
     expect(same.reliable).toBe(true);
+  });
+});
+
+describe('different text', () => {
+  const read = (passage?: 'rainbow' | 'wind' | 'bakery' | 'storm', id = 'a') =>
+    setupOf({
+      passage,
+      source: 'microphone',
+      device: { userAgent: 'ua', settings: { deviceId: id }, sampleRate: 48000 },
+    });
+  it('the passage is part of the key; a session without one is Rainbow', () => {
+    expect(read(undefined)).toBe(read('rainbow'));
+    expect(read('wind')).not.toBe(read('rainbow'));
+    expect(read('wind')).toBe(read('wind'));
+    expect(read('bakery')).not.toBe(read('storm'));
+  });
+  it('the reason is the text when only the passage differs, the mic when the setup differs', () => {
+    expect(whyNotComparable(read('wind'), read('wind'))).toBeNull();
+    expect(whyNotComparable(read('rainbow'), read('wind'))).toBe('text');
+    expect(whyNotComparable(read('rainbow', 'a'), read('rainbow', 'b'))).toBe('mic');
+    expect(whyNotComparable(read('rainbow', 'a'), read('wind', 'b'))).toBe('mic');
+  });
+  it('a large change between two texts makes no claim and says why', () => {
+    const a = { value: 1.0, ci: [0.99, 1.01] as [number, number], setup: read('rainbow') };
+    const b = { value: 1.3, ci: [1.29, 1.31] as [number, number], setup: read('wind') };
+    const c = reliableChange(a, b, SDC_SCALE_REL)!;
+    expect(c.comparable).toBe(false);
+    expect(c.why).toBe('text');
+    expect(c.reliable).toBe(false);
+    expect(direction(c)).toBe('none');
+    expect(reliableChange(a, { ...b, setup: read('rainbow') }, SDC_SCALE_REL)!.why).toBeNull();
   });
 });

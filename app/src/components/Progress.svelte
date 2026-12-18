@@ -10,6 +10,17 @@
     type RangeId,
   } from '../lib/progress';
   import { groupSpread } from '../lib/bands';
+  import {
+    DEFAULT_PASSAGE,
+    PASSAGES,
+    passageCounts,
+    passageInfo,
+    passageOf,
+    type PassageId,
+  } from '../lib/passages';
+  import PassageMark from './PassageMark.svelte';
+  import NcIcon from './NcIcon.svelte';
+  import { reasonText } from '../lib/notcompared';
   import { goalState } from '../lib/goalStore.svelte';
   import { startAndLatest, targetBand } from '../lib/goal';
   import Target from '@lucide/svelte/icons/target';
@@ -65,25 +76,45 @@
   let selected = $state<string | null>(null);
   let origin = $state<'pitch' | 'scale' | null>(null);
 
-  const oldest = $derived(sessions ? [...sessions].reverse() : []);
+  // One text at a time (docs/design/passages-review-1.md): the charts, trends and goal use the sessions of the chosen text;
+  // the sessions of the others stay on the charts as faint squares, never joined. Starts on the text of your latest session.
+  const allOldest = $derived(sessions ? [...sessions].reverse() : []);
+  const counts = $derived(passageCounts(allOldest));
+  const present = $derived(PASSAGES.filter((p) => counts[p.id] > 0));
+  let picked = $state<PassageId | null>(null);
+  const chosen = $derived<PassageId>(
+    picked && counts[picked] > 0
+      ? picked
+      : sessions?.length
+        ? passageOf(sessions[0])
+        : DEFAULT_PASSAGE,
+  );
+  const oldest = $derived(allOldest.filter((s) => passageOf(s) === chosen));
+  const elsewhere = $derived(allOldest.filter((s) => passageOf(s) !== chosen));
   const ready = $derived(oldest.length >= 2);
-  const visible = $derived(new Set(inRange(oldest, range).map((s) => s.id)));
+  const visible = $derived(new Set(inRange(allOldest, range).map((s) => s.id)));
   const pitch = $derived(
     series(oldest, 'pitch').filter((p) => visible.has(p.id)),
   );
   const reson = $derived(
     series(oldest, 'scale').filter((p) => visible.has(p.id)),
   );
+  const faintPitch = $derived(
+    series(elsewhere, 'pitch').filter((p) => visible.has(p.id)),
+  );
+  const faintReson = $derived(
+    series(elsewhere, 'scale').filter((p) => visible.has(p.id)),
+  );
   const domain = $derived(
     timeDomain(
       reson.length
-        ? reson.map((p) => p.t)
+        ? [...reson, ...faintReson].map((p) => p.t)
         : [Date.now() - 30 * 864e5, Date.now()],
     ),
   );
-  // Start: the goal's start session (the first session unless the goal names another)
+  // Start: the goal's start session when it is a session of this text, else the first session of this text.
   const startSession = $derived(
-    goal?.baseId ? startAndLatest(goal, sessions ?? []).base : null,
+    goal?.baseId ? startAndLatest(goal, [...oldest].reverse()).base : null,
   );
   const baseF0 = $derived(
     startSession && Number.isFinite(startSession.result.cues.f0MedianHz)
@@ -112,11 +143,11 @@
     });
   };
   const since = $derived(
-    oldest.length
-      ? new Date(oldest[0].createdAt).toLocaleDateString(undefined, {
+    allOldest.length
+      ? new Date(allOldest[0].createdAt).toLocaleDateString(undefined, {
           day: 'numeric',
           month: 'short',
-          ...(new Date(oldest[0].createdAt).getFullYear() !== thisYear
+          ...(new Date(allOldest[0].createdAt).getFullYear() !== thisYear
             ? { year: 'numeric' }
             : {}),
         })
@@ -165,6 +196,20 @@
       >
     {/if}
     <span class="spacer"></span>
+    {#if present.length > 1}
+      <div class="pfilter" role="group" aria-label="Text" data-testid="passage-filter">
+        {#each present as p (p.id)}
+          <button
+            type="button"
+            aria-pressed={p.id === chosen}
+            onclick={() => (picked = p.id)}
+            data-testid="filter-{p.id}"
+          >
+            <PassageMark id={p.id} size={22} />{p.name}<span class="c">{counts[p.id]}</span>
+          </button>
+        {/each}
+      </div>
+    {/if}
     {#if ready}
       <Segmented label="Time range" bind:value={range} options={RANGES} />
       <Button
@@ -179,11 +224,11 @@
     <div class="trends" class:one={!claims?.comparable} data-testid="trend">
       {#if claims && !claims.comparable}
         <div class="card tcard" data-testid="trend-nocomp">
-          <ClaimMark verdict="nocomp" size={44} />
+          <NcIcon why={claims.why} from={chosen} to={chosen} size={44} />
           <div>
             <b>Not compared</b>
             <div class="sm muted">
-              Different mic{#if sameSince}&nbsp;· same mic since {sameSince}{/if}
+              {reasonText(claims.why)}{#if sameSince}&nbsp;· same mic since {sameSince}{/if}
             </div>
           </div>
         </div>
@@ -211,6 +256,7 @@
         unit="Hz"
         digits={0}
         pts={pitch}
+        faint={faintPitch}
         {domain}
         baseline={baseF0}
         target={targets.pitch}
@@ -230,6 +276,7 @@
         unit="%"
         digits={2}
         pts={reson}
+        faint={faintReson}
         {domain}
         baseline={baseScale}
         target={targets.scale}
@@ -284,6 +331,23 @@
           >Other mic</span
         >
       {/if}
+      {#if faintReson.length || faintPitch.length}
+        <span data-testid="legend-faint"
+          ><svg width="14" height="14" aria-hidden="true">
+            <rect
+              x="2"
+              y="2"
+              width="10"
+              height="10"
+              rx="2"
+              fill="none"
+              stroke="var(--warn)"
+              stroke-width="1.5"
+              stroke-dasharray="2 2"
+            /></svg
+          >{[...new Set(elsewhere.map((s) => passageInfo(s.passage).name))].join(', ')} · not compared</span
+        >
+      {/if}
       {#if hasTarget}
         <span
           ><svg width="18" height="12" aria-hidden="true">
@@ -306,7 +370,7 @@
       {/if}
     </div>
     <VoiceQualityProgress {oldest} />
-  {:else if sessions.length === 1}
+  {:else if oldest.length === 1 && sessions.length > 0}
     <section class="card empty" data-testid="one-session">
       <IconBadge icon={ChartSpline} name="chart-spline" size={80} />
       <div class="ghostchart" aria-hidden="true">
@@ -314,7 +378,11 @@
       </div>
       <p class="lead">Make a new recording on another day to see a trend</p>
       <p class="muted">
-        You have one session so far. Charts appear after your second session.
+        {#if sessions.length === 1}
+          You have one session so far. Charts appear after your second session.
+        {:else}
+          One session of this text so far. Charts appear after the second.
+        {/if}
       </p>
       <Button
         variant="secondary"
@@ -382,6 +450,55 @@
   }
   .pagehead:has(:global(.seg)) {
     align-items: center;
+  }
+  /* The text control: a segmented control of the texts you have sessions with (mark, name, count). */
+  .pfilter {
+    display: inline-flex;
+    gap: 2px;
+    padding: 3px;
+    border-radius: var(--r-full);
+    background: var(--surface-2);
+    max-width: 100%;
+  }
+  .pfilter button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 34px;
+    padding: 0 var(--sp-3) 0 6px;
+    border: 0;
+    border-radius: var(--r-full);
+    background: transparent;
+    color: var(--text-muted);
+    font: inherit;
+    font-size: var(--fs-sm);
+    font-weight: var(--fw-medium);
+    cursor: pointer;
+  }
+  .pfilter button:hover {
+    color: var(--text);
+  }
+  .pfilter button[aria-pressed='true'] {
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: var(--elev-1);
+  }
+  .pfilter .c {
+    font-variant-numeric: tabular-nums;
+    font-weight: var(--fw-regular);
+  }
+  @media (pointer: coarse) {
+    .pfilter {
+      padding: 0;
+    }
+    .pfilter button {
+      min-height: var(--touch);
+    }
+  }
+  @media (max-width: 639px) {
+    .pfilter button {
+      padding: 0 var(--sp-2) 0 4px;
+    }
   }
   .trends {
     display: grid;

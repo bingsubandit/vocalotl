@@ -16,6 +16,10 @@
   import { checkTiles, signed, verdict } from '../lib/sessionview';
   import { claimsFor } from '../lib/claims';
   import ClaimMark from './ClaimMark.svelte';
+  import NcIcon from './NcIcon.svelte';
+  import PassageMark from './PassageMark.svelte';
+  import { reasonText } from '../lib/notcompared';
+  import { passageOf, passageInfo } from '../lib/passages';
   import ClaimsHow from './ClaimsHow.svelte';
   import {
     deleteAudio,
@@ -448,6 +452,9 @@
             </div>
             <h1 data-testid="session-title">{dayOf(session.createdAt)}</h1>
           {/if}
+          <span class="ptag" data-testid="session-passage"
+            ><PassageMark id={session.passage} size={24} />{passageInfo(session.passage).name}</span
+          >
         </div>
         {#if !media.compact && !fresh && !transient}
           {@render sessnav()}
@@ -516,9 +523,9 @@
         </div>
         {#if !cmpClaims.comparable}
           <div class="m nc" data-testid="compare-nocomp">
-            <ClaimMark verdict="nocomp" size={28} />
+            <NcIcon why={cmpClaims.why} from={passageOf(cmp.from)} to={passageOf(cmp.to)} size={28} />
             <span><b>Not compared</b></span>
-            <span class="muted">Different mic</span>
+            <span class="muted">{reasonText(cmpClaims.why)}</span>
           </div>
         {:else}
           {#each [cmpClaims.pitch, cmpClaims.scale] as c (c.kind)}
@@ -896,6 +903,18 @@
   .sub {
     color: var(--text-muted);
     font-size: var(--fs-sm);
+  }
+  .ptag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 32px;
+    margin-top: var(--sp-2);
+    padding: 0 var(--sp-3) 0 4px;
+    border-radius: var(--r-full);
+    background: var(--surface-2);
+    font-size: var(--fs-sm);
+    font-weight: var(--fw-semibold);
   }
   .phead1 {
     display: flex;
