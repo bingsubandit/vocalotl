@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="../tokens.css"><link rel="stylesheet" href="assets/ui.css"><link rel="stylesheet" href="assets/storage.css">
-<script src="assets/icons.js"></script><script src="assets/shell.js"></script><script src="assets/reference-sample.js"></script><script src="assets/charts.js"></script>
+<script src="assets/icons.js"></script><script src="assets/build-icons.js"></script><script src="assets/shell.js"></script><script src="assets/reference-sample.js"></script><script src="assets/charts.js"></script>
 <title>Sound check (vocalotl mockup)</title>
 <style>
 .phase{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;position:relative}
@@ -9,31 +9,35 @@
 .ph.now{color:var(--text);outline:2px solid var(--accent)} .ph.now::before{content:"";position:absolute;inset:0;width:40%;background:var(--accent-soft)}
 .ph>*{position:relative}
 .big{font-family:var(--font-display);font-size:var(--fs-4xl);font-weight:var(--fw-semibold);text-align:center;line-height:1.1}
-.live{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--sp-2)}
+.live{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:var(--sp-2)}
+.chk{display:flex;align-items:center;gap:6px;min-height:40px;padding:0 var(--sp-3);border-radius:var(--r-full);background:var(--surface-2);color:var(--text-muted);font-size:var(--fs-xs);font-weight:var(--fw-semibold)}
+.chk.ok{background:var(--ok-soft);color:var(--ok)} .chk.bad{background:var(--warn-soft);color:var(--warn)}
+.cta{display:flex;flex-wrap:wrap;gap:var(--sp-3);justify-content:center}
+.mrow{display:flex;align-items:center}.mrow b{flex:1}
 @media (max-width:639px){.live{grid-template-columns:1fr 1fr}.big{font-size:var(--fs-3xl)}.ph{height:52px;font-size:var(--fs-sm)}}
 </style></head>
 <body class="focus" data-page="home"><div class="app">
 <header class="fhead"><button class="iconbtn" aria-label="Cancel and go back" data-i="x" data-s="22"></button>
- <nav class="stepper" aria-label="Steps"><span class="st cur" aria-current="step"><span class="n">1</span><span class="lbl">Sound check</span></span><span class="ln"></span><span class="st " ><span class="n">2</span><span class="lbl">Read</span></span><span class="ln"></span><span class="st " ><span class="n">3</span><span class="lbl">Result</span></span></nav><span class="badge" data-i="mic" data-s="14">MacBook mic<span data-i="chevron-down" data-s="12"></span></span></header>
-<main class="focusmain">
- <section class="card sessctl" aria-label="Session storage" id="sc"></section>
- <div style="display:grid;place-items:center" id="m"></div>
- <div class="big"><h1 style="font-size:inherit">Say “aaah”</h1><div class="sm muted" style="font-family:var(--font-sans);font-weight:500;margin-top:var(--sp-2)">Keep saying “aaah” at a steady volume</div></div>
- <div class="phase" aria-label="Sound check, 4 of 9 seconds">
+ <nav class="stepper" aria-label="Steps"><span class="st cur" aria-current="step"><span class="n">1</span><span class="lbl">Sound check</span></span><span class="ln"></span><span class="st"><span class="n">2</span><span class="lbl">Read</span></span><span class="ln"></span><span class="st"><span class="n">3</span><span class="lbl">Result</span></span></nav><span class="badge" data-i="mic" data-s="14">MacBook mic<span data-i="chevron-down" data-s="12"></span></span></header>
+<main class="focusmain" id="m"></main></div>
+<script>shell();
+// States: (none) = running, the 5 s check; s=ok = result, all good; s=result = result with a problem. Only the "aaah" phase is judged; Skip is always there.
+const Sq=new URLSearchParams(location.search).get('s')||'run';
+const chip=(v,t)=>`<li class="chk ${v}" data-i="${v==='ok'?'circle-check':'triangle-alert'}" data-s="16">${t}</li>`;
+let h;
+if(Sq==='run')h=`<div style="display:grid;place-items:center;gap:var(--sp-2);text-align:center">${iconBadge('ear',innerWidth<640?72:96,true)}<h1 class="big" style="font-size:inherit">Say \u201Caaah\u201D</h1></div>
+ <div class="phase" role="progressbar" aria-label="Sound check" aria-valuemin="0" aria-valuemax="5" aria-valuenow="2" aria-valuetext="2 of 5 seconds">
   <div class="ph done" data-i="check" data-s="18"><span>Quiet</span></div>
-  <div class="ph now" data-i="audio-lines" data-s="18"><span>“aaah”</span></div>
-  <div class="ph" data-i="mic-off" data-s="18"><span>Quiet</span></div>
- </div>
- <section class="card meter" aria-label="Input volume"><div class="row"><b class="sm">Volume</b><span class="spacer"></span><span class="badge ok" data-i="check" data-s="12">Good</span></div>
-  <div class="bar"><div class="zone" style="left:52%;right:14%"></div><div class="lvl" style="width:68%"></div><div class="peak" style="left:76%"></div></div>
+  <div class="ph now" data-i="audio-lines" data-s="18"><span>\u201Caaah\u201D</span></div>
+  <div class="ph" data-i="mic-off" data-s="18"><span>Quiet</span></div></div>
+ <section class="card meter" aria-label="Input level"><div class="mrow"><b>Level</b><span class="badge ok" data-i="check" data-s="12">Good</span></div>
+  <div class="bar"><div class="lvl" style="width:68%"></div><div class="peak" style="left:76%"></div></div>
   <div class="scale"><span>Too quiet</span><span style="color:var(--ok);font-weight:600">Good</span><span style="text-align:right">Too loud</span></div></section>
- <div class="live">
-  <span class="chk badge ok" data-i="circle-check" data-s="14">Volume good</span>
-  <span class="chk badge ok" data-i="circle-check" data-s="14">Not too loud</span>
-  <span class="chk badge ok" data-i="circle-check" data-s="14">Background noise low</span>
-  <span class="chk badge" data-i="clock" data-s="14">Microphone: checking</span>
- </div>
-</main></div>
-<script>const Sq=new URLSearchParams(location.search).get('s'),LOCK=Sq==='locked',ON=Sq!=='off'&&!LOCK;
-document.getElementById('sc').innerHTML=`<div class="t"><b id="sh">Save this session</b>${LOCK?'<span id="sd">Turn on Keep recordings or Keep progress in Settings.</span>':''}</div><span class="switch ${ON?'on':''}" role="switch" aria-checked="${ON}" aria-labelledby="sh" ${LOCK?'aria-describedby="sd" aria-disabled="true"':'tabindex="0"'}></span>`;
-document.getElementById('m').innerHTML=iconBadge('ear',innerWidth<640?88:112,true);</script></body></html>
+ <div class="cta"><button class="btn btn-ghost" data-i="skip-forward" data-s="18">Skip</button></div>`;
+else{const bad=Sq==='result';
+ h=`<div style="display:grid;place-items:center;gap:var(--sp-2);text-align:center">${iconBadge(bad?'triangle-alert':'circle-check',innerWidth<640?72:96)}<h1 class="big" style="font-size:inherit">${bad?'Needs a look':'All good'}</h1></div>
+ <ul class="live" aria-label="Recording checks">${chip('ok','Voice')}${chip('ok','Volume')}${chip('ok','Loudness')}${bad?chip('bad','Noise'):chip('ok','Noise')}${chip('ok','Mic')}</ul>
+ ${bad?`<div class="notice"><div><b>There is too much background noise.</b><div>Move somewhere quieter.</div><details class="sm"><summary>How this affects your numbers</summary>Noise can hide quiet parts of your voice.</details></div></div>`:''}
+ <p class="sm muted">${bad?'These checks are still being tested and may change.':''}</p>
+ <div class="cta"><button class="btn btn-secondary" data-i="rotate-ccw" data-s="18">Again</button><button class="btn btn-primary" data-i="arrow-right" data-s="18">Continue</button></div>`;}
+document.getElementById('m').innerHTML=h;</script></body></html>

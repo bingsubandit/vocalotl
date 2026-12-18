@@ -1,3 +1,5 @@
+> Mockups updated to match the build on 2026-12-18.
+
 # Owner review round 2: storage and sync mockups
 
 ## Approval

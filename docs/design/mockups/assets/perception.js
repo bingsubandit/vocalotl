@@ -5,11 +5,11 @@ const Q=new URLSearchParams(location.search);window.PQ=Q;
 // Five bands, fixed by bench/PREREGISTRATION_M3_DRAFT.md Amendment 2 item 7 (P(F) cut-points 0.10, 0.35, 0.65, 0.90).
 // The cut-points are NOT shown to people. Wording describes how a recording may tend to be heard, never a verdict on the person.
 window.BANDS=[
- {k:1,cut:'below 0.10', short:'Masculine',       title:'May be heard as masculine',   sub:'The cues in this recording line up with masculine-sounding reference voices.'},
+ {k:1,cut:'below 0.10', short:'Masculine',       title:'May sound masculine',   sub:'The cues in this recording line up with masculine-sounding reference voices.'},
  {k:2,cut:'0.10 to 0.35',short:'Leans masculine', title:'May lean masculine',          sub:'Most cues line up with masculine-sounding reference voices; some do not.'},
- {k:3,cut:'0.35 to 0.65',short:'Either way',      title:'Could be heard either way',   sub:'The cues are mixed. Estimates in the middle are the least reliable, and a mixed estimate does not mean a voice sounds androgynous.'},
+ {k:3,cut:'0.35 to 0.65',short:'Either way',      title:'Could be either',   sub:'The cues are mixed. Estimates in the middle are the least reliable, and a mixed estimate does not mean a voice sounds androgynous.'},
  {k:4,cut:'0.65 to 0.90',short:'Leans feminine',  title:'May lean feminine',           sub:'Most cues line up with feminine-sounding reference voices; some do not.'},
- {k:5,cut:'0.90 and above',short:'Feminine',      title:'May be heard as feminine',    sub:'The cues in this recording line up with feminine-sounding reference voices.'}];
+ {k:5,cut:'0.90 and above',short:'Feminine',      title:'May sound feminine',    sub:'The cues in this recording line up with feminine-sounding reference voices.'}];
 
 // The seven cues of the frozen core model (bench/m3/m3_model.json), quantified. Values are for the sample recording (same as the Result tiles).
 // range = central 90% of the reference voices as the fitted model describes them (male and female groups weighted equally), computed from
@@ -17,9 +17,9 @@ window.BANDS=[
 // -1 toward masculine, 0 no consistent direction. eff/mag: effect in THIS recording (+1 toward feminine, -1 toward masculine, 0 little; mag 1..3).
 // exp: the "Experimental" badge slot (repeatability under test; which cues carry it, and its final label, follow the test outcome: placeholder).
 window.PCUES=[
- {id:'f0', noise:'3.8 st', name:'Pitch (median)',     ic:'audio-lines',    val:193,  fmt:v=>v+' Hz',            lo:96,  hi:236, min:70,  max:330, pull:+1, eff:+1,mag:3, exp:false,
+ {id:'f0', noise:'3.8 st', name:'Pitch',     ic:'audio-lines',    val:193,  fmt:v=>v+' Hz',            lo:96,  hi:236, min:70,  max:330, pull:+1, eff:+1,mag:3, exp:false,
   what:'The middle pitch of your voiced speech, in hertz. Higher pitch is heard as more feminine on average.', same:'Same measure as the Pitch tile above.'},
- {id:'p90', noise:'6.8 st',name:'Upper pitch range',  ic:'trending-up',    val:263,  fmt:v=>v+' Hz',            lo:118, hi:314, min:80,  max:400, pull:+1, eff:+1,mag:2, exp:true,
+ {id:'p90', noise:'6.8 st',name:'Upper pitch',  ic:'trending-up',    val:263,  fmt:v=>v+' Hz',            lo:118, hi:314, min:80,  max:400, pull:+1, eff:+1,mag:2, exp:true,
   what:'The pitch your voice reaches in its highest 10%, in hertz. It shows how far up you go when you speak with emphasis.', same:'Same measure as “highest 10% above” in the Pitch tile.'},
  {id:'var', noise:'2.6 st',name:'Pitch variation',    ic:'activity',       val:3.1,  fmt:v=>v.toFixed(1)+' st', lo:1.7, hi:5.5, min:0,   max:8,   pull:0,  eff:+1,mag:1, exp:true,
   what:'How much your pitch moves up and down while you speak, in semitones. Livelier speech has a larger number.', same:'A measure the app already reports with your pitch.'},
@@ -53,45 +53,36 @@ window.cueRows=function(max,only){const list=(only||PCUES).slice();
 window.LIMIT_NOTE='This is a model’s estimate of how this recording may sound to listeners. People may hear it differently. It can’t determine your gender.';
 window.TEST_NOTE='This version uses labelled reference voices. Its agreement with human listeners is still being tested.';
 
-const head=(menu)=>`<div class="card-head"><span class="ico">${icon('ear',18)}</span><h2 id="ph">How this recording may be heard</h2><span class="spacer"></span><span class="badge">Model’s estimate</span>
- <span style="position:relative"><button class="iconbtn" aria-label="Perception estimate options" aria-haspopup="menu" aria-expanded="${menu?'true':'false'}" style="margin:-6px -8px -6px 0">${icon('ellipsis',20)}</button>${menu?`<div class="menu" role="menu"><a role="menuitem" href="#">${icon('circle-help',18)}How this estimate was made</a><button role="menuitem">${icon('eye-off',18)}Hide for good…</button></div>`:''}</span></div>`;
-const foot=`<div class="note test" role="note">${icon('flask-conical',18)}<div><b>Still being tested.</b> <span>${TEST_NOTE}</span></div></div>`;
-const testToggle=true;
+// The card as built (2026-12-18 trim): "Heard as", the answer, five blocks, three cues as bars with an arrow, one link and one short limit. Everything else is on the cues-and-evidence page.
+const TITLE=['May sound masculine','May lean masculine','Could be either','May lean feminine','May sound feminine'];
+const head=(menu)=>`<div class="card-head"><span class="ico">${icon('ear',18)}</span><h2 id="ph">Heard as</h2><span class="badge exp">${icon('flask-conical',12)}Experimental</span><span class="spacer"></span>
+ <span style="position:relative"><button class="iconbtn" aria-label="Perception estimate options" aria-haspopup="menu" aria-expanded="${menu?'true':'false'}" style="margin:-6px -8px -6px 0">${icon('ellipsis',20)}</button>${menu?`<div class="menu" role="menu"><a role="menuitem" href="#">${icon('circle-help',18)}How it was made</a><button role="menuitem">${icon('eye-off',18)}Hide for good…</button></div>`:''}</span></div>`;
+const qrows=(rows)=>`<div class="cuelist" role="list">${rows.map(c=>`<div class="cuerow q" role="listitem"><div class="nm"><span class="ic">${icon(c.ic,18)}</span><div><b>${c.name}</b><span class="xs">${c.fmt(c.val)}</span></div></div>${c.eff===0?'<div class="div"><span class="dot"></span></div>':`<div class="div"><span class="f ${c.eff>0?'r':'l'}" style="width:${c.mag*15}%"></span></div>`}<span class="ar" aria-hidden="true">${icon(c.eff===0?'minus':(c.eff>0?'arrow-right':'arrow-left'),16)}</span></div>`).join('')}</div>`;
+const steps=(k)=>`<ol class="steps" aria-label="Band ${k} of 5: ${TITLE[k-1]}">${BANDS.map(b=>`<li ${b.k===k?'aria-current="true"':''}><span class="blk"></span><span class="sl">${b.short}</span></li>`).join('')}</ol>`;
+const foot=(note)=>`<div class="row" style="gap:var(--sp-3);flex-wrap:wrap"><a href="perception-why.html" class="btn btn-secondary">${icon('list-checks',18)}Cues and evidence</a><span class="xs muted">${note}</span></div>`;
+const top3=()=>PCUES.filter(c=>!c.missing).sort((a,b)=>(b.mag-a.mag)).slice(0,3);
 
-// The card. state: band | less | short | noisy | invite
+// state: band | less | short | noisy | invite
 window.percCard=function(state,k,o){o=o||{};k=k||4;
- if(state==='invite')return `<section class="card perc" aria-labelledby="ph">${`<div class="optin"><span>${iconBadge('ear',72)}</span><div style="flex:1;min-width:0"><h2 id="ph" style="font-size:var(--fs-lg)">See how this recording may be heard?</h2>
-   <p class="sm muted" style="margin-top:var(--sp-2);max-width:var(--measure)">Optional. A model compares your recording with reference voices and gives a rough estimate in words, not numbers. It is not a score, it does not change your goals, and you can turn it off at any time.</p>
-   <div class="note test" style="margin-top:var(--sp-3)" role="note">${icon('flask-conical',18)}<div><b>Still being tested.</b> <span>${TEST_NOTE}</span></div></div>
-   <div class="acts"><button class="btn btn-secondary" data-act="show">${icon('eye',18)}Show the estimate</button><button class="btn btn-ghost">Not now</button><button class="btn btn-ghost" style="color:var(--text-muted)">${icon('eye-off',18)}Never show this</button></div></div></div>`}</section>`;
- if(state==='band'){const b=BANDS[k-1];return `<section class="card perc" aria-labelledby="ph">${head(o.menu)}
-  <div><div class="answer" role="status">${b.title}</div><p class="answer-sub" style="margin-top:var(--sp-2)">${b.sub}</p></div>
-  <div class="col" style="gap:var(--sp-2)">${stepsHtml(k)}</div>
-  <p class="sm">${LIMIT_NOTE}</p>
-  <div><div class="label sm muted" style="font-weight:var(--fw-semibold);text-transform:uppercase;letter-spacing:.06em;margin-bottom:var(--sp-1)">What moved it most</div>${cueRows(3)}</div>
-  ${PCUES.some(c=>c.missing)?`<div class="note" role="note">${icon('info',18)}<div>${PCUES.filter(c=>c.missing).map(c=>c.name).join(', ')} could not be measured in this recording. The estimate uses the other cues.</div></div>`:''}
-  ${foot}
-  <div class="row" style="gap:var(--sp-3);flex-wrap:wrap"><a href="perception-why.html" class="btn btn-secondary">${icon('list-checks',18)}All cues, limits and evidence</a><span class="xs muted">It never changes your goal or progress.</span></div></section>`;}
+ if(state==='invite')return `<section class="card perc" aria-labelledby="ph"><div class="optin" style="align-items:center"><span>${iconBadge('ear',64)}</span><div style="flex:1;min-width:0"><h2 id="ph" style="font-size:var(--fs-lg)">See how you may sound?</h2>
+   <div class="acts"><button class="btn btn-secondary" data-act="show">${icon('eye',18)}Show</button><button class="btn btn-ghost">Not now</button><button class="btn btn-ghost" style="color:var(--text-muted)">${icon('eye-off',18)}Never</button></div></div></div></section>`;
+ if(state==='band')return `<section class="card perc" aria-labelledby="ph">${head(o.menu)}
+  <div class="answer" role="status">${TITLE[k-1]}</div>${steps(k)}
+  ${qrows(top3())}
+  ${PCUES.some(c=>c.missing)?`<p class="miss sm muted row" style="gap:var(--sp-2)">${icon('minus',16)}${PCUES.filter(c=>c.missing).map(c=>c.name).join(', ')}: not measured</p>`:''}
+  ${foot('Not your gender.')}</section>`;
  if(state==='less')return `<section class="card perc" aria-labelledby="ph">${head(o.menu)}
-  <div class="row" style="gap:var(--sp-4);align-items:flex-start"><span class="iconbadge" style="width:56px;height:56px">${icon('circle-help',26)}</span><div><div class="answer" role="status">Less certain</div>
-   <p class="answer-sub" style="margin-top:var(--sp-2)">This recording is unusual compared with the reference voices, so the model gives no estimate. That says something about the model’s limits. It says nothing about your voice being wrong.</p></div></div>
-  <div><div class="label sm muted" style="font-weight:var(--fw-semibold);text-transform:uppercase;letter-spacing:.06em;margin-bottom:var(--sp-1)">What is unusual</div>
-   <div class="cuelist" role="list">
-    <div class="cuerow two" role="listitem"><div class="nm"><span class="ic">${icon('activity',18)}</span><div><b>Pitch variation</b><span class="xs">7.9 st</span></div></div><div class="w n">Wider than almost all reference voices</div></div>
-    <div class="cuerow two" role="listitem"><div class="nm"><span class="ic">${icon('audio-lines',18)}</span><div><b>Pitch with resonance</b><span class="xs">193 Hz, 84 %</span></div></div><div class="w n">A combination few reference voices have</div></div>
-   </div></div>
-  <p class="sm">${LIMIT_NOTE}</p>
-  <div class="row" style="gap:var(--sp-3);flex-wrap:wrap"><a href="perception-why.html?s=less" class="btn btn-secondary">${icon('list-checks',18)}Cues, limits and evidence</a><span class="xs muted">Your pitch and resonance readings above are unaffected.</span></div></section>`;
- const bad=state==='short'?{title:'Not enough speech for an estimate',lead:'There was too little voiced speech in this recording. Pitch needs at least 2 seconds of voiced speech, and the estimate needs the rest of the cues too.',
-   rows:[['bad','audio-lines','Voiced speech','1.4 s · needs 2 s or more'],['ok','volume-2','Volume','−19 dB · good'],['ok','audio-waveform','Background noise','low'],['ok','waves','High sounds','present']],
-   fix:'Read the whole passage, about 45 seconds. Pause only at the commas and full stops.'}
-  :{title:'Too much noise for an estimate',lead:'Background noise was loud enough to cover the high sounds the estimate relies on, such as the “s”.',
-   rows:[['ok','audio-lines','Voiced speech','38 s · enough'],['ok','volume-2','Volume','−21 dB · good'],['bad','audio-waveform','Background noise','high · hides the “s” sound'],['ok','waves','High sounds','present, but weak']],
-   fix:'Move to a quieter room, switch off fans, and keep the microphone about a hand’s width from your mouth.'};
+  <div class="row" style="gap:var(--sp-4)"><span class="iconbadge" style="width:56px;height:56px;background:var(--warn-soft);color:var(--warn)">${icon('circle-help',26)}</span><div class="answer" role="status">Less certain</div></div>
+  <div class="cuelist" role="list">
+    <div class="cuerow two" role="listitem"><div class="nm"><div><b>Pitch variation</b><span class="xs">7.9 st</span></div></div><div class="w n">Wider than almost all</div></div>
+    <div class="cuerow two" role="listitem"><div class="nm"><div><b>Pitch with resonance</b><span class="xs">193 Hz, 84 %</span></div></div><div class="w n">Few voices share it</div></div>
+  </div>
+  ${foot('Unusual for the reference voices. No estimate.')}</section>`;
+ const short=state==='short';
+ const rows=short?[['bad','Voiced speech','1.4 s'],['ok','Volume','Fine'],['ok','Noise','Fine'],['ok','High sounds','Fine']]:[['ok','Voiced speech','38.0 s'],['ok','Volume','Fine'],['bad','Noise','High'],['ok','High sounds','Fine']];
  return `<section class="card perc" aria-labelledby="ph">${head(o.menu)}
-  <div class="row" style="gap:var(--sp-4);align-items:flex-start"><span class="iconbadge" style="width:56px;height:56px;background:var(--warn-soft);color:var(--warn)">${icon(state==='short'?'hourglass':'audio-waveform',26)}</span><div><div class="answer" role="status">${bad.title}</div><p class="answer-sub" style="margin-top:var(--sp-2)">${bad.lead}</p></div></div>
-  <div class="chkrows" role="list" aria-label="What the estimate checked">${bad.rows.map(r=>`<div class="chkrow ${r[0]}" role="listitem">${icon(r[0]==='ok'?'circle-check':'triangle-alert',18)}${icon(r[1],16)}<span>${r[2]}</span><span class="s">${r[3]}</span></div>`).join('')}</div>
-  <div class="note warn" role="note">${icon('info',18)}<div><b>Try a new recording.</b> <span class="muted">${bad.fix}</span></div></div>
-  <div class="row" style="gap:var(--sp-3);flex-wrap:wrap"><button class="btn btn-secondary" title="Start a new session; this one stays saved">${icon('mic',18)}New recording</button><span class="xs muted">${state==='short'?'Your short recording stays saved. Only the estimate is missing.':'Your recording stays saved. Only the estimate is missing.'}</span></div></section>`;
+  <div class="row" style="gap:var(--sp-4)"><span class="iconbadge" style="width:56px;height:56px;background:var(--warn-soft);color:var(--warn)">${icon(short?'hourglass':'audio-waveform',26)}</span><div class="answer" role="status">${short?'Too little speech':'Too noisy'}</div></div>
+  <div class="chkrows" role="list" aria-label="What was checked">${rows.map(r=>`<div class="chkrow ${r[0]}" role="listitem">${icon(r[0]==='ok'?'circle-check':'triangle-alert',18)}<span>${r[1]}</span><span class="s">${r[2]}</span></div>`).join('')}</div>
+  <div class="row" style="gap:var(--sp-3);flex-wrap:wrap"><button class="btn btn-secondary">${icon('mic',18)}New recording</button><span class="xs muted">${short?'Read the whole passage.':'Try a quieter room.'}</span></div></section>`;
 };
 })();

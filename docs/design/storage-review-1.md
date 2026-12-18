@@ -1,3 +1,5 @@
+> Mockups updated to match the build on 2026-12-18.
+
 # Owner review round 1: storage and sync mockups
 
 Review of the round 4 mockups (commit ba7ebb1). Quotes verbatim.

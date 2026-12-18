@@ -1,51 +1,31 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="../tokens.css"><link rel="stylesheet" href="assets/ui.css"><link rel="stylesheet" href="assets/perception.css">
-<script src="assets/icons.js"></script><script src="assets/goals-icons.js"></script><script src="assets/practice-icons.js"></script><script src="assets/shell.js"></script><script src="assets/perception.js"></script>
+<script src="assets/icons.js"></script><script src="assets/goals-icons.js"></script><script src="assets/practice-icons.js"></script><script src="assets/build-icons.js"></script><script src="assets/shell.js"></script><script src="assets/perception.js"></script>
 <title>How the estimate was made (vocalotl mockup)</title>
 </head>
 <body data-page="home"><div class="app"><main class="main"><div class="wrap" id="w" style="max-width:860px"></div></main></div>
 <script>shell();
-const less=PQ.get('s')==='less';
+// As built (2026-12-18): "How it works". One limit line, the seven cues as value ranges with a one-line pull and the detail behind a tap, a short limits list, one button to the tables.
 const pct=(c,v)=>(v-c.min)/(c.max-c.min)*100;
-const qcue=c=>{const l=pct(c,c.lo),h=pct(c,c.hi),v=Math.min(98,Math.max(2,pct(c,c.val)));
- return `<li class="qcue" aria-labelledby="q-${c.id}"><div class="qh"><span class="ic">${icon(c.ic,20)}</span><div><h3 id="q-${c.id}">${c.name}${expBadge(c)}</h3><p>${c.what}</p><p>${c.same}</p></div></div>
- <div class="qv">${c.missing?`<div class="qnum miss"><b>Not measured in this recording</b></div><p class="sm muted" style="max-width:var(--measure)">${c.why} The estimate still shows: it uses the other cues.</p>`:`<div class="qnum"><b>${c.fmt(c.val)}</b><span>in this recording</span></div>`}
-  <div class="qrange" role="img" aria-label="Likely range ${c.fmt(c.lo)} to ${c.fmt(c.hi)}.${c.missing?'':' This recording: '+c.fmt(c.val)+'.'}"><span class="rail"></span><span class="span" style="left:${l}%;width:${h-l}%"></span>${c.missing?'':`<span class="you" style="left:${v}%"></span>`}<span class="lbl l" style="left:${l}%">${c.fmt(c.lo)}</span><span class="lbl r" style="right:${100-h}%">${c.fmt(c.hi)}</span></div>
-  <dl class="qfacts"><div><dt>Likely range</dt><dd>${c.fmt(c.lo)} to ${c.fmt(c.hi)}</dd></div><div><dt>Pull on the estimate</dt><dd>${PULL[c.pull]}</dd></div>
-  <div><dt>Noise band</dt><dd>${c.noise}</dd></div><div><dt>In this recording</dt><dd>${c.missing?`${icon('minus',16)}Not used for this estimate`:`${cueArrow(c)}${cueWords(c)}`}</dd></div>
-</dl><p class="xs muted">A change between two recordings smaller than the noise band is within what noise alone produces.</p></div></li>`;};
+const PULLS={'1':'higher → feminine','-1':'higher → masculine','0':'no steady direction'};
+const qcue=c=>{const l=pct(c,c.lo),h=pct(c,c.hi);
+ return `<li class="qcue" aria-labelledby="q-${c.id}" style="display:block;padding:var(--sp-4) 0;border-top:1px solid var(--border)"><div class="qh" style="margin-bottom:var(--sp-3)"><span class="ic">${icon(c.ic,20)}</span><div><h3 id="q-${c.id}">${c.name}${expBadge(c)}</h3></div></div>
+  <div class="qrange" role="img" aria-label="Likely range ${c.fmt(c.lo)} to ${c.fmt(c.hi)}."><span class="rail"></span><span class="span" style="left:${l}%;width:${h-l}%"></span><span class="lbl l" style="left:${l}%">${c.fmt(c.lo)}</span><span class="lbl r" style="right:${100-h}%">${c.fmt(c.hi)}</span></div>
+  <div class="pullrow" style="margin-top:var(--sp-5)">${icon(c.pull===0?'minus':'arrow-right',16)}${PULLS[c.pull]}</div>
+  <details class="dtl"><summary>Details ${icon('chevron-down',16)}</summary><div class="dd sm muted">${c.what} Noise band ${c.noise}.</div></details></li>`;};
 document.getElementById('w').innerHTML=`
-<div><a href="perception-result.html" class="row sm" style="gap:6px;min-height:44px">${icon('arrow-left',16)}Back to your result</a>
- <div class="pagehead" style="margin-top:var(--sp-1)"><div><div class="sub">Sat 12 Dec result · Model version 3 · fingerprint 4883abd3</div><h1>How this estimate was made</h1></div></div></div>
-
-<section class="card" aria-labelledby="c1"><div class="card-head"><span class="ico">${icon('list-checks',18)}</span><h2 id="c1">${less?'Why there is no estimate':'The seven cues behind the estimate'}</h2></div>
-${less?`<p class="sm muted" style="max-width:var(--measure)">The model also measures how typical a recording is for the reference voices. When it is unusual for every group the model knows, the model says “Less certain” and gives no estimate, so there are no cue effects to show.</p>
- <div class="cuelist" role="list" style="margin-top:var(--sp-3)"><div class="cuerow two" role="listitem"><div class="nm"><span class="ic">${icon('activity',18)}</span><div><b>Pitch variation</b><span class="xs">7.9 st</span></div></div><div class="w n">Wider than almost all reference voices</div></div>
- <div class="cuerow two" role="listitem"><div class="nm"><span class="ic">${icon('audio-lines',18)}</span><div><b>Pitch with resonance</b><span class="xs">193 Hz, 84 %</span></div></div><div class="w n">A combination few reference voices have</div></div></div>`
-:`<p class="sm muted" style="max-width:var(--measure)">The model reads these seven measurements from your recording and compares them with reference voices. Each is shown with its value, the range most reference voices fall in, and which way it pulls. The cues work together, so no single one decides the answer.</p>
- <div class="note" style="margin:var(--sp-4) 0 var(--sp-5)" role="note">${icon('flask-conical',18)}<div><b>Experimental</b> <span>marks a cue that did not repeat closely enough across recordings of the same voice in our test. It is shown as a number with its noise band, and is never used for a progress verdict.</span></div></div>
- <ul class="qcues" aria-label="Cues">${PCUES.map(qcue).join('')}</ul>
- <p class="xs muted" style="margin-top:var(--sp-4);max-width:var(--measure)">“Likely range” is where the middle 90 % of the model’s reference voices fall, male-labelled and female-labelled voices counted equally. The dark mark is this recording. Outside the range is not wrong; it only means fewer reference voices sound like that. Values here are examples.</p>`}
-</section>
-
-<section class="card" aria-labelledby="c2"><div class="card-head"><span class="ico">${icon('shield-check',18)}</span><h2 id="c2">Limits of this estimate</h2></div>
- <div class="limits"><div class="yes"><h3>It works best with</h3><ul>
-  <li>${icon('check',16)}<span>Speech read aloud in English, such as the passage in a check-in (about 45 seconds).</span></li>
-  <li>${icon('check',16)}<span>At least 2 seconds of voiced speech. More is better.</span></li>
-  <li>${icon('check',16)}<span>A quiet room and a microphone about a hand’s width away, with noise reduction and Voice Isolation off.</span></li></ul></div>
- <div class="no"><h3>It cannot</h3><ul>
-  <li>${icon('x',16)}<span>Tell anyone’s gender. It estimates how a recording may sound.</span></li>
-  <li>${icon('x',16)}<span>Say how a particular listener will hear you. People differ.</span></li>
-  <li>${icon('x',16)}<span>Treat a middle result as a sound of its own. “Could be heard either way” means the cues are mixed.</span></li>
-  <li>${icon('x',16)}<span>Be compared across microphones. Different devices shift some cues.</span></li>
-  <li>${icon('x',16)}<span>Be trusted on children, singing, whispering or languages other than English. It was not tested on them.</span></li></ul></div></div>
- <div class="note" style="margin-top:var(--sp-4)" role="note">${icon('info',18)}<div>This estimate never changes your goals or progress, and it is never a target. Training is measured on your own pitch and resonance.</div></div>
-</section>
-
-<section class="card" aria-labelledby="c3"><div class="card-head"><span class="ico">${icon('flask-conical',18)}</span><h2 id="c3">Evidence for this model version</h2></div>
- <div class="note test" role="note">${icon('flask-conical',18)}<div><b>Still being tested.</b> <span>${TEST_NOTE}</span></div></div>
- <p class="sm muted" style="max-width:var(--measure);margin:var(--sp-4) 0 var(--sp-3)">Every test was written down before it was run and scored once. On 1,254 held-out reference voices the model separated the labelled female and male voices very well (AUC 0.993). The middle bands were the least reliable: only 58 of the 1,254 voices fell in the three middle bands. The full tables are on one page inside the app, and nothing on it opens another site.</p>
- <a class="btn btn-secondary" href="perception-evidence.html">${icon('table-2',18)}Open the evidence tables</a></section>
-
-<section class="card row" style="gap:var(--sp-4);flex-wrap:wrap" aria-label="Turn the estimate off"><span class="muted">${icon('eye-off',20)}</span><div style="flex:1;min-width:220px"><b>Not useful to you?</b><div class="sm muted">Hide the estimate for good. Everything else in the app keeps working.</div></div><button class="btn btn-secondary">${icon('eye-off',18)}Hide for good…</button></section>`;
+<div><a href="perception-result.html" class="row sm" style="gap:6px;min-height:44px">${icon('arrow-left',16)}Back</a>
+ <div class="pagehead" style="margin-top:var(--sp-1)"><div><h1 class="row" style="gap:var(--sp-3);flex-wrap:wrap">How it works <span class="badge exp" style="font-family:var(--font-sans)">${icon('flask-conical',12)}Experimental</span></h1><div class="sub">Model version 1 · 4883abd3</div></div></div></div>
+<section class="card"><p>${LIMIT_NOTE}</p></section>
+<section class="card" aria-labelledby="c1"><h2 id="c1" style="font-size:var(--fs-md)">Seven cues</h2>
+ <ul class="xs muted" style="list-style:none;padding:0;margin:var(--sp-2) 0 0;display:grid;gap:var(--sp-2)"><li class="row" style="gap:var(--sp-2);align-items:flex-start">${icon('circle-help',14)}Noise band: a change between two recordings smaller than this is within noise.</li><li class="row" style="gap:var(--sp-2);align-items:flex-start">${icon('flask-conical',14)}Experimental: did not repeat closely enough in our test. Never used for progress.</li></ul>
+ <ul class="qcues" aria-label="Cues" style="margin-top:var(--sp-3)">${PCUES.map(qcue).join('')}</ul>
+ <p class="xs muted">Likely range: middle 90 % of the model’s reference voices. Dark mark: this recording.</p></section>
+<section class="card" aria-labelledby="c2"><h2 id="c2" style="font-size:var(--fs-md)">Limits</h2>
+ <div class="limits"><div class="yes"><ul>
+  <li>${icon('check',16)}<span>English, read aloud</span></li><li>${icon('check',16)}<span>2 s or more of voice</span></li><li>${icon('check',16)}<span>Quiet room, mic a hand away</span></li></ul></div>
+ <div class="no"><ul>
+  <li>${icon('x',16)}<span>Tell anyone’s gender</span></li><li>${icon('x',16)}<span>Say how one listener hears you</span></li><li>${icon('x',16)}<span>Make a middle result a sound of its own</span></li><li>${icon('x',16)}<span>Compare different microphones</span></li><li>${icon('x',16)}<span>Cover children, singing, whispering, other languages</span></li></ul></div></div>
+ <p class="xs muted">Never changes goals or progress.</p></section>
+<section class="card"><a class="btn btn-secondary" href="perception-evidence.html" style="justify-self:start">${icon('table-2',18)}Evidence tables</a></section>`;
 </script></body></html>

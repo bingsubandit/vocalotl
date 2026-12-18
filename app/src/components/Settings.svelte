@@ -40,7 +40,6 @@
   import RefreshCw from '@lucide/svelte/icons/refresh-cw';
   import FolderLock from '@lucide/svelte/icons/folder-lock';
   import HardDriveDownload from '@lucide/svelte/icons/hard-drive-download';
-  import Badge from '../design/Badge.svelte';
   import { isFramed } from '../lib/framed';
   import { hasToken, loadGis } from '../lib/drive/gis';
   import { isDriveError } from '../lib/drive/errors';
@@ -313,7 +312,7 @@
   const moveText = $derived.by(() => {
     const { sessions: s, recordings: r } = driveUi.movable;
     const parts = [r ? plural(r, 'recording') : '', s ? plural(s, 'session') : ''].filter(Boolean);
-    return `Move ${parts.join(' and ')} to Google Drive`;
+    return `Move ${parts.join(' · ')}`;
   });
   const showMove = $derived(
     storageSettings.destinationId === 'drive' &&
@@ -484,7 +483,6 @@
         <span class="ic"><Cloud size={20} aria-hidden="true" /></span>
         <div class="t"></div>
         <div class="btns">
-          <Badge kind="ok">Signed in</Badge>
           <Button variant="secondary" icon={LogOut} onclick={askSignOut} data-testid="sign-out">Sign out</Button>
         </div>
       </div>
@@ -513,7 +511,8 @@
               icon={Cloud}
               disabled={framed || driveBusy || driveUi.busy}
               onclick={doSync}
-              data-testid="sync-signin">Sign in with Google</Button
+              aria-label="Sign in with Google"
+              data-testid="sync-signin">Sign in</Button
             >
           {:else}
             <Button
@@ -617,7 +616,7 @@
           <b>Signed out</b>
           {#if driveUi.pending > 0}<span data-testid="signedout-waiting">{waitingText} waiting on this device</span>{/if}
         </div>
-        <Button variant="primary" icon={Cloud} disabled={framed || driveBusy} onclick={() => void doSync()} data-testid="signedout-signin">Sign in with Google</Button>
+        <Button variant="primary" icon={Cloud} disabled={framed || driveBusy} onclick={() => void doSync()} aria-label="Sign in with Google" data-testid="signedout-signin">Sign in</Button>
       </div>
     </section>
   {/if}
@@ -648,7 +647,7 @@
     {#if cloud}
       <div class="srow" class:dis={!driveUi.linked}>
         <span class="ic"><Cloud size={20} aria-hidden="true" /></span>
-        <div class="t"><b>Recordings in {cloud.displayName}</b></div>
+        <div class="t"><b>Drive recordings</b></div>
         <Button
           variant="danger-outline"
           aria-label="Delete recordings in {cloud.displayName}"
@@ -736,8 +735,7 @@
       <div class="t">
         <b>Early version {version}</b
         ><span
-          >Measures pitch and resonance, with practice and a listener
-          estimate.</span
+          >Pitch, resonance, practice, listener estimate.</span
         >
       </div>
     </div>

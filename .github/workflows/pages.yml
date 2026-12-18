@@ -41,7 +41,7 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: app/package-lock.json
-      - name: Reference clips (release clips-v2, built by clips.yml; never committed)
+      - name: Reference clips (release clips-v2, built by clips.yml; never committed; the unreferenced ones are pruned below)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -57,9 +57,11 @@ jobs:
           set -e
           npm ci
           npm run prepare-data
+          npm run prune-clips
           npm run check
           npm test
           npm run build
+          node scripts/clips.mjs check dist/clips
       - name: End-to-end tests (Chromium, fake microphone)
         working-directory: app
         run: |

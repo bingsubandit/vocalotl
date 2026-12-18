@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="../tokens.css"><link rel="stylesheet" href="assets/ui.css"><link rel="stylesheet" href="assets/storage.css">
-<script src="assets/icons.js"></script><script src="assets/shell.js"></script><script src="assets/storage.js"></script>
-<title>Settings, Your data (vocalotl mockup)</title>
+<script src="assets/icons.js"></script><script src="assets/claims-icons.js"></script><script src="assets/build-icons.js"></script><script src="assets/shell.js"></script><script src="assets/storage.js"></script><script src="assets/settings-page.js"></script>
+<title>Settings, Your data, Google Drive build (vocalotl mockup)</title>
 <style>
 .set{max-width:760px;width:100%;margin:0 auto;display:flex;flex-direction:column;gap:var(--sp-5)}
 .group{padding:0;overflow:hidden}
@@ -14,7 +14,7 @@
 .srow .t{flex:1;min-width:0}.srow .t b{display:block}.srow .t span.d{display:block;font-size:var(--fs-sm);color:var(--text-muted)}
 .stor{height:10px;border-radius:var(--r-full);background:var(--surface-2);display:flex;overflow:hidden;margin-top:var(--sp-2)}
 .stor i{display:block;height:100%}
-.danger-row .ic{background:var(--danger-soft);color:var(--danger)}
+.seg{flex:none}.danger-row .ic{background:var(--danger-soft);color:var(--danger)}
 .glance{display:grid;grid-template-columns:auto 1fr;gap:var(--sp-3) var(--sp-4);align-items:center;padding:var(--sp-3) var(--sp-5) var(--sp-5)}
 .glance .k{font-size:var(--fs-sm);color:var(--text-muted)}
 .dis .t b{color:var(--text-muted)}
@@ -22,34 +22,7 @@
 </style></head>
 <body data-page="settings"><div class="app"><main class="main"><div class="set" id="w"></div></main></div>
 <script>shell();
+// The build with Google Drive on. ?c=off: nothing kept, signed out. ?sync=ok|pending|failed|reconnect|offline|signedout. ?move=1 adds the move offer, ?conflict=1 the notice.
 const Q=new URLSearchParams(location.search),OFF=Q.get('c')==='off',SY=Q.get('sync')||'ok';
-const REC=Q.has('rec')?Q.get('rec')==='1':!OFF, PROG=Q.get('prog')!=='0', DEST=Q.get('d')||(OFF?'browser':'drive'), SIGNED=Q.has('si')?Q.get('si')==='1':!OFF;
-const PL='Google Drive'; // provider name appears only in its own rows
-const sw=(on,id,dis)=>`<span class="switch ${on?'on':''}" role="switch" aria-checked="${on}" aria-labelledby="${id}" ${dis?'aria-disabled="true"':'tabindex="0"'}></span>`;
-const row=(ic,t,d,btn,cls)=>`<div class="srow ${cls||''}"><span class="ic" data-i="${ic}"></span><div class="t"><b>${t}</b>${d?`<span class="d">${d}</span>`:''}</div>${btn||''}</div>`;
-const cloud=SIGNED?`<section class="card group" aria-labelledby="g5"><h2 id="g5">${PL}</h2>
- <div class="srow"><span class="acct" aria-hidden="true">N</span><div class="t"><b>name@example.com</b></div><span class="badge ok" data-i="circle-check" data-s="12">Signed in</span></div>
- <div class="sstate"><div class="t"><div class="sync"><span class="st">${syncStatus(SY)}</span></div><span class="d">${SYNC[SY].d}</span></div><div class="row" style="gap:var(--sp-2);flex-wrap:wrap">${syncButtons(SY)}</div></div>
- ${DEST==='drive'?row('hard-drive-download','Move 3 recordings and 7 sessions to '+PL,'','<div class="btns"><button class="btn btn-primary">Move</button><button class="btn btn-secondary">Keep here</button></div>'):''}
- ${row('folder-lock','See what is saved','','<button class="btn btn-secondary">View</button>')}
-</section>`:'';
-document.getElementById('w').innerHTML=`
-<div class="pagehead"><h1>Settings</h1></div>
-<section class="card group" aria-labelledby="g1"><h2 id="g1">Appearance</h2>
- <div class="srow"><span class="ic" data-i="sun-moon"></span><div class="t"><b>Theme</b></div>
-  <div class="seg" role="group" aria-label="Theme"><button aria-pressed="true" data-i="monitor" data-s="16">System</button><button aria-pressed="false" data-i="sun" data-s="16">Light</button><button aria-pressed="false" data-i="moon" data-s="16">Dark</button></div></div></section>
-<h2 class="sr">Your data</h2>
-${decisions({rec:REC,prog:PROG,dest:DEST,signed:SIGNED})}
-${cloud}
-<section class="card group" id="del" aria-labelledby="g6"><h2 id="g6">Delete</h2>
- ${row('hard-drive','Recordings on this device','3 recordings, 3.9 MB','<button class="btn btn-danger-o">Delete</button>')}
- ${row('cloud','Recordings in '+PL,'','<button class="btn btn-danger-o" '+(SIGNED?'':'disabled')+'>Delete</button>',SIGNED?'':'dis')}
- ${row('unplug','Sign out of '+PL,'','<button class="btn btn-secondary" '+(SIGNED?'':'disabled')+'>Sign out</button>',SIGNED?'':'dis')}
- ${row('trash-2','Everything','Your data on this device and in cloud storage.','<button class="btn btn-danger">Delete everything</button>','danger-row')}
-</section>
-<section class="card group" aria-labelledby="g7"><h2 id="g7">Export and import</h2>
- <div class="srow"><span class="ic" data-i="download"></span><div class="t"><b>Export</b></div>
-  <label class="row sm" style="gap:var(--sp-2)">${sw(false,'wr')}<span id="wr">Include recordings</span></label><button class="btn btn-secondary" data-i="download" data-s="16">Export</button></div>
- ${row('file-up','Import','','<button class="btn btn-secondary" data-i="upload" data-s="16">Import</button>')}
-</section>`;
-</script></body></html>
+const SIGNED=!OFF&&SY!=='signedout';
+document.getElementById('w').innerHTML=settingsPage({cloud:true,signed:SIGNED,dest:OFF?'browser':'drive',rec:!OFF,prog:!OFF,sync:SY,move:Q.get('move')==='1'||(!OFF&&!Q.has('move')),conflict:Q.get('conflict')==='1'});</script></body></html>

@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="../tokens.css"><link rel="stylesheet" href="assets/ui.css"><link rel="stylesheet" href="assets/perception.css">
-<script src="assets/icons.js"></script><script src="assets/goals-icons.js"></script><script src="assets/practice-icons.js"></script><script src="assets/shell.js"></script><script src="assets/perception.js"></script>
+<script src="assets/icons.js"></script><script src="assets/goals-icons.js"></script><script src="assets/practice-icons.js"></script><script src="assets/build-icons.js"></script><script src="assets/shell.js"></script><script src="assets/perception.js"></script>
 <title>Settings: perception estimate (vocalotl mockup)</title>
 <style>.set{max-width:760px;width:100%;margin:0 auto;display:flex;flex-direction:column;gap:var(--sp-5)}
 .group{padding:0;overflow:hidden}.group h2{font-size:var(--fs-sm);font-family:var(--font-sans);text-transform:uppercase;letter-spacing:.06em;color:var(--text-muted);padding:var(--sp-4) var(--sp-5) var(--sp-2)}
@@ -13,8 +13,7 @@
 const off=PQ.get('s')==='off';
 document.getElementById('w').innerHTML=`<div class="pagehead"><h1>Settings</h1></div>
 <section class="card group" aria-labelledby="g1"><h2 id="g1">Perception estimate</h2>
- <div class="srow"><span class="ic">${icon('ear',20)}</span><div class="t"><b id="sw">Show how a recording may be heard</b><span id="sd">A model’s rough estimate in words, on each result. Optional. It works without a goal and never changes your goals or progress.</span></div>
+ <div class="srow"><span class="ic">${icon('ear',20)}</span><div class="t"><b id="sw">Show how a recording may sound</b><span id="sd">${off?'Hidden':'On'}</span></div>
   <span class="switch ${off?'':'on'}" role="switch" aria-checked="${!off}" aria-labelledby="sw" aria-describedby="sd" tabindex="0"></span></div>
- <div class="srow"><span class="ic">${icon(off?'eye-off':'eye',20)}</span><div class="t"><b>${off?'Hidden for good':'Shown on results'}</b><span>${off?'Results show no estimate, including earlier ones. Nothing was deleted and nothing else changed. Turn the switch on to see it again.':'Turn the switch off to hide it from every result. Nothing else changes.'}</span></div></div>
- <div class="srow"><span class="ic">${icon('flask-conical',20)}</span><div class="t"><b>Evidence and limits</b><span>Model version 3. Still being tested: its agreement with human listeners.</span></div><a class="btn btn-secondary" href="perception-why.html">${icon('list-checks',18)}Read</a></div>
+ <div class="srow"><span class="ic">${icon('flask-conical',20)}</span><div class="t"><b>Cues and evidence</b></div><a class="btn btn-secondary" href="perception-why.html">Read</a></div>
 </section>`;</script></body></html>

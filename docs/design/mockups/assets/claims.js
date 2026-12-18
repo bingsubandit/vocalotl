@@ -13,41 +13,35 @@ window.CL=(function(){
   }
   const f0a=first||168,stp=st(f0a,193);
   const same=v!=='nocomp';
-  const note1='A small real change often shows as \u201Cno clear change yet\u201D.';
+  // As built (2026-12-18): one line each. Title "Pitch: no clear change", then "from \u2192 to unit \u00B7 change". Different microphones: one card, "Not compared".
   function pitch(){
-    if(!same)return{ic:'mic',cls:'nc',t:'Pitch: not compared',l:'Your sessions used different microphones or setups, so a change can\u2019t be trusted.'};
-    if(v==='up')return{ic:'move-up-right',cls:'up',t:'Pitch: clear rise',l:f0a+' \u2192 193 Hz ('+sgn(stp)+' semitones). Larger than the usual measurement error.'};
-    if(v==='down')return{ic:'move-down-right',cls:'up',t:'Pitch: clear drop',l:f0a+' \u2192 193 Hz ('+sgn(stp)+' semitones). Larger than the usual measurement error.'};
-    return{ic:'equal',cls:'flat',t:'Pitch: no clear change yet',l:'168 \u2192 193 Hz ('+sgn(stp)+' semitones). Under 3.8 semitones we can\u2019t tell it from measurement error.'};
+    if(v==='up')return{ic:'move-up-right',cls:'up',t:'Pitch: clear rise',l:f0a+' \u2192 193 Hz \u00B7 '+sgn(stp)+' st'};
+    if(v==='down')return{ic:'move-down-right',cls:'up',t:'Pitch: clear drop',l:f0a+' \u2192 193 Hz \u00B7 '+sgn(stp)+' st'};
+    return{ic:'equal',cls:'flat',t:'Pitch: no clear change',l:'168 \u2192 193 Hz \u00B7 '+sgn(stp)+' st'};
   }
-  function reson(){
-    if(!same)return{ic:'mic',cls:'nc',t:'Resonance: not compared',l:'Same reason: different microphones or setups.'};
-    return{ic:'equal',cls:'flat',t:'Resonance: no clear change yet',l:'0.94 \u2192 0.99. Still within measurement noise; keep recording.'};
-  }
+  function reson(){return{ic:'equal',cls:'flat',t:'Resonance: no clear change',l:'94 \u2192 99 %'};}
+  const nocomp={ic:'mic',cls:'nc',t:'Not compared',l:'Different mic \u00B7 same mic since 4 Nov'};
   const card=c=>`<div class="card tcard"><span class="ic ${c.cls}" data-i="${c.ic}"></span><div><b>${c.t}</b><div class="sm muted">${c.l}</div></div></div>`;
-  const how=`<details class="disc" id="how"><summary><span data-i="circle-help"></span>How we decide a change is clear<span class="chev" data-i="chevron-down"></span></summary><div class="body">
-<p>Two recordings of the same voice never measure exactly the same. We only call a change clear when it is bigger than that measurement error. Pitch needs 3.8 semitones. Resonance needs 7.6%.</p>
-<p><b>Small real changes are often missed.</b> In our tests with recordings of real people, a true change of this size showed as clear this often:</p>
-<div class="sens"><span>Pitch, 2 semitones</span><b>1 time in 7</b><span>Pitch, 3 semitones</span><b>1 time in 4</b><span>Resonance, 3%</span><b>1 time in 12</b><span>Resonance, 5%</span><b>1 time in 5</b></div>
-<p>When a clear change shows, it is rarely wrong: about 1 in 25 comparisons of unchanged voices shows one by mistake. Changes are only compared between recordings from the same microphone and setup.</p></div></details>`;
+  const how=`<details class="disc" id="how"><summary><span data-i="circle-help"></span>How we decide<span class="chev" data-i="chevron-down"></span></summary><div class="body">
+<p><b>Clear</b> = more than measurement error: pitch <b>3.8 st</b>, resonance <b>7.6%</b></p>
+<p class="cap">A real change shows as clear</p>
+<ul class="rates"><li><span>Pitch 2 st</span><span class="bar"><i style="width:14%"></i></span><b>14%</b></li><li><span>Pitch 3 st</span><span class="bar"><i style="width:27%"></i></span><b>27%</b></li><li><span>Resonance 3%</span><span class="bar"><i style="width:8%"></i></span><b>8%</b></li><li><span>Resonance 5%</span><span class="bar"><i style="width:20%"></i></span><b>20%</b></li></ul>
+<p class="cap">Same microphone only. False alarms: about 1 in 25.</p></div></details>`;
   return{v,q,Q,sgn,st,
     // Progress and Home trend cards
-    progress(){const a=pitch(),b=reson();return card(a)+card(b);},
-    claimNote(){return `<div class="claimnote"><span data-i="info" data-s="16"></span><span>${same?note1+' Real changes are confirmed more often when they are bigger or have gone on for longer.':'To compare, record on the same microphone as 18 Oct. Your charts still show every session.'} <a href="#how">How we decide</a></span></div>`;},
+    progress(){return same?card(pitch())+card(reson()):card(nocomp);},
+    claimNote(){return '';},
     how:()=>how,
     home(){const a=pitch(),b=reson();
-      const row=(c,id,sub)=>`<div class="trend"><span class="ic ${c.cls}" data-i="${c.ic}"></span><div style="flex:1"><b>${c.t}</b><div class="sm muted">${sub}</div></div><div class="sp" id="${id}"></div></div>`;
-      return row(a,'sp1',same?f0a+' \u2192 193 Hz \u00B7 '+sgn(stp)+' st':'Different microphone or setup')+row(b,'sp2',same?'0.94 \u2192 0.99 \u00B7 still within measurement noise':'Different microphone or setup');},
-    homeNote:()=>`<div class="xs muted">${same?note1:'To compare, record on the same microphone as 18 Oct.'}</div>`,
+      const row=(c,id)=>`<div class="trend"><span class="ic ${c.cls}" data-i="${c.ic}"></span><div style="flex:1"><b>${c.t}</b><div class="sm muted">${c.l}</div></div><div class="sp" id="${id}"></div></div>`;
+      return same?row(a,'sp1')+row(b,'sp2'):`<div class="trend"><span class="ic nc" data-i="mic"></span><div style="flex:1"><b>Not compared</b><div class="sm muted">Different mic</div></div></div>`;},
+    homeNote:()=>'',
     // Session compare rows. D is the session page data.
     cmp(D){
-      if(!same)return `<div class="m"><span data-i="audio-lines" data-s="16" class="ic"></span><span>Pitch <b>Not compared</b></span><span class="muted">different microphone or setup</span></div>
- <div class="m"><span data-i="waves" data-s="16" class="ic"></span><span>Resonance <b>Not compared</b></span><span class="muted">different microphone or setup</span></div>
- <div class="cmpnote"><span data-i="mic" data-s="14"></span><span>The two sessions were recorded with different microphones or setups, so a change can\u2019t be trusted. To compare, pick a session recorded on the same microphone.</span></div>`;
+      if(!same)return `<div class="m"><span data-i="mic" data-s="16" class="ic"></span><span><b>Not compared</b></span><span class="muted">Different mic</span></div>`;
       const s=st(D.f0,193),big=Math.abs(s)>=3.8,w=v==='up'?'clear rise':v==='down'?'clear drop':'no clear change';
-      return `<div class="m"><span data-i="audio-lines" data-s="16" class="ic"></span><span>Pitch <b>${sgn(s)} st</b></span><span class="muted">${D.f0} \u2192 193 Hz \u00B7 ${big?w+', larger than measurement error':'no clear change (under 3.8 st)'}</span></div>
- <div class="m"><span data-i="waves" data-s="16" class="ic"></span><span>Resonance <b>${D.dsc}</b></span><span class="muted">${D.sc.toFixed(2)} \u2192 0.99 \u00B7 no clear change (within measurement noise)</span></div>
- <div class="cmpnote"><span data-i="info" data-s="14"></span><span>${note1} <a href="progress.html${location.search}#how">How we decide</a></span></div>`;},
+      return `<div class="m"><span data-i="${big?(s>0?'move-up-right':'move-down-right'):'equal'}" data-s="16" class="ic"></span><span>Pitch <b>${big?w:'no clear change'}</b></span><span class="muted">${D.f0} \u2192 193 Hz \u00B7 ${sgn(s)} st</span></div>
+ <div class="m"><span data-i="equal" data-s="16" class="ic"></span><span>Resonance <b>no clear change</b></span><span class="muted">${Math.round(D.sc*100)} \u2192 99 %</span></div>${how}`;},
   };
 })();
 

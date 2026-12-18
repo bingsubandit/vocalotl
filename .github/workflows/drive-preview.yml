@@ -36,7 +36,7 @@ jobs:
         env:
           VITE_CLOUD_STORAGE: "1"
         run: npm run build
-      - name: Drive end-to-end tests (fake Google, synthetic data)
+      - name: Drive end-to-end tests (fake Google, synthetic data) and the Settings word budget with Drive
         working-directory: app
         env:
           E2E_DRIVE: "1"
@@ -44,6 +44,7 @@ jobs:
           set -e
           npx playwright install --with-deps chromium
           npx playwright test --project=prod e2e/drive.spec.ts
+          npx playwright test --project=prod e2e/qafixes.spec.ts -g "word budget with Drive"
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

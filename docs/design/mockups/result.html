@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="../tokens.css"><link rel="stylesheet" href="assets/ui.css">
-<script src="assets/icons.js"></script><script src="assets/shell.js"></script><script src="assets/reference-sample.js"></script><script src="assets/charts.js"></script>
+<link rel="stylesheet" href="../tokens.css"><link rel="stylesheet" href="assets/ui.css"><link rel="stylesheet" href="assets/storage.css"><link rel="stylesheet" href="assets/perception.css">
+<script src="assets/icons.js"></script><script src="assets/goals-icons.js"></script><script src="assets/practice-icons.js"></script><script src="assets/claims-icons.js"></script><script src="assets/build-icons.js"></script><script src="assets/shell.js"></script><script src="assets/perception.js"></script><script src="assets/reference-sample.js"></script><script src="assets/charts.js"></script>
 <title>Result (vocalotl mockup)</title>
 <style>
 .player{display:flex;align-items:center;gap:var(--sp-4);padding:var(--sp-4) var(--sp-5)}
@@ -16,64 +16,62 @@
 .toastwrap{position:fixed;right:var(--sp-6);bottom:var(--sp-6);z-index:var(--z-toast)}
 @media (max-width:1100px){.checks{grid-template-columns:1fr 1fr}}@media (max-width:639px){.checks{grid-template-columns:1fr}}
 @media (max-width:639px){.toastwrap{left:var(--sp-4);right:var(--sp-4);bottom:calc(var(--tabbar-h) + var(--sp-3))}.player{padding:var(--sp-3)}.metric .val{font-size:var(--fs-3xl)}}
+.status{display:flex;align-items:center;gap:var(--sp-4);padding:var(--sp-3) var(--sp-5)}.status .t{flex:1}
+.vq{display:flex;flex-direction:column;gap:var(--sp-4)}.vq .vrow{display:grid;grid-template-columns:auto 1fr;gap:var(--sp-1) var(--sp-4);align-items:center}
+.vq .vrow b{font-weight:var(--fw-semibold)} .vq .st{justify-self:end;display:flex;gap:6px;align-items:center;font-size:var(--fs-xs);color:var(--text-muted)}
+.vq .val{font-size:var(--fs-xl);font-weight:var(--fw-semibold);font-variant-numeric:tabular-nums}
+.vq .bar{position:relative;height:24px}.vq .bar::before{content:"";position:absolute;left:0;right:0;top:11px;height:2px;background:var(--grid)}
+.vq .bar .band{position:absolute;left:18%;right:18%;top:2px;bottom:2px;border:1.5px dashed var(--border-strong);border-radius:var(--r-sm);background:var(--surface-2)}
+.vq .bar .pt{position:absolute;left:50%;top:5px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--surface);border:2px solid var(--text-muted)}
+.disc.closed .body{display:none}
 </style></head>
 <body data-page="home"><div class="app"><main class="main"><div class="wrap">
-<div class="pagehead"><div><div class="sub row" style="gap:var(--sp-2);flex-wrap:wrap"><span>Sat 12 Dec · 21:40 · Microphone</span><span class="badge ok" role="status" data-i="check" data-s="12">Saved to Progress</span></div><h1>Your result today</h1></div><span class="spacer"></span>
- <button class="chip" aria-expanded="false" style="border-color:var(--ok)"><span data-i="circle-check" data-s="16" style="color:var(--ok)"></span>7 of 8 checks fine<span data-i="chevron-down" data-s="16" class="muted"></span></button>
- <button class="btn btn-secondary desk-only" data-i="mic" title="Start a new session; this one stays saved">New recording</button></div>
+<div class="pagehead"><div><div class="sub">Fri, Dec 18 · 08:10 AM · From a file</div><h1>Your result today</h1></div>
+ <button class="chip" aria-expanded="false" style="border-color:var(--ok)"><span data-i="circle-check" data-s="16" style="color:var(--ok)"></span>8 of 8 fine<span data-i="chevron-down" data-s="16" class="muted"></span></button>
+ <button class="btn btn-secondary desk-only" data-i="mic">New recording</button></div>
 
 <section class="card player" aria-label="Your recording"><span id="pl"></span><div class="wf" id="wf"></div><span class="t">0:19 / 0:44</span></section>
+<section class="card status"><span data-i="hard-drive" data-s="22" class="muted"></span><div class="t">Recording and results saved to this browser.</div><button class="btn btn-danger-o">Delete</button></section>
 
 <div class="grid2">
  <section class="card metric" aria-labelledby="hp">
-  <div class="label" id="hp"><span data-i="audio-lines" data-s="16"></span>Pitch<span class="spacer"></span><button class="iconbtn" aria-label="About pitch" style="width:32px;height:32px;margin:-6px -8px" data-i="circle-help" data-s="18"></button></div>
-  <div class="top"><span class="val">193</span><span class="unit">Hz</span><span class="pillval" title="Nearest note">G3</span><span class="spacer"></span><span class="verdict f"><span class="mk f"></span>In the typical female range</span></div>
-  <div class="ci">95% range 183–204 Hz · highest 10% above 263 Hz</div>
+  <div class="label" id="hp"><span data-i="audio-lines" data-s="16"></span>Pitch</div>
+  <div class="top"><span class="val">193</span><span class="unit">Hz</span><span class="pillval" title="Nearest note">G3</span><span class="spacer"></span><span class="verdict f"><span class="mk f"></span>Female range</span></div>
+  <div class="ci"><span data-i="move-horizontal" data-s="14"></span> 183–204 Hz &nbsp; p90 263 Hz</div>
   <div class="strip" id="s1"></div>
  </section>
  <section class="card metric" aria-labelledby="hr">
-  <div class="label" id="hr"><span data-i="waves" data-s="16"></span>Resonance<span class="spacer"></span><button class="iconbtn" aria-label="About resonance" style="width:32px;height:32px;margin:-6px -8px" data-i="circle-help" data-s="18"></button></div>
-  <div class="top"><span class="val">0.99</span><span class="unit">scale</span><span class="spacer"></span><span class="verdict" style="color:var(--text-muted)"><span class="mk f"></span><span class="mk m"></span>Between the two ranges</span></div>
-  <div class="ci">95% range 0.95–1.28 · 1.00 is typical for the comparison voices</div>
+  <div class="label" id="hr"><span data-i="waves" data-s="16"></span>Resonance</div>
+  <div class="top"><span class="val">101</span><span class="unit">%</span><span class="spacer"></span><span class="verdict" style="color:var(--text-muted)"><span class="mk f"></span><span class="mk m"></span>Between</span></div>
+  <div class="ci"><span data-i="move-horizontal" data-s="14"></span> 93–111 %</div>
   <div class="strip" id="s2"></div>
  </section>
 </div>
 
-<div class="grid2">
- <section class="card" aria-labelledby="hm"><div class="card-head"><span class="ico" data-i="map" data-s="18"></span><h2 id="hm">Where you are</h2><span class="spacer"></span><a href="#" class="row sm">Explore map<span data-i="arrow-up-right" data-s="16"></span></a></div>
+<div id="perc"></div>
+
+<section class="card vq" aria-labelledby="hv"><div class="card-head"><h2 id="hv">Weight and breathiness</h2><span class="badge exp" data-i="flask-conical" data-s="12">Experimental</span></div>
+ <div><div class="vrow"><b>Weight</b><span class="st"><span data-i="hourglass" data-s="14"></span>No baseline 1/3</span></div><div class="val">6.0 dB</div><div class="bar" aria-hidden="true"><span class="band"></span><span class="pt"></span></div></div>
+ <div><div class="vrow"><b>Breathiness</b><span class="st"><span data-i="hourglass" data-s="14"></span>No baseline 1/3</span></div><div class="val">15.1 dB</div><div class="bar" aria-hidden="true"><span class="band"></span><span class="pt"></span></div></div>
+</section>
+
+<section class="card" aria-labelledby="hm"><div class="card-head"><span class="ico" data-i="map" data-s="18"></span><h2 id="hm">Where you are</h2><span class="spacer"></span><a href="#" class="row sm">Explore map<span data-i="arrow-up-right" data-s="16"></span></a></div>
   <div class="chart" id="mm"></div>
-  <div class="legend" style="margin-top:var(--sp-2)"><span><span class="mk f"></span>Female</span><span><span class="mk m"></span>Male</span><span><span class="mk you"></span>&nbsp;You, 95% range</span></div>
- </section>
- <section class="card near" aria-labelledby="hn"><div class="card-head"><span class="ico" data-i="users" data-s="18"></span><h2 id="hn">Voices near you</h2><span class="spacer"></span><span class="xs muted">5 closest voices of 2,023</span></div>
-  <div class="list" id="near"></div></section>
-</div>
+  <div class="legend" style="margin-top:var(--sp-2)"><span><span class="mk f"></span>Female</span><span><span class="mk m"></span>Male</span><span><span class="mk you"></span>&nbsp;You</span></div>
+</section>
 
-<details class="disc" open><summary><span data-i="circle-check" style="color:var(--ok)"></span>Recording checks<span class="badge ok">7 fine</span><span class="badge warn">1 note</span><span class="chev" data-i="chevron-down"></span></summary>
- <div class="body"><div class="checks">
-  <div class="chk ok"><span data-i="volume-2" data-s="16"></span>Volume<span class="s">−18 dB</span><span data-i="check" data-s="16"></span></div>
-  <div class="chk ok"><span data-i="activity" data-s="16"></span>Too loud<span class="s">no</span><span data-i="check" data-s="16"></span></div>
-  <div class="chk ok"><span data-i="audio-waveform" data-s="16"></span>Background noise<span class="s">low</span><span data-i="check" data-s="16"></span></div>
-  <div class="chk ok"><span data-i="mic-off" data-s="16"></span>Quiet sound cut off<span class="s">no</span><span data-i="check" data-s="16"></span></div>
-  <div class="chk ok"><span data-i="sliders-vertical" data-s="16"></span>Automatic volume<span class="s">off</span><span data-i="check" data-s="16"></span></div>
-  <div class="chk ok"><span data-i="waves" data-s="16"></span>High sounds<span class="s">present</span><span data-i="check" data-s="16"></span></div>
-  <div class="chk ok"><span data-i="smartphone" data-s="16"></span>Voice Isolation<span class="s">off</span><span data-i="check" data-s="16"></span></div>
-  <div class="chk warn"><span data-i="triangle-alert" data-s="16"></span>Creaky voice<span class="s">6%</span></div>
- </div>
- <div class="fix"><span data-i="info" data-s="18" style="color:var(--warn)"></span><div><b>Part of your reading had creaky voice. We left it out of the pitch.</b> <span class="muted">Fine to keep. To avoid it: take a breath before each sentence and don’t trail off at the ends.</span></div></div>
- </div></details>
-
-<div class="grid2">
- <section class="card later row" style="gap:var(--sp-3)"><span data-i="users" style="color:var(--text-muted)"></span><div><b>How others hear you</b><div class="sm muted">A guess at whether listeners hear your voice as female or male. Not available yet</div></div></section>
- <details class="disc"><summary><span data-i="circle-help" class="muted"></span>How are these measured?<span class="chev" data-i="chevron-down"></span></summary></details>
-</div>
-<button class="btn btn-secondary btn-lg phone-only" data-i="mic" title="Start a new session; this one stays saved" style="align-self:stretch">New recording</button>
+<details class="disc"><summary><span data-i="users"></span>Voices near you<span class="badge">5</span><span class="chev" data-i="chevron-down"></span></summary></details>
+<details class="disc"><summary><span data-i="circle-check" style="color:var(--ok)"></span>Recording checks<span class="chev" data-i="chevron-down"></span></summary></details>
+<details class="disc"><summary><span data-i="circle-help" class="muted"></span>How this is measured<span class="chev" data-i="chevron-down"></span></summary></details>
+<button class="btn btn-secondary btn-lg phone-only" data-i="mic" style="align-self:stretch">New recording</button>
 </div></main></div>
 <script>shell();
+// As built (2026-12-18): one status row, two value cards, the perception invitation (?p=shown: the card), the weight and breathiness card, the map, and three closed disclosures. ?p=less|short|noisy shows the other card states.
+const P=new URLSearchParams(location.search).get('p')||'invite';
+document.getElementById('perc').innerHTML=percCard(P==='shown'?'band':P,5,{});
 document.getElementById('pl').innerHTML=ring(0.43,{lg:true,label:'Pause your recording'});
 waveform(document.getElementById('wf'),{w:900,h:56,n:150,progress:0.43});
 strip(document.getElementById('s1'),{metric:'f0',you:193,lo:183,hi:204,p90:263,aria:'Pitch 193 Hz among female and male voices'});
-strip(document.getElementById('s2'),{metric:'scale',you:0.99,lo:0.95,hi:1.28,aria:'Resonance 0.99 among female and male voices'});
-scatter(document.getElementById('mm'),{ar:.62,regions:true,op:.22,r:2.2,xticks:[80,100,150,200,300],youLabelBelow:true,you:{f0:193,sc:0.99,f0ci:[183,204],scci:[0.95,1.28]}});
-const N=[[191,0.99,'F','LibriSpeech',5.9],[191,0.99,'F','VCTK',3.1],[194,0.98,'F','LibriSpeech',5.4],[197,0.99,'F','LibriSpeech',4.7],[188,1.00,'F','LibriSpeech',6.2]];
-document.getElementById('near').innerHTML=N.map((n,i)=>`<div class="li ${i==1?'is-hover':''}">${ring(i==0?0.62:0,{label:'Play voice'})}<span class="mk ${n[2]=='F'?'f':'m'}"></span><div style="flex:1;min-width:0"><div class="main-t">${n[0]} Hz · ${n[1].toFixed(2)}</div><div class="sub-t">${n[3]} · ${n[4]} s</div></div><span class="delta">${(12*Math.log2(n[0]/193)).toFixed(1).replace('-','−')} st</span><button class="iconbtn desk-only" aria-label="Show on map" data-i="locate-fixed" data-s="18"></button></div>`).join('');
+strip(document.getElementById('s2'),{metric:'scale',you:1.01,lo:0.93,hi:1.11,aria:'Resonance 101 % among female and male voices'});
+scatter(document.getElementById('mm'),{ar:.62,regions:true,op:.22,r:2.2,xticks:[80,100,150,200,300],youLabelBelow:true,you:{f0:193,sc:1.01,f0ci:[183,204],scci:[0.93,1.11]}});
 </script></body></html>
