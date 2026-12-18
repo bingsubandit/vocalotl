@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { resolve } from 'node:path';
+import { mockGoogle } from './support/googleRoutes';
 
 // Release 1 internal QA fixes (docs/qa/release-1-internal-qa.md): the word budget (owner, 2026-12-18: "Don't use too many
 // words. Use visual cues."), the error toast, a second tab following the first, a clean timer after a too-short take.
@@ -54,6 +55,82 @@ test.describe('word budget at 390 px: no more than 120 words before any disclosu
     await expect(page.getByTestId('perception-answer')).toBeVisible({ timeout: 30_000 });
     const card = await page.getByTestId('perception-card').innerText();
     expect(words(card), card).toBeLessThanOrEqual(32);
+  });
+});
+
+// The same budget with Google Drive on (the VITE_CLOUD_STORAGE=1 build; runs in the drive-preview workflow, skipped elsewhere):
+// the Google option, the Drive group and the move offer all stay inside the 120 words of the page. QA B11.
+test.describe('word budget with Drive: Settings at 390 px, no more than 120 words', () => {
+  test.skip(process.env.E2E_DRIVE !== '1', 'Drive sync is off in this build (set E2E_DRIVE=1 with a VITE_CLOUD_STORAGE=1 build)');
+  const origin = new URL(process.env.E2E_BASE_URL ?? 'http://localhost:4173/').origin;
+  test.use({
+    viewport: { width: 390, height: 844 },
+    storageState: {
+      cookies: [],
+      origins: [
+        {
+          origin,
+          localStorage: [
+            {
+              name: 'vocalotl-storage',
+              value: JSON.stringify({ keepRecordings: false, keepProgress: true, destinationId: 'drive', introduced: true }),
+            },
+          ],
+        },
+      ],
+    },
+  });
+
+  test('signed out, signed in, and signed in with data to move', async ({ page, context }) => {
+    test.setTimeout(120_000);
+    await mockGoogle(context, origin);
+    await page.goto('./');
+    await expect(page.getByTestId('start-mic')).toBeVisible();
+    // a recording and two sessions from before Drive was chosen: the move offer is the longest state of the page
+    await page.evaluate(async () => {
+      const open = indexedDB.open('vocalotl');
+      const db = await new Promise<IDBDatabase>((ok, fail) => {
+        open.onsuccess = () => ok(open.result);
+        open.onerror = () => fail(open.error);
+      });
+      const tx = db.transaction(['sessions', 'audio'], 'readwrite');
+      for (const [id, days] of [['w1', 3], ['w2', 2]] as const) {
+        tx.objectStore('sessions').put({
+          id,
+          createdAt: new Date(Date.now() - days * 86_400_000).toISOString(),
+          source: 'file',
+          device: { userAgent: 'seed', sampleRate: 16000 },
+          appVersion: '0.1.0',
+          methodVersion: 2,
+          audio: id === 'w1' ? { rate: 16000, samples: 16000, bytes: 32000 } : undefined,
+          result: { cues: {}, passage: {}, checks: { findings: [] }, flags: [] },
+        });
+      }
+      tx.objectStore('audio').put({ id: 'w1', rate: 16000, pcm: new Int16Array(16000) });
+      await new Promise((ok) => (tx.oncomplete = ok));
+      db.close();
+    });
+    await page.goto('./#/settings');
+    await expect(page.getByTestId('settings')).toBeVisible();
+    await expect(page.getByTestId('sign-in-drive')).toBeVisible();
+    const out = await page.locator('main').innerText();
+    expect(words(out), `signed out\n${out}`).toBeLessThanOrEqual(BUDGET);
+    await scan(page, 'settings drive signed out 390');
+
+    await page.getByTestId('sign-in-drive').click();
+    await expect(page.getByTestId('drive-group')).toBeVisible();
+    await expect(page.getByTestId('move-row')).toBeVisible();
+    await expect(page.getByTestId('sync-title')).toHaveText('Up to date');
+    const moved = await page.locator('main').innerText();
+    expect(words(moved), `signed in, move offer\n${moved}`).toBeLessThanOrEqual(BUDGET);
+    await scan(page, 'settings drive move offer 390');
+
+    await page.getByTestId('keep-here').click();
+    await expect(page.getByTestId('move-row')).toHaveCount(0);
+    const plain = await page.locator('main').innerText();
+    expect(words(plain), `signed in\n${plain}`).toBeLessThanOrEqual(BUDGET);
+    // the same two sentences of meaning, as icons and values: no row carries a sentence
+    for (const line of plain.split('\n')) expect(words(line), line).toBeLessThanOrEqual(8);
   });
 });
 

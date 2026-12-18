@@ -1,3 +1,5 @@
+> Mockups updated to match the build on 2026-12-18.
+
 # Owner review 1: perception estimate (M3c) and live practice (M4c)
 
 Phase 1 mockups, 2026-12-17. No app code. Critique and accessibility pass: `m3c-m4c-self-critique.md`. Sources in `mockups/`; add `?theme=dark` to any page, and the state in the second column below. Nothing in this round is published outside the repository.

@@ -29,7 +29,7 @@ pub const FMAX_HZ: f64 = 5000.0;
 pub const K_SNR: f64 = 4.342944819032518 * 4.342944819032518 * 2.0;
 const NU: f64 = 4.0;
 pub const THETA_RANGE: f64 = 0.5;
-const GRID_STEP: f64 = 0.02;
+pub(crate) const GRID_STEP: f64 = 0.02;
 
 /// One frame of harmonic amplitudes: refined F0 and dB amplitude and SNR (dB, peak over the mean power between harmonics) of h = 1, 2, ...
 #[derive(Clone, Debug)]
@@ -318,7 +318,7 @@ fn wls2(x: &[f64], z: &[f64], w: &[f64]) -> (f64, f64) {
 }
 
 /// Negative log-likelihood (nats, up to constants) of one frame at theta, gain and tilt profiled out with two Student-t IRLS passes.
-fn frame_cost(r: &Rows, sp: (usize, usize, usize, usize), tm: &Templates, theta: f64, buf: &mut Vec<f64>) -> f64 {
+pub(crate) fn frame_cost(r: &Rows, sp: (usize, usize, usize, usize), tm: &Templates, theta: f64, buf: &mut Vec<f64>) -> f64 {
     let (a, b, vi, _) = sp;
     let n = b - a;
     let u0 = u0();
@@ -391,7 +391,7 @@ pub fn fit(r: &Rows, tm: &Templates, sel: &[usize], range: Option<(f64, f64)>) -
 }
 
 /// The grid search of [`fit`] on the costs `c[k]` at theta `lo + k * GRID_STEP`.
-fn fit_from_costs(lo: f64, c: &[f64], n_sel: usize) -> HstwFit {
+pub(crate) fn fit_from_costs(lo: f64, c: &[f64], n_sel: usize) -> HstwFit {
     let mut best = 0;
     for k in 0..c.len() {
         if c[k] < c[best] {

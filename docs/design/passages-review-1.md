@@ -4,6 +4,18 @@ Owner, 2026-12-18: "Also add some other relevant readings so it's not only rainb
 
 Research: `docs/research/extra-passages.md` (texts and licences), `docs/research/passage-shift-results.md` (do the measures shift with the text). No app code in this round.
 
+## Owner decision, 2026-12-18
+
+Owner: "Approved." The five recommendations below are approved as written:
+
+1. Add The North Wind and the Sun (Townsend 1867 wording), *Bakery* and *Storm*.
+2. Townsend's wording, not the 1912 IPA printing.
+3. Compare only sessions of the same text; the text joins the change rule's setup key with its own reason, shown as "Not compared · Different text"; no per-text offsets; the Map and the perception estimate still show for every text, marked with the text's icon.
+4. The choice lives on the Read step as four tiles, defaulting to the last text used; no Settings entry.
+5. Progress shows one text at a time with a text control; the other texts' sessions are faint and not joined.
+
+Built from these mockups on 2026-12-18 (`docs/research/extra-passages.md`, list of required changes). Choices made at build, not shown in the mockups: a goal keeps one start session; on Progress it counts only when it is a session of the chosen text (else the first session of that text); on Home the goal row says "Different text" when its start session and the latest session are of different texts. A file chosen on Home is analysed as the text last used (no picker there).
+
 ## Screens
 
 | screen | light | dark |

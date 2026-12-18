@@ -1,3 +1,5 @@
+> Mockups updated to match the build on 2026-12-18.
+
 # Owner review 2: goals (M4b), round 2
 
 Revision of round 1 with the owner's answers (`goals-review-1.md`, quoted verbatim there). Same screens and PNG names as round 1. axe-core 4 (wcag2a, wcag2aa, wcag21aa, best-practice): no violations on every re-rendered page, light and dark, 1440 and 390.

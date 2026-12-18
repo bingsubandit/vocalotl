@@ -7,6 +7,9 @@
   import { groupBands } from '../lib/bands';
   import { claimsFor } from '../lib/claims';
   import ClaimMark from './ClaimMark.svelte';
+  import NcIcon from './NcIcon.svelte';
+  import { reasonText } from '../lib/notcompared';
+  import { passageOf } from '../lib/passages';
   import { describePitch, noteName } from '../lib/describe';
   import { summarize } from '../lib/summary';
   import { visibleMask, ALL_ON } from '../lib/mapfilter';
@@ -17,7 +20,7 @@
   import GoalCard from './GoalCard.svelte';
   import GoalStrip from './GoalStrip.svelte';
   import { goalState } from '../lib/goalStore.svelte';
-  import { PARTS, partCi, startAndLatest, type PartId } from '../lib/goal';
+  import { PARTS, partCi, comparableStart, type PartId } from '../lib/goal';
   import MapPlot from './MapPlot.svelte';
   import Sparkline from './Sparkline.svelte';
   import CalendarStrip from './CalendarStrip.svelte';
@@ -56,7 +59,7 @@
   });
   const sum = $derived(sessions ? summarize(sessions) : null);
   const goal = $derived(goalState.goal);
-  const gsl = $derived(startAndLatest(goal, sessions ?? []));
+  const gsl = $derived(comparableStart(goal, sessions ?? []));
   const now = new Date();
 
   const day = (t: Date | string) =>
@@ -197,7 +200,7 @@
         <div>
           <b>Read aloud</b>
           <span class="small muted"
-            >Read the Rainbow Passage shown on screen.</span
+            >Read the text shown on screen.</span
           >
         </div>
       </div>
@@ -373,10 +376,10 @@
           {:else}
             {#if claims && !claims.comparable}
               <div class="trend" data-testid="change-nocomp">
-                <ClaimMark verdict="nocomp" />
+                <NcIcon why={claims.why} from={passageOf(sum.first)} to={passageOf(sum.latest)} />
                 <div class="grow">
                   <b>Not compared</b>
-                  <div class="small muted">Different mic</div>
+                  <div class="small muted">{reasonText(claims.why)}</div>
                 </div>
               </div>
             {:else if claims}

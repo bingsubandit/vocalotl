@@ -203,7 +203,7 @@ test.describe('connect and sync', () => {
       expect.objectContaining({ prompt: 'select_account', scope: 'https://www.googleapis.com/auth/drive.appdata', include_granted_scopes: false, client_id: '649540462469-jja9onkioqa2cqa9qk4omqvpetltdve5.apps.googleusercontent.com' }),
     ]);
     // data from before Drive was chosen is not uploaded until the person moves it
-    await expect(page.getByTestId('move-row')).toContainText('Move 2 sessions to Google Drive');
+    await expect(page.getByTestId('move-row')).toContainText('Move 2 sessions');
     expect(driveFiles('progress', false)).toBe(0);
     await expect(title(page)).toHaveText('Up to date');
     await page.getByTestId('move').click();
@@ -211,7 +211,7 @@ test.describe('connect and sync', () => {
     expect(driveFiles('progress', false)).toBe(2);
     expect(driveFiles('store')).toBe(1);
     await expect(title(page)).toHaveText('Up to date');
-    await expect(page.getByTestId('sync-detail')).toContainText('Last synced today at');
+    await expect(page.getByTestId('sync-detail')).toContainText('today at');
     // the token is in memory only
     const token = 'tok:A:1';
     expect(await page.evaluate((t) => JSON.stringify({ ...localStorage }).includes(t) || JSON.stringify({ ...sessionStorage }).includes(t) || location.href.includes(t), token)).toBe(false);
@@ -593,7 +593,7 @@ test.describe('view, delete, sign out, reset', () => {
     expect(await dbCount(page, 'sessions')).toBe(1);
   });
 
-  test('"Recordings in Google Drive": Delete removes them from Drive and keeps the results', async ({ page }) => {
+  test('"Drive recordings": Delete removes them from Drive and keeps the results', async ({ page }) => {
     await signInOnSettings(page, [sessionOf('r1', 2, true), sessionOf('r2', 1, true)]);
     await page.getByTestId('move').click();
     await expect(toast(page, 'Moved to Google Drive.')).toBeVisible();

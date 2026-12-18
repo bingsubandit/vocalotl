@@ -142,3 +142,9 @@
 .evh{font-size:var(--fs-md);margin:var(--sp-5) 0 var(--sp-2)}
 .evh:first-of-type{margin-top:var(--sp-4)}
 .qcue .qnum.miss b{font-family:var(--font-sans);font-size:var(--fs-lg);color:var(--text-muted);font-weight:var(--fw-semibold)}
+
+/* as built: trimmed card */
+.cuerow.q{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) 24px}
+.cuerow .ar{color:var(--text-muted);display:grid;place-items:center}
+.steps .sl{display:block}
+@media (max-width:639px){.cuerow.q{grid-template-columns:minmax(0,1fr) 90px 24px}.steps .sl{display:none}.steps li[aria-current="true"] .sl{display:block}.perc .card-head .badge{display:inline-flex}}

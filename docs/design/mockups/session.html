@@ -37,7 +37,7 @@ const D=NOA?{date:'Sun 22 Nov',n:5,time:'10:05',src:'Microphone',f0:186,f0ci:[17
  :{date:'Wed 2 Dec',n:6,time:'19:12',src:'Microphone',f0:190,f0ci:[183,198],p90:248,note:'F#3',sc:0.98,scci:[0.94,1.03],prev:'Sun 22 Nov',next:'Sat 12 Dec',dst:'+0.3',dsc:'+1%',checks:phone?'8 of 8 fine':'8 of 8 checks fine'};
 if(CL.v==='up'||CL.v==='down'){Object.assign(D,{date:'Sun 25 Oct',n:2,time:'19:40',f0:SESSIONS[1].f0,f0ci:SESSIONS[1].f0ci,p90:SESSIONS[1].f0+40,sc:0.95,scci:[0.92,0.98],dsc:'+4%',prev:'Sun 18 Oct',next:'Wed 4 Nov'});}
 if(CL.v==='nocomp'){Object.assign(D,{date:'Fri 13 Nov',n:4,f0:181,f0ci:[175,188],sc:0.95,scci:[0.92,0.99],src:'File'});}
-const fmt=v=>v.toFixed(2);
+const fmt=v=>Math.round(v*100);
 const menu=`<div class="smenu" role="menu"><button role="menuitem" ${NOA?'aria-disabled="true"':''} data-i="download" data-s="16">Download recording (WAV)</button><hr><button role="menuitem" class="${NOA?'':'d'}" ${NOA?'aria-disabled="true"':''} data-i="mic-off" data-s="16">Delete recording only…</button><button role="menuitem" class="d" data-i="trash-2" data-s="16">Delete session…</button></div>`;
 const nav=`<div class="sessnav" role="group" aria-label="Sessions"><button class="iconbtn" aria-label="Previous session, ${D.prev}" title="Previous session, ${D.prev}" data-i="chevron-left"></button><button class="iconbtn" aria-label="Next session, ${D.next}" title="Next session, ${D.next}" data-i="chevron-right"></button></div>`;
 const more=`<span style="position:relative;display:inline-block"><button class="iconbtn" aria-label="Session actions" aria-haspopup="menu" aria-expanded="${MENU}" data-i="ellipsis"></button>${MENU?menu:''}</span>`;
@@ -54,8 +54,8 @@ document.getElementById('w').innerHTML=`
 </div>
 <section class="cmp" id="cmp" aria-label="Compared with your latest session">
  <div class="h">Change to latest<br class="desk-only"><span class="phone-only"> · </span><span class="muted" style="font-weight:400">Sat 12 Dec</span></div>
- ${CL.v?CL.cmp(D):`<div class="m"><span data-i="audio-lines" data-s="16" class="ic"></span><span>Pitch <b>${D.dst} st</b></span><span class="muted">${D.f0} → 193 Hz · difference only</span></div>
- <div class="m"><span data-i="waves" data-s="16" class="ic"></span><span>Resonance <b>${D.dsc}</b></span><span class="muted">${fmt(D.sc)} → 0.99 · within measurement noise</span></div>
+ ${true?CL.cmp(D):`<div class="m"><span data-i="audio-lines" data-s="16" class="ic"></span><span>Pitch <b>${D.dst} st</b></span><span class="muted">${D.f0} → 193 Hz · difference only</span></div>
+ <div class="m"><span data-i="waves" data-s="16" class="ic"></span><span>Resonance <b>${D.dsc}</b></span><span class="muted">${fmt(D.sc)} → 99 · within measurement noise</span></div>
 `}
 </section>
 ${NOA?`<section class="card noaudio"><span class="i" data-i="mic-off" data-s="20"></span><span><b>No recording kept.</b> <span class="muted">The audio was deleted; the results below stay.</span></span></section>`
@@ -69,8 +69,8 @@ ${NOA?`<section class="card noaudio"><span class="i" data-i="mic-off" data-s="20
  </section>
  <section class="card metric" aria-labelledby="hr">
   <div class="label" id="hr"><span data-i="waves" data-s="16"></span>Resonance<span class="spacer"></span><button class="iconbtn" aria-label="About resonance" style="width:32px;height:32px;margin:-6px -8px" data-i="circle-help" data-s="18"></button></div>
-  <div class="top"><span class="val">${fmt(D.sc)}</span><span class="unit">scale</span><span class="spacer"></span><span class="verdict" style="color:var(--text-muted)"><span class="mk f"></span><span class="mk m"></span>Between the two ranges</span></div>
-  <div class="ci">95% range ${fmt(D.scci[0])}–${fmt(D.scci[1])} · 1.00 is typical for the comparison voices</div>
+  <div class="top"><span class="val">${fmt(D.sc)}</span><span class="unit">%</span><span class="spacer"></span><span class="verdict" style="color:var(--text-muted)"><span class="mk f"></span><span class="mk m"></span>Between the two ranges</span></div>
+  <div class="ci">95% range ${fmt(D.scci[0])}–${fmt(D.scci[1])}</div>
   <div class="strip" id="s2"></div>
  </section>
 </div>
@@ -91,5 +91,5 @@ strip(document.getElementById('s1'),{metric:'f0',you:D.f0,lo:D.f0ci[0],hi:D.f0ci
 strip(document.getElementById('s2'),{metric:'scale',you:D.sc,lo:D.scci[0],hi:D.scci[1],aria:'Resonance '+fmt(D.sc)+' among female and male voices'});
 scatter(document.getElementById('mm'),{ar:.62,regions:true,op:.22,r:2.2,xticks:[80,100,150,200,300],youLabelBelow:true,youText:D.date.slice(4),you:{f0:D.f0,sc:D.sc,f0ci:D.f0ci,scci:D.scci}});
 const N=[[188,0.98,'F','LibriSpeech',5.9],[191,0.97,'F','VCTK',3.1],[185,0.98,'F','LibriSpeech',5.4],[192,0.99,'F','LibriSpeech',4.7],[184,0.96,'F','LibriSpeech',6.2]];
-document.getElementById('near').innerHTML=N.map(n=>`<div class="li">${ring(0,{label:'Play voice'})}<span class="mk ${n[2]=='F'?'f':'m'}"></span><div style="flex:1;min-width:0"><div class="main-t">${n[0]} Hz · ${n[1].toFixed(2)}</div><div class="sub-t">${n[3]} · ${n[4]} s</div></div><span class="delta">${(12*Math.log2(n[0]/D.f0)).toFixed(1).replace('-','−')} st</span><button class="iconbtn desk-only" aria-label="Show on map" data-i="locate-fixed" data-s="18"></button></div>`).join('');
+document.getElementById('near').innerHTML=N.map(n=>`<div class="li">${ring(0,{label:'Play voice'})}<span class="mk ${n[2]=='F'?'f':'m'}"></span><div style="flex:1;min-width:0"><div class="main-t">${n[0]} Hz · ${Math.round(n[1]*100)}</div><div class="sub-t">${n[3]} · ${n[4]} s</div></div><span class="delta">${(12*Math.log2(n[0]/D.f0)).toFixed(1).replace('-','−')} st</span><button class="iconbtn desk-only" aria-label="Show on map" data-i="locate-fixed" data-s="18"></button></div>`).join('');
 </script></body></html>

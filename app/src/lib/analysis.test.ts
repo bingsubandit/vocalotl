@@ -22,7 +22,7 @@ beforeAll(async () => {
     dsp: data('dsp.wasm'),
     alignWasm: data('align.wasm'),
     alignModel: data('align.bin'),
-    graph: data('rainbow.graph'),
+    graphs: { rainbow: data('rainbow.graph') },
   });
   const b = readFileSync(fixture);
   rec = parseWav(

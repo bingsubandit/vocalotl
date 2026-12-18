@@ -17,15 +17,13 @@
 @media (max-width:639px){.today{flex-direction:column;align-items:stretch;padding:var(--sp-5);text-align:left}.today .btn{width:100%}.banner{flex-wrap:wrap}.banner .acts{width:100%;justify-content:flex-end}.trend .sp{width:84px}}
 </style></head>
 <body data-page="home"><div class="app"><main class="main"><div class="wrap">
-<div class="banner" role="status"><span data-i="refresh-cw"></span><div style="flex:1"><b>Measuring got better.</b> <span class="muted sm">Update 6 older sessions to the new method (about&nbsp;20&nbsp;s).</span></div><div class="row acts"><button class="btn btn-ghost">Later</button><button class="btn btn-secondary" data-i="refresh-cw" data-s="16">Update</button></div></div>
-
-<section class="card today"><div style="flex:1"><div class="sub muted sm">Sun 13 Dec · last session yesterday</div><h1 style="font-size:var(--fs-2xl)">Ready for today’s check&#8209;in?</h1><p class="muted">One minute of reading. Same passage, same spot, same mic works best.</p></div>
+<section class="card today"><div style="flex:1"><div class="sub muted sm">Fri, Dec 18 · last session 2 days ago</div><h1 style="font-size:var(--fs-2xl)">Record today’s session</h1><p class="muted">It takes about a minute. For the best comparison, use the same passage, the same room and the same microphone each time.</p></div>
  <div class="col" style="align-items:stretch;gap:var(--sp-2)"><button class="btn btn-secondary btn-lg" data-i="mic" title="Start a new session; earlier ones stay saved">New recording</button><button class="btn btn-ghost" data-i="upload" data-s="18">Use a file</button></div></section>
 
 <div class="grid2">
  <section class="card link latest" aria-labelledby="lt" title="Open session"><div class="card-head"><span class="ico" data-i="history" data-s="18"></span><h2 id="lt">Latest · Sat 12 Dec</h2><span class="spacer"></span><span class="badge ok" data-i="circle-check" data-s="12">Checks fine</span><span data-i="chevron-right" class="muted"></span></div>
   <div class="lrow"><div class="metric mini"><div class="label"><span data-i="audio-lines" data-s="14"></span>Pitch</div><div class="top"><span class="val">193</span><span class="unit">Hz</span><span class="pillval">G3</span></div><div class="xs muted">95% range 183–204</div></div><div class="strip" id="a"></div></div>
-  <div class="lrow"><div class="metric mini"><div class="label"><span data-i="waves" data-s="14"></span>Resonance</div><div class="top"><span class="val">0.99</span><span class="unit">scale</span></div><div class="xs muted">95% range 0.95–1.28</div></div><div class="strip" id="b"></div></div><div class="legend"><span><span class="mk f"></span>Female</span><span><span class="mk m"></span>Male</span><span><span class="mk you"></span>&nbsp;You</span><span class="spacer"></span><span class="row" style="gap:2px;color:var(--accent-link,var(--accent));font-weight:600">Open session<span data-i="chevron-right" data-s="14"></span></span></div></section>
+  <div class="lrow"><div class="metric mini"><div class="label"><span data-i="waves" data-s="14"></span>Resonance</div><div class="top"><span class="val">101</span><span class="unit">%</span></div><div class="xs muted">95% range 93–111 %</div></div><div class="strip" id="b"></div></div><div class="legend"><span><span class="mk f"></span>Female</span><span><span class="mk m"></span>Male</span><span><span class="mk you"></span>&nbsp;You</span><span class="spacer"></span><span class="row" style="gap:2px;color:var(--accent-link,var(--accent));font-weight:600">Open session<span data-i="chevron-right" data-s="14"></span></span></div></section>
  <section class="card link" aria-labelledby="ch"><div class="card-head"><span class="ico" data-i="chart-spline" data-s="18"></span><h2 id="ch">Since you started · 18 Oct</h2><span class="spacer"></span><span data-i="chevron-right" class="muted"></span></div>
   <div class="col" style="gap:var(--sp-4)">
    <div id="tr" class="col" style="gap:var(--sp-4)"><div class="trend"><span class="ic flat" data-i="move-up-right"></span><div style="flex:1"><b>Pitch +25 Hz</b><div class="sm muted">168 → 193 Hz · +2.4 st</div></div><div class="sp" id="sp1"></div></div>
@@ -33,10 +31,10 @@
    </div><div id="hn"></div><div><div class="xs muted" style="margin-bottom:var(--sp-1)">7 sessions in 8 weeks</div><div id="cal" style="max-width:360px"></div></div>
   </div></section>
 </div>
-<section class="card later row" style="gap:var(--sp-3)"><span data-i="dumbbell" class="muted"></span><div style="flex:1"><b>Practice is not available yet</b><div class="sm muted">Live meters with target zones, to train between check-ins.</div></div></section>
+<a class="card link row" href="#" style="gap:var(--sp-3)"><span data-i="dumbbell" class="muted"></span><div style="flex:1"><b>Practice</b><div class="sm muted">Live meters, target range</div></div></a>
 </div></main></div>
 <script>shell();
-if(CL.v){document.getElementById('tr').innerHTML=CL.home();document.getElementById('hn').innerHTML=CL.homeNote();}
+{document.getElementById('tr').innerHTML=CL.home();document.getElementById('hn').innerHTML=CL.homeNote();}
 strip(document.getElementById('a'),{metric:'f0',you:193,lo:183,hi:204,labels:false,h:120,aria:'Pitch 193 Hz, inside the female range'});strip(document.getElementById('b'),{metric:'scale',you:0.99,lo:0.95,hi:1.28,labels:false,h:120,aria:'Resonance 0.99, between the female and male ranges'});
-sparkline(document.getElementById('sp1'),'f0');sparkline(document.getElementById('sp2'),'sc');calendar(document.getElementById('cal'),{weeks:9});
+if(document.getElementById('sp1')){sparkline(document.getElementById('sp1'),'f0');sparkline(document.getElementById('sp2'),'sc');}calendar(document.getElementById('cal'),{weeks:9});
 </script></body></html>

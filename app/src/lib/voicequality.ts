@@ -14,15 +14,28 @@ export type VqKind = 'weight' | 'breath';
 /** Recordings that make the baseline. */
 export const BASELINE_N = 3;
 
-/// PROVISIONAL noise band (dB): the registered cross-session SDC of the confirm phase
-/// (docs/research/voice-quality-comparison-results.md): H1*-H2* F 6.23 and M 10.90, CPPS (vowels) 2.74. The app does not know
-/// sex, so the larger H1*-H2* value is used (it only makes the band wider). It is replaced by the same-day repeat limit
-/// (voice-quality.md section 5) once those repeats are measured in the app.
+/// Noise band (dB): how far two readings of one voice on one setup can differ by chance. The card compares a recording with a
+/// baseline from earlier days, so the band must include day-to-day variation. Both bands are the registered cross-session SDCs
+/// (docs/research/voice-quality-comparison-results.md): H1*-H2* F 6.23 and M 10.90, CPPS (vowels) 2.74. They include device
+/// changes, so they are conservative, and stay provisional. The same-day SDCs (3.2 and 2.8 dB,
+/// docs/research/vq-sameday-results.md) leave day-to-day variation out and are not used. The right band (same device,
+/// different days) is not measured yet. The app does not know sex, so the larger H1*-H2* value is used (it only widens the band).
 export const VQ_BAND_DB: Record<VqKind, number> = {
   weight: 10.9,
   breath: 2.74,
 };
-export const VQ_BAND_PROVISIONAL = true;
+export const VQ_BAND_PROVISIONAL: Record<VqKind, boolean> = {
+  weight: true,
+  breath: true,
+};
+
+/// The "provisional" sentence of the "How this is measured" text (with a trailing space), empty when no band is provisional.
+export function provisionalNote(p: Record<VqKind, boolean> = VQ_BAND_PROVISIONAL): string {
+  if (p.weight && p.breath) return 'The sizes are provisional. ';
+  if (p.weight) return 'The weight size is provisional. ';
+  if (p.breath) return 'The breathiness size is provisional. ';
+  return '';
+}
 
 /// A recording is compared only when its pitch is within the registered pitch SDC (3.8 st) of the baseline's median pitch:
 /// the weight measure moves with pitch, and a clear pitch change is exactly what the pitch rule calls clear.

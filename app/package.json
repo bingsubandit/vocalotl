@@ -6,6 +6,8 @@
   "type": "module",
   "scripts": {
     "prepare-data": "node scripts/prepare-data.mjs",
+    "prune-clips": "node scripts/clips.mjs prune",
+    "check-clips": "node scripts/clips.mjs check",
     "dev": "npm run prepare-data && vite",
     "build": "npm run prepare-data && vite build",
     "preview": "vite preview",

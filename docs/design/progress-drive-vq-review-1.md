@@ -1,3 +1,5 @@
+> Mockups updated to match the build on 2026-12-18.
+
 # Progress claims, Drive copies and voice quality: design review 1
 
 Phase 1 (design only), 2026-12-17. Mockups are additions to approved screens and use the existing tokens, icons and components. No app code changed. Open the pages from `docs/design/mockups/`; PNGs are in `docs/design/png/`. The owner answers in Phase 2; nothing below is an answer.

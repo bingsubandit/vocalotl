@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   BASELINE_N,
   VQ_BAND_DB,
+  VQ_BAND_PROVISIONAL,
+  provisionalNote,
   VQ_F0_RANGE_ST,
   chartCaption,
   lastTwoOut,
@@ -49,9 +51,18 @@ function sess(list: S[]) {
 const W = (l: S[]) => voiceQualityMeasure(sess(l), 'weight');
 
 describe('baseline', () => {
-  it('uses the registered cross-session SDCs, the larger for H1*-H2*', () => {
+  it('uses the registered cross-session bands (weight 10.9 dB, breathiness 2.74 dB), both provisional', () => {
     expect(VQ_BAND_DB).toEqual({ weight: 10.9, breath: 2.74 });
+    expect(VQ_BAND_PROVISIONAL).toEqual({ weight: true, breath: true });
     expect(BASELINE_N).toBe(3);
+  });
+
+  it('says which band is provisional, once', () => {
+    expect(provisionalNote()).toBe('The sizes are provisional. ');
+    expect(provisionalNote({ weight: true, breath: false })).toBe('The weight size is provisional. ');
+    expect(provisionalNote({ weight: true, breath: true })).toBe('The sizes are provisional. ');
+    expect(provisionalNote({ weight: false, breath: true })).toBe('The breathiness size is provisional. ');
+    expect(provisionalNote({ weight: false, breath: false })).toBe('');
   });
 
   it('first recordings show only the plain value, with how many are on this setup', () => {
@@ -86,8 +97,8 @@ describe('baseline', () => {
       { id: 'a', w: 0 },
       { id: 'b', w: 0 },
       { id: 'c', w: 0 },
-      { id: 'd', w: 10.9 },
-      { id: 'e', w: -10.91 },
+      { id: 'd', w: VQ_BAND_DB.weight },
+      { id: 'e', w: -(VQ_BAND_DB.weight + 0.01) },
     ]);
     expect(m.points[3].out).toBe(false);
     expect(verdictOf(m.points[4])).toBe('lower');
@@ -169,6 +180,7 @@ describe('wording and scale', () => {
   it('states the limit of a plain reading', () => {
     expect(limitText('weight', 120)).toContain('\u00b14.1 dB error');
     expect(limitText('weight', null)).not.toContain('error');
+    expect(limitText('weight', null)).toBe('\u00b110.9 dB by chance');
     expect(limitText('breath', 120)).toContain('2.7 dB');
     expect(signedDb(-1.25)).toBe('\u22121.3');
     expect(signedDb(0)).toBe('+0.0');

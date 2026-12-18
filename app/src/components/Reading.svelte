@@ -1,20 +1,26 @@
 <script lang="ts">
-  // Focus-mode reading (design: docs/design/mockups/reading.html): the Rainbow Passage on screen and a dock with the
+  // Focus-mode reading (design: docs/design/mockups/reading.html): the passage on screen and a dock with the
   // record or stop ring (its outline fills as the take runs, against the expected reading time), the timer, the live
   // level and "start again". The passage is not highlighted as it is read: that needs live alignment, which the
   // capture pipeline does not do (the aligner runs on the finished take).
   import Square from '@lucide/svelte/icons/square';
   import Mic from '@lucide/svelte/icons/mic';
   import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
-  import BookOpen from '@lucide/svelte/icons/book-open';
+  import Check from '@lucide/svelte/icons/check';
+  import EqualNot from '@lucide/svelte/icons/equal-not';
   import Info from '@lucide/svelte/icons/info';
   import Switch from '../design/Switch.svelte';
   import IconButton from '../design/IconButton.svelte';
   import LevelMeter from '../design/LevelMeter.svelte';
   import { clock, ZONE_LABEL, type Zone } from '../lib/level';
+  import { PASSAGES, passageCounts, passageInfo, type PassageId } from '../lib/passages';
+  import PassageMark from './PassageMark.svelte';
 
   let {
     text,
+    passage = $bindable('rainbow'),
+    counts = passageCounts([]),
+    sayOnce = false,
     recording,
     elapsed,
     expected,
@@ -27,6 +33,12 @@
     onagain,
   }: {
     text: string;
+    /** The text to read (`lib/passages.ts`). Chosen on the tiles above the text while nothing is recording. */
+    passage?: PassageId;
+    /** Your sessions per text: the dots under each tile. */
+    counts?: Record<PassageId, number>;
+    /** A text other than your usual one is chosen and you have sessions of another: say once that it is compared only with itself. */
+    sayOnce?: boolean;
     recording: boolean;
     elapsed: number;
     expected: number;
@@ -65,14 +77,56 @@
     {:else}
       <span class="badge">Ready</span>
     {/if}
-    <span class="badge"
-      ><BookOpen size={12} aria-hidden="true" />Rainbow Passage</span
-    >
+    {#if recording}
+      <span class="badge"
+        ><PassageMark id={passage} size={20} />{passageInfo(passage).name}</span
+      >
+    {/if}
     <span class="badge desk"
       ><Info size={12} aria-hidden="true" />Read at your normal speed and
       voice</span
     >
   </div>
+  {#if !recording}
+    <div class="picker" role="radiogroup" aria-label="Text to read" data-testid="picker">
+      {#each PASSAGES as p, i (p.id)}
+        {@const on = p.id === passage}
+        {@const n = counts[p.id]}
+        <button
+          type="button"
+          class="ptile"
+          role="radio"
+          aria-checked={on}
+          aria-label="{p.name}, {n} of your {n === 1 ? 'session' : 'sessions'}"
+          tabindex={on ? 0 : -1}
+          data-testid="pick-{p.id}"
+          onclick={() => (passage = p.id)}
+          onkeydown={(e) => {
+            const d = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
+            if (!d) return;
+            e.preventDefault();
+            const next = PASSAGES[(i + d + PASSAGES.length) % PASSAGES.length];
+            passage = next.id;
+            (e.currentTarget as HTMLElement).parentElement?.querySelector<HTMLElement>(`[data-testid="pick-${next.id}"]`)?.focus();
+          }}
+        >
+          {#if on}<span class="ck"><Check size={14} aria-hidden="true" /></span>{/if}
+          <PassageMark id={p.id} size={36} plain={on} />
+          <span class="nm">{p.name}</span>
+          <span class="dots" class:none={n === 0} aria-hidden="true">
+            {#if n === 0}<i></i>{:else if n <= 5}{#each Array(n) as _, k (k)}<i></i>{/each}{:else}<i></i><i></i><i></i>{n}{/if}
+          </span>
+        </button>
+      {/each}
+    </div>
+    {#if sayOnce}
+      <div class="newnote" data-testid="compared-only">
+        <span class="badge warn"
+          ><EqualNot size={14} aria-hidden="true" />Compared only with {passageInfo(passage).name}</span
+        >
+      </div>
+    {/if}
+  {/if}
   <blockquote class="passage" data-testid="passage">{text}</blockquote>
 </div>
 
@@ -234,6 +288,75 @@
     border-radius: 50%;
     background: var(--record);
   }
+  /* The picker: one radio tile per text; dots = your sessions with it (docs/design/mockups/passage-pick.html). */
+  .picker {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--sp-2);
+    max-width: var(--measure);
+    margin: 0 auto var(--sp-4);
+    width: 100%;
+  }
+  .ptile {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: var(--sp-3) var(--sp-2);
+    border: 1px solid var(--border);
+    border-radius: var(--r-md);
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+    cursor: pointer;
+  }
+  .ptile[aria-checked='true'] {
+    border: 2px solid var(--accent);
+    padding: calc(var(--sp-3) - 1px) calc(var(--sp-2) - 1px);
+    background: var(--accent-soft);
+  }
+  .ptile .nm {
+    font-size: var(--fs-sm);
+    font-weight: var(--fw-semibold);
+    line-height: 1.2;
+    text-align: center;
+  }
+  .ptile .ck {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    display: grid;
+    color: var(--accent-link, var(--accent));
+  }
+  .dots {
+    display: flex;
+    gap: 3px;
+    align-items: center;
+    height: 10px;
+    font-size: var(--fs-xs);
+    color: var(--text-muted);
+  }
+  .dots i {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--text-muted);
+  }
+  .dots.none i {
+    background: none;
+    border: 1px solid var(--border-strong);
+  }
+  .newnote {
+    display: flex;
+    justify-content: center;
+    margin: 0 auto var(--sp-4);
+  }
+  .badge.warn {
+    background: var(--warn-soft);
+    color: var(--warn);
+  }
   .passage {
     margin: 0 auto;
     max-width: var(--measure);
@@ -348,6 +471,15 @@
     font-weight: var(--fw-semibold);
   }
   @media (max-width: 639px) {
+    .ptile {
+      padding: var(--sp-2) 4px;
+    }
+    .ptile[aria-checked='true'] {
+      padding: calc(var(--sp-2) - 1px) 3px;
+    }
+    .ptile .nm {
+      font-size: var(--fs-xs);
+    }
     .passage {
       font-size: 1.2rem;
     }

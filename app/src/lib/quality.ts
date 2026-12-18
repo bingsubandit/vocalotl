@@ -175,6 +175,14 @@ export interface PassageLike {
   snrDb: number | null;
 }
 
+/// The words and garbage limits alone: whether a reading matches this text (used to tell which text a file is of).
+export function passesGate(p: { wordsFound: number; wordsInScript: number; garbageFrac: number }): boolean {
+  return (
+    p.wordsFound / p.wordsInScript >= PASSAGE_LIMITS.minWordsFoundFrac &&
+    p.garbageFrac <= PASSAGE_LIMITS.maxGarbageFrac
+  );
+}
+
 /// Flags of a read passage: the audio checks plus how well the reading matched the script.
 export function assessPassage(p: PassageLike, checks: CheckReport): Flag[] {
   const flags = findingsToFlags(checks.findings);

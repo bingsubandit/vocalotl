@@ -20,11 +20,15 @@ export const SDC_SCALE_REL = 0.076;
 /// (a sustained 2 st change alerts about 14% of pairs).
 export const SDC_F0_REL = 2 ** (3.8 / 12) - 1;
 
-/// What identifies the recording setup of a session; two sessions with different keys are not comparable. A
+import { DEFAULT_PASSAGE, type PassageId } from './passages';
+
+/// What identifies the recording setup of a session; two sessions with different keys are not comparable. It starts with
+/// the passage that was read (a session without one is Rainbow), then the microphone key. A
 /// microphone session is keyed by the input device (id, else label), the capture sample rate and the browser; a file has
 /// no microphone information, so files are compared only with files of the same rate and browser (their own risk) and
 /// never with microphone sessions.
 export function setupOf(s: {
+  passage?: PassageId;
   source: 'microphone' | 'file';
   device: {
     userAgent: string;
@@ -38,7 +42,16 @@ export function setupOf(s: {
     s.source === 'microphone'
       ? String(d.settings?.deviceId ?? d.label ?? '')
       : '';
-  return `${s.source}|${id}|${d.sampleRate}|${d.userAgent}`;
+  return `${s.passage ?? DEFAULT_PASSAGE}|${s.source}|${id}|${d.sampleRate}|${d.userAgent}`;
+}
+
+/// Why two setups (`setupOf`) cannot be compared: another microphone or setup ('mic'), else another text ('text'); null
+/// when they can.
+export type NotComparable = 'mic' | 'text';
+export function whyNotComparable(a: string, b: string): NotComparable | null {
+  if (a === b) return null;
+  const mic = (k: string) => k.slice(k.indexOf('|') + 1);
+  return mic(a) !== mic(b) ? 'mic' : 'text';
 }
 
 export interface Reading {
@@ -58,8 +71,10 @@ export interface Change {
   /** The threshold on the log scale: max(1.96 sqrt(se1^2 + se2^2), SDC). */
   threshold: number;
   reliable: boolean;
-  /** False when the two readings come from different microphones or setups: no claim, whatever the size. */
+  /** False when the two readings come from different microphones, setups or texts: no claim, whatever the size. */
   comparable: boolean;
+  /** Why not, when not comparable: 'mic' (another microphone or setup) or 'text' (another passage). */
+  why: NotComparable | null;
 }
 
 /// Standard error on the log scale from a 95% range: the range spans 2 * 1.96 se.
@@ -79,10 +94,11 @@ export function reliableChange(
 ): Change | null {
   if (!(earlier.value > 0) || !(later.value > 0)) return null;
   const logRatio = Math.log(later.value / earlier.value);
-  const comparable =
-    earlier.setup === undefined ||
-    later.setup === undefined ||
-    earlier.setup === later.setup;
+  const why =
+    earlier.setup === undefined || later.setup === undefined
+      ? null
+      : whyNotComparable(earlier.setup, later.setup);
+  const comparable = why === null;
   const noise = Z95 * Math.hypot(logSe(earlier), logSe(later));
   const sdc = sdcRel === null ? NaN : Math.log1p(sdcRel);
   const threshold = Math.max(noise, sdc);
@@ -93,6 +109,7 @@ export function reliableChange(
     // NaN thresholds (missing range or SDC) make the comparison false: no claim.
     reliable: comparable && Math.abs(logRatio) > threshold,
     comparable,
+    why,
   };
 }
 

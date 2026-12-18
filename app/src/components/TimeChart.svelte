@@ -36,6 +36,7 @@
     female = null,
     male = null,
     other = new Set<string>(),
+    faint = [],
     selected = $bindable(null),
     origin = $bindable(null),
     tipOf,
@@ -55,6 +56,8 @@
     male?: Spread | null;
     /** Sessions recorded on another microphone or setup than the latest: drawn hollow and dashed. */
     other?: Set<string>;
+    /** Sessions of another text: faint dashed squares, never joined and not opened (not compared with these). */
+    faint?: Pt[];
     selected: string | null;
     /** Which chart the user is working in: only that one shows the card (both show the guide line). */
     origin: Kind | null;
@@ -79,7 +82,16 @@
   const pw = $derived(Math.max(100, w - ML - MR));
   const x = $derived(xScale(domain, 0, pw));
   const y = $derived(
-    yScale(kind, pts, [...(baseline ? [baseline] : []), ...(target ?? [])], PH),
+    yScale(
+      kind,
+      pts,
+      [
+        ...(baseline ? [baseline] : []),
+        ...(target ?? []),
+        ...faint.map((p) => p.v),
+      ],
+      PH,
+    ),
   );
   const f = (v: number) =>
     kind === 'scale' ? String(resPct(v)) : v.toFixed(digits);
@@ -335,6 +347,18 @@
         {#if sel}
           <line class="guide" x1={x(sel.t)} x2={x(sel.t)} y1="0" y2={PH} />
         {/if}
+        {#each faint as p (p.id)}
+          <rect
+            class="faint"
+            x={x(p.t) - 5}
+            y={clamp(ys(p.v)) - 5}
+            width="10"
+            height="10"
+            rx="2"
+            aria-hidden="true"
+            data-testid="faint-{kind}"
+          />
+        {/each}
         <path class="trend" d={line} pathLength="1" />
         {#each pts as p, i (p.id)}
           {@const top = ys(p.hi ?? p.v)}
@@ -533,6 +557,14 @@
     fill: var(--accent-data);
     stroke: var(--surface);
     stroke-width: 2;
+  }
+  .faint {
+    fill: none;
+    stroke: var(--warn);
+    stroke-width: 1.5;
+    stroke-dasharray: 2 2;
+    opacity: 0.8;
+    pointer-events: none;
   }
   .dot.other {
     fill: var(--surface);

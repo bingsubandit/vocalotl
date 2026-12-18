@@ -154,6 +154,7 @@ test('session card, within noise: the dot, "Within noise", the values and no dir
   await expect(how).toContainText('cannot tell a light voice from a breathy one');
   await expect(how).toContainText('never compared with other voices');
   await expect(how).toContainText('about 10.9 dB');
+  await expect(how).toContainText('The sizes are provisional.');
   // no gender or health claim in the card
   await expect(card).not.toContainText(/female|male|gender|health claim/i);
 });

@@ -9,7 +9,7 @@
 @media (max-width:639px){.gs h1{font-size:var(--fs-2xl)}.starts{grid-template-columns:1fr}.start{padding:var(--sp-3) var(--sp-4);gap:var(--sp-3)}.start .gl{width:48px;height:48px}}
 </style></head>
 <body class="focus" data-page="home"><div class="app">
-<header class="fhead"><a class="btn btn-ghost" href="#" data-i="x" data-s="18">Cancel</a>
+<header class="fhead"><button class="iconbtn" aria-label="Close" data-i="x" data-s="22"></button>
  <nav class="stepper" aria-label="Steps"><span class="st cur" aria-current="step"><span class="n">1</span><span class="lbl">Starting point</span></span><span class="ln"></span><span class="st"><span class="n">2</span><span class="lbl">Details</span></span></nav><span style="width:96px"></span></header>
 <main class="focusmain" id="mn"></main>
 <div class="dock"><div class="in" id="dk"></div></div>
@@ -17,9 +17,8 @@
 const sel=GQ.get('sel')||'mix';
 document.getElementById('mn').innerHTML=`<div class="gs">
  <div class="col" style="gap:var(--sp-2)"><h1 id="h">What do you want to work on?</h1>
- <p class="lead">Pick a starting point. You can change each part on the next step. You don’t need to choose a gender.</p></div>
+ <p class="lead">Goals are about sound, not identity.</p></div>
  <div class="starts" role="radiogroup" aria-labelledby="h">${STARTS.map(s=>`<button class="start" role="radio" aria-checked="${s.id===sel}" tabindex="${s.id===sel?0:-1}"><span class="gl">${startGlyph(s.id)}</span><span style="flex:1;min-width:0"><b>${s.name}</b><span class="d">${s.d}</span>${s.hint?`<span class="hint">${s.hint}</span>`:''}</span><span class="rd" aria-hidden="true"></span></button>`).join('')}</div>
- <div class="rule"><span class="i">${icon('info',16)}</span><span>Goals are about sound, not identity. Each starting point only sets which way pitch and resonance should move. Your sessions stay the same whatever you pick.</span></div>
 </div>`;
 document.getElementById('dk').innerHTML=`<button class="btn btn-primary btn-lg" style="flex:1;max-width:420px;margin:0 auto">Continue</button>`;
 </script></body></html>
