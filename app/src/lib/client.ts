@@ -27,6 +27,13 @@ function get(): Worker {
       if (e.data.ok) p?.ok(e.data.result as never);
       else p?.fail(new Error(e.data.error));
     };
+    // The worker script is fetched on first use: offline (or after a failed load) it never starts, and every waiting
+    // call would hang. Fail them, and let the next call try a new worker.
+    worker.onerror = () => {
+      worker = null;
+      for (const p of pending.values()) p.fail(new Error('worker-failed'));
+      pending.clear();
+    };
   }
   return worker;
 }
