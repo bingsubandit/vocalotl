@@ -2,7 +2,7 @@
 
 Written 2026-12-15 for the "Establish trust" step of the lead handoff; sections 1 to 4 re-checked 2026-12-18 (M7 items 2 and 5) against a clean build of `6817145` and the licence pages linked in section 2. Facts were read from `.github/workflows/pages.yml`, a build of `main` at `92e2f26` and the deployed site (then https://bingsubandit.github.io/vocalotl/; since 2026-12-15 https://vocalotl.github.io/vocalotl/, see section 6). Where a licence or permission is not established it says **UNCLEAR** and is listed in "Open items"; nothing was settled by guesswork.
 
-Licence of the original software: MIT, `Copyright (c) 2026 Vocalotl contributors` (owner decision 2026-12-15; `LICENSE`). It covers the code of this repository only. Third-party material below keeps its own terms. Still to do for the notice: confirm the rights of every contributor of code (git history has 191 commits by Claude agents and 1 by the owner account; the owner confirms the line is accurate for the rights holders).
+Licence of the original software: MIT, `Copyright (c) 2026 Vocalotl contributors` (owner decision 2026-12-15; `LICENSE`). It covers the code of this repository only. Third-party material below keeps its own terms. The owner confirmed the line on 2026-12-18 (section 3, item 3).
 
 ## 1. What the Pages build distributes
 
@@ -24,8 +24,8 @@ Files of a clean production build of `6817145` (2026-12-18, `find app/dist -type
 | `data/dsp.wasm` | measurement core; contains the vowel norms `crates/dsp/data/arpa_norms_m1v2.json` | 409,346 B, a6c1a1025dfa | original code; norms measured on LibriSpeech and VCTK | ok |
 | `data/align.wasm` | aligner runtime | 75,549 B, 79679ff59c03 | original | ok |
 | `data/align.bin` | aligner weights | 1,057,408 B, 2ce855b23277 | trained on LibriSpeech audio with MFA labels from `anyspeech/librispeech_MFA_alignments`, plus augmentation data (section 2) | **action**: training labels have no licence (open item 1) |
-| `data/rainbow.graph` | passage word graph with CMUdict pronunciations | 1,177 B, d47733e33de2 | passage + CMUdict (BSD-2) | ok for CMUdict (notice); passage: open item 2 |
-| `data/rainbow.txt` | passage text | 504 B, 29dab3aa0ba8 | Rainbow Passage (Fairbanks 1960) | **action**: permission not established (open item 2) |
+| `data/rainbow.graph` | passage word graph with CMUdict pronunciations | 1,177 B, d47733e33de2 | passage + CMUdict (BSD-2) | ok (CMUdict notice; passage confirmed by the owner, item 2) |
+| `data/rainbow.txt` | passage text | 504 B, 29dab3aa0ba8 | Rainbow Passage (Fairbanks 1960) | ok: status confirmed by the owner 2026-12-18 (item 2) |
 | `data/reference.json` | 1976 reference speakers (1871 LibriSpeech, 105 VCTK): F0, scale, range, corpus label, clip name, length | 136,959 B, f73ee4029ccb | measured on LibriSpeech and VCTK (CC BY 4.0) | ok (credited) |
 | `data/m3_model.json` | perception model (M3c): class means, covariances, thresholds; no per-speaker values | 5,032 B, a4d1d73d45d4 | aggregates fit on LibriSpeech (CC BY 4.0), VCTK (CC BY 4.0), Common Voice English (CC0-1.0) dev speakers | ok (credited in notices since 2026-12-18) |
 | `data/thresholds.json` | sound-check thresholds | 58 B | original | ok |
@@ -42,12 +42,12 @@ To check a build: `cd app && npm run build && find dist -type f | xargs ls -l`. 
 | Input | Source and version | Licence (primary source, as quoted) | Use | Status |
 | --- | --- | --- | --- | --- |
 | LibriSpeech ASR corpus (train-clean-100, dev, test; reference clips) | Panayotov, Chen, Povey, Khudanpur 2015 | "License: CC BY 4.0", https://www.openslr.org/12/ | aligner training audio; reference clips and table; norms; m3 model | **ok**: redistribution of re-encoded clips allowed with credit and changes stated (notices, `ATTRIBUTION.md`) |
-| CSTR VCTK Corpus 0.92 | Yamagishi, Veaux, MacDonald 2019, University of Edinburgh, https://doi.org/10.7488/ds/2645 | "Creative Commons Attribution 4.0 International Public License" (`dc.rights` of https://datashare.ed.ac.uk/handle/10283/3443, same in the DataCite record of the DOI) | reference clips and table; norms; m3 model | **ok**, as above. The clips are readings of the Rainbow Passage: see open item 2 |
+| CSTR VCTK Corpus 0.92 | Yamagishi, Veaux, MacDonald 2019, University of Edinburgh, https://doi.org/10.7488/ds/2645 | "Creative Commons Attribution 4.0 International Public License" (`dc.rights` of https://datashare.ed.ac.uk/handle/10283/3443, same in the DataCite record of the DOI) | reference clips and table; norms; m3 model | **ok**, as above. The clips are readings of the Rainbow Passage (confirmed fine, item 2) |
 | `anyspeech/librispeech_MFA_alignments` (MFA phone intervals) | Hugging Face, revision `a16beefe986c` (last modified 2023-04-12) | **none**: the card's metadata has no `license` field and its README only lists features and splits (https://huggingface.co/datasets/anyspeech/librispeech_MFA_alignments; API checked 2026-12-18). Derived from CC BY 4.0 LibriSpeech with MFA (MIT, https://github.com/MontrealCorpusTools/Montreal-Forced-Aligner/blob/main/LICENSE) | frame labels of `align.bin`; evaluation reference | **action**: replace with our own MFA labels before launch (plan M7 item 7); the MFA English models are CC BY 4.0 (`LICENSE` of https://github.com/MontrealCorpusTools/mfa-models), so their labels would be usable with credit |
 | RIRS_NOISES (OpenSLR 28) | openslr.org/28 | "License: Apache 2.0", https://www.openslr.org/28/; point-source noises from MUSAN: "Attribution 4.0 International (CC BY 4.0)", https://www.openslr.org/17/ | augmentation for `align.bin` | **ok**: not distributed |
 | DEMAND | Thiemann, Ito, Vincent, Zenodo 1227121 | `cc-by-4.0` (https://zenodo.org/records/1227121) | aligner test noise only | **ok**: not distributed |
 | CMU Pronouncing Dictionary | cmusphinx/cmudict | BSD-2-style, "Copyright (C) 1993-2015 Carnegie Mellon University" (https://github.com/cmusphinx/cmudict/blob/master/LICENSE) | pronunciations in `rainbow.graph` | **ok**: notice in `THIRD-PARTY-NOTICES.txt` |
-| Rainbow Passage text | Fairbanks, G. (1960), Voice and Articulation Drillbook, 2nd ed. | not established | `rainbow.txt`, graph; read in the VCTK clips | **action**: open item 2 (owner) |
+| Rainbow Passage text | Fairbanks, G. (1960), Voice and Articulation Drillbook, 2nd ed. | not established | `rainbow.txt`, graph; read in the VCTK clips | **ok**: confirmed by the owner 2026-12-18 (item 2) |
 | Common Voice English (Scripted Speech 26.0 subsets) | Mozilla Data Collective | "CC0-1.0" on each English dataset page (https://mozilladatacollective.com/datasets?q=common%20voice%20english) plus the Collective's download terms | m3 model aggregates (fit), measurement studies | **ok** for aggregates; audio, clips and per-speaker values **never published** (`data/clips/README.md`) |
 | NLTK TIMIT sample, Hillenbrand 1995 /hVd/ | nltk_data; github.com/santiagobarreda/hillenbrand_et_al_1995 @ 7fee5b5 | CC BY-NC-SA 3.0 (TIMIT sample); Hillenbrand: no data licence, "hosted with permission" | locked evaluation sets, fetched at evaluation time | ok: not distributed; Hillenbrand not to be quoted as freely licensed |
 | EARS, Speech Accent Archive, GTSinger, PTMV | `docs/research/datasets.md`, `ATTRIBUTION.md` | non-commercial licences | evaluation only; none fits a distributed file (`m3_model.json` is fit on LibriSpeech, VCTK and Common Voice: `bench/m3/frozen_params.json` `corpora`) | ok: not distributed |
@@ -61,8 +61,8 @@ To check a build: `cd app && npm run build && find dist -type f | xargs ls -l`. 
 ## 3. Open items (owner or lead to decide)
 
 1. **MFA label source** (needs action before launch): `anyspeech/librispeech_MFA_alignments` still has no licence (re-checked 2026-12-18). `align.bin`, trained on it, is distributed. Planned fix: M7 item 7 (own MFA labels with the CC BY 4.0 English model, retrain, revalidate).
-2. **Passage text** (owner): the Rainbow Passage is distributed (`rainbow.txt`, the graph, and the VCTK readings). No permission is recorded. Options: obtain or confirm the passage's status, or switch to a text with clear terms.
-3. **Contributor rights** (owner): confirm `Copyright (c) 2026 Vocalotl contributors` is accurate for all rights holders of the code.
+2. **Passage text**: closed 2026-12-18. The owner: "Yes the copyright line and rainbow passage are fine." The Rainbow Passage stays (`rainbow.txt`, the graph, the VCTK readings). Extra passages must have clear terms of their own: `docs/research/extra-passages.md`.
+3. **Contributor rights**: closed 2026-12-18, the owner confirmed the line `Copyright (c) 2026 Vocalotl contributors` (same quote as item 2).
 4. **Unused clips** (small): 47 clips in `clips-v2` belong to excluded speakers and are deployed but never referenced. Drop them in the next clips release (or filter them in `pages.yml`).
 5. **Hillenbrand data**: evaluation only; not to be quoted as freely licensed.
 
