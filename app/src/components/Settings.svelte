@@ -736,8 +736,8 @@
       <div class="t">
         <b>Early version {version}</b
         ><span
-          >Measures pitch and resonance. Practice, voice demos and a guess at
-          how others hear you are not available yet.</span
+          >Measures pitch and resonance, with practice and a listener
+          estimate.</span
         >
       </div>
     </div>

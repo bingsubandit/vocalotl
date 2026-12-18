@@ -100,14 +100,14 @@ describe('Map v2 component', () => {
       }),
     );
     expect(toggle).toHaveBeenCalledWith('e');
-    // 200 Hz vs 170 Hz: 12 log2(200/170) = 2.8 semitones; scale 1.1 vs 1.02: +8%
+    // 200 Hz vs 170 Hz: 12 log2(200/170) = 2.8 semitones; scale 1.1 vs 1.02: +8 points
     const cmp = within(panel).getByRole('region', {
       name: 'Compared with you',
     });
     expect(within(cmp).getByTestId('cmp-pitch')).toHaveTextContent('+2.8 st');
-    expect(within(cmp).getByTestId('cmp-res')).toHaveTextContent('+8%');
+    expect(within(cmp).getByTestId('cmp-res')).toHaveTextContent('+8 pts');
     expect(cmp).toHaveTextContent(
-      'Higher pitch and slightly brighter resonance than you.',
+      'Higher pitch and brighter resonance than you.',
     );
   });
 

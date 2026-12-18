@@ -125,16 +125,27 @@ for (const [name, size] of [
       await axe(page, 'live keep');
       // a short octave error is flagged on the trace and not counted
       await voice.blip(95, 70, 190);
-      await page.waitForTimeout(600);
       await expect(page.getByTestId('pitch-trace').getByText(/octave jump/i)).toBeVisible({ timeout: 5000 });
       // an unsure newest reading shows a dash and the note (the pitch flips between octaves)
       const flip = (async () => {
         for (let i = 0; i < 40; i++) await voice.play([[95, 50], [190, 50]]);
       })();
       await expect(page.getByTestId('unsure-pill')).toBeVisible({ timeout: 8000 });
-      await expect(page.getByTestId('unsure-note')).toBeVisible();
-      await page.getByText('Why unsure?').click();
-      await expect(page.getByText('Open dot, not counted')).toBeVisible();
+      // The note exists only while the newest reading is unsure, and the flip keeps ending that, so a click from outside can lose
+      // the element between steps. Press the summary and read the opened text in one step, until the note is there to press.
+      await expect
+        .poll(
+          () =>
+            page.evaluate(() => {
+              const d = document.querySelector('[data-testid="unsure-note"] details');
+              if (!d) return false;
+              d.querySelector('summary')!.click();
+              const p = d.querySelector('p');
+              return d.hasAttribute('open') && !!p && p.offsetParent !== null && /Open dot, not counted/.test(p.textContent ?? '');
+            }),
+          { timeout: 20_000 },
+        )
+        .toBe(true);
       await axe(page, 'live unsure');
       await flip;
       // Raise, with the line to stay above

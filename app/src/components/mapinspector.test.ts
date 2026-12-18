@@ -46,9 +46,9 @@ describe('MapInspector', () => {
     expect(p).toHaveTextContent('Female voice');
     expect(p).toHaveTextContent('LibriSpeech · clip 4.2 s');
     expect(p).toHaveTextContent('Hz · G3');
-    // 12 log2(200/190) = 0.9 semitones; scale 1.1: +10%
+    // 12 log2(200/190) = 0.9 semitones; scale 1.1: +10 points
     expect(within(p).getByTestId('cmp-pitch')).toHaveTextContent('+0.9 st');
-    expect(within(p).getByTestId('cmp-res')).toHaveTextContent('+10%');
+    expect(within(p).getByTestId('cmp-res')).toHaveTextContent('+10 pts');
     expect(p).toHaveTextContent(
       'Higher pitch and brighter resonance than you.',
     );
@@ -128,7 +128,7 @@ describe('MapInspector', () => {
     const p = screen.getByRole('complementary', { name: 'Selected voice' });
     expect(p).toHaveTextContent('Male voice');
     expect(within(p).getByTestId('vs-you')).toHaveTextContent(
-      '−4.1 st · −10% vs you',
+      '−4.1 st · −10 pts vs you',
     );
   });
 

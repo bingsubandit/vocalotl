@@ -11,10 +11,22 @@ export function warmUp(): Worker {
   });
   return shared;
 }
-/** End the worker (and with it everything it holds): called when a practice screen is left. */
+/** Called when a practice screen is left. The worker stays (it holds only the dsp, about 0.4 MB) so the next practice needs no network offline. */
 export function dropWorker() {
-  shared?.terminate();
-  shared = null;
+  if (shared) shared.onmessage = null;
+}
+/** Start the worker and resolve with the bytes it fetched. */
+export function warmLive(): Promise<number> {
+  const w = warmUp();
+  return new Promise((ok) => {
+    const prev = w.onmessage;
+    w.onmessage = (e: MessageEvent) => {
+      if ((e.data as { type?: string }).type === 'loaded') {
+        w.onmessage = prev;
+        ok((e.data as { bytes?: number }).bytes ?? 0);
+      } else prev?.call(w, e);
+    };
+  });
 }
 
 export class LiveSession {

@@ -92,6 +92,75 @@ test('a microphone checked earlier in this visit goes straight to the passage', 
   await expect(page.getByTestId('phase')).toBeVisible();
 });
 
+// "Save this session" lives on the passage screen, so every path reaches it (owner, 2026-12-18).
+const count = (page: Page, store: 'sessions' | 'audio') =>
+  page.evaluate(
+    (name) =>
+      new Promise<number>((ok, fail) => {
+        const open = indexedDB.open('vocalotl');
+        open.onerror = () => fail(open.error);
+        open.onsuccess = () => {
+          if (!open.result.objectStoreNames.contains(name)) {
+            open.result.close();
+            ok(0);
+            return;
+          }
+          const c = open.result.transaction(name).objectStore(name).count();
+          c.onsuccess = () => {
+            open.result.close();
+            ok(c.result);
+          };
+        };
+      }),
+    store,
+  );
+
+async function offAndRead(page: Page, t0: number) {
+  const sw = page.getByTestId('save-session');
+  await expect(sw).toBeVisible();
+  await expect(sw).toBeInViewport();
+  await expect(sw).toBeChecked();
+  await sw.click();
+  await expect(sw).not.toBeChecked();
+  await readAndStop(page, t0);
+  await expect(page.getByTestId('storage-status')).toContainText('Nothing from this session is saved.');
+  expect(await count(page, 'sessions')).toBe(0);
+  expect(await count(page, 'audio')).toBe(0);
+}
+
+test('the save switch is not on the sound check; after Skip it is on the passage, and off stores nothing', async ({ page }) => {
+  await page.goto('./');
+  await page.getByTestId('start-mic').click();
+  const t0 = Date.now();
+  await expect(page.getByTestId('phase')).toBeVisible();
+  await expect(page.getByTestId('save-session')).toHaveCount(0);
+  await page.getByTestId('skip-check').click();
+  await offAndRead(page, t0);
+});
+
+test('after a completed check the switch is on the passage too', async ({ page }) => {
+  await page.goto('./');
+  await page.getByTestId('start-mic').click();
+  const t0 = Date.now();
+  await expect(page.getByTestId('check-result')).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByTestId('save-session')).toHaveCount(0);
+  await page.getByTestId('continue').click();
+  await offAndRead(page, t0);
+});
+
+test('after the auto-skip of a checked microphone the switch is there, and off stores nothing', async ({ page }) => {
+  await page.goto('./');
+  await page.getByTestId('start-mic').click();
+  await expect(page.getByTestId('check-result')).toBeVisible({ timeout: 15_000 });
+  await page.getByTestId('continue').click();
+  await page.getByTestId('focus-close').click();
+  await page.getByTestId('start-mic').click();
+  const t0 = Date.now();
+  await expect(page.getByTestId('start-reading')).toBeVisible();
+  await expect(page.getByTestId('phase')).toHaveCount(0); // the check was skipped by itself
+  await offAndRead(page, t0 + 1); // the second microphone opened at t0 (the fake device restarts the file)
+});
+
 for (const width of [390, 1440]) {
   for (const scheme of ['light', 'dark'] as const) {
     test(`check and result at ${width} px, ${scheme}: Skip in view, axe clean, no overflow`, async ({ page }) => {

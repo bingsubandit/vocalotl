@@ -64,14 +64,16 @@ async function openFirstUse(page: Page) {
   ).toBeVisible();
 }
 
-async function takeAndAnalyse(page: Page) {
-  const t0 = Date.now();
-  await expect(
-    page.getByTestId('check-result'),
-  ).toBeVisible({
-    timeout: 30_000,
-  });
-  await page.getByTestId('continue').click();
+async function takeAndAnalyse(page: Page, passed?: { t0: number }) {
+  const t0 = passed?.t0 ?? Date.now();
+  if (!passed) {
+    await expect(
+      page.getByTestId('check-result'),
+    ).toBeVisible({
+      timeout: 30_000,
+    });
+    await page.getByTestId('continue').click();
+  }
   await page.getByTestId('start-reading').click();
   await page.waitForTimeout(
     Math.max(0, t0 + (fixtureSeconds - 0.7) * 1000 - Date.now()),
@@ -242,18 +244,25 @@ async function uploadFixture(page: Page) {
   );
 }
 const status = (page: Page) => page.getByTestId('storage-status');
+/** The switch is on the passage screen: skip the sound check to get there. */
+async function toPassage(page: Page) {
+  await page.getByTestId('skip-check').click();
+  await expect(page.getByTestId('start-reading')).toBeVisible();
+}
 const saveSwitch = (page: Page) =>
   page.getByRole('switch', { name: 'Save this session' });
 
-test.describe('Save this session (sound check)', () => {
+test.describe('Save this session (passage screen)', () => {
   test('is on by default, and locked with its reason when both settings are off', async ({ page }) => {
     await withSettings(page, false, true);
     await page.getByTestId('start-mic').click();
+    await toPassage(page);
     await expect(saveSwitch(page)).toBeChecked();
     await expect(saveSwitch(page)).toBeEnabled();
     await page.getByTestId('focus-close').click();
     await withSettings(page, false, false);
     await page.getByTestId('start-mic').click();
+    await toPassage(page);
     await expect(saveSwitch(page)).not.toBeChecked();
     await expect(saveSwitch(page)).toBeDisabled();
     await expect(
@@ -264,10 +273,12 @@ test.describe('Save this session (sound check)', () => {
   test('off: nothing of the take is written, and the result says so', async ({ page }) => {
     test.setTimeout(300_000);
     await withSettings(page, true, true);
+    const t0 = Date.now();
     await page.getByTestId('start-mic').click();
+    await toPassage(page);
     await saveSwitch(page).click();
     await expect(saveSwitch(page)).not.toBeChecked();
-    await takeAndAnalyse(page);
+    await takeAndAnalyse(page, { t0 });
     await expect(status(page)).toContainText(
       'Nothing from this session is saved.',
     );
@@ -287,10 +298,12 @@ test.describe('Save this session (sound check)', () => {
   test('is on again at the next recording', async ({ page }) => {
     await withSettings(page, true, true);
     await page.getByTestId('start-mic').click();
+    await toPassage(page);
     await saveSwitch(page).click();
-    await page.getByTestId('focus-close').click();
-    await page.getByTestId('confirm-leave-yes').click(); // the check is running
+    await page.getByTestId('focus-close').click(); // before Start nothing is lost, so no question
+    await expect(page.getByTestId('start-mic')).toBeVisible();
     await page.getByTestId('start-mic').click();
+    await toPassage(page); // the skipped check is not remembered
     await expect(saveSwitch(page)).toBeChecked();
   });
 
@@ -304,13 +317,15 @@ test.describe('Save this session (sound check)', () => {
         await page.emulateMedia({ colorScheme: scheme });
         await withSettings(page, false, true);
         await page.getByTestId('start-mic').click();
-        await axe(page, `sound check on ${name} ${scheme}`);
+        await toPassage(page);
+        await axe(page, `passage on ${name} ${scheme}`);
         await saveSwitch(page).click();
-        await axe(page, `sound check off ${name} ${scheme}`);
+        await axe(page, `passage off ${name} ${scheme}`);
         await page.getByTestId('focus-close').click();
         await withSettings(page, false, false);
         await page.getByTestId('start-mic').click();
-        await axe(page, `sound check locked ${name} ${scheme}`);
+        await toPassage(page);
+        await axe(page, `passage locked ${name} ${scheme}`);
       });
 });
 

@@ -23,9 +23,7 @@ async function expectResults(page: import('@playwright/test').Page) {
   await expect(page.getByTestId('resonance')).toContainText(
     /\d+–\d+ %/,
   );
-  await expect(page.getByTestId('prediction')).toContainText(
-    /not available yet/i,
-  );
+  await expect(page.getByTestId('prediction')).toHaveCount(0);
 }
 
 test('uploading a recording gives results, a map and a saved session', async ({ page }) => {

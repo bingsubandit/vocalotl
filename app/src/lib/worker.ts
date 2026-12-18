@@ -21,6 +21,14 @@ const base = new URL(
   ),
 );
 
+/// Bytes of the files under data/ this thread has fetched (the preload report).
+function dataBytes(): number {
+  return performance
+    .getEntriesByType('resource')
+    .filter((r) => /\/data\//.test(r.name))
+    .reduce((a, r) => a + (r as PerformanceResourceTiming).decodedBodySize, 0);
+}
+
 function load(): Promise<Engines> {
   engines ??= createEngines({
     dsp: new URL('dsp.wasm', base).href,
@@ -28,8 +36,15 @@ function load(): Promise<Engines> {
     alignModel: new URL('align.bin', base).href,
     graph: new URL('rainbow.graph', base).href,
   });
+  engines.catch(() => (engines = null)); // a failed load is tried again at the next use
   return engines;
 }
+
+// The engines load as soon as the worker starts (the page starts it when it is idle, after load), so an analysis needs no network.
+void load().then(
+  () => self.postMessage({ warm: true, bytes: dataBytes() }),
+  () => {},
+);
 
 self.onmessage = async (e: MessageEvent<Request>) => {
   const m = e.data;
