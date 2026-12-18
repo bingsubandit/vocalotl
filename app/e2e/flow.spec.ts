@@ -153,10 +153,9 @@ test('microphone flow: sound check, reading, results (fake device plays the fixt
   await page.goto('./');
   await page.getByTestId('start-mic').click();
   const t0 = Date.now(); // the fake device starts the file when the microphone opens
-  await page.getByTestId('run-check').click();
   await expect(page.getByTestId('phase')).toBeVisible();
   await expect(
-    page.getByRole('heading', { name: 'Sound check result' }),
+    page.getByTestId('check-result'),
   ).toBeVisible({ timeout: 30_000 });
   // The fixture is 16 kHz: above 8 kHz the capture is empty, which the band-limit check must report, and nothing else.
   await expect(page.getByTestId('problems').locator('li')).toHaveCount(1);

@@ -179,8 +179,8 @@ describe('status line on the result', () => {
 
 describe('Save this session on the sound check', () => {
   const props = {
-    stage: 'intro' as const,
-    onstart: () => {},
+    stage: 'checking' as const,
+    onskip: () => {},
     onagain: () => {},
     oncontinue: () => {},
   };

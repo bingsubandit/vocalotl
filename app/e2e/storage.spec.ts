@@ -66,9 +66,8 @@ async function openFirstUse(page: Page) {
 
 async function takeAndAnalyse(page: Page) {
   const t0 = Date.now();
-  await page.getByTestId('run-check').click();
   await expect(
-    page.getByRole('heading', { name: 'Sound check result' }),
+    page.getByTestId('check-result'),
   ).toBeVisible({
     timeout: 30_000,
   });
@@ -143,7 +142,7 @@ test.describe('first use: Before you record', () => {
     await openFirstUse(page);
     await page.getByRole('switch', { name: 'Keep recordings' }).click();
     await page.getByTestId('first-use-continue').click();
-    await expect(page.getByTestId('run-check')).toBeVisible();
+    await expect(page.getByTestId('phase')).toBeVisible();
     expect(await settingsOf(page)).toEqual({
       keepRecordings: true,
       keepProgress: true,
@@ -152,7 +151,7 @@ test.describe('first use: Before you record', () => {
     });
     await page.reload();
     await page.getByTestId('start-mic').click();
-    await expect(page.getByTestId('run-check')).toBeVisible(); // straight to the sound check
+    await expect(page.getByTestId('phase')).toBeVisible(); // straight to the sound check
   });
 
   test('Back returns to Home without asking for the microphone', async ({ page }) => {
@@ -290,6 +289,7 @@ test.describe('Save this session (sound check)', () => {
     await page.getByTestId('start-mic').click();
     await saveSwitch(page).click();
     await page.getByTestId('focus-close').click();
+    await page.getByTestId('confirm-leave-yes').click(); // the check is running
     await page.getByTestId('start-mic').click();
     await expect(saveSwitch(page)).toBeChecked();
   });

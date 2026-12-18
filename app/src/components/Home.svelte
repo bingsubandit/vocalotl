@@ -207,7 +207,7 @@
         <div>
           <b>Sound check</b>
           <span class="small muted"
-            >9 seconds. Stay quiet, say “aaah”, stay quiet.</span
+            >5 seconds. Skip any time.</span
           >
         </div>
       </div>

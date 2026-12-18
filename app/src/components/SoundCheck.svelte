@@ -1,16 +1,16 @@
 <script lang="ts">
-  // Focus-mode sound check (design: docs/design/mockups/soundcheck.html). Three stages: intro, the 9 s take (quiet,
-  // "aaah", quiet, with the live level) and the result (the same four check chips, now with their verdicts, plus the
-  // problems and their fixes). The take is judged by the audio checks on the whole recording, so the live chips say
-  // "checking" and only the level has a live verdict.
+  // Focus-mode sound check (design: docs/design/mockups/soundcheck.html, shortened on the owner's word 2026-12-18:
+  // no intro, 5 s, Skip, fewer words). Two stages: the take (quiet, "aaah", quiet, with the live level and Skip) and the
+  // result (a one-or-two word state, the four check chips, the problems and their fixes). The take is judged by the
+  // audio checks on the whole recording, so only the level has a live verdict.
   import Check from '@lucide/svelte/icons/check';
   import AudioLines from '@lucide/svelte/icons/audio-lines';
   import MicOff from '@lucide/svelte/icons/mic-off';
   import Clock from '@lucide/svelte/icons/clock';
+  import SkipForward from '@lucide/svelte/icons/skip-forward';
   import CircleCheck from '@lucide/svelte/icons/circle-check';
   import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
   import Ear from '@lucide/svelte/icons/ear';
-  import Play from '@lucide/svelte/icons/play';
   import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
   import ArrowRight from '@lucide/svelte/icons/arrow-right';
   import Button from '../design/Button.svelte';
@@ -26,7 +26,6 @@
     ZONE_LABEL,
     checkPhase,
     phaseFrac,
-    phaseLeft,
     type Zone,
   } from '../lib/level';
 
@@ -40,11 +39,11 @@
     report = null,
     saveSession = $bindable(true),
     locked = false,
-    onstart,
+    onskip,
     onagain,
     oncontinue,
   }: {
-    stage: 'intro' | 'checking' | 'result';
+    stage: 'checking' | 'result';
     elapsed?: number;
     pos?: number;
     zone?: Zone | null;
@@ -55,21 +54,13 @@
     saveSession?: boolean;
     /** Both Keep recordings and Keep progress are off: there is nothing to save. */
     locked?: boolean;
-    onstart: () => void;
+    onskip: () => void;
     onagain: () => void;
     oncontinue: () => void;
   } = $props();
 
   const phase = $derived(checkPhase(elapsed));
-  const HEAD = ['Stay quiet', 'Say “aaah”', 'Stay quiet again'];
-  const left = $derived(phaseLeft(elapsed));
-  const sub = $derived(
-    [
-      'Stay as quiet as you can',
-      'Keep saying “aaah” at a steady volume',
-      'Nearly done',
-    ][phase] + `, ${left} more second${left === 1 ? '' : 's'}`,
-  );
+  const HEAD = ['Quiet', 'Say “aaah”', 'Quiet'];
   // Quiet phases are meant to be quiet: the level is judged only while the vowel is held.
   const judged = $derived(phase === 1);
   const PHASES = [
@@ -78,11 +69,12 @@
     { name: 'Quiet', icon: MicOff },
   ];
 
-  type Verdict = 'ok' | 'bad' | 'skipped' | 'pending';
+  type Verdict = 'ok' | 'bad' | 'skipped';
   interface Chip {
     key: string;
     verdict: Verdict;
     text: string;
+    state: string;
   }
   function verdict(ids: string[]): Verdict {
     const fs = (report?.findings ?? []).filter((f) => ids.includes(f.id));
@@ -91,26 +83,17 @@
       return 'skipped';
     return fs.length ? 'ok' : 'skipped';
   }
-  const TEXT: Record<string, [string, string, string, string]> = {
-    level: ['Volume good', 'Volume too quiet', 'Volume not checked', 'Volume'],
-    clipping: [
-      'Not too loud',
-      'Too loud, sound is cut off',
-      'Loudness not checked',
-      'Loudness',
-    ],
-    noise: [
-      'Background noise low',
-      'Too much background noise',
-      'Background noise not checked',
-      'Background noise',
-    ],
-    mic: [
-      'Microphone fine',
-      'Microphone problem',
-      'Microphone not checked',
-      'Microphone',
-    ],
+  // One word each; the icon and colour carry the verdict, the hidden state word serves screen readers.
+  const TEXT: Record<string, string> = {
+    level: 'Volume',
+    clipping: 'Loudness',
+    noise: 'Noise',
+    mic: 'Mic',
+  };
+  const STATE: Record<Verdict, string> = {
+    ok: 'fine',
+    bad: 'problem',
+    skipped: 'not checked',
   };
   const GROUPS: Record<string, string[]> = {
     level: ['level'],
@@ -120,34 +103,20 @@
   };
   const chips = $derived<Chip[]>(
     Object.keys(GROUPS).map((key) => {
-      let v: Verdict = stage === 'result' ? verdict(GROUPS[key]) : 'pending';
-      if (
-        stage === 'result' &&
-        key === 'mic' &&
-        flags.some((f) => f.id === 'settings-ignored')
-      )
+      let v: Verdict = verdict(GROUPS[key]);
+      if (key === 'mic' && flags.some((f) => f.id === 'settings-ignored'))
         v = 'bad';
-      const t = TEXT[key];
-      return {
-        key,
-        verdict: v,
-        text:
-          v === 'ok'
-            ? t[0]
-            : v === 'bad'
-              ? t[1]
-              : v === 'skipped'
-                ? t[2]
-                : t[3] + ': checking',
-      };
+      return { key, verdict: v, text: TEXT[key], state: STATE[v] };
     }),
   );
+  // Any chip with a problem, or a blocking one, is "Needs a look".
+  const attention = $derived(blocked || chips.some((c) => c.verdict === 'bad'));
 </script>
 
 {#snippet chiplist()}
   <ul class="live" aria-label="Recording checks" data-testid="check-chips">
     {#each chips as c (c.key)}
-      <li class="chk {c.verdict}">
+      <li class="chk {c.verdict}" data-testid="chip-{c.key}">
         {#if c.verdict === 'ok'}
           <CircleCheck size={16} aria-hidden="true" />
         {:else if c.verdict === 'bad'}
@@ -155,7 +124,7 @@
         {:else}
           <Clock size={16} aria-hidden="true" />
         {/if}
-        {c.text}
+        {c.text}<span class="sr-only">: {c.state}</span>
       </li>
     {/each}
   </ul>
@@ -180,37 +149,10 @@
       data-testid="save-session"
     />
   </section>
-  {#if stage === 'intro'}
+  {#if stage === 'checking'}
     <div class="hero">
-      <IconBadge icon={Ear} name="ear" size={media.compact ? 88 : 112} />
-      <h1 tabindex="-1" data-autofocus>Sound check</h1>
-      <p class="sub">
-        The check takes 9 seconds. Stay quiet, then say “aaah”, then stay quiet
-        again.
-      </p>
-    </div>
-    <div class="phases" aria-hidden="true">
-      {#each PHASES as p, i (i)}
-        <div class="ph">
-          <p.icon size={18} /><span>{p.name}</span>
-        </div>
-      {/each}
-    </div>
-    <div class="cta">
-      <Button
-        variant="primary"
-        size="lg"
-        icon={Play}
-        onclick={onstart}
-        data-testid="run-check"
-        >Start the sound check</Button
-      >
-    </div>
-  {:else if stage === 'checking'}
-    <div class="hero">
-      <IconBadge icon={Ear} name="ear" size={media.compact ? 88 : 112} pulse />
+      <IconBadge icon={Ear} name="ear" size={media.compact ? 72 : 96} pulse />
       <h1 tabindex="-1" data-autofocus data-testid="phase">{HEAD[phase]}</h1>
-      <p class="sub" data-testid="phase-sub">{sub}</p>
     </div>
     <p class="sr-only" role="status">{HEAD[phase]}</p>
     <div
@@ -223,7 +165,11 @@
       aria-valuetext="{Math.round(elapsed)} of {CHECK_S} seconds"
     >
       {#each PHASES as p, i (i)}
-        <div class="ph" class:done={i < phase} class:now={i === phase}>
+        <div
+          class="ph"
+          class:done={i < phase}
+          class:now={i === phase}
+        >
           {#if i === phase}
             <span class="fill" style:width="{phaseFrac(elapsed) * 100}%"></span>
           {/if}
@@ -246,8 +192,6 @@
             {/if}
             {ZONE_LABEL[zone]}
           </span>
-        {:else}
-          <span class="zone-badge">Waiting for sound</span>
         {/if}
       </div>
       <LevelMeter level={pos} zone={zone ?? 'good'} />
@@ -256,39 +200,38 @@
         ><span>Too loud</span>
       </div>
     </section>
-    {@render chiplist()}
+    <div class="cta">
+      <Button
+        variant="ghost"
+        icon={SkipForward}
+        onclick={onskip}
+        data-testid="skip-check">Skip</Button
+      >
+    </div>
   {:else}
     <div class="hero">
       <IconBadge
-        icon={blocked ? TriangleAlert : CircleCheck}
+        icon={attention ? TriangleAlert : CircleCheck}
         name="result"
-        size={96}
+        size={media.compact ? 72 : 96}
       />
-      <h1 tabindex="-1" data-autofocus>Sound check result</h1>
+      <h1 tabindex="-1" data-autofocus data-testid="check-result">
+        {attention ? 'Needs a look' : 'All good'}
+      </h1>
     </div>
     {@render chiplist()}
-    <Findings {flags} />
+    {#if flags.length}<Findings {flags} />{/if}
     <div class="cta">
-      <Button
-        icon={RotateCcw}
-        variant={blocked ? 'primary' : 'secondary'}
-        onclick={onagain}
-        >Check again</Button
+      <Button icon={RotateCcw} variant="secondary" onclick={onagain}
+        >Again</Button
       >
       <Button
         icon={ArrowRight}
-        variant={blocked ? 'secondary' : 'primary'}
+        variant="primary"
         onclick={oncontinue}
-        data-testid="continue"
+        data-testid="continue">Continue</Button
       >
-        {blocked ? 'Continue anyway' : 'Continue to the passage'}
-      </Button>
     </div>
-    {#if blocked}
-      <p class="small muted center">
-        These warnings will be saved with your result.
-      </p>
-    {/if}
   {/if}
 </div>
 

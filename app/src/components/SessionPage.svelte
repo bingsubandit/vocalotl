@@ -158,7 +158,14 @@
     });
 
   const cues = $derived(session?.result.cues);
-  const tiles = $derived(session ? checkTiles(session.result) : []);
+  const tiles = $derived(
+    session
+      ? checkTiles(
+          session.result,
+          session.source === 'file' || !!session.sessionCheck,
+        )
+      : [],
+  );
   const fine = $derived(tiles.filter((t) => t.status === 'ok').length);
   const notes = $derived(tiles.filter((t) => t.status === 'warn').length);
   const problems = $derived(

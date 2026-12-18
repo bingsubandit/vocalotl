@@ -82,24 +82,23 @@ export class LevelTracker {
   }
 }
 
-// Sound check: silence, held vowel, silence (seconds).
-export const SILENCE_S = 2.5;
-export const VOWEL_S = 4;
-export const CHECK_S = 2 * SILENCE_S + VOWEL_S;
+// Sound check: quiet, held vowel, quiet (seconds). It was 2.5 + 4 + 2.5 = 9 s. The quiet parts only have to give the
+// noise floor (the median of their 20 ms levels, crates/dsp/src/checks.rs), which agrees within 1 dB with the 9 s take
+// (soundcheck.test.ts), so they are 2 s together; the end one stays at the check's TREND_PAUSE_S of 1.2 s so the gain
+// check can run, and the vowel at 3 s so that at least MIN_VOICE_S (2 s) of voice remains after a late start.
+export const LEAD_S = 0.8;
+export const VOWEL_S = 3;
+export const TAIL_S = 1.2;
+export const CHECK_S = LEAD_S + VOWEL_S + TAIL_S;
 export type CheckPhase = 0 | 1 | 2;
 export function checkPhase(elapsed: number): CheckPhase {
-  return elapsed < SILENCE_S ? 0 : elapsed < SILENCE_S + VOWEL_S ? 1 : 2;
-}
-/// Seconds left in the phase, rounded up, at least 1.
-export function phaseLeft(elapsed: number): number {
-  const ends = [SILENCE_S, SILENCE_S + VOWEL_S, CHECK_S];
-  return Math.max(1, Math.ceil(ends[checkPhase(elapsed)] - elapsed));
+  return elapsed < LEAD_S ? 0 : elapsed < LEAD_S + VOWEL_S ? 1 : 2;
 }
 /// Share of the phase that has passed, 0 to 1.
 export function phaseFrac(elapsed: number): number {
   const p = checkPhase(elapsed);
-  const start = [0, SILENCE_S, SILENCE_S + VOWEL_S][p];
-  const len = [SILENCE_S, VOWEL_S, SILENCE_S][p];
+  const start = [0, LEAD_S, LEAD_S + VOWEL_S][p];
+  const len = [LEAD_S, VOWEL_S, TAIL_S][p];
   return Math.min(1, Math.max(0, (elapsed - start) / len));
 }
 

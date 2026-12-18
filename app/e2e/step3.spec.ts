@@ -61,7 +61,6 @@ for (const width of [390, 1280]) {
       await scan('home-session');
 
       await page.getByTestId('start-mic').click();
-      await page.getByTestId('run-check').click();
       await expect(
         page.getByRole('meter', { name: 'Input level' }),
       ).toBeVisible();

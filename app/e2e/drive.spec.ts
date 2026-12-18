@@ -243,8 +243,7 @@ test.describe('connect and sync', () => {
     await page.reload();
     const t0 = Date.now();
     await page.getByTestId('start-mic').click();
-    await page.getByTestId('run-check').click();
-    await expect(page.getByRole('heading', { name: 'Sound check result' })).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId('check-result')).toBeVisible({ timeout: 30_000 });
     await page.getByTestId('continue').click();
     await page.getByTestId('start-reading').click();
     await page.waitForTimeout(Math.max(0, t0 + (fixtureSeconds - 0.7) * 1000 - Date.now()));
