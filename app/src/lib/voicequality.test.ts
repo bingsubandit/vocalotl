@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   BASELINE_N,
   VQ_BAND_DB,
+  VQ_BAND_PROVISIONAL,
+  provisionalNote,
   VQ_F0_RANGE_ST,
   chartCaption,
   lastTwoOut,
@@ -49,9 +51,17 @@ function sess(list: S[]) {
 const W = (l: S[]) => voiceQualityMeasure(sess(l), 'weight');
 
 describe('baseline', () => {
-  it('uses the registered cross-session SDCs, the larger for H1*-H2*', () => {
-    expect(VQ_BAND_DB).toEqual({ weight: 10.9, breath: 2.74 });
+  it('uses the registered same-day bands (weight 3.2 dB, provisional; breathiness 2.74 dB)', () => {
+    expect(VQ_BAND_DB).toEqual({ weight: 3.2, breath: 2.74 });
+    expect(VQ_BAND_PROVISIONAL).toEqual({ weight: true, breath: false });
     expect(BASELINE_N).toBe(3);
+  });
+
+  it('says which band is provisional, once', () => {
+    expect(provisionalNote()).toBe('The weight size is provisional. ');
+    expect(provisionalNote({ weight: true, breath: true })).toBe('The sizes are provisional. ');
+    expect(provisionalNote({ weight: false, breath: true })).toBe('The breathiness size is provisional. ');
+    expect(provisionalNote({ weight: false, breath: false })).toBe('');
   });
 
   it('first recordings show only the plain value, with how many are on this setup', () => {
@@ -86,8 +96,8 @@ describe('baseline', () => {
       { id: 'a', w: 0 },
       { id: 'b', w: 0 },
       { id: 'c', w: 0 },
-      { id: 'd', w: 10.9 },
-      { id: 'e', w: -10.91 },
+      { id: 'd', w: VQ_BAND_DB.weight },
+      { id: 'e', w: -(VQ_BAND_DB.weight + 0.01) },
     ]);
     expect(m.points[3].out).toBe(false);
     expect(verdictOf(m.points[4])).toBe('lower');
@@ -159,16 +169,20 @@ describe('wording and scale', () => {
     expect(chartCaption(mk([12, 13]))).toBe('Last 2 above the band');
     expect(chartCaption(mk([1, -2]))).toBe('All within noise');
     expect(chartCaption(mk([12, 1, 2]))).toBe('1 of 3 outside');
+    expect(chartCaption(mk([4, 3.5]))).toBe('Last 2 above the band');
+    expect(chartCaption(mk([4, 3]))).toBe('1 of 2 outside');
     expect(chartCaption(mk([]))).toBe('Baseline only');
   });
   it('picks a round span that holds the band and the changes', () => {
     expect(spanFor(10.9, [3])).toBe(25);
+    expect(spanFor(VQ_BAND_DB.weight, [3])).toBe(8);
     expect(spanFor(2.74, [1])).toBe(6);
     expect(spanFor(2.74, [9])).toBe(10);
   });
   it('states the limit of a plain reading', () => {
     expect(limitText('weight', 120)).toContain('\u00b14.1 dB error');
     expect(limitText('weight', null)).not.toContain('error');
+    expect(limitText('weight', null)).toBe('\u00b13.2 dB by chance');
     expect(limitText('breath', 120)).toContain('2.7 dB');
     expect(signedDb(-1.25)).toBe('\u22121.3');
     expect(signedDb(0)).toBe('+0.0');

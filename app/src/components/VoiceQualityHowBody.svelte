@@ -1,5 +1,9 @@
 <script lang="ts">
-  import { VQ_BAND_DB, VQ_F0_RANGE_ST } from '../lib/voicequality';
+  import {
+    VQ_BAND_DB,
+    VQ_F0_RANGE_ST,
+    provisionalNote,
+  } from '../lib/voicequality';
 </script>
 
 <p>
@@ -16,7 +20,7 @@
 <p>
   The shaded band shows how much two recordings of the same voice can differ
   by chance: about {VQ_BAND_DB.weight.toFixed(1)} dB for weight and {VQ_BAND_DB.breath.toFixed(1)}
-  dB for breathiness in our tests. The sizes are provisional. A change
+  dB for breathiness in our tests. {provisionalNote()}A change
   inside the band is within noise. At some pitches the weight measurement
   itself can also be off by several dB.
 </p>
