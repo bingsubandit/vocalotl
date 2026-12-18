@@ -99,9 +99,9 @@ test.describe('desktop 1440', () => {
     await openMap(page);
     const all = await inView(page);
     expect(all).toBeGreaterThan(1000);
-    await page.getByRole('button', { name: /^Female \d/ }).click();
+    await page.getByRole('button', { name: /^LibriSpeech \d/ }).click();
     expect(await inView(page)).toBeLessThan(all);
-    await page.getByRole('button', { name: /^Female \d/ }).click();
+    await page.getByRole('button', { name: /^LibriSpeech \d/ }).click();
     expect(await inView(page)).toBe(all);
     await page.getByRole('button', { name: 'Zoom in' }).click();
     await expect.poll(() => kOf(page)).toBeCloseTo(1.6, 1);
@@ -310,9 +310,9 @@ for (const [name, width, height] of [
           (v) => `${v.id}: ${v.nodes.map((n) => n.target).join(' | ')}`,
         ),
       ).toEqual([]);
-      // and the table view (on the medium layout the inspector overlays the switch: close it first)
+      // and the list view (on the medium layout the inspector overlays the switch: close it first)
       await page.getByRole('button', { name: 'Close' }).click();
-      await page.getByRole('button', { name: 'Table', exact: true }).click();
+      await page.getByRole('button', { name: 'List', exact: true }).click();
       const t = await new AxeBuilder({ page })
         .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
         .analyze();

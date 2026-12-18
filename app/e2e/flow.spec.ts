@@ -44,7 +44,7 @@ test('uploading a recording gives results, a map and a saved session', async ({ 
     page.getByRole('application', { name: /Pitch and resonance map/ }),
   ).toBeVisible();
   await expect(page.getByTestId('you')).toHaveCount(1);
-  await expect(page.getByRole('button', { name: /^Female \d/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^LibriSpeech \d/ })).toBeVisible();
   await page.getByRole('application').focus();
   await page.keyboard.press('Home');
   await expect(
