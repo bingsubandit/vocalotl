@@ -21,7 +21,15 @@ const dsp = fetch(new URL('dsp.wasm', base).href)
   .then((r) => r.arrayBuffer())
   .then(loadDsp);
 // The WASM is fetched as soon as the worker starts (when a practice screen opens), so listening needs no network.
-void dsp.then(() => self.postMessage({ type: 'loaded' }));
+void dsp.then(() =>
+  self.postMessage({
+    type: 'loaded',
+    bytes: performance
+      .getEntriesByType('resource')
+      .filter((r) => /\/data\//.test(r.name))
+      .reduce((a, r) => a + (r as PerformanceResourceTiming).decodedBodySize, 0),
+  }),
+);
 
 self.onmessage = async (e: MessageEvent<LiveIn>) => {
   const m = e.data;

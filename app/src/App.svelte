@@ -3,6 +3,7 @@
   import { decodeFile } from './lib/audio';
   import { openMic, REQUESTED, type Mic, type Recorder } from './lib/capture';
   import { analyze, checkAudio, resample16k } from './lib/client';
+  import { preloadWhenIdle } from './lib/preload';
   import { METHOD_VERSION } from './lib/method';
   import { RATE } from './lib/analysis';
   import { toInt16 } from './lib/pcm';
@@ -214,19 +215,23 @@
     const stopRouter = startRouter();
     const stopMedia = startMedia();
     applyTheme(theme);
-    void loadReference(`${base}data/reference.json`).then(
+    const loads: Promise<unknown>[] = [];
+    loads.push(loadReference(`${base}data/reference.json`).then(
       (r) => (reference = r),
       () =>
         (error =
           'The comparison voices could not be loaded. Reload the page to try again.'),
-    );
-    void loadThresholds(`${base}data/thresholds.json`).then(
+    ));
+    loads.push(loadThresholds(`${base}data/thresholds.json`).then(
       (t) => (thr = t),
       () => (thr = null),
+    ));
+    loads.push(
+      fetch(`${base}data/rainbow.txt`)
+        .then((r) => r.text())
+        .then((t) => (passageText = t.trim())),
     );
-    void fetch(`${base}data/rainbow.txt`)
-      .then((r) => r.text())
-      .then((t) => (passageText = t.trim()));
+    preloadWhenIdle(loads);
     return () => {
       clearInterval(timer);
       stopRouter();

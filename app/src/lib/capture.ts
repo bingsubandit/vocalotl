@@ -25,6 +25,27 @@ export interface Mic {
   close(): void;
 }
 
+const workletUrl = () =>
+  new URL(`${import.meta.env.BASE_URL}recorder-worklet.js`, document.baseURI)
+    .href;
+let spare: Promise<AudioContext> | null = null;
+/// An audio context with the recorder worklet already loaded, kept for the next recording so it needs no network (a
+/// service worker is not used). Taken by `openMic`, which asks for a new one. Quietly nothing where the browser refuses.
+export function prepareRecorder(): Promise<boolean> {
+  if (spare || typeof AudioContext === "undefined") return Promise.resolve(!!spare);
+  const ctx = new AudioContext();
+  const p = ctx.audioWorklet.addModule(workletUrl()).then(() => ctx);
+  spare = p;
+  return p.then(
+    () => true,
+    () => {
+      if (spare === p) spare = null;
+      void ctx.close().catch(() => {});
+      return false;
+    },
+  );
+}
+
 /// Open the microphone: `deviceId` picks an input; if that device is gone the default one is used and the saved choice
 /// is dropped (`onFallback`).
 export async function openMic(
@@ -58,12 +79,18 @@ export async function openMic(
     });
   }
   const track = stream.getAudioTracks()[0];
-  const ctx = new AudioContext();
-  await ctx.resume();
-  await ctx.audioWorklet.addModule(
-    new URL(`${import.meta.env.BASE_URL}recorder-worklet.js`, document.baseURI)
-      .href,
-  );
+  let ctx: AudioContext | null = null;
+  if (spare) {
+    ctx = await spare.catch(() => null);
+    spare = null;
+  }
+  if (ctx) await ctx.resume();
+  else {
+    ctx = new AudioContext();
+    await ctx.resume();
+    await ctx.audioWorklet.addModule(workletUrl());
+  }
+  void prepareRecorder(); // the next recording's context
   const node = new AudioWorkletNode(ctx, "vl-rec", { numberOfOutputs: 0 });
   ctx.createMediaStreamSource(stream).connect(node);
   const sinks = new Set<(c: Float32Array) => void>();

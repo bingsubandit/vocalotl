@@ -9,6 +9,14 @@ const pending = new Map<
   { ok: (v: never) => void; fail: (e: Error) => void }
 >();
 
+let warmDone: (bytes: number) => void = () => {};
+/// Start the worker now and keep it: it loads the dsp, the aligner and the passage graph. Resolves with the bytes it fetched.
+export function warmAnalysis(): Promise<number> {
+  const done = new Promise<number>((ok) => (warmDone = ok));
+  get();
+  return done;
+}
+
 function get(): Worker {
   if (!worker) {
     worker = new Worker(new URL('./worker.ts', import.meta.url), {
@@ -20,8 +28,11 @@ function get(): Worker {
         ok: boolean;
         result?: never;
         error?: string;
+        warm?: boolean;
+        bytes?: number;
       }>,
     ) => {
+      if (e.data.warm) return warmDone(e.data.bytes ?? 0);
       const p = pending.get(e.data.id);
       pending.delete(e.data.id);
       if (e.data.ok) p?.ok(e.data.result as never);

@@ -40,7 +40,7 @@ function watch(context: BrowserContext) {
 /// The paths a visit may ask for under the site's base path: the page, its bundle, its data files, reference clips.
 const ALLOWED = (base: string) =>
   new RegExp(
-    `^${base.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(index\\.html|assets/[\\w.-]+|data/[\\w.-]+|clips/(webm|m4a)/[\\w.-]+)?$`,
+    `^${base.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(index\\.html|recorder-worklet\\.js|assets/[\\w.-]+|data/[\\w.-]+|clips/(webm|m4a)/[\\w.-]+)?$`,
   );
 
 const sessionCount = (page: Page) =>
@@ -91,6 +91,15 @@ test("fresh visit: only the site's own files, GET only, no query strings, no bod
   for (const hash of ["#/progress", "#/map", "#/practice", "#/settings", "#/"])
     await page.goto(`./${hash}`);
   await page.waitForLoadState("networkidle");
+  // the idle preload (src/lib/preload.ts) has fetched what analysis and practice need, all from this origin
+  await page.waitForFunction(
+    () => (window as unknown as { __preload?: unknown }).__preload,
+    null,
+    { timeout: 30_000 },
+  );
+  const names = seen.map((r) => r.url.pathname.split("/").pop());
+  for (const f of ["dsp.wasm", "align.wasm", "align.bin", "rainbow.graph", "m3_model.json", "reference.json", "recorder-worklet.js"])
+    expect(names, `preloaded ${f}`).toContain(f);
 
   const base = new URL(baseURL!);
   expect(seen.length).toBeGreaterThan(3); // the page, its bundle, the data files
