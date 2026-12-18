@@ -125,8 +125,8 @@ test('progress charts: points, target band, trend, tooltip, keyboard', async ({ 
   // target: none at first; set it with the dialog; it persists over a reload
   await expect(page.getByTestId('target-scale')).toHaveCount(0);
   await page.getByTestId('set-target').click();
-  await page.getByTestId('t-scale-lo').fill('1.1');
-  await page.getByTestId('t-scale-hi').fill('1.25');
+  await page.getByTestId('t-scale-lo').fill('110');
+  await page.getByTestId('t-scale-hi').fill('125');
   await page.getByTestId('t-pitch-lo').fill('180');
   await page.getByTestId('t-pitch-hi').fill('220');
   await page.getByTestId('t-save').click();
@@ -139,7 +139,7 @@ test('progress charts: points, target band, trend, tooltip, keyboard', async ({ 
   const dots = page.getByTestId('pt-scale').locator('circle.dot');
   const box = (await dots.nth(3).boundingBox())!;
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-  await expect(page.getByTestId('tip-scale')).toContainText('1.08');
+  await expect(page.getByTestId('tip-scale')).toContainText('108 %');
   await expect(page.getByTestId('tip-scale')).toContainText('Open session');
   // the other chart shows the guide line only, not a second tooltip
   await expect(page.getByTestId('tip-pitch')).toHaveCount(0);

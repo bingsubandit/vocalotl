@@ -103,7 +103,7 @@ test('hover: a crosshair on both charts, one card with both values, a click open
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   const tip = page.getByTestId('tip-pitch');
   await expect(tip).toContainText('198 Hz');
-  await expect(tip).toContainText('1.10'); // the resonance value too
+  await expect(tip).toContainText('110 %'); // the resonance value too
   await expect(tip).toContainText('Open session');
   // the guide line and the ring are on both charts, the card only on the one under the pointer
   await expect(page.locator('.guide')).toHaveCount(2);
@@ -124,9 +124,9 @@ test('keyboard: Tab to a chart shows the latest session, arrows move, Enter open
     if (await group.evaluate((g) => g === document.activeElement)) break;
   }
   await expect(group).toBeFocused();
-  await expect(page.getByTestId('tip-scale')).toContainText('1.15');
+  await expect(page.getByTestId('tip-scale')).toContainText('115 %');
   await page.keyboard.press('ArrowLeft');
-  await expect(page.getByTestId('tip-scale')).toContainText('1.10');
+  await expect(page.getByTestId('tip-scale')).toContainText('110 %');
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/#\/session\/e$/);
 });

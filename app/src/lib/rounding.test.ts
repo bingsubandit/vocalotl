@@ -9,8 +9,8 @@ describe('roundRows', () => {
         { f0: 188.4, scale: 0.981 },
       ]),
     ).toEqual([
-      { f0: '204', scale: '1.04' },
-      { f0: '188', scale: '0.98' },
+      { f0: '204', scale: '104 %' },
+      { f0: '188', scale: '98 %' },
     ]);
   });
   it('adds a digit only to rows that would read the same', () => {
@@ -21,9 +21,9 @@ describe('roundRows', () => {
         { f0: 190.2, scale: 0.97 },
       ]),
     ).toEqual([
-      { f0: '204.3', scale: '1.039' },
-      { f0: '204.4', scale: '1.036' },
-      { f0: '190', scale: '0.97' },
+      { f0: '204.3', scale: '103.9 %' },
+      { f0: '204.4', scale: '103.6 %' },
+      { f0: '190', scale: '97 %' },
     ]);
   });
 });

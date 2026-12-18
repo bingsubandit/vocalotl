@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { resPct, fmtRes } from '../lib/resonance';
   import { DropdownMenu } from 'bits-ui';
   import { deleteAudio, deleteSession, type Session } from '../lib/storage';
   import { localPlayer } from '../lib/localplayer.svelte';
@@ -95,7 +96,7 @@
         >
         <span class="pillval num"
           ><span class="sr-only">Resonance </span
-          >{s.result.cues.scale.toFixed(2)}</span
+          >{fmtRes(s.result.cues.scale)}</span
         >
         <span class="spacer"></span>
         {#if s.audio}

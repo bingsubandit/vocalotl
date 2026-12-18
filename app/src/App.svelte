@@ -62,6 +62,8 @@
   import LivePitch from './components/LivePitch.svelte';
   import Drill from './components/Drill.svelte';
   import SettingsPage from './components/Settings.svelte';
+  import PerceptionWhy from './components/PerceptionWhy.svelte';
+  import PerceptionEvidence from './components/PerceptionEvidence.svelte';
   import SettingsIcon from '@lucide/svelte/icons/settings';
   import Findings from './components/Findings.svelte';
   import MapPage from './components/MapPage.svelte';
@@ -612,6 +614,10 @@
         onMessage={(m) => (message = m)}
         version={VERSION}
       />
+    {:else if router.route === 'perception'}
+      <PerceptionWhy />
+    {:else if router.route === 'evidence'}
+      <PerceptionEvidence />
     {:else if router.route === 'gallery' && import.meta.env.DEV}
       {#await import('./components/Gallery.svelte') then m}
         <m.default />

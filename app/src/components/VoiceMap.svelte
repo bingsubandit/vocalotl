@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { resPct, fmtRes } from '../lib/resonance';
   // The map page body (design v3 step 5): title and view switch, filter chips, the zoomable plot with its toolbar (overview,
   // zoom, reset, find me), the legend, the inspector (side panel or phone sheet) and the table view. `variant="preview"` is
   // the static embed (click opens #/map).
@@ -101,15 +102,17 @@
   // "Female, LibriSpeech": the corpus part is left out (with its comma) when the table has none.
   const describeVoice = (i: number) =>
     [GROUP_NAME(i), reference.corpus?.[i]].filter(Boolean).join(', ');
+  const fmtResCi = (c: [number, number] | null) =>
+    c ? ` (95% range ${resPct(c[0])} to ${resPct(c[1])})` : '';
   const fmtCi = (c: [number, number] | null, d: number) =>
     c ? ` (95% range ${c[0].toFixed(d)} to ${c[1].toFixed(d)})` : '';
   // read out when the selection changes (the visible panel is not a live region)
   const status = $derived.by(() => {
     if (!selected) return '';
     if (selected.kind === 'you' && user)
-      return `You: ${user.f0.toFixed(0)} Hz, scale ${user.scale.toFixed(2)}. Pitch${fmtCi(user.f0Ci, 0)}; scale${fmtCi(user.ci, 2)}`;
+      return `You: ${user.f0.toFixed(0)} Hz, resonance ${fmtRes(user.scale)}. Pitch${fmtCi(user.f0Ci, 0)}; resonance${fmtResCi(user.ci)}`;
     const i = selected.index;
-    return `${reference.f0[i].toFixed(0)} Hz, scale ${reference.scale[i].toFixed(2)}. ${describeVoice(i)}`;
+    return `${reference.f0[i].toFixed(0)} Hz, resonance ${fmtRes(reference.scale[i])}. ${describeVoice(i)}`;
   });
   const n = (v: number) => v.toLocaleString('en');
 
@@ -306,8 +309,8 @@
                   {g.f0Hi.toFixed(0)})
                 </td>
                 <td>
-                  {g.scaleMedian.toFixed(2)} ({g.scaleLo.toFixed(2)} to
-                  {g.scaleHi.toFixed(2)})
+                  {resPct(g.scaleMedian)} ({resPct(g.scaleLo)} to
+                  {resPct(g.scaleHi)})
                 </td>
               {:else}
                 <td colspan="2" class="muted">No voices match these filters</td>
@@ -319,7 +322,7 @@
               <th scope="row">You (95% range)</th>
               <td>1</td>
               <td>{user.f0.toFixed(0)}{fmtCi(user.f0Ci, 0)}</td>
-              <td>{user.scale.toFixed(2)}{fmtCi(user.ci, 2)}</td>
+              <td>{resPct(user.scale)}{fmtResCi(user.ci)}</td>
             </tr>
             {#each trail as p, i (i)}
               <tr class="muted">
@@ -328,7 +331,7 @@
                 </th>
                 <td>1</td>
                 <td>{p.f0.toFixed(0)}</td>
-                <td>{p.scale.toFixed(2)}</td>
+                <td>{resPct(p.scale)}</td>
               </tr>
             {/each}
           {/if}

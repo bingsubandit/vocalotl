@@ -1,11 +1,12 @@
 <script lang="ts">
+  import { resPct, fmtRes } from '../lib/resonance';
   import { Dialog } from 'bits-ui';
   import Target from '@lucide/svelte/icons/target';
   import X from '@lucide/svelte/icons/x';
   import Button from '../design/Button.svelte';
   import { parseBand, type Targets } from '../lib/progress';
 
-  // Set or clear the target ranges (pitch in Hz, resonance as the scale). Stored on this device by the parent.
+  // Set or clear the target ranges (pitch in Hz, resonance as a percentage of the reference). Stored on this device by the parent.
   let { targets, onsave }: { targets: Targets; onsave: (t: Targets) => void } =
     $props();
   let open = $state(false);
@@ -19,8 +20,8 @@
     if (!open) return;
     pLo = targets.pitch ? String(targets.pitch[0]) : '';
     pHi = targets.pitch ? String(targets.pitch[1]) : '';
-    sLo = targets.scale ? String(targets.scale[0]) : '';
-    sHi = targets.scale ? String(targets.scale[1]) : '';
+    sLo = targets.scale ? String(resPct(targets.scale[0])) : '';
+    sHi = targets.scale ? String(resPct(targets.scale[1])) : '';
     errors = [];
   });
   function save() {
@@ -28,7 +29,10 @@
     const s = parseBand(sLo, sHi, 'Resonance');
     errors = [p.error, s.error].filter((e): e is string => !!e);
     if (errors.length) return;
-    onsave({ pitch: p.band, scale: s.band });
+    onsave({
+      pitch: p.band,
+      scale: s.band ? [s.band[0] / 100, s.band[1] / 100] : null,
+    });
     open = false;
   }
   function clear() {
@@ -79,7 +83,7 @@
           /></label>
         </fieldset>
         <fieldset>
-          <legend>Resonance (scale)</legend>
+          <legend>Resonance (%)</legend>
           <label
             >From
             <input

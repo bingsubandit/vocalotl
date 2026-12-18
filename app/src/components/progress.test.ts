@@ -114,7 +114,7 @@ describe('Progress page', () => {
     )!;
     await fireEvent.keyDown(chart, { key: 'ArrowRight' });
     await fireEvent.keyDown(chart, { key: 'ArrowRight' });
-    expect(await screen.findByTestId('tip-scale')).toHaveTextContent('1.20');
+    expect(await screen.findByTestId('tip-scale')).toHaveTextContent('120');
     // one card shows both values, and how to open the session
     expect(screen.getByTestId('tip-scale')).toHaveTextContent('200 Hz');
     expect(screen.getByTestId('tip-scale')).toHaveTextContent('Open session');
@@ -170,17 +170,17 @@ describe('Progress page', () => {
     render(Progress, { onopen: vi.fn() });
     await fireEvent.click(await screen.findByTestId('set-target'));
     const lo = await screen.findByTestId('t-scale-lo');
-    await fireEvent.input(lo, { target: { value: '1.3' } });
+    await fireEvent.input(lo, { target: { value: '130' } });
     await fireEvent.input(screen.getByTestId('t-scale-hi'), {
-      target: { value: '1.1' },
+      target: { value: '110' },
     });
     await fireEvent.click(screen.getByTestId('t-save'));
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'lower number must be below',
     );
-    await fireEvent.input(lo, { target: { value: '1.1' } });
+    await fireEvent.input(lo, { target: { value: '110' } });
     await fireEvent.input(screen.getByTestId('t-scale-hi'), {
-      target: { value: '1.3' },
+      target: { value: '130' },
     });
     await fireEvent.click(screen.getByTestId('t-save'));
     await screen.findByTestId('target-scale');

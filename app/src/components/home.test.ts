@@ -77,7 +77,7 @@ describe('Home with sessions', () => {
     render(Home, p);
     expect(await screen.findByTestId('home-pitch')).toHaveTextContent('200 Hz');
     expect(screen.getByTestId('home-resonance')).toHaveTextContent(
-      '95% range 1.03–1.07',
+      '95% range 103–107',
     );
     expect(screen.getByTestId('change')).toHaveTextContent(
       'Make a new recording on another day',

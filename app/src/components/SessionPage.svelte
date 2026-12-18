@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { resPct, fmtRes } from '../lib/resonance';
   // The details page of one saved session (`#/session/<id>`), and the result screen right after a recording (the same
   // page with the result header). Header, compare panel, player, pitch and resonance, map preview, nearest voices and the
   // recording checks; docs/design/mockups/session.html and result.html.
@@ -35,6 +36,7 @@
   import NearVoices from './NearVoices.svelte';
   import VoiceMap from './VoiceMap.svelte';
   import VoiceQuality from './VoiceQuality.svelte';
+  import PerceptionCard from './PerceptionCard.svelte';
   import Waveform from './Waveform.svelte';
   import ArrowLeft from '@lucide/svelte/icons/arrow-left';
   import ArrowLeftRight from '@lucide/svelte/icons/arrow-left-right';
@@ -548,7 +550,7 @@
             >Resonance <b>{signed(cmpData.scale.rel)}%</b></span
           >
           <span class="muted"
-            >{cmpData.scale.a.toFixed(2)} → {cmpData.scale.b.toFixed(2)} ·
+            >{resPct(cmpData.scale.a)} → {fmtRes(cmpData.scale.b)} ·
             {
               cmpReliable
                 ? 'larger than the usual measurement error'
@@ -659,8 +661,8 @@
           {@render help_btn('resonance')}
         </div>
         <div class="top">
-          <span class="val num">{cues.scale.toFixed(2)}</span
-          ><span class="unit">scale</span>
+          <span class="val num">{resPct(cues.scale)}</span
+          ><span class="unit">%</span>
           <span class="spacer"></span>
           {#if scaleVerdict}
             <span
@@ -679,8 +681,8 @@
           {/if}
         </div>
         <div class="ci num">
-          95% range {cues.scaleCi[0].toFixed(2)}–{cues.scaleCi[1].toFixed(2)} ·
-          1.00 is typical for the comparison voices
+          95% range {resPct(cues.scaleCi[0])}–{resPct(cues.scaleCi[1])} % ·
+          100 % is the reference
         </div>
         <div class="strip">
           <DistStrip
@@ -696,6 +698,8 @@
         </div>
       </section>
     </div>
+
+    <PerceptionCard {session} {onnew} />
 
     {#if sessions}
       <VoiceQuality {session} {sessions} />
