@@ -526,14 +526,16 @@ test.describe('conflicts, a second device, a different account', () => {
     await page.getByTestId('sync-now').click();
     await expect(title(page)).toHaveText('Sign in again to continue');
     await page.getByTestId('sync-signin').click();
-    await expect(title(page)).toHaveText('Sign in again to continue'); // refused: shown as the reason
+    // refused: the sign-in worked (a token is held) but the sync stopped with the reason
+    await expect(title(page)).toHaveText('Last sync failed');
     await expect(page.getByTestId('sync-detail')).toContainText('different Google account');
     expect(m.g.drive('B').count('progress')).toBe(0);
     await page.getByTestId('sign-out').click();
     await page.getByTestId('sign-in-drive').click();
     await expect(page.getByTestId('drive-group')).toBeVisible();
+    // "Up to date" can still be the old row while the sync to B runs: wait for the upload itself
+    await expect.poll(() => m.g.drive('B').count('progress', false)).toBe(1);
     await expect(title(page)).toHaveText('Up to date');
-    expect(m.g.drive('B').count('progress', false)).toBe(1);
   });
 });
 
