@@ -80,3 +80,24 @@ Status: section 3 **approved**. Sections 1 (claims) and 2 (Drive) are **still op
 - **10.** Keep "Experimental".
 - **9.** Not asked in this answer. Decision 4 changes the drawn grey `nobase` state on Session: it now shows the plain dB value and its limit from the first recording, with the comparison itself waiting for 3 same-setup recordings. Progress still waits for 3 recordings.
 - The noise band shipped in the app uses the registered confirm-phase cross-session SDCs (H1\*-H2\* 10.9 dB, the larger of the female and male values because the app does not know sex; CPPS 2.74 dB), labelled provisional until same-day repeats exist. The drawn sample bands (6.0 and 2.2 dB) were samples only.
+
+## Owner feedback, round 2
+
+Quoted verbatim, 2026-12-18.
+
+> Approved. But why don't we stay in sync with Google immediately rather than dealing with this upload download issue
+
+And the standing rule for every screen: "Don't use too many words. Use visual cues."
+
+This approves **sections 1 (Progress claims) and 2 (Drive)**, to be built trimmed to the fewer-words rule, with the lead's recommendations as the answers:
+
+1. One combined "not compared" message (pitch and resonance share it).
+2. Points recorded on a different setup are marked on the Progress charts (hollow, dashed, like voice quality).
+3. The miss rates (1 in 7 and so on) sit only inside "How we decide", not as visible text.
+4. Delete in the Drive list deletes from Drive only and keeps this device's copy (the code does this since 7f3f4b1 and 4ed005d; the finding above is out of date). The confirm says so in a few words.
+5. A conflict is a dismissible notice (Got it); no marking in Progress.
+6. Sync now is the primary button in the sign-out dialog; Sign out lives on the Drive card.
+
+**Immediate sync:** the app syncs with Google when it opens, when the page becomes visible again, and when the connection returns, whenever this page holds a token. It never opens a Google pop-up without a tap: after a reload or an expired token, one small "Tap to sync" chip signs in and syncs. The token is still not stored (docs/design/drive-security-review.md).
+
+Trimmed copy (what the build shows, instead of the long sentences drawn): verdict = icon + 2 to 4 words + the numbers; one "How we decide" disclosure holds the rule and the rates; the stale legend item "Pitch 2+ semitones above start" is gone (removed in goals round 2).
