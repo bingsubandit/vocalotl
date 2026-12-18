@@ -105,7 +105,7 @@ for (const width of [390, 800, 1440]) {
   }
 }
 
-test('first visit: hero, notice, steps, coming later; no sessions claims', async ({ page }) => {
+test('first visit: hero, notice, steps; no sessions claims', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('./');
   await expect(
@@ -118,9 +118,7 @@ test('first visit: hero, notice, steps, coming later; no sessions claims', async
     'Saved only on this device',
   );
   await expect(page.getByText('Read aloud')).toBeVisible();
-  await expect(
-    page.getByRole('heading', { name: 'Not available yet' }),
-  ).toBeVisible();
+  await expect(page.getByText(/not available yet/i)).toHaveCount(0);
   await expect(page.getByTestId('change')).toHaveCount(0);
 });
 
@@ -144,7 +142,7 @@ test('returning: check-in card, Latest, Since you started, Open session', async 
   await expect(page.getByTestId('calendar')).toContainText(
     '7 sessions in 9 weeks',
   );
-  await expect(page.getByText('Practice is not available yet')).toBeVisible();
+  await expect(page.getByTestId('home-practice')).toBeVisible();
   // the whole Latest card opens the session (its Open session button covers the card)
   const box = await page
     .getByRole('heading', { name: /^Latest/ })

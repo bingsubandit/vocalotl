@@ -95,7 +95,7 @@
             <td class="r"><b>{resPct(r.scale)}</b> %</td>
             {#if user}
               <td><b>{sg(r.st[0], 1)}</b> <span class="muted">{sg(r.st[1], 1)} to {sg(r.st[2], 1)} st</span></td>
-              <td><b>{sg(r.sc[0] * 100, 0)}</b> <span class="muted">{sg(r.sc[1] * 100, 0)} to {sg(r.sc[2] * 100, 0)} %</span></td>
+              <td><b>{sg(r.sc[0] * 100, 0)}</b> <span class="muted">{sg(r.sc[1] * 100, 0)} to {sg(r.sc[2] * 100, 0)} pts</span></td>
             {/if}
             <td>
               <span class="aud">
@@ -122,7 +122,7 @@
             <div class="main-t num">{r.f0.toFixed(0)} Hz · {resPct(r.scale)} %{#if labels} <span class="xs muted">{r.label}</span>{/if}</div>
             {#if user}
               <div class="xs num">Pitch <b>{sg(r.st[0], 1)}</b> <span class="muted">{sg(r.st[1], 1)} to {sg(r.st[2], 1)} st</span></div>
-              <div class="xs num">Resonance <b>{sg(r.sc[0] * 100, 0)}</b> <span class="muted">{sg(r.sc[1] * 100, 0)} to {sg(r.sc[2] * 100, 0)} %</span></div>
+              <div class="xs num">Resonance <b>{sg(r.sc[0] * 100, 0)}</b> <span class="muted">{sg(r.sc[1] * 100, 0)} to {sg(r.sc[2] * 100, 0)} pts</span></div>
             {/if}
             <div class="xs muted">{r.clip ? (r.dur ? `${r.dur.toFixed(1)} s clip` : 'Clip') : 'No clip'} · {r.corpus}</div>
           </div>

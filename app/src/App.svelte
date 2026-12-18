@@ -705,8 +705,6 @@
         flags={checkFlags}
         {blocked}
         report={sessionCheck}
-        bind:saveSession={saveThis}
-        {locked}
         onskip={skipCheck}
         onagain={runCheck}
         oncontinue={() => (step = 'passage')}
@@ -719,6 +717,8 @@
         expected={expectedS}
         {pos}
         {zone}
+        bind:saveSession={saveThis}
+        {locked}
         onstart={startPassage}
         onstop={stopPassage}
         onagain={restartPassage}

@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/svelte';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import FirstUse from './FirstUse.svelte';
 import StatusLine from './StatusLine.svelte';
-import SoundCheck from './SoundCheck.svelte';
+import Reading from './Reading.svelte';
 import {
   browserDestination,
   type StorageDestination,
@@ -177,16 +177,21 @@ describe('status line on the result', () => {
   });
 });
 
-describe('Save this session on the sound check', () => {
+describe('Save this session on the passage screen', () => {
   const props = {
-    stage: 'checking' as const,
-    onskip: () => {},
+    text: 'Passage',
+    recording: false,
+    elapsed: 0,
+    expected: 60,
+    pos: 0,
+    zone: null,
+    onstart: () => {},
+    onstop: () => {},
     onagain: () => {},
-    oncontinue: () => {},
   };
 
   it('is on by default and can be switched off', async () => {
-    render(SoundCheck, { ...props });
+    render(Reading, { ...props });
     const sw = screen.getByRole('switch', { name: 'Save this session' });
     expect(sw).toHaveAttribute('aria-checked', 'true');
     await fireEvent.click(sw);
@@ -194,7 +199,7 @@ describe('Save this session on the sound check', () => {
   });
 
   it('is off and disabled, with the reason, when both settings are off', () => {
-    render(SoundCheck, { ...props, locked: true });
+    render(Reading, { ...props, locked: true });
     const sw = screen.getByRole('switch', { name: 'Save this session' });
     expect(sw).toBeDisabled();
     expect(sw).toHaveAttribute('aria-checked', 'false');

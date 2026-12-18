@@ -221,7 +221,7 @@ describe('resonance is shown as a percentage', () => {
     expect(unitOf(PARTS.sc)).toBe('%');
     expect(fromShown(PARTS.sc, 110)).toBe(1.1);
     expect(fromShown(PARTS.f0, 190)).toBe(190);
-    expect(diffText('sc', 0.96, 1.15)).toBe('+19 %');
+    expect(diffText('sc', 0.96, 1.15)).toBe('96 → 115 %');
   });
   it('a target miss is said in percentage points', () => {
     const g = withBand(setAim(newGoal('custom'), 'sc', 'target'), 'sc', 1.1, 1.2);

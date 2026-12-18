@@ -8,6 +8,7 @@
   import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
   import BookOpen from '@lucide/svelte/icons/book-open';
   import Info from '@lucide/svelte/icons/info';
+  import Switch from '../design/Switch.svelte';
   import IconButton from '../design/IconButton.svelte';
   import LevelMeter from '../design/LevelMeter.svelte';
   import { clock, ZONE_LABEL, type Zone } from '../lib/level';
@@ -19,6 +20,8 @@
     expected,
     pos,
     zone,
+    saveSession = $bindable(true),
+    locked = false,
     onstart,
     onstop,
     onagain,
@@ -29,6 +32,10 @@
     expected: number;
     pos: number;
     zone: Zone | null;
+    /** This session is stored as the settings say (on), or nothing of it is written (off). */
+    saveSession?: boolean;
+    /** Both Keep recordings and Keep progress are off: there is nothing to save. */
+    locked?: boolean;
     onstart: () => void;
     onstop: () => void;
     onagain: () => void;
@@ -71,6 +78,24 @@
 
 <section class="dock" aria-label="Recording controls">
   <p class="sr-only" role="status">{spoken}</p>
+  {#if !recording}
+    <div class="sessctl">
+      <div class="t">
+        <b id="sc-save">Save this session</b>
+        {#if locked}
+          <span id="sc-why">Turn on Keep recordings or Keep progress in Settings.</span>
+        {/if}
+      </div>
+      <Switch
+        checked={locked ? false : saveSession}
+        onCheckedChange={(v: boolean) => (saveSession = v)}
+        labelledby="sc-save"
+        disabled={locked}
+        aria-describedby={locked ? 'sc-why' : undefined}
+        data-testid="save-session"
+      />
+    </div>
+  {/if}
   <div class="in">
     {#if recording}
       <button
@@ -226,6 +251,23 @@
     border-top: 1px solid var(--border);
     box-shadow: var(--elev-3);
   }
+  .sessctl {
+    max-width: 760px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    gap: var(--sp-3);
+    padding: var(--sp-2) var(--sp-6) 0;
+  }
+  .sessctl .t {
+    flex: 1;
+    min-width: 0;
+  }
+  .sessctl .t span {
+    display: block;
+    font-size: var(--fs-sm);
+    color: var(--text-muted);
+  }
   .in {
     max-width: 760px;
     margin: 0 auto;
@@ -311,6 +353,9 @@
     }
     .desk {
       display: none;
+    }
+    .sessctl {
+      padding: var(--sp-2) var(--sp-4) 0;
     }
     .in {
       gap: var(--sp-3);
