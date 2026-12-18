@@ -4,7 +4,7 @@
 import { DEFAULTS, loadAligner, type Aligner } from '@align/align.js';
 import { loadDsp, type CheckReport, type Dsp, type Interval } from './dsp';
 import { medianF0Ci } from './bootstrap';
-import { assessPassage, MIN_F0_VOICED_S, type Flag } from './quality';
+import { assessPassage, MIN_F0_VOICED_S, passesGate, type Flag } from './quality';
 import { voiceMeasures, type VoiceMeasures } from './voice';
 import { DEFAULT_PASSAGE, type PassageId } from './passages';
 
@@ -200,10 +200,11 @@ export function alignPassage(
   eng: Engines,
   pcm: Float32Array,
   passageId: PassageId = DEFAULT_PASSAGE,
+  post?: ReturnType<Aligner['posteriors']>,
 ) {
   const graph = eng.graphs[passageId];
   if (!graph) throw new Error('no-alignment');
-  const { T, lp } = eng.aligner.posteriors(pcm);
+  const { T, lp } = post ?? eng.aligner.posteriors(pcm);
   const minFrames =
     graph.reduce((a, w) => a + Math.min(...w.map((v) => v.length)), 0) *
     MIN_DUR_FRAMES;
@@ -214,6 +215,36 @@ export function alignPassage(
   const iv = extractIntervals(al.segs, graph);
   if (iv.vowels.length === 0) throw new Error('no-vowels');
   return { al, iv, graph };
+}
+
+/// Which text a recording is of: the passages are tried in the order given (the last one used first) and the first whose
+/// alignment passes the gate (`passesGate`) wins; null when none does. The posteriors are computed once; only the alignment
+/// is repeated, so a file of another text costs one alignment per text tried, not a second analysis.
+export function detectPassage(
+  eng: Engines,
+  audio: Float32Array,
+  rate: number,
+  order: PassageId[],
+): PassageId | null {
+  const pcm = rate === RATE ? audio : eng.dsp.resample(audio, rate, RATE);
+  const post = eng.aligner.posteriors(pcm);
+  const dur = pcm.length / RATE;
+  for (const id of order) {
+    try {
+      const { al, iv, graph } = alignPassage(eng, pcm, id, post);
+      if (
+        passesGate({
+          wordsFound: new Set(al.visits.map((v) => v.word)).size,
+          wordsInScript: graph.length,
+          garbageFrac: iv.garbage / dur,
+        })
+      )
+        return id;
+    } catch {
+      // the pipeline's plain errors also rule a text out
+    }
+  }
+  return null;
 }
 
 /// The request of `Dsp.analyze` for an aligned passage (the same one the parity test sends natively and in the browser).

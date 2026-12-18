@@ -2,7 +2,7 @@
   import { onMount, tick, untrack } from 'svelte';
   import { decodeFile } from './lib/audio';
   import { openMic, REQUESTED, type Mic, type Recorder } from './lib/capture';
-  import { analyze, checkAudio, resample16k } from './lib/client';
+  import { analyze, analyzeFile, checkAudio, resample16k } from './lib/client';
   import { preloadWhenIdle } from './lib/preload';
   import { METHOD_VERSION } from './lib/method';
   import { RATE } from './lib/analysis';
@@ -489,8 +489,13 @@
     step = 'analyzing';
     error = '';
     try {
-      const used = passage;
-      const result = await analyze(audio, rate, used);
+      let used = passage;
+      let result;
+      if (source === 'file') {
+        // a file is of any text: found by the gate on each graph, the last one used first
+        ({ passage: used, result } = await analyzeFile(audio, rate, usual));
+        passage = used;
+      } else result = await analyze(audio, rate, used);
       const s: Session = {
         id: newId(),
         createdAt: new Date().toISOString(),

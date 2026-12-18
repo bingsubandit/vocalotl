@@ -7,7 +7,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { analyzeRecording, createEngines, parseGraph, type Engines } from './analysis';
+import { analyzeRecording, createEngines, detectPassage, parseGraph, type Engines } from './analysis';
 import { parseWav } from './audio';
 import { PASSAGE_KEY, PASSAGES, loadLastPassage, passageCounts, passageOf, saveLastPassage, type PassageId } from './passages';
 import { PASSAGE_LIMITS } from './quality';
@@ -122,4 +122,23 @@ describe.skipIf(!espeak)('synthetic readings (espeak-ng)', () => {
           expect(g.pass, `${s.id} read, ${t.id} chosen: ${JSON.stringify(g)}`).toBe(false);
         }
   }, 120_000);
+
+  // A file is of any text: the passages are tried last-used first and the first that passes the gate wins.
+  const order = (last: PassageId) => [last, ...PASSAGES.map((p) => p.id).filter((id) => id !== last)];
+  it.each(PASSAGES.map((p) => p.id))('%s: a file of it is detected whichever text was used last', (id) => {
+    const r = readings.get(id)!;
+    for (const last of PASSAGES.map((p) => p.id)) {
+      const t0 = performance.now();
+      expect(detectPassage(eng, r.samples, r.rate, order(last)), `last used ${last}`).toBe(id);
+      console.log(`detect ${id} (last used ${last}): ${(performance.now() - t0).toFixed(0)} ms`);
+    }
+  }, 120_000);
+  it('a reading of another text is no passage', () => {
+    const out = join(tmp, 'other.wav');
+    execFileSync('espeak-ng', ['-v', 'en-us', '-s', '160', '-w', out,
+      'Yesterday the committee met in the old library to discuss the budget for the new bridge across the river. After a long debate about steel, concrete and the cost of labour, they agreed to postpone the vote until the engineers had finished their survey of the northern bank, where the ground was softer than expected.']);
+    const b = readFileSync(out);
+    const w = parseWav(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer)!;
+    expect(detectPassage(eng, w.samples, w.rate, order('rainbow'))).toBeNull();
+  }, 60_000);
 });

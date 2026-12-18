@@ -20,7 +20,7 @@
   import GoalCard from './GoalCard.svelte';
   import GoalStrip from './GoalStrip.svelte';
   import { goalState } from '../lib/goalStore.svelte';
-  import { PARTS, partCi, startAndLatest, type PartId } from '../lib/goal';
+  import { PARTS, partCi, comparableStart, type PartId } from '../lib/goal';
   import MapPlot from './MapPlot.svelte';
   import Sparkline from './Sparkline.svelte';
   import CalendarStrip from './CalendarStrip.svelte';
@@ -59,7 +59,7 @@
   });
   const sum = $derived(sessions ? summarize(sessions) : null);
   const goal = $derived(goalState.goal);
-  const gsl = $derived(startAndLatest(goal, sessions ?? []));
+  const gsl = $derived(comparableStart(goal, sessions ?? []));
   const now = new Date();
 
   const day = (t: Date | string) =>

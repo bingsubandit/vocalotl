@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   GOAL_KEY, PARTS, fmtPart, fromShown, unitOf, diffText, STARTS, bandAround, bandFromFavs, goalRows, hasAims, liveRange, loadGoal, newGoal, parseGoal, saveGoal,
-  setAim, startAndLatest, targetBand, toggleFav, withBand, MAX_FAVS, type Goal, type StartId,
+  setAim, startAndLatest, comparableStart, targetBand, toggleFav, withBand, MAX_FAVS, type Goal, type StartId,
 } from './goal';
 import type { Reference } from './reference';
 import { mkSession } from './testkit';
@@ -136,6 +136,12 @@ describe('start session', () => {
   });
   it('nothing recorded: nothing', () => {
     expect(startAndLatest(null, [])).toEqual({ base: null, now: null });
+  });
+  it('Home compares with the first earlier session of the latest one\'s text', () => {
+    const other = { ...a, passage: 'bakery' } as typeof a;
+    expect(comparableStart(newGoal('higher'), [c, b, other]).base?.id).toBe('b');
+    expect(comparableStart(newGoal('higher'), [c, other]).base?.id).toBe('a');
+    expect(comparableStart(newGoal('higher'), [c, b, a]).base?.id).toBe('a');
   });
 });
 

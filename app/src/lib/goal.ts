@@ -13,6 +13,7 @@ import {
 import type { Cues } from './analysis';
 import type { Reference } from './reference';
 import type { Range } from './practice';
+import { passageOf } from './passages';
 import type { Session } from './storage';
 
 export type PartId = 'f0' | 'p90' | 'var' | 'sc';
@@ -201,6 +202,16 @@ export function startAndLatest(g: Goal | null, newestFirst: Session[]): { base: 
   const oldest = newestFirst[newestFirst.length - 1];
   const base = (g?.baseId && newestFirst.find((s) => s.id === g.baseId)) || oldest;
   return { base, now: newestFirst[0] };
+}
+
+/// The goal's start for the comparison on Home: `startAndLatest`'s start, unless it was read from another text than the
+/// latest session, then the oldest earlier session of the latest one's text (Progress does the same; if there is none, the
+/// start stays and the row says "Different text").
+export function comparableStart(g: Goal | null, newestFirst: Session[]): { base: Session | null; now: Session | null } {
+  const r = startAndLatest(g, newestFirst);
+  if (!r.base || !r.now || passageOf(r.base) === passageOf(r.now)) return r;
+  const same = [...newestFirst].reverse().find((s) => s.id !== r.now!.id && passageOf(s) === passageOf(r.now!));
+  return same ? { base: same, now: r.now } : r;
 }
 
 // ---- What a goal says about two sessions

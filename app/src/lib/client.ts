@@ -51,7 +51,7 @@ function get(): Worker {
 }
 
 function call<T>(
-  type: 'check' | 'analyze' | 'resample',
+  type: 'check' | 'analyze' | 'detect' | 'resample',
   audio: Float32Array,
   rate: number,
   passage?: PassageId,
@@ -67,6 +67,9 @@ export const checkAudio = (audio: Float32Array, rate: number) =>
   call<CheckReport>('check', audio, rate);
 export const analyze = (audio: Float32Array, rate: number, passage: PassageId) =>
   call<AnalysisResult>('analyze', audio, rate, passage);
+/// A file: its text is detected (`last` is tried first) and the result is of that text.
+export const analyzeFile = (audio: Float32Array, rate: number, last: PassageId) =>
+  call<{ passage: PassageId; result: AnalysisResult }>('detect', audio, rate, last);
 /// The recording at 16 kHz, the rate it is stored and analysed at.
 export const resample16k = (audio: Float32Array, rate: number) =>
   call<Float32Array>('resample', audio, rate);

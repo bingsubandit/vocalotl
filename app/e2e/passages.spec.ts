@@ -165,8 +165,18 @@ test.describe('the result', () => {
     await expect(page.getByTestId('session-passage')).toContainText('Rainbow');
   });
 
-  test('Home says the same about the change since the first session', async ({ page }) => {
+  test('Home compares the latest session with the first earlier one of the same text', async ({ page }) => {
     await seed(page, MIXED);
+    await page.goto('./');
+    await expect(page.getByTestId('change-nocomp')).toHaveCount(0);
+    await expect(page.getByTestId('change-pitch')).toBeVisible();
+  });
+
+  test('Home says "Not compared · Different text" only when there is no earlier session of the text', async ({ page }) => {
+    await seed(page, [
+      [12, 'rainbow', 186, 0.9],
+      [1, 'wind', 191, 0.91],
+    ]);
     await page.goto('./');
     await expect(page.getByTestId('change-nocomp')).toContainText('Not compared');
     await expect(page.getByTestId('change-nocomp')).toContainText('Different text');
@@ -299,4 +309,55 @@ test('after the preload, offline: a Bakery reading is analysed on the Bakery gra
       }),
   );
   expect(stored).toEqual(['bakery']);
+});
+
+// A file chosen on Home is of whichever text it reads: every passage graph is tried, the last one used first, and the session
+// is stored with the one that matches. A reading of no passage still gets the wrong-text answer.
+const speak = (text: string) => {
+  const wav = join(mkdtempSync(join(tmpdir(), 'vocalotl-detect-')), 'reading.wav');
+  execFileSync('espeak-ng', ['-v', 'en-us', '-s', '160', '-w', wav, text]);
+  return wav;
+};
+const storedPassages = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Promise<string[]>((ok) => {
+        const o = indexedDB.open('vocalotl');
+        o.onsuccess = () => {
+          const g = o.result.transaction('sessions').objectStore('sessions').getAll();
+          g.onsuccess = () => ok(g.result.map((s: { passage?: string }) => s.passage ?? ''));
+        };
+      }),
+  );
+for (const id of Object.keys(TEXTS) as Id[])
+  test(`a file of ${id} is stored as ${id} whichever text was used last`, async ({ page }) => {
+    test.skip(!espeak, 'espeak-ng is not installed');
+    test.setTimeout(240_000);
+    const text = readFileSync(resolve(import.meta.dirname, `../../crates/align/data/${id}.txt`), 'utf8');
+    const wav = speak(text);
+    const last = id === 'storm' ? 'rainbow' : 'storm';
+    await page.goto('./');
+    await page.evaluate((l) => localStorage.setItem('vocalotl-passage', l), last);
+    await page.reload();
+    await expect(page.getByTestId('start-mic')).toBeVisible();
+    const t0 = Date.now();
+    await page.getByTestId('file-input').setInputFiles(wav);
+    await expect(page.getByTestId('session-title')).toHaveText('Your result today', { timeout: 90_000 });
+    console.log(`${id} file, last used ${last}: ${Date.now() - t0} ms to the result`);
+    await expect(page.getByTestId('session-passage')).toContainText(TEXTS[id][0]);
+    expect(await storedPassages(page)).toEqual([id]);
+  });
+
+test('a reading of no passage still gets the wrong-text answer, not a text', async ({ page }) => {
+  test.skip(!espeak, 'espeak-ng is not installed');
+  test.setTimeout(240_000);
+  const wav = speak(
+    'Yesterday the committee met in the old library to discuss the budget for the new bridge across the river. After a long debate about steel, concrete and the cost of labour, they agreed to postpone the vote until the engineers had finished their survey of the northern bank, where the ground was softer than expected.',
+  );
+  await page.goto('./');
+  await expect(page.getByTestId('start-mic')).toBeVisible();
+  await page.getByTestId('file-input').setInputFiles(wav);
+  // as before: analysed as the last text used, the result carries the "only N of M words" problem
+  await expect(page.getByText(/Only \d+ of \d+ words from the passage were found/).first()).toBeAttached({ timeout: 90_000 });
+  expect(await storedPassages(page)).toEqual(['rainbow']);
 });
