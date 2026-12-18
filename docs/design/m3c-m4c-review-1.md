@@ -111,7 +111,7 @@ Given in reply to the round 2 revision and the two choices flagged at its end. R
 
 ### M3c build notes (2026-12-18)
 Built to the round-2 mockups with these deviations, all from the owner's later rule "Don't use too many words. Use visual cues." (`guidelines.md`) or from the data:
-- Result card: headline of 2 to 4 words ("May sound masculine", "May lean masculine", "Could be either", "May lean feminine", "May sound feminine"); the subtitle sentence, the "Still being tested" box and the "never changes your goal" line are cut to one small line ("A model's estimate. People may hear it differently.") and an Experimental tag; cue rows are icon, name, value, pull bar and arrow with the words in the accessible name; missing cues are one line.
+- Result card: headline of 2 to 4 words ("May sound masculine", "May lean masculine", "Could be either", "May lean feminine", "May sound feminine"); the subtitle sentence, the "Still being tested" box and the "never changes your goal" line are cut to one small line ("An estimate of how it may sound. Not your gender.") and an Experimental tag; cue rows are icon, name, value, pull bar and arrow with the words in the accessible name; missing cues are one line.
 - Invitation: one line ("Optional model estimate. Off any time.") and the buttons Show / Not now / Never.
 - Cues page: each cue is name, value, range bar with marker, Experimental tag and pull arrow; the explanation, noise band, range and effect words are behind "Details". The limit sentence and the "still being tested" sentence appear once, at the top; the noise-band and Experimental meanings are said once above the list. Limits are short bullets.
 - Evidence page: tables with small share bars; prose cut to table titles and source file names.
@@ -120,3 +120,4 @@ Built to the round-2 mockups with these deviations, all from the owner's later r
 - Settings: switch and a link to the cues page; the separate "Shown on results" row is dropped.
 - Resonance now reads as a percentage everywhere (tiles, compare, history, progress, map, inspector, near voices, targets as percent); stored data is unchanged.
 - Cue effect words use the leave-one-out log-likelihood ratio: under 0.5 little or none, under 2 a little, under 5 some, else a lot.
+- Result card line changed (lead decision): "An estimate of how it may sound. Not your gender." It keeps the plan's limit (docs/plan.md M3c: it can't determine your gender) visible next to the result in one short line; the longer sentence stays on the cues page.
