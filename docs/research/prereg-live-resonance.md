@@ -28,7 +28,7 @@ Latency from sound to reading: at most 150 ms (chunk) + 45 ms (F0 look-ahead) + 
 - LibriSpeech train-clean-360 (CC BY 4.0), M3 dev folds 0-4, not touched or disputed, and in **no list under `bench/real/`** (so neither in the M3b fit that made the frozen models nor in any locked set). Per sex ordered by sha256("20261218:live:<speaker>"): first 10 **explore**, next 30 **confirm**. List: `bench/live/speakers.json` (`bench/live/pick_speakers.py`).
 - Per speaker one chapter, 12 utterances (`bench/live/fetch.py`): take **A** = first 4 (about a check-in's length), take **B** = other 8 (the live session).
 - WORLD copies of B's first 4 utterances, as in M1: envelope warped by 0.90, 0.95, 1.05, 1.10 (F0 kept); F0 × 0.70 and × 1.40 (envelope kept).
-- Run on GitHub Actions (`.github/workflows/live-resonance.yml`, `vocalotl-live`).
+- Run on GitHub Actions (`.github/workflows/live-resonance.yml`, `vocalotl-live`). Audio from the Hugging Face parquet copy of LibriSpeech (same files; the OpenSLR tarball stream was too slow, run 50257127344).
 
 Streams: L1 and L2 run on B's utterances joined with 0.3 s of silence. L3 runs on the aligned /IY/ (or /UW/) intervals of B joined with 50 ms gaps: the alignment only cuts the test material, the estimator gets audio and the vowel name. This is a stand-in for a held vowel (see Limits).
 
