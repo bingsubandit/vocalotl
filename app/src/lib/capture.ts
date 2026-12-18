@@ -29,17 +29,22 @@ const workletUrl = () =>
   new URL(`${import.meta.env.BASE_URL}recorder-worklet.js`, document.baseURI)
     .href;
 let spare: Promise<AudioContext> | null = null;
+let spareCtx: AudioContext | null = null;
 /// An audio context with the recorder worklet already loaded, kept for the next recording so it needs no network (a
 /// service worker is not used). Taken by `openMic`, which asks for a new one. Quietly nothing where the browser refuses.
 export function prepareRecorder(): Promise<boolean> {
   if (spare || typeof AudioContext === "undefined") return Promise.resolve(!!spare);
   const ctx = new AudioContext();
+  spareCtx = ctx;
   const p = ctx.audioWorklet.addModule(workletUrl()).then(() => ctx);
   spare = p;
   return p.then(
     () => true,
     () => {
-      if (spare === p) spare = null;
+      if (spare === p) {
+        spare = null;
+        spareCtx = null;
+      }
       void ctx.close().catch(() => {});
       return false;
     },
@@ -54,6 +59,22 @@ export async function openMic(
   fullScale = 0.999,
 ): Promise<Mic> {
   if (!navigator.mediaDevices?.getUserMedia) throw new Error("unsupported");
+  // iOS Safari starts a context made outside a tap suspended, and only a resume inside the tap's call stack counts: do it
+  // here, before any await. A fresh context (no spare) is made here too, for the same reason.
+  const takenSpare = spare;
+  const early = takenSpare ? spareCtx : null;
+  const fresh = early ? null : new AudioContext();
+  void (early ?? fresh)!.resume().catch(() => {});
+  spare = null;
+  spareCtx = null;
+  const giveUp = () => {
+    // not opened: keep the spare for next time, close a context made here
+    if (early && takenSpare && !spare) {
+      spare = takenSpare;
+      spareCtx = early;
+    }
+    if (fresh) void fresh.close().catch(() => {});
+  };
   const supported = navigator.mediaDevices.getSupportedConstraints() as Record<
     string,
     boolean
@@ -72,21 +93,26 @@ export async function openMic(
       deviceId &&
       e instanceof DOMException &&
       (e.name === "OverconstrainedError" || e.name === "NotFoundError");
-    if (!gone) throw e;
+    if (!gone) {
+      giveUp();
+      throw e;
+    }
     onFallback?.();
-    stream = await navigator.mediaDevices.getUserMedia({
-      audio: audio as MediaTrackConstraints,
-    });
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({
+        audio: audio as MediaTrackConstraints,
+      });
+    } catch (e2) {
+      giveUp();
+      throw e2;
+    }
   }
   const track = stream.getAudioTracks()[0];
-  let ctx: AudioContext | null = null;
-  if (spare) {
-    ctx = await spare.catch(() => null);
-    spare = null;
-  }
-  if (ctx) await ctx.resume();
+  let ctx: AudioContext;
+  if (early && takenSpare && (await takenSpare.then(() => true, () => false))) ctx = early;
   else {
-    ctx = new AudioContext();
+    if (early) void early.close().catch(() => {});
+    ctx = fresh ?? new AudioContext();
     await ctx.resume();
     await ctx.audioWorklet.addModule(workletUrl());
   }
