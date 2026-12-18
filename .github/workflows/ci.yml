@@ -39,6 +39,8 @@ jobs:
         run: python3 -m pip install --quiet numpy && python3 bench/test_voice_quality_compare.py
       - name: Cue repeatability script on synthetic sessions
         run: python3 bench/test_cue_repeatability.py
+      - name: Same-day repeat bands script on synthetic takes
+        run: python3 -I bench/vq_sameday/test_analyze.py
   crates:
     runs-on: ubuntu-latest
     steps:
