@@ -1,0 +1,448 @@
+name: mfa-labels
+
+# Plan M7 item 7: our own Montreal Forced Aligner phone labels of the LibriSpeech subsets the aligner uses (train-clean-100, dev-clean, test-clean),
+# align.bin retrained from them with the unchanged training code, and the revalidation pre-registered in docs/research/prereg-mfa-labels.md.
+# Jobs: labels (MFA 3.4.5 + english_us_arpa v3.0.0 acoustic model and dictionary, pinned by sha256; train-clean-100 in 8 speaker shards) -> merge
+# (parquets + PROVENANCE.json, artifact mfa-labels) -> train (train-align.yml's steps, the shipped configuration, deployed decoder parameters fixed,
+# LibriSpeech test speakers scored once) -> eval-human (locked TIMIT / Hillenbrand, scored once) and gate (passage gate + end-to-end VCTK dev bench,
+# old and new model) -> decide (verdict.json).
+# The labels are a derivative of LibriSpeech (CC BY 4.0) made with MFA (MIT) and its English models (CC BY 4.0): they may be published with credit.
+# Publishing is a separate dispatch after the verdict:  publish_run=<run id>  creates the release mfa-labels-v1 from that run's artifact.
+# Dispatch (REST): POST repos/vocalotl/vocalotl/actions/workflows/mfa-labels.yml/dispatches {"ref":"main","inputs":{"smoke":"false"}}
+on:
+  workflow_dispatch:
+    inputs:
+      smoke:
+        description: 'plumbing test: a few speakers, 2 training minutes, synthetic human-label corpora, no VCTK'
+        type: boolean
+        default: false
+      publish_run:
+        description: 'only publish: run id whose mfa-labels artifact becomes the release mfa-labels-v1'
+        default: ''
+
+permissions:
+  actions: read
+  contents: write
+
+env:
+  MFA_VERSION: 3.4.5
+  KALPY_VERSION: 0.10.6
+  MODEL_URL: https://github.com/MontrealCorpusTools/mfa-models/releases/download/acoustic-english_us_arpa-v3.0.0/english_us_arpa.zip
+  DICT_URL: https://github.com/MontrealCorpusTools/mfa-models/releases/download/dictionary-english_us_arpa-v3.0.0/english_us_arpa.dict
+  MODEL_SHA: d35ce271ded357d833d2f4b8d1041dc3748b9538567ba13f2c697f4e4126711b
+  DICT_SHA: e8c6c7b036ae2b7c78d2768b8dc6b1f9359175b842956d00b48c53c9c332e6b0
+  LIBRI: https://openslr.elda.org/resources/12
+
+jobs:
+  plan:
+    if: ${{ inputs.publish_run == '' }}
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.m.outputs.matrix }}
+    steps:
+      - id: m
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json
+          smoke = "${{ inputs.smoke }}" == "true"
+          n = 1 if smoke else 8
+          lim = 3 if smoke else 0
+          inc = [dict(subset="train-clean-100", shard=k, shards=n, limit=lim) for k in range(n)]
+          inc += [dict(subset="dev-clean", shard=0, shards=1, limit=0), dict(subset="test-clean", shard=0, shards=1, limit=2 if smoke else 0)]
+          print("matrix=" + json.dumps(dict(include=inc)))
+          PY
+
+  labels:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { lfs: false }
+      - name: LibriSpeech ${{ matrix.subset }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/libri"
+          for try in 1 2 3 4; do
+            if curl -sSL --fail "$LIBRI/${{ matrix.subset }}.tar.gz" | tar xz -C "$RUNNER_TEMP/libri"; then break; fi
+            echo "retry $try" >&2; sleep 20
+          done
+          ls "$RUNNER_TEMP/libri/LibriSpeech/${{ matrix.subset }}" | wc -l
+      - uses: mamba-org/setup-micromamba@v2
+        with:
+          environment-name: mfa
+          create-args: python=3.12 montreal-forced-aligner=${{ env.MFA_VERSION }} kalpy=${{ env.KALPY_VERSION }} pandas pyarrow pysoundfile
+          cache-environment: true
+      - name: Model and dictionary (sha256 pinned)
+        run: |
+          curl -sSL --fail --retry 5 -o "$RUNNER_TEMP/english_us_arpa.zip" "$MODEL_URL"
+          curl -sSL --fail --retry 5 -o "$RUNNER_TEMP/english_us_arpa.dict" "$DICT_URL"
+          echo "$MODEL_SHA  $RUNNER_TEMP/english_us_arpa.zip" | sha256sum -c -
+          echo "$DICT_SHA  $RUNNER_TEMP/english_us_arpa.dict" | sha256sum -c -
+      - name: MFA corpus (shard ${{ matrix.shard }} of ${{ matrix.shards }})
+        shell: bash -el {0}
+        run: |
+          python3 crates/align/train/mfa_labels.py prep --libri "$RUNNER_TEMP/libri/LibriSpeech/${{ matrix.subset }}" --out "$RUNNER_TEMP/corpus" \
+            --shard ${{ matrix.shard }} --shards ${{ matrix.shards }} --limit-speakers ${{ matrix.limit }}
+      - name: mfa align
+        shell: bash -el {0}
+        env:
+          MFA_ROOT_DIR: ${{ runner.temp }}/mfa_root
+        run: |
+          mfa version | tee "$RUNNER_TEMP/mfa_version.txt"
+          mfa align "$RUNNER_TEMP/corpus" "$RUNNER_TEMP/english_us_arpa.dict" "$RUNNER_TEMP/english_us_arpa.zip" "$RUNNER_TEMP/tg" \
+            -j 4 --clean --use_mp --output_format long_textgrid --beam 10 --retry_beam 40
+          find "$RUNNER_TEMP/tg" -name '*.TextGrid' | wc -l
+      - name: Convert to the label table
+        shell: bash -el {0}
+        run: |
+          mkdir -p out
+          python3 crates/align/train/mfa_labels.py convert --libri "$RUNNER_TEMP/libri/LibriSpeech/${{ matrix.subset }}" --corpus "$RUNNER_TEMP/corpus" \
+            --textgrids "$RUNNER_TEMP/tg" --out "out/${{ matrix.subset }}.${{ matrix.shard }}.parquet"
+          cp "$RUNNER_TEMP/mfa_version.txt" "out/mfa_version.${{ matrix.subset }}.${{ matrix.shard }}.txt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mfalab-${{ matrix.subset }}-${{ matrix.shard }}
+          path: out
+          retention-days: 30
+
+  merge:
+    needs: labels
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { lfs: false }
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: mfalab-*
+          path: shards
+          merge-multiple: true
+      - name: Merge, provenance
+        run: |
+          python3 -m pip install --quiet pandas pyarrow numpy
+          V=$(cat shards/mfa_version.*.txt | sort -u | tr '\n' ' ')
+          python3 - "$V" <<'PY'
+          import json, sys
+          json.dump(dict(
+              labels="vocalotl MFA phone labels of LibriSpeech, v1",
+              source_audio="LibriSpeech ASR corpus (Panayotov, Chen, Povey, Khudanpur 2015), https://www.openslr.org/12/, CC BY 4.0",
+              aligner=dict(name="Montreal Forced Aligner", version=sys.argv[1].strip(), package="montreal-forced-aligner ${{ env.MFA_VERSION }} (conda-forge), kalpy ${{ env.KALPY_VERSION }}",
+                           licence="MIT", source="https://github.com/MontrealCorpusTools/Montreal-Forced-Aligner"),
+              acoustic_model=dict(name="english_us_arpa", version="3.0.0", url="${{ env.MODEL_URL }}", sha256="${{ env.MODEL_SHA }}", licence="CC BY 4.0",
+                                  credit="McAuliffe and Sonderegger (2024), English (US) ARPA acoustic model v3.0.0"),
+              dictionary=dict(name="english_us_arpa", version="3.0.0", url="${{ env.DICT_URL }}", sha256="${{ env.DICT_SHA }}", licence="CC BY 4.0",
+                              credit="Montreal Forced Aligner, English (US) ARPA dictionary v3.0.0"),
+              command="mfa align CORPUS english_us_arpa.dict english_us_arpa.zip OUT -j 4 --clean --use_mp --output_format long_textgrid --beam 10 --retry_beam 40",
+              corpus_layout="one folder per LibriSpeech speaker (MFA's default per-speaker adaptation); <utt>.lab = the LibriSpeech transcript in lower case",
+              conversion="crates/align/train/mfa_labels.py convert: phones without stress, upper case; silence and gaps [SIL]; spn [UNK]; intervals tile [0, duration]",
+              workflow=".github/workflows/mfa-labels.yml", run_id="${{ github.run_id }}", commit="${{ github.sha }}",
+              smoke="${{ inputs.smoke }}" == "true",
+              licence="CC BY 4.0 (derived from LibriSpeech, CC BY 4.0; made with MFA, MIT, and its English models, CC BY 4.0)",
+          ), open("prov.json", "w"), indent=1)
+          PY
+          python3 crates/align/train/mfa_labels.py merge --shards shards --out labels --provenance prov.json
+          cat labels/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mfa-labels
+          path: labels
+          retention-days: 90
+
+  train:
+    needs: merge
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    env:
+      OMP_NUM_THREADS: '2'
+      MINUTES: ${{ inputs.smoke && '2' || '45' }}
+      CODEC_N: ${{ inputs.smoke && '50' || '4000' }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { lfs: false }
+      - name: Free disk space
+        run: |
+          echo "DATA=$RUNNER_TEMP/align-data" >> "$GITHUB_ENV"; echo "WORK=$RUNNER_TEMP/align-work" >> "$GITHUB_ENV"
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache/CodeQL || true
+          df -h / | tail -1
+      - uses: actions/download-artifact@v4
+        with:
+          name: mfa-labels
+          path: ${{ runner.temp }}/align-data/ref
+      - name: Tools
+        run: |
+          sudo apt-get update -q || true; sudo apt-get install -y -q ffmpeg unzip
+          python3 -m pip install --quiet numpy scipy soundfile pandas pyarrow
+          python3 -m pip install --quiet torch --index-url https://download.pytorch.org/whl/cpu
+      - name: Rust tests and native CLI
+        working-directory: crates/align
+        run: |
+          cargo test
+          cargo build --release
+      - name: Fetch corpora (the labels are this run's; fetch_data.sh skips files that exist)
+        run: |
+          ls -la "$DATA/ref"
+          sh crates/align/train/fetch_data.sh "$DATA" libri evalsets rirs demand cmudict ${{ !inputs.smoke && 'fleurs' || '' }}
+          df -h / | tail -1
+      - name: Pools (noise, RIR, codec; built from this run's labels)
+        working-directory: crates/align/train
+        run: |
+          mkdir -p "$WORK/pools"
+          python3 prep_pools.py noise --demand "$DATA/demand" --rirs "$DATA/rirs" --out "$WORK/pools"
+          python3 prep_pools.py rir --rirs "$DATA/rirs" --out "$WORK/pools"
+          python3 prep_pools.py codec --libri "$DATA/train/LibriSpeech/train-clean-100" --parquet "$DATA/ref/train100.parquet" --out "$WORK/pools" --n "$CODEC_N" --procs 2
+      - name: "Train (the shipped configuration, README: width 256, dilations 1,2,4,8,16, 45 min, batch 24, seed 0)"
+        working-directory: crates/align/train
+        run: |
+          mkdir -p "$WORK/model" "$WORK/res"
+          python3 train.py --libri "$DATA/train/LibriSpeech/train-clean-100" --parquet "$DATA/ref/train100.parquet" --pools "$WORK/pools" \
+            --out "$WORK/model" --minutes "$MINUTES" --width 256 --dil 1,2,4,8,16 --batch 24 --seed 0 2>&1 | tee "$WORK/res/train.log"
+      - name: Dev evaluation (dev speakers, deployed decoder parameters, no search)
+        working-directory: crates/align/train
+        run: |
+          CLI=../target/release/align_cli
+          BASE=$(cat ../results/dev/strict_params.txt); ROB=$(cat ../results/dev/robust_params.txt)
+          python3 run_eval.py --split dev --libri "$DATA/dev/LibriSpeech/dev-clean" --parquet "$DATA/ref/dev.parquet" --pools "$WORK/pools" \
+            --model "$WORK/model/align.bin" --cli $CLI --work "$WORK" --out "$WORK/res" --params "$BASE" | tee "$WORK/res/dev_strict_final.log"
+          python3 robust_eval.py --split dev --libri "$DATA/dev/LibriSpeech/dev-clean" --parquet "$DATA/ref/dev.parquet" --pools "$WORK/pools" \
+            --cmudict "$DATA/cmudict/cmudict.dict" --model "$WORK/model/align.bin" --cli $CLI --work "$WORK" --out "$WORK/res" --base "$BASE" --params "$ROB"
+      - name: Real crowd-sourced recordings (FLEURS, no reference)
+        if: ${{ !inputs.smoke }}
+        working-directory: crates/align/train
+        run: |
+          python3 real_eval.py --fleurs "$DATA/fleurs" --cmudict "$DATA/cmudict/cmudict.dict" --model "$WORK/model/align.bin" --cli ../target/release/align_cli \
+            --m0 ../../../spikes/alignment/model_cnn --m0scripts ../../../spikes/alignment/scripts --pools "$WORK/pools" --work "$WORK" --out "$WORK/res" \
+            --base "$(cat ../results/dev/strict_params.txt)" --params "$(cat ../results/dev/robust_params.txt)"
+      - name: Test evaluation (locked LibriSpeech test speakers, once)
+        if: ${{ !inputs.smoke }}
+        working-directory: crates/align/train
+        run: |
+          CLI=../target/release/align_cli
+          BASE=$(cat ../results/dev/strict_params.txt); ROB=$(cat ../results/dev/robust_params.txt)
+          python3 run_eval.py --split test --libri "$DATA/test/LibriSpeech/test-clean" --parquet "$DATA/ref/test.parquet" --pools "$WORK/pools" \
+            --model "$WORK/model/align.bin" --cli $CLI --work "$WORK" --out "$WORK/res" --params "$BASE"
+          python3 robust_eval.py --split test --libri "$DATA/test/LibriSpeech/test-clean" --parquet "$DATA/ref/test.parquet" --pools "$WORK/pools" \
+            --cmudict "$DATA/cmudict/cmudict.dict" --model "$WORK/model/align.bin" --cli $CLI --work "$WORK" --out "$WORK/res" --base "$BASE" --params "$ROB"
+      - name: Collect outputs
+        if: always()
+        run: |
+          mkdir -p out
+          cp -r "$WORK/res" out/res || true
+          cp "$WORK/model/align.bin" "$WORK/model/train_info.json" out/ || true
+          sha256sum out/align.bin || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: align-model
+          path: out
+          retention-days: 30
+
+  eval-human:
+    needs: train
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+        with: { lfs: false }
+      - name: Free disk space
+        run: |
+          echo "DATA=$RUNNER_TEMP/align-data" >> "$GITHUB_ENV"; echo "CORPORA=$RUNNER_TEMP/corpora" >> "$GITHUB_ENV"; echo "EW=$RUNNER_TEMP/ehwork" >> "$GITHUB_ENV"
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache/CodeQL || true
+      - uses: actions/download-artifact@v4
+        with:
+          name: align-model
+          path: ${{ runner.temp }}/new
+      - name: The retrained model in place of the committed one (this runner only)
+        run: |
+          cp "$RUNNER_TEMP/new/align.bin" crates/align/models/align.bin
+          sha256sum crates/align/models/align.bin
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - name: Tools
+        run: |
+          sudo apt-get update -q || true; sudo apt-get install -y -q ffmpeg unzip
+          python3 -m pip install --quiet numpy scipy soundfile pandas pyarrow pytest pyworld "setuptools<81"
+          cd crates/align && cargo build --release
+      - name: Frozen files unchanged except align.bin
+        if: ${{ !inputs.smoke }}
+        run: python3 eval_human/freeze.py --check --except crates/align/models/align.bin
+      - name: Unit tests of the scorer
+        run: ALIGN_CLI=$PWD/crates/align/target/release/align_cli python3 -m pytest eval_human/tests -q
+      - name: Fetch the locked corpora (sha256 checked)
+        if: ${{ !inputs.smoke }}
+        run: sh eval_human/fetch.sh "$CORPORA"
+      - name: Synthetic corpora (smoke run)
+        if: ${{ inputs.smoke }}
+        run: python3 eval_human/tests/synth.py "$CORPORA"
+      - name: Fetch CMUdict, DEMAND and RIRs
+        run: sh crates/align/train/fetch_data.sh "$DATA" cmudict rirs demand
+      - name: Noise and RIR pools of the test split
+        working-directory: crates/align/train
+        run: |
+          mkdir -p "$EW/pools"
+          python3 prep_pools.py noise --demand "$DATA/demand" --rirs "$DATA/rirs" --out "$EW/pools"
+          python3 prep_pools.py rir --rirs "$DATA/rirs" --out "$EW/pools"
+      - name: Conditions
+        run: python3 eval_human/run_eval.py prep --data "$CORPORA" --work "$EW" --cmudict "$DATA/cmudict/cmudict.dict" --pools "$EW/pools"
+      - uses: mamba-org/setup-micromamba@v2
+        with:
+          environment-name: mfa
+          create-args: python=3.12 montreal-forced-aligner=${{ env.MFA_VERSION }} kalpy=${{ env.KALPY_VERSION }}
+          cache-environment: true
+      - name: MFA (as eval-human.yml)
+        shell: bash -el {0}
+        run: |
+          curl -sSL --fail -o english_us_arpa.zip "$MODEL_URL"; curl -sSL --fail -o english_us_arpa.dict "$DICT_URL"
+          echo "$MODEL_SHA  english_us_arpa.zip" | sha256sum -c -; echo "$DICT_SHA  english_us_arpa.dict" | sha256sum -c -
+          bash eval_human/run_mfa.sh "$EW" "$PWD/english_us_arpa.zip" "$PWD/english_us_arpa.dict"
+      - name: Score (the retrained aligner meets the locked audio here, once)
+        run: |
+          python3 eval_human/run_eval.py score --data "$CORPORA" --work "$EW" --cmudict "$DATA/cmudict/cmudict.dict" \
+            --model crates/align/models/align.bin --cli crates/align/target/release/align_cli --out "$EW/out" | tee "$EW/score.log"
+      - name: Criteria (pre-registered)
+        if: ${{ !inputs.smoke }}
+        run: python3 crates/align/train/relabel_eval.py human eval_human/results/results.json "$EW/out/results.json" "$EW/out/human.json"
+      - name: Collect (printed results and per-utterance counts only)
+        if: always()
+        run: |
+          mkdir -p out
+          cp "$EW"/out/* out/ 2>/dev/null || true
+          cp "$EW/score.log" out/ 2>/dev/null || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: relabel-human
+          path: out
+          retention-days: 90
+
+  gate:
+    needs: train
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+        with: { lfs: false }
+      - name: Free disk space
+        run: |
+          echo "DATA=$RUNNER_TEMP/align-data" >> "$GITHUB_ENV"; echo "G=$RUNNER_TEMP/gate" >> "$GITHUB_ENV"; echo "R=$RUNNER_TEMP/res" >> "$GITHUB_ENV"
+          echo "VW=$RUNNER_TEMP/vctkwork" >> "$GITHUB_ENV"
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache/CodeQL || true
+          df -h / | tail -1
+      - uses: actions/download-artifact@v4
+        with:
+          name: align-model
+          path: ${{ runner.temp }}/new
+      - name: Tools
+        run: |
+          sudo apt-get update -q || true; sudo apt-get install -y -q ffmpeg espeak-ng
+          espeak-ng --version
+          python3 -m pip install --quiet numpy
+          mkdir -p "$RUNNER_TEMP/old"; cp crates/align/models/align.bin "$RUNNER_TEMP/old/align.bin"
+          sha256sum "$RUNNER_TEMP/old/align.bin" "$RUNNER_TEMP/new/align.bin"
+          cd crates/align && cargo build --release
+      - name: CMUdict
+        run: sh crates/align/train/fetch_data.sh "$DATA" cmudict
+      - name: VCTK 0.92 (dev speakers' readings; CC BY 4.0, not uploaded)
+        if: ${{ !inputs.smoke }}
+        run: |
+          for try in 1 2 3 4 5 6; do
+            curl -sSL --fail -C - -o "$RUNNER_TEMP/vctk.zip" https://datashare.ed.ac.uk/bitstream/handle/10283/3443/VCTK-Corpus-0.92.zip && break
+            echo "retry $try" >&2; sleep 30
+          done
+          ls -la "$RUNNER_TEMP/vctk.zip"
+          python3 bench/passages/extract_vctk_texts.py data/splits/m3_speakers.json "$VW" "$RUNNER_TEMP/vctk.zip"
+          python3 - <<'PY'
+          import os, zipfile
+          z = zipfile.ZipFile(os.environ['RUNNER_TEMP'] + '/vctk.zip')
+          t = ' '.join(z.read('txt/p225/p225_%03d.txt' % n).decode().strip() for n in range(1, 6))
+          os.makedirs(os.environ['G'], exist_ok=True); open(os.environ['G'] + '/stella.txt', 'w').write(t + '\n')
+          PY
+      - name: Graphs and synthetic readings (espeak-ng, 4 voices, as bench/passages/README.md)
+        run: |
+          mkdir -p "$G/audio"
+          [ -f "$G/stella.txt" ] || echo "the quick brown fox jumps over the lazy dog and runs to the river" > "$G/stella.txt"
+          cp crates/align/data/rainbow.txt "$G/rainbow.txt"; cp crates/align/data/rainbow.graph "$G/rainbow.graph"
+          for t in north_wind_townsend north_wind_ipa1912 bakery storm; do cp "bench/passages/texts/$t.txt" "$G/$t.txt"; done
+          for t in stella north_wind_townsend north_wind_ipa1912 bakery storm; do python3 bench/passages/mkgraph.py "$DATA/cmudict/cmudict.dict" "$G/$t.txt" "$G/$t.graph"; done
+          for t in rainbow stella north_wind_townsend north_wind_ipa1912 bakery storm; do
+            for v in en-us+m3 en-us+f3 en-gb+m1 en-gb+f2; do
+              espeak-ng -v "$v" -s 160 -w "$RUNNER_TEMP/x.wav" -f "$G/$t.txt"
+              ffmpeg -v error -y -i "$RUNNER_TEMP/x.wav" -ar 16000 -ac 1 -f f32le "$G/audio/${t}__${v}.f32"
+            done
+          done
+          ls "$G/audio" | wc -l
+      - name: Old and new model (synthetic gate, real gate, end-to-end cues)
+        run: |
+          for m in old new; do
+            mkdir -p "$R/$m"
+            cp "$RUNNER_TEMP/$m/align.bin" crates/align/models/align.bin
+            (cd "$G" && python3 "$GITHUB_WORKSPACE/bench/passages/aligntest.py" "$G/audio" "$G/synth_$m.tsv" | tee "$R/$m/synth.log")
+            cp "$G/synth_$m.tsv.json" "$R/$m/synth.json"
+            if [ "${{ inputs.smoke }}" != "true" ]; then
+              CMUDICT="$DATA/cmudict/cmudict.dict" GRAPHS="$G" python3 bench/passages/realalign.py "$VW" "$RUNNER_TEMP/real_$m" > "$R/$m/real.out"
+              python3 -c "import sys; s=open(sys.argv[1]).read(); open(sys.argv[2],'w').write(s[s.index('{\n'):])" "$R/$m/real.out" "$R/$m/real.json"
+              (cd crates/pipeline && cargo build --release --bin vocalotl-cues)
+              crates/pipeline/target/release/vocalotl-cues --manifest "$VW/manifest.tsv" --cmudict "$DATA/cmudict/cmudict.dict" --scale-method 2 --threads 4 \
+                --out "$R/$m/cues.jsonl" 2> "$R/$m/cues.err" || { tail -20 "$R/$m/cues.err"; exit 1; }
+            fi
+          done
+          git checkout crates/align/models/align.bin
+      - name: Criteria (pre-registered)
+        if: ${{ !inputs.smoke }}
+        run: |
+          python3 crates/align/train/relabel_eval.py gate "$R/old" "$R/new" "$R/gate.json"
+          python3 crates/align/train/relabel_eval.py cues "$R/old/cues.jsonl" "$R/new/cues.jsonl" "$R/cues.json"
+      - name: Collect (aggregates only; speaker lines of VCTK dev are public-corpus derived)
+        if: always()
+        run: |
+          mkdir -p out
+          cp -r "$R"/* out/ 2>/dev/null || true
+          rm -f out/*/real.out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: relabel-gate
+          path: out
+          retention-days: 90
+
+  decide:
+    needs: [eval-human, gate]
+    if: ${{ !inputs.smoke }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { lfs: false }
+      - uses: actions/download-artifact@v4
+        with: { name: relabel-human, path: h }
+      - uses: actions/download-artifact@v4
+        with: { name: relabel-gate, path: g }
+      - run: |
+          python3 -m pip install --quiet numpy
+          python3 crates/align/train/relabel_eval.py decide verdict.json h/human.json g/gate.json g/cues.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: relabel-verdict
+          path: verdict.json
+          retention-days: 90
+
+  publish:
+    if: ${{ inputs.publish_run != '' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { lfs: false }
+      - uses: actions/download-artifact@v4
+        with:
+          name: mfa-labels
+          path: labels
+          run-id: ${{ inputs.publish_run }}
+          github-token: ${{ github.token }}
+      - name: Release mfa-labels-v1 (CC BY 4.0, credit in the notes)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          (cd labels && sha256sum -c SHA256SUMS)
+          python3 -c "import json; d=json.load(open('labels/PROVENANCE.json')); assert not d['smoke'], 'smoke labels'"
+          gh release create mfa-labels-v1 labels/train100.parquet labels/dev.parquet labels/test.parquet labels/PROVENANCE.json labels/SHA256SUMS \
+            --title "MFA phone labels of LibriSpeech v1" --notes "Phone intervals of LibriSpeech train-clean-100, dev-clean and test-clean made by .github/workflows/mfa-labels.yml (run ${{ inputs.publish_run }}): Montreal Forced Aligner (MIT) with the english_us_arpa v3.0.0 acoustic model and dictionary (CC BY 4.0, McAuliffe and Sonderegger 2024). Audio and transcripts: LibriSpeech (Panayotov, Chen, Povey and Khudanpur 2015, CC BY 4.0, openslr.org/12). Licence of these labels: CC BY 4.0. Changes: forced alignment of the transcripts; stress removed; silence [SIL], unknown [UNK]. PROVENANCE.json has the exact versions, command and counts. Used to train crates/align/models/align.bin."
