@@ -14,15 +14,29 @@ export type VqKind = 'weight' | 'breath';
 /** Recordings that make the baseline. */
 export const BASELINE_N = 3;
 
-/// PROVISIONAL noise band (dB): the registered cross-session SDC of the confirm phase
-/// (docs/research/voice-quality-comparison-results.md): H1*-H2* F 6.23 and M 10.90, CPPS (vowels) 2.74. The app does not know
-/// sex, so the larger H1*-H2* value is used (it only makes the band wider). It is replaced by the same-day repeat limit
-/// (voice-quality.md section 5) once those repeats are measured in the app.
+/// Noise band (dB): how far two readings of one voice on one setup can differ by chance. Rule and results:
+/// docs/research/prereg-vq-sameday.md, docs/research/vq-sameday-results.md (same-day repeats, LibriSpeech and VCTK dev speakers).
+/// Weight: the same-day SDC, largest upper 95% end over the scorable cells (LibriSpeech F 3.19 dB), rounded up: 3.2 dB. Still
+/// provisional: most VCTK takes had too few weight frames (not scorable), so studio and home microphone could not be compared.
+/// Breathiness: the same-day upper end (2.71 dB, rounded 2.8) is not below the cross-session SDC of Common Voice (M 2.74 dB,
+/// docs/research/voice-quality-comparison-results.md), so the band stays 2.74 dB; both corpora agree within 1.5x, so it is
+/// no longer provisional. The app does not know sex, so the larger value of the two sexes is used.
 export const VQ_BAND_DB: Record<VqKind, number> = {
-  weight: 10.9,
+  weight: 3.2,
   breath: 2.74,
 };
-export const VQ_BAND_PROVISIONAL = true;
+export const VQ_BAND_PROVISIONAL: Record<VqKind, boolean> = {
+  weight: true,
+  breath: false,
+};
+
+/// The "provisional" sentence of the "How this is measured" text (with a trailing space), empty when no band is provisional.
+export function provisionalNote(p: Record<VqKind, boolean> = VQ_BAND_PROVISIONAL): string {
+  if (p.weight && p.breath) return 'The sizes are provisional. ';
+  if (p.weight) return 'The weight size is provisional. ';
+  if (p.breath) return 'The breathiness size is provisional. ';
+  return '';
+}
 
 /// A recording is compared only when its pitch is within the registered pitch SDC (3.8 st) of the baseline's median pitch:
 /// the weight measure moves with pitch, and a clear pitch change is exactly what the pitch rule calls clear.

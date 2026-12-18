@@ -1,6 +1,7 @@
 """Writes eval_human/FROZEN.json: sha256 of the scorer, converters, workflow-independent runner, MFA script, the training-side modules the evaluation imports,
 the shipped model and the decoder parameter files. Run after the unit tests pass and before the pre-registration is committed.
-`python3 eval_human/freeze.py --check` (also run by the workflow before scoring) fails if anything changed."""
+`python3 eval_human/freeze.py --check` (also run by the workflow before scoring) fails if anything changed.
+`--check --except PATH ...` leaves the named files out of the check (mfa-labels.yml: a retrained align.bin scored with everything else frozen)."""
 
 import hashlib
 import json
@@ -47,7 +48,10 @@ if __name__ == "__main__":
     cur = current()
     if "--check" in sys.argv:
         old = json.load(open(p))
-        bad = [k for k in cur if old.get(k) != cur[k]]
+        skip = set(sys.argv[sys.argv.index("--except") + 1:]) if "--except" in sys.argv else set()
+        bad = [k for k in cur if k not in skip and old.get(k) != cur[k]]
+        if skip:
+            print("not checked: %s" % sorted(skip))
         print("FROZEN OK" if not bad else "CHANGED: %s" % bad)
         sys.exit(1 if bad else 0)
     json.dump(cur, open(p, "w"), indent=1)
