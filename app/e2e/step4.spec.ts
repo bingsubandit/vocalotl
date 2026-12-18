@@ -299,3 +299,37 @@ test('a fresh measurement keeps its recording; delete one, export with audio, de
       .filter({ hasText: 'There are no recordings to delete' }),
   ).toBeVisible();
 });
+
+// iOS Safari loses an open IndexedDB connection when its storage process restarts; the next request throws UnknownError.
+async function failPuts(page: Page, times: number) {
+  await page.addInitScript((n) => {
+    let left = n;
+    const put = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = function (...a: Parameters<typeof put>) {
+      if (left-- > 0)
+        throw new DOMException('Connection lost', 'UnknownError');
+      return put.apply(this, a);
+    };
+  }, times);
+}
+
+test('a dropped database connection is reopened and the take is saved', async ({ page }) => {
+  await failPuts(page, 1);
+  await page.goto('./');
+  await page.getByTestId('file-input').setInputFiles(fixture);
+  await expect(page.getByTestId('storage-status')).toContainText(
+    'Recording and results saved to this browser.',
+    { timeout: 90_000 },
+  );
+  await expect(page.getByTestId('saved-note')).toHaveCount(0);
+});
+
+test('a take that cannot be saved says so, with the error name', async ({ page }) => {
+  await failPuts(page, 1000);
+  await page.goto('./');
+  await page.getByTestId('file-input').setInputFiles(fixture);
+  await expect(page.getByTestId('saved-note')).toHaveText(
+    'Not saved (UnknownError). Gone when you close this page.',
+    { timeout: 90_000 },
+  );
+});
