@@ -104,7 +104,8 @@ test('the level words agree with the audio check: a take that passes the level c
     const badge = page.locator('.zone-badge');
     if (await badge.count()) {
       const t = await badge.first().textContent({ timeout: 500 }).catch(() => null);
-      if (t) seen.add(t.trim());
+      // until the first word of the vowel window the person has not spoken yet, and the meter rightly says so
+      if (t && (seen.size || t.trim() !== 'Too quiet')) seen.add(t.trim());
     }
     await page.waitForTimeout(300);
   }
