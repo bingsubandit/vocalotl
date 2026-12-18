@@ -160,7 +160,7 @@
         <a class="btn secondary" href={whyHref} data-testid="perception-why"
           ><ListChecks size={18} aria-hidden="true" />Cues and evidence</a
         >
-        <span class="xs muted">A model’s estimate. People may hear it differently.</span>
+        <span class="xs muted">An estimate of how it may sound. Not your gender.</span>
       </div>
     {:else if v.kind === 'less'}
       <div class="lessrow">
