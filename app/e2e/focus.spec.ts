@@ -98,14 +98,13 @@ test('focus flow: leaving mid-take asks first', async ({ page }) => {
 test('the level words agree with the audio check: a take that passes the level check is never "Too quiet"', async ({ page }) => {
   await page.goto('./');
   await page.getByTestId('start-mic').click();
-  const seen = new Set<string>();
+  const seen: string[] = [];
   await expect(page.getByTestId('phase')).toHaveText('Say “aaah”');
   for (let i = 0; i < 10; i++) {
     const badge = page.locator('.zone-badge');
     if (await badge.count()) {
       const t = await badge.first().textContent({ timeout: 500 }).catch(() => null);
-      // until the first word of the vowel window the person has not spoken yet, and the meter rightly says so
-      if (t && (seen.size || t.trim() !== 'Too quiet')) seen.add(t.trim());
+      if (t && seen[seen.length - 1] !== t.trim()) seen.push(t.trim());
     }
     await page.waitForTimeout(300);
   }
@@ -116,8 +115,12 @@ test('the level words agree with the audio check: a take that passes the level c
   await expect(
     page.getByTestId('check-chips').locator('li', { hasText: 'Volume' }),
   ).toHaveCount(1);
-  expect([...seen]).not.toContain('Too quiet');
-  expect([...seen].length).toBeGreaterThan(0);
+  // The voice may start a moment after the vowel phase does (the microphone opens at once, as the recorder is preloaded), so
+  // "Too quiet" is allowed before the first "Good", never after it.
+  expect(seen.length).toBeGreaterThan(0);
+  const good = seen.indexOf('Good');
+  expect(good, 'the level reached Good').toBeGreaterThanOrEqual(0);
+  expect(seen.slice(good)).not.toContain('Too quiet');
 });
 
 test('microphone picker: lists inputs, switches, remembers the choice, locked during a take', async ({ page }) => {
