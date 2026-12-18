@@ -234,11 +234,8 @@ for (const [width, kind] of [
       expect(Math.round((await nav.boundingBox())?.width ?? 0)).toBe(
         kind === 'rail' ? 88 : 240,
       );
-      // the sidebar says "Soon" on Practice; the rail has no room for the pill
-      await expect(nav.getByText('Soon')).toHaveCount(1);
-      await expect(nav.getByText('Soon'))[
-        kind === 'rail' ? 'toBeHidden' : 'toBeVisible'
-      ]();
+      // Practice ships with real content: no "Soon" label anywhere in the navigation
+      await expect(nav.getByText('Soon')).toHaveCount(0);
     }
   });
 }

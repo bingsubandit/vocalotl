@@ -59,6 +59,8 @@
   import ConfirmDialog from './design/ConfirmDialog.svelte';
   import { media, startMedia } from './lib/media.svelte';
   import Practice from './components/Practice.svelte';
+  import LivePitch from './components/LivePitch.svelte';
+  import Drill from './components/Drill.svelte';
   import SettingsPage from './components/Settings.svelte';
   import SettingsIcon from '@lucide/svelte/icons/settings';
   import Findings from './components/Findings.svelte';
@@ -130,6 +132,8 @@
     'passage',
     'recording',
   ];
+  // Live pitch and the drills are full-screen too; they draw their own header (components/PracticeShell.svelte).
+  const pfocus = $derived(router.route === 'live' || router.route === 'drill');
   const focus = $derived(router.route === 'home' && FOCUS_STEPS.includes(step));
   const stepIndex = $derived(
     step === 'passage' || step === 'recording' ? 1 : 0,
@@ -519,10 +523,15 @@
 
 <div
   class="app"
-  class:focus
+  class:focus={focus || pfocus}
   class:compact={media.compact}
   class:inspector={router.route === 'map' && !focus && !media.compact}
 >
+  {#if router.route === 'live'}
+    <LivePitch />
+  {:else if router.route === 'drill' && router.drill}
+    {#key router.drill}<Drill id={router.drill} {reference} />{/key}
+  {:else}
   {#if focus}
     <FocusHeader
       steps={STEPS}
@@ -700,6 +709,7 @@
       onrecord={record}
       onhome={reset}
     />
+  {/if}
   {/if}
 </div>
 

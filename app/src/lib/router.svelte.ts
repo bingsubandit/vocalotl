@@ -1,11 +1,13 @@
 import { justSaved } from './sessionsStore.svelte';
 import { memoryAudio } from './storage';
-// Hash router: `#/` Home, `#/progress` Progress, `#/map` Map, `#/practice` (placeholder, "Soon"), `#/gallery` (component gallery, not in the navigation), `#/listen` (blinded listening audit, dev and test builds only like the gallery, not in the navigation), `#/settings`, `#/session/<id>` (the details page of one saved session, also the result right after a recording; not in the navigation). An unknown hash is Home. Static hosting needs no server rules.
+// Hash router: `#/` Home, `#/progress` Progress, `#/map` Map, `#/practice` (live pitch and guided drills), `#/practice/live` (live pitch), `#/practice/drill/<pitch|resonance|both>` (a guided drill; both are full-screen and belong to Practice in the navigation), `#/gallery` (component gallery, not in the navigation), `#/listen` (blinded listening audit, dev and test builds only like the gallery, not in the navigation), `#/settings`, `#/session/<id>` (the details page of one saved session, also the result right after a recording; not in the navigation). An unknown hash is Home. Static hosting needs no server rules.
 export type Route =
   | 'home'
   | 'progress'
   | 'map'
   | 'practice'
+  | 'live'
+  | 'drill'
   | 'gallery'
   | 'settings'
   | 'listen'
@@ -57,9 +59,19 @@ export function mapHref(voice: string, session?: string): string {
   return `#/map?${q}`;
 }
 
+export const DRILLS = ['pitch', 'resonance', 'both'] as const;
+export type DrillId = (typeof DRILLS)[number];
+/// The drill of `#/practice/drill/<id>`, or null for any other address (an unknown drill is no drill).
+export function drillIdOf(hash: string): DrillId | null {
+  const m = /^practice\/drill\/([^/]+)$/.exec(pathOf(hash));
+  return m && (DRILLS as readonly string[]).includes(m[1]) ? (m[1] as DrillId) : null;
+}
+
 export function parseHash(hash: string): Route {
   const path = pathOf(hash);
   if (sessionIdOf(hash) !== null) return 'session';
+  if (drillIdOf(hash) !== null) return 'drill';
+  if (path === 'practice/live') return 'live';
   const id = ROUTES.find((r) => r.hash === `#/${path}`)?.id ?? 'home';
   // the component gallery and the listening audit are development tools: dev and test builds only, Home in the production build
   return (id === 'gallery' || id === 'listen') && !import.meta.env.DEV
@@ -67,7 +79,12 @@ export function parseHash(hash: string): Route {
     : id;
 }
 
-export const router = $state<{ route: Route; id: string | null }>({
+export const router = $state<{
+  route: Route;
+  id: string | null;
+  drill: DrillId | null;
+}>({
+  drill: typeof location === 'undefined' ? null : drillIdOf(location.hash),
   route: typeof location === 'undefined' ? 'home' : parseHash(location.hash),
   id: typeof location === 'undefined' ? null : sessionIdOf(location.hash),
 });
@@ -81,6 +98,7 @@ export function startRouter(): () => void {
     const h = e ? new URL(e.newURL).hash : location.hash;
     router.route = parseHash(h);
     router.id = sessionIdOf(h);
+    router.drill = drillIdOf(h);
     if (justSaved.id !== null && router.id !== justSaved.id) {
       justSaved.id = null;
       justSaved.note = '';

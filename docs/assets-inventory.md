@@ -90,6 +90,8 @@ Tested by `app/e2e/privacy.spec.ts` (runs in CI against `vite preview`, and agai
 - with the files warm and the network cut off, record (fake microphone), analyse, replay, reopen a session, export, delete, reimport and delete again make no request at all;
 - a reference clip is requested only after an explicit play, the request is one GET to the clip's file with no session id or measurement in the URL or headers, no cookie, and no other clip is prefetched; the page's `Referer` never carries the address fragment.
 
+- practice (live pitch and the drills, `app/e2e/practice.spec.ts`): once the page and the dsp WASM (fetched when the screen opens) are loaded, live pitch makes no request, also with the network cut off; nothing is written to localStorage or IndexedDB; a drill's attempt audio lives in memory only and its blob URLs are revoked when the drill is left.
+
 What the host sees: loading the site and playing a clip contacts GitHub Pages (IP address and the file requested; GitHub documents IP logging). The clip file name identifies the reference voice played, not the user. Offline reload of the page itself is not promised (there is no service worker).
 
 ## 6. Hosting review: other code on the same origin

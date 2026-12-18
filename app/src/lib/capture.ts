@@ -15,7 +15,13 @@ export interface Mic {
   settings: MediaTrackSettings;
   label: string;
   /// `onLevel` gets, per block, its RMS, the number of samples at full scale and the block length.
-  start(onLevel?: (rms: number, clipped: number, n: number) => void): Recorder;
+  start(
+    onLevel?: (rms: number, clipped: number, n: number) => void,
+    /// Every block as it arrives (a copy the caller owns). Live pitch listens with this and keeps nothing.
+    onBlock?: (block: Float32Array) => void,
+    /// False: the blocks are not collected, `stop()` returns an empty array (nothing is recorded; live pitch).
+    keep?: boolean,
+  ): Recorder;
   close(): void;
 }
 
@@ -67,10 +73,11 @@ export async function openMic(
     rate: ctx.sampleRate,
     settings: track.getSettings(),
     label: track.label,
-    start(onLevel) {
+    start(onLevel, onBlock, keep = true) {
       const chunks: Float32Array[] = [];
       const sink = (c: Float32Array) => {
-        chunks.push(c);
+        if (keep) chunks.push(c);
+        onBlock?.(c.slice(0));
         if (onLevel) {
           let s = 0;
           let clipped = 0;

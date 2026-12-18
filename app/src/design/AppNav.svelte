@@ -39,7 +39,9 @@
   // A session's page belongs to Progress; the result right after a recording belongs to Home.
   const section = $derived<Route>(
     router.route !== 'session'
-      ? router.route
+      ? router.route === 'live' || router.route === 'drill'
+        ? 'practice'
+        : router.route
       : justSaved.id === router.id
         ? 'home'
         : 'progress',
@@ -84,9 +86,6 @@
           >
             <Ic size={22} aria-hidden="true" />
             <span class="lbl-wide">{r.label}</span>
-            {#if r.id === 'practice'}
-              <span class="soon">Soon</span>
-            {/if}
           </a>
         </li>
       {/each}
@@ -236,14 +235,6 @@
     background: var(--accent-soft);
     color: var(--accent-link, var(--accent));
   }
-  .soon {
-    margin-left: auto;
-    padding: 0 var(--sp-2);
-    border: 1px solid var(--border-strong);
-    border-radius: var(--r-full);
-    color: var(--text-muted);
-    font-size: var(--fs-xs);
-  }
   .foot {
     margin-top: auto;
     display: flex;
@@ -260,9 +251,6 @@
       font-size: var(--fs-sm);
     }
     .lbl,
-    .soon {
-      display: none;
-    }
     .btn-record {
       width: 56px;
       height: 56px;

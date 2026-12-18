@@ -10,7 +10,8 @@
   import type { MicInfo } from '../lib/micpref';
   let {
     steps,
-    current,
+    current = 0,
+    title,
     onclose,
     closeLabel,
     mic,
@@ -21,7 +22,9 @@
     onmics,
   }: {
     steps: string[];
-    current: number;
+    current?: number;
+    /** A page title in place of the stepper (screens with no steps, such as live pitch). */
+    title?: string;
     onclose: () => void;
     /** Set: the leading control is a text button with an arrow ("Back") instead of the close icon. */
     closeLabel?: string;
@@ -37,7 +40,7 @@
   } = $props();
 </script>
 
-<header class="fhead">
+<header class="fhead" class:titled={!!title && !steps.length}>
   {#if closeLabel}
     <Button
       variant="ghost"
@@ -54,6 +57,9 @@
       data-testid="focus-close"
     />
   {/if}
+  {#if title && !steps.length}
+    <h1 class="ttl">{title}</h1>
+  {:else}
   <ol class="stepper" aria-label="Steps">
     {#each steps as s, i (s)}
       {#if i > 0}
@@ -81,6 +87,7 @@
       </li>
     {/each}
   </ol>
+  {/if}
   <span class="end">
     {#if mic && onmic}
       <MicPicker
@@ -112,6 +119,14 @@
   }
   .fhead > :global(.iconbtn),
   .fhead > :global(.btn) {
+    justify-self: start;
+  }
+  .titled {
+    grid-template-columns: auto 1fr auto;
+  }
+  .ttl {
+    margin: 0;
+    font-size: var(--fs-lg);
     justify-self: start;
   }
   .end {
