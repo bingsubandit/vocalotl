@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { resPct } from '../lib/resonance';
   // Step 2 of setting a goal, and the editor of an existing one: what each part should do, the goal on the map, the start
   // session, favourite voices. Mockup: docs/design/mockups/goal-edit.html (owner-approved 2026-12-18, fewer words).
   import { onMount } from 'svelte';
@@ -220,7 +221,7 @@ goalDraft.back = false;
                 {#if sl.base}
                   <b data-testid="goal-base">{baseLabel}</b>
                   <div class="sm muted num">
-                    {val(sl.base, 'f0') ? `${val(sl.base, 'f0')!.toFixed(0)} Hz` : 'no pitch'} · {val(sl.base, 'sc')?.toFixed(2) ?? '–'} scale
+                    {val(sl.base, 'f0') ? `${val(sl.base, 'f0')!.toFixed(0)} Hz` : 'no pitch'} · {val(sl.base, 'sc') ? resPct(val(sl.base, 'sc')!) + ' %' : '–'}
                   </div>
                 {:else}
                   <b>Your first session</b>
@@ -244,7 +245,7 @@ goalDraft.back = false;
                   <div class="li">
                     <ClipButton clip={v.clip} what="favourite voice {i + 1}, {v.f0.toFixed(0)} Hz" />
                     <div style="flex: 1; min-width: 0">
-                      <div class="main-t num">{v.f0.toFixed(0)} Hz · {v.sc.toFixed(2)}</div>
+                      <div class="main-t num">{v.f0.toFixed(0)} Hz · {resPct(v.sc)} %</div>
                       <div class="xs muted">{v.corpus}{v.dur ? ` · ${v.dur.toFixed(1)} s` : ''}</div>
                     </div>
                     <span class="favbtn">
@@ -281,7 +282,7 @@ goalDraft.back = false;
       <button type="button" class="pick" role="radio" aria-checked={s.id === sl.base?.id} onclick={() => pickBase(s.id)} data-testid="base-{s.id}">
         <span class="rd" aria-hidden="true"></span>
         <span class="num">{day(s.createdAt)}</span>
-        <span class="muted num">{Number.isFinite(s.result.cues.f0MedianHz) ? `${s.result.cues.f0MedianHz.toFixed(0)} Hz` : ''} · {s.result.cues.scale.toFixed(2)}</span>
+        <span class="muted num">{Number.isFinite(s.result.cues.f0MedianHz) ? `${s.result.cues.f0MedianHz.toFixed(0)} Hz` : ''} · {resPct(s.result.cues.scale)} %</span>
       </button>
     {/each}
   </div>

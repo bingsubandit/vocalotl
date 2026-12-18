@@ -21,7 +21,7 @@ async function expectResults(page: import('@playwright/test').Page) {
   expect(hz).toBeGreaterThan(100);
   expect(hz).toBeLessThan(300);
   await expect(page.getByTestId('resonance')).toContainText(
-    /95% range \d\.\d\d–\d\.\d\d/,
+    /95% range \d+–\d+ %/,
   );
   await expect(page.getByTestId('prediction')).toContainText(
     /not available yet/i,

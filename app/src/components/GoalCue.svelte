@@ -8,7 +8,7 @@
   import Waves from '@lucide/svelte/icons/waves';
   import Star from '@lucide/svelte/icons/star';
   import GoalStrip from './GoalStrip.svelte';
-  import { AIMS, PARTS, fmtPart, unitOf, type AimId, type Objective, type PartId } from '../lib/goal';
+  import { AIMS, PARTS, fmtPart, fromShown, unitOf, type AimId, type Objective, type PartId } from '../lib/goal';
   import './goals.css';
 
   let {
@@ -64,7 +64,7 @@
     if (obj.o !== 'target') return;
     const lo = Number(loTxt.replace(',', '.'));
     const hi = Number(hiTxt.replace(',', '.'));
-    if (Number.isFinite(lo) && Number.isFinite(hi) && lo > 0 && hi > lo) onband(lo, hi);
+    if (Number.isFinite(lo) && Number.isFinite(hi) && lo > 0 && hi > lo) onband(fromShown(meta, lo), fromShown(meta, hi));
     else {
       loTxt = fmtPart(meta, obj.lo);
       hiTxt = fmtPart(meta, obj.hi);

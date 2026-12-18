@@ -128,8 +128,8 @@ test('progress charts: points, target band, trend, tooltip, keyboard', async ({ 
   await page.getByTestId('start-custom').click();
   await page.getByTestId('goal-continue').click();
   await page.getByTestId('aim-sc-target').click();
-  await page.getByTestId('num-sc-lo').fill('1.1');
-  await page.getByTestId('num-sc-hi').fill('1.25');
+  await page.getByTestId('num-sc-lo').fill('110');
+  await page.getByTestId('num-sc-hi').fill('125');
   await page.getByTestId('aim-f0-target').click();
   await page.getByTestId('num-f0-lo').fill('180');
   await page.getByTestId('num-f0-hi').fill('220');
@@ -144,7 +144,7 @@ test('progress charts: points, target band, trend, tooltip, keyboard', async ({ 
   const dots = page.getByTestId('pt-scale').locator('circle.dot');
   const box = (await dots.nth(3).boundingBox())!;
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-  await expect(page.getByTestId('tip-scale')).toContainText('1.08');
+  await expect(page.getByTestId('tip-scale')).toContainText('108 %');
   await expect(page.getByTestId('tip-scale')).toContainText('Open session');
   // the other chart shows the guide line only, not a second tooltip
   await expect(page.getByTestId('tip-pitch')).toHaveCount(0);
@@ -303,4 +303,38 @@ test('a fresh measurement keeps its recording; delete one, export with audio, de
       .getByRole('status')
       .filter({ hasText: 'There are no recordings to delete' }),
   ).toBeVisible();
+});
+
+// iOS Safari loses an open IndexedDB connection when its storage process restarts; the next request throws UnknownError.
+async function failPuts(page: Page, times: number) {
+  await page.addInitScript((n) => {
+    let left = n;
+    const put = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = function (...a: Parameters<typeof put>) {
+      if (left-- > 0)
+        throw new DOMException('Connection lost', 'UnknownError');
+      return put.apply(this, a);
+    };
+  }, times);
+}
+
+test('a dropped database connection is reopened and the take is saved', async ({ page }) => {
+  await failPuts(page, 1);
+  await page.goto('./');
+  await page.getByTestId('file-input').setInputFiles(fixture);
+  await expect(page.getByTestId('storage-status')).toContainText(
+    'Recording and results saved to this browser.',
+    { timeout: 90_000 },
+  );
+  await expect(page.getByTestId('saved-note')).toHaveCount(0);
+});
+
+test('a take that cannot be saved says so, with the error name', async ({ page }) => {
+  await failPuts(page, 1000);
+  await page.goto('./');
+  await page.getByTestId('file-input').setInputFiles(fixture);
+  await expect(page.getByTestId('saved-note')).toHaveText(
+    'Not saved (UnknownError). Gone when you close this page.',
+    { timeout: 90_000 },
+  );
 });

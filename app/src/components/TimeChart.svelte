@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { resPct, fmtRes } from '../lib/resonance';
   import type { Component } from 'svelte';
   import { Tween } from 'svelte/motion';
   import { cubicOut } from 'svelte/easing';
@@ -77,7 +78,8 @@
   const y = $derived(
     yScale(kind, pts, [...(baseline ? [baseline] : []), ...(target ?? [])], PH),
   );
-  const f = (v: number) => v.toFixed(digits);
+  const f = (v: number) =>
+    kind === 'scale' ? String(resPct(v)) : v.toFixed(digits);
   const ys = (v: number) => y.scale(v);
   const clamp = (v: number) => Math.max(0, Math.min(PH, v));
 
@@ -256,7 +258,7 @@
         {#each y.ticks as t (t)}
           <line class="gl" x1="0" x2={pw} y1={ys(t)} y2={ys(t)} />
           <text class="tick" x="-8" y={ys(t)} text-anchor="end" dy="0.32em"
-            >{kind === 'scale' ? t.toFixed(2) : t}</text
+            >{kind === 'scale' ? resPct(t) : t}</text
           >
         {/each}
         {#each axis as a (a.t)}

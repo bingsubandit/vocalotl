@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { resPct } from '../lib/resonance';
   // The Map's List view: the voices closest to you with the difference on each axis and its 95% range, clip or no clip, the
   // dataset, and the gender label only when labels are on. A table on a wide screen, a list on a phone.
   // Mockup: docs/design/mockups/map-free.html (?v=list).
@@ -89,12 +90,12 @@
                 </span>
               </td>
             {/if}
-            <td>{#if r.clip}<ClipButton clip={r.clip} what="{r.f0.toFixed(0)} Hz, scale {r.scale.toFixed(2)}" />{:else}<span class="sr-only">No clip</span>{/if}</td>
+            <td>{#if r.clip}<ClipButton clip={r.clip} what="{r.f0.toFixed(0)} Hz, resonance {resPct(r.scale)} %" />{:else}<span class="sr-only">No clip</span>{/if}</td>
             <td class="r"><b>{r.f0.toFixed(0)}</b> Hz</td>
-            <td class="r"><b>{r.scale.toFixed(2)}</b></td>
+            <td class="r"><b>{resPct(r.scale)}</b> %</td>
             {#if user}
               <td><b>{sg(r.st[0], 1)}</b> <span class="muted">{sg(r.st[1], 1)} to {sg(r.st[2], 1)} st</span></td>
-              <td><b>{sg(r.sc[0], 2)}</b> <span class="muted">{sg(r.sc[1], 2)} to {sg(r.sc[2], 2)}</span></td>
+              <td><b>{sg(r.sc[0] * 100, 0)}</b> <span class="muted">{sg(r.sc[1] * 100, 0)} to {sg(r.sc[2] * 100, 0)} %</span></td>
             {/if}
             <td>
               <span class="aud">
@@ -103,7 +104,7 @@
             </td>
             {#if labels}<td>{r.label}</td>{/if}
             <td class="muted">{r.corpus}</td>
-            <td><IconButton icon={Locate} size={18} label="Show {r.f0.toFixed(0)} Hz, scale {r.scale.toFixed(2)} on the map" onclick={() => onshow(r.i)} /></td>
+            <td><IconButton icon={Locate} size={18} label="Show {r.f0.toFixed(0)} Hz, resonance {resPct(r.scale)} % on the map" onclick={() => onshow(r.i)} /></td>
           </tr>
         {/each}
       </tbody>
@@ -113,15 +114,15 @@
       {#each rows as r (r.i)}
         <div class="li" data-testid="list-row">
           {#if r.clip}
-            <ClipButton clip={r.clip} what="{r.f0.toFixed(0)} Hz, scale {r.scale.toFixed(2)}" />
+            <ClipButton clip={r.clip} what="{r.f0.toFixed(0)} Hz, resonance {resPct(r.scale)} %" />
           {:else}
             <span class="noclip" aria-hidden="true"><VolumeX size={18} /></span>
           {/if}
           <div class="body">
-            <div class="main-t num">{r.f0.toFixed(0)} Hz · {r.scale.toFixed(2)}{#if labels} <span class="xs muted">{r.label}</span>{/if}</div>
+            <div class="main-t num">{r.f0.toFixed(0)} Hz · {resPct(r.scale)} %{#if labels} <span class="xs muted">{r.label}</span>{/if}</div>
             {#if user}
               <div class="xs num">Pitch <b>{sg(r.st[0], 1)}</b> <span class="muted">{sg(r.st[1], 1)} to {sg(r.st[2], 1)} st</span></div>
-              <div class="xs num">Resonance <b>{sg(r.sc[0], 2)}</b> <span class="muted">{sg(r.sc[1], 2)} to {sg(r.sc[2], 2)}</span></div>
+              <div class="xs num">Resonance <b>{sg(r.sc[0] * 100, 0)}</b> <span class="muted">{sg(r.sc[1] * 100, 0)} to {sg(r.sc[2] * 100, 0)} %</span></div>
             {/if}
             <div class="xs muted">{r.clip ? (r.dur ? `${r.dur.toFixed(1)} s clip` : 'Clip') : 'No clip'} · {r.corpus}</div>
           </div>
@@ -130,7 +131,7 @@
               <IconButton icon={Star} size={18} label={favs.has(r.clip) ? 'Remove from favourites' : 'Add to favourites'} aria-pressed={favs.has(r.clip)} disabled={!r.clip} onclick={() => onfav(r.clip)} />
             </span>
           {/if}
-          <IconButton icon={Locate} size={18} label="Show {r.f0.toFixed(0)} Hz, scale {r.scale.toFixed(2)} on the map" onclick={() => onshow(r.i)} />
+          <IconButton icon={Locate} size={18} label="Show {r.f0.toFixed(0)} Hz, resonance {resPct(r.scale)} % on the map" onclick={() => onshow(r.i)} />
         </div>
       {/each}
     </div>

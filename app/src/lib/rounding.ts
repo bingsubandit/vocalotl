@@ -9,12 +9,12 @@ export interface Rounded {
 
 export function roundRows(rows: { f0: number; scale: number }[]): Rounded[] {
   const key = (r: { f0: number; scale: number }) =>
-    `${r.f0.toFixed(0)}|${r.scale.toFixed(2)}`;
+    `${r.f0.toFixed(0)}|${Math.round(r.scale * 100)}`;
   const coarse = rows.map(key);
   return rows.map((r, k) => {
     const tie = coarse.indexOf(coarse[k]) !== coarse.lastIndexOf(coarse[k]);
     return tie
-      ? { f0: r.f0.toFixed(1), scale: r.scale.toFixed(3) }
-      : { f0: r.f0.toFixed(0), scale: r.scale.toFixed(2) };
+      ? { f0: r.f0.toFixed(1), scale: `${(r.scale * 100).toFixed(1)} %` }
+      : { f0: r.f0.toFixed(0), scale: `${Math.round(r.scale * 100)} %` };
   });
 }

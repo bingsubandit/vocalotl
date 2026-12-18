@@ -113,7 +113,7 @@ describe('Progress page', () => {
     )!;
     await fireEvent.keyDown(chart, { key: 'ArrowRight' });
     await fireEvent.keyDown(chart, { key: 'ArrowRight' });
-    expect(await screen.findByTestId('tip-scale')).toHaveTextContent('1.20');
+    expect(await screen.findByTestId('tip-scale')).toHaveTextContent('120');
     // one card shows both values, and how to open the session
     expect(screen.getByTestId('tip-scale')).toHaveTextContent('200 Hz');
     expect(screen.getByTestId('tip-scale')).toHaveTextContent('Open session');

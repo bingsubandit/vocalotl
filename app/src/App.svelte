@@ -65,6 +65,8 @@
   import GoalEdit from './components/GoalEdit.svelte';
   import GoalCompare from './components/GoalCompare.svelte';
   import SettingsPage from './components/Settings.svelte';
+  import PerceptionWhy from './components/PerceptionWhy.svelte';
+  import PerceptionEvidence from './components/PerceptionEvidence.svelte';
   import SettingsIcon from '@lucide/svelte/icons/settings';
   import Findings from './components/Findings.svelte';
   import MapPage from './components/MapPage.svelte';
@@ -467,7 +469,9 @@
           unsavedStatus = status;
           unsavedNote = '';
         }
-      } catch {
+      } catch (e) {
+        // Shown and logged on this device only; the name says which failure it was (e.g. UnknownError).
+        console.error('Save failed', e);
         if (pcm) memoryAudio.set(s.id, { id: s.id, rate: STORE_RATE, pcm });
         unsaved = pcm
           ? {
@@ -480,8 +484,7 @@
             }
           : s;
         unsavedStatus = 'none';
-        unsavedNote =
-          'Your result could not be saved. This can happen in a private window. You can see it now, but it will be gone when you close the page.';
+        unsavedNote = `Not saved (${(e as Error)?.name || 'Error'}). Gone when you close this page.`;
       }
       mic?.close();
       mic = null;
@@ -627,6 +630,10 @@
         onMessage={(m) => (message = m)}
         version={VERSION}
       />
+    {:else if router.route === 'perception'}
+      <PerceptionWhy />
+    {:else if router.route === 'evidence'}
+      <PerceptionEvidence />
     {:else if router.route === 'gallery' && import.meta.env.DEV}
       {#await import('./components/Gallery.svelte') then m}
         <m.default />

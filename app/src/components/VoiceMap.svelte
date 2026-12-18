@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { resPct, fmtRes } from '../lib/resonance';
   // The map page body (design v3 step 5): title and view switch, filter chips, the zoomable plot with its toolbar (overview,
   // zoom, reset, find me), the legend, the inspector (side panel or phone sheet) and the table view. `variant="preview"` is
   // the static embed (click opens #/map).
@@ -122,15 +123,17 @@
   // "Female, LibriSpeech": the corpus part is left out (with its comma) when the table has none.
   const describeVoice = (i: number) =>
     [GROUP_NAME(i), reference.corpus?.[i]].filter(Boolean).join(', ');
+  const fmtResCi = (c: [number, number] | null) =>
+    c ? ` (95% range ${resPct(c[0])} to ${resPct(c[1])})` : '';
   const fmtCi = (c: [number, number] | null, d: number) =>
     c ? ` (95% range ${c[0].toFixed(d)} to ${c[1].toFixed(d)})` : '';
   // read out when the selection changes (the visible panel is not a live region)
   const status = $derived.by(() => {
     if (!selected) return '';
     if (selected.kind === 'you' && user)
-      return `You: ${user.f0.toFixed(0)} Hz, scale ${user.scale.toFixed(2)}. Pitch${fmtCi(user.f0Ci, 0)}; scale${fmtCi(user.ci, 2)}`;
+      return `You: ${user.f0.toFixed(0)} Hz, resonance ${fmtRes(user.scale)}. Pitch${fmtCi(user.f0Ci, 0)}; resonance${fmtResCi(user.ci)}`;
     const i = selected.index;
-    return `${reference.f0[i].toFixed(0)} Hz, scale ${reference.scale[i].toFixed(2)}. ${describeVoice(i)}`;
+    return `${reference.f0[i].toFixed(0)} Hz, resonance ${fmtRes(reference.scale[i])}. ${describeVoice(i)}`;
   });
   const n = (v: number) => v.toLocaleString('en');
 

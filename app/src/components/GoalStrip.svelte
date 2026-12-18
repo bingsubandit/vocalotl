@@ -103,7 +103,7 @@
 
   // ---- target ends
   const GAP = 2; // steps between the ends
-  const round = (v: number) => Number((Math.round(v / meta.step) * meta.step).toFixed(meta.dec + 1));
+  const round = (v: number) => Number((Math.round(v / meta.step) * meta.step).toFixed(meta.sdec + 1));
   let host: HTMLDivElement | undefined = $state();
   function setEnd(which: 'lo' | 'hi', v: number) {
     if (!band) return;

@@ -23,13 +23,17 @@ export interface PartMeta {
   name: string;
   /** One short line under the name. */
   help: string;
-  unit: 'Hz' | 'st' | 'scale';
+  unit: 'Hz' | 'st' | '%';
   /** Drawn on a log axis (pitch). */
   log: boolean;
   /** Default axis range; widened to hold the values drawn. */
   dom: [number, number];
   /** Decimals shown. */
   dec: number;
+  /** Shown value = stored value x k (resonance is a percentage of the reference voice, lib/resonance.ts). */
+  k: number;
+  /** Decimals of the stored value (what a slider rounds to). */
+  sdec: number;
   /** The icon (lucide name). */
   icon: 'audio-lines' | 'trending-up' | 'activity' | 'waves';
   /** Smallest step of a slider. */
@@ -37,14 +41,17 @@ export interface PartMeta {
 }
 
 export const PARTS: Record<PartId, PartMeta> = {
-  f0: { id: 'f0', name: 'Pitch', help: 'Middle of your speaking pitch', unit: 'Hz', log: true, dom: [120, 260], dec: 0, icon: 'audio-lines', step: 1 },
-  p90: { id: 'p90', name: 'Upper pitch', help: 'Your highest 10%', unit: 'Hz', log: true, dom: [150, 330], dec: 0, icon: 'trending-up', step: 1 },
-  var: { id: 'var', name: 'Pitch movement', help: 'How much it moves', unit: 'st', log: false, dom: [1, 5], dec: 1, icon: 'activity', step: 0.1 },
-  sc: { id: 'sc', name: 'Resonance', help: 'Higher is brighter', unit: 'scale', log: false, dom: [0.82, 1.2], dec: 2, icon: 'waves', step: 0.01 },
+  f0: { id: 'f0', name: 'Pitch', help: 'Middle of your speaking pitch', unit: 'Hz', log: true, dom: [120, 260], dec: 0, k: 1, sdec: 0, icon: 'audio-lines', step: 1 },
+  p90: { id: 'p90', name: 'Upper pitch', help: 'Your highest 10%', unit: 'Hz', log: true, dom: [150, 330], dec: 0, k: 1, sdec: 0, icon: 'trending-up', step: 1 },
+  var: { id: 'var', name: 'Pitch movement', help: 'How much it moves', unit: 'st', log: false, dom: [1, 5], dec: 1, k: 1, sdec: 1, icon: 'activity', step: 0.1 },
+  sc: { id: 'sc', name: 'Resonance', help: 'Higher is brighter', unit: '%', log: false, dom: [0.82, 1.2], dec: 0, k: 100, sdec: 2, icon: 'waves', step: 0.01 },
 };
 
-export const unitOf = (p: PartMeta) => (p.unit === 'scale' ? '' : p.unit);
-export const fmtPart = (p: PartMeta, v: number) => v.toFixed(p.dec);
+export const unitOf = (p: PartMeta) => p.unit;
+/// A stored value as shown (resonance x 100).
+export const fmtPart = (p: PartMeta, v: number) => (v * p.k).toFixed(p.dec);
+/// A shown number back to the stored value (what a person typed).
+export const fromShown = (p: PartMeta, v: number) => Number((v / p.k).toFixed(p.sdec));
 
 export type AimId = 'ignore' | 'keep' | 'raise' | 'lower' | 'target';
 export const AIMS: { id: AimId; label: string }[] = [
@@ -220,9 +227,9 @@ export const signed = (v: number, d: number) => {
   return `${r > 0 ? '+' : r < 0 ? '−' : ''}${Math.abs(r).toFixed(d)}`;
 };
 
-/// The difference of a part between two sessions as text: semitones for pitch, the difference for movement, the scale difference for resonance.
+/// The difference of a part between two sessions as text: semitones for pitch, the difference for movement, percentage points for resonance.
 export function diffText(part: PartId, base: number, now: number): string {
-  if (part === 'sc') return signed(now - base, 2);
+  if (part === 'sc') return `${signed((now - base) * 100, 0)} %`;
   if (part === 'var') return `${signed(now - base, 1)} st`;
   return `${signed(stDiff(base, now), 1)} st`;
 }
@@ -259,7 +266,7 @@ export function goalRows(g: Goal | null, base: Session | null, now: Session | nu
       continue;
     }
     const unit = unitOf(meta);
-    const dist = (v: number) => `${v.toFixed(meta.dec)}${unit ? ' ' + unit : ''}`;
+    const dist = (v: number) => `${(v * meta.k).toFixed(meta.dec)}${unit ? ' ' + unit : ''}`;
     if (obj !== 'explore' && obj.o === 'target') {
       if (row.now > obj.hi) {
         Object.assign(row, { label: 'Above target', icon: 'arrow-up', detail: `${dist(row.now - obj.hi)} above` });

@@ -62,9 +62,10 @@ interface Schema extends DBSchema {
 export const DB_VERSION = 2;
 let dbp: Promise<IDBPDatabase<Schema>> | null = null;
 export function db(name = 'vocalotl') {
+  if (dbp) return dbp;
   // The version never goes down: a browser holding a higher version refuses to open a lower one (VersionError), and
   // nothing saves. Version 2 is what browsers already hold; the stores are created only where missing.
-  dbp ??= openDB<Schema>(name, DB_VERSION, {
+  const p = openDB<Schema>(name, DB_VERSION, {
     upgrade(d) {
       if (!d.objectStoreNames.contains('sessions'))
         d.createObjectStore('sessions', { keyPath: 'id' }).createIndex(
@@ -74,19 +75,55 @@ export function db(name = 'vocalotl') {
       if (!d.objectStoreNames.contains('audio'))
         d.createObjectStore('audio', { keyPath: 'id' });
     },
+    // Another tab needs a newer version: let it, and open again next time.
+    blocking() {
+      if (dbp === p) resetDb();
+    },
+    // The browser closed the connection (WebKit does when its storage process restarts): open again next time.
+    terminated() {
+      if (dbp === p) dbp = null;
+    },
   });
-  return dbp;
+  dbp = p;
+  p.catch(() => {
+    if (dbp === p) dbp = null; // a failed open is not cached: the next call tries again
+  });
+  return p;
 }
-/// Test hook: forget the opened connection.
+/// Forget the opened connection (and close it); the next `db()` opens a fresh one. Also a test hook.
 export function resetDb() {
+  const old = dbp;
   dbp = null;
+  old?.then((d) => d.close()).catch(() => {});
+}
+
+/// Run `f` on the database; if it fails for any reason but a full disk, run it once more on a fresh connection.
+/// iOS Safari loses an open connection when WebKit's storage process restarts (memory pressure during a long take,
+/// or a tab left in the background): the old connection then throws InvalidStateError or UnknownError on every call
+/// until the page is reloaded. Every `f` here is a single idempotent request, so a second try is safe.
+export async function withDb<T>(
+  f: (d: IDBPDatabase<Schema>) => Promise<T>,
+): Promise<T> {
+  try {
+    return await f(await db());
+  } catch (e) {
+    if ((e as Error)?.name === 'QuotaExceededError') throw e;
+    resetDb();
+    return f(await db());
+  }
 }
 
 export async function saveSession(s: StoredRow) {
-  await (await db()).put('sessions', s);
+  await withDb((d) => d.put('sessions', s));
+}
+/// Store one recording (16 kHz Int16), keyed by its session id.
+export async function saveAudio(id: string, pcm: Int16Array) {
+  await withDb((d) => d.put('audio', { id, rate: STORE_RATE, pcm }));
 }
 async function allRows(): Promise<StoredRow[]> {
-  return (await (await db()).getAllFromIndex('sessions', 'by-date')).reverse();
+  return (
+    await withDb((d) => d.getAllFromIndex('sessions', 'by-date'))
+  ).reverse();
 }
 /// Every measured session, newest first (recordings kept without results are not sessions: `listRecordingOnly`).
 export async function listSessions(): Promise<Session[]> {
@@ -154,7 +191,9 @@ export async function loadAudio(id: string): Promise<AudioRecord | null> {
   const m = memoryAudio.get(id);
   if (m) return m;
   return (
-    (await (await db()).get('audio', id)) ?? (await remoteAudio?.(id)) ?? null
+    (await withDb((d) => d.get('audio', id))) ??
+    (await remoteAudio?.(id)) ??
+    null
   );
 }
 

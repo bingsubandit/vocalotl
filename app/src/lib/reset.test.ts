@@ -130,6 +130,7 @@ describe('storage inventory', () => {
       'lib/goal.ts',
       'lib/goalStore.svelte.ts',
       'lib/micpref.ts',
+      'lib/perceptionSetting.ts',
       'lib/reset.ts',
       'lib/storageSettings.ts',
     ]);

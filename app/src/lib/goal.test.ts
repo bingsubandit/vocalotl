@@ -1,7 +1,7 @@
 // The goal model: each starting point, the aims, the verdict rows, favourites, live range, validation, storage. Synthetic numbers only.
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
-  GOAL_KEY, STARTS, bandAround, bandFromFavs, goalRows, hasAims, liveRange, loadGoal, newGoal, parseGoal, saveGoal,
+  GOAL_KEY, PARTS, fmtPart, fromShown, unitOf, diffText, STARTS, bandAround, bandFromFavs, goalRows, hasAims, liveRange, loadGoal, newGoal, parseGoal, saveGoal,
   setAim, startAndLatest, targetBand, toggleFav, withBand, MAX_FAVS, type Goal, type StartId,
 } from './goal';
 import type { Reference } from './reference';
@@ -212,5 +212,19 @@ describe('validation and storage', () => {
     localStorage.setItem(GOAL_KEY, '{nope');
     expect(loadGoal()).toBeNull();
     expect(saveGoal(newGoal('higher'), { setItem: () => { throw new Error('quota'); }, removeItem: () => {} })).toBe(false);
+  });
+});
+
+describe('resonance is shown as a percentage', () => {
+  it('shows the stored scale x 100 and reads typed percentages back', () => {
+    expect(fmtPart(PARTS.sc, 1.15)).toBe('115');
+    expect(unitOf(PARTS.sc)).toBe('%');
+    expect(fromShown(PARTS.sc, 110)).toBe(1.1);
+    expect(fromShown(PARTS.f0, 190)).toBe(190);
+    expect(diffText('sc', 0.96, 1.15)).toBe('+19 %');
+  });
+  it('a target miss is said in percentage points', () => {
+    const g = withBand(setAim(newGoal('custom'), 'sc', 'target'), 'sc', 1.1, 1.2);
+    expect(row(g, 'sc', {}, { scale: 1.25 })).toMatchObject({ label: 'Above target', detail: '5 % above' });
   });
 });

@@ -2,6 +2,7 @@
 // (what the scale means, how ranges are computed, percentiles) are `details`, shown behind one disclosure.
 import type { Cues, PassageStats } from './analysis';
 import { MIN_F0_VOICED_S } from './quality';
+import { fmtRes, resPct } from './resonance';
 import { describeShare, shareBelow, type Reference } from './reference';
 
 const NOTES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
@@ -45,9 +46,9 @@ export function describeScale(c: Cues, ref: Reference | null): Described {
     ? ` Among ${ref.n} comparison voices it is ${describeShare(shareBelow(ref.scale, c.scale))}.`
     : '';
   return {
-    headline: `${c.scale.toFixed(2)} (95% range ${lo.toFixed(2)} to ${hi.toFixed(2)})`,
-    line: `1.00 is typical for the comparison voices, and a higher number means higher resonance.`,
-    detail: `Your resonance is ${rel} the typical value (1.00). A shorter vocal tract gives a higher number.${place} The true value is between ${lo.toFixed(2)} and ${hi.toFixed(2)} (95% likely). It is based on ${c.vowelTokens} vowels from your reading. More vowels make the range smaller.`,
+    headline: `${fmtRes(c.scale)} (95% range ${resPct(lo)} to ${resPct(hi)} %)`,
+    line: `100 % is the reference voice, and a higher number means higher resonance.`,
+    detail: `Your resonance is ${rel} the reference (100 %). A shorter vocal tract gives a higher number.${place} The true value is between ${resPct(lo)} and ${resPct(hi)} % (95% likely). It is based on ${c.vowelTokens} vowels from your reading. More vowels make the range smaller.`,
   };
 }
 

@@ -65,9 +65,9 @@ describe('describe', () => {
     expect(p.line.split('.').filter(Boolean)).toHaveLength(1);
     expect(p.detail).toContain('The 95% range shows how sure the number is');
     const d = describeScale(cues, ref);
-    expect(d.headline).toBe('1.05 (95% range 1.01 to 1.10)');
+    expect(d.headline).toBe('105 % (95% range 101 to 110 %)');
     expect(d.line).toBe(
-      '1.00 is typical for the comparison voices, and a higher number means higher resonance.',
+      '100 % is the reference voice, and a higher number means higher resonance.',
     );
     expect(d.detail).toContain('5% higher than');
     expect(d.detail).toContain('higher than about 50 out of 100');

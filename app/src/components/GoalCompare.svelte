@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { resPct } from '../lib/resonance';
   // Compare voices for a goal that mixes pitch and resonance: the same pitch with different resonance, and the reverse; star
   // the voices that sound right, then set the target from them. Mockup: docs/design/mockups/goal-mix.html.
   import { onDestroy, onMount } from 'svelte';
@@ -128,7 +129,7 @@
     return { W, x, band, pts, ticks, fmt };
   };
   const sF = $derived(strip([115, 260], true, favBandF, favList.map((v) => [v.f0, letter(v)] as [number, string]), [120, 150, 180, 210, 240], (v) => String(v)));
-  const sS = $derived(strip([0.86, 1.18], false, favBandS, favList.map((v) => [v.sc, letter(v)] as [number, string]), [0.9, 1.0, 1.1], (v) => v.toFixed(2)));
+  const sS = $derived(strip([0.86, 1.18], false, favBandS, favList.map((v) => [v.sc, letter(v)] as [number, string]), [0.9, 1.0, 1.1], (v) => String(resPct(v))));
 </script>
 
 <div class="cmp">
@@ -160,7 +161,7 @@
       xd={[115, 250]}
       yd={[0.86, 1.18]}
       h={320}
-      label="Map with two sets of voices: A to D at about {centre.f0.toFixed(0)} Hz with different resonance, E to H at about {centre.sc.toFixed(2)} with different pitch."
+      label="Map with two sets of voices: A to D at about {centre.f0.toFixed(0)} Hz with different resonance, E to H at about {resPct(centre.sc)} % with different pitch."
     />
     <ul class="legend xs">
       <li>
@@ -185,7 +186,7 @@
     </ul>
   </section>
   <div class="sets">
-    {#each [{ id: 'a', title: 'Same pitch', icon: Waves, vs: setA, ls: LA, sub: `About ${centre.f0.toFixed(0)} Hz`, vary: 'sc' as const, range: 'A to D' }, { id: 'b', title: 'Same resonance', icon: AudioLines, vs: setB, ls: LB, sub: `About ${centre.sc.toFixed(2)}`, vary: 'f0' as const, range: 'E to H' }] as s (s.id)}
+    {#each [{ id: 'a', title: 'Same pitch', icon: Waves, vs: setA, ls: LA, sub: `About ${centre.f0.toFixed(0)} Hz`, vary: 'sc' as const, range: 'A to D' }, { id: 'b', title: 'Same resonance', icon: AudioLines, vs: setB, ls: LB, sub: `About ${resPct(centre.sc)} %`, vary: 'f0' as const, range: 'E to H' }] as s (s.id)}
       <section class="card setcard" aria-labelledby="set-{s.id}">
         <div class="card-head">
           <span class="ico"><s.icon size={18} aria-hidden="true" /></span>
@@ -199,11 +200,11 @@
         <div class="list" role="list">
           {#each s.vs as v, i (v.clip)}
             <div class="vrow" role="listitem" data-testid="voice-{s.ls[i]}">
-              <ClipButton clip={v.clip} what="voice {s.ls[i]}, {v.f0.toFixed(0)} Hz, {v.sc.toFixed(2)}" />
+              <ClipButton clip={v.clip} what="voice {s.ls[i]}, {v.f0.toFixed(0)} Hz, {resPct(v.sc)} %" />
               <span class="lt" aria-hidden="true">{s.ls[i]}</span>
               <div style="min-width:0">
                 <div class="num" style="font-weight:600">
-                  {#if s.vary === 'sc'}<span class="muted" style="font-weight:400">{v.f0.toFixed(0)} Hz ·</span> {v.sc.toFixed(2)}{:else}{v.f0.toFixed(0)} Hz <span class="muted" style="font-weight:400">· {v.sc.toFixed(2)}</span>{/if}
+                  {#if s.vary === 'sc'}<span class="muted" style="font-weight:400">{v.f0.toFixed(0)} Hz ·</span> {resPct(v.sc)} %{:else}{v.f0.toFixed(0)} Hz <span class="muted" style="font-weight:400">· {resPct(v.sc)} %</span>{/if}
                 </div>
                 <div class="xs muted">{v.corpus}{v.dur ? ` · ${v.dur.toFixed(1)} s` : ''}</div>
               </div>
@@ -233,7 +234,7 @@
         <span class="ico"><Star size={18} aria-hidden="true" /></span>
         <h2 id="cf">From your favourites</h2>
       </div>
-      {#each [{ n: 'Pitch', s: sF, unit: ' Hz', b: favBandF, d: (v: number) => v.toFixed(0) }, { n: 'Resonance', s: sS, unit: '', b: favBandS, d: (v: number) => v.toFixed(2) }] as r (r.n)}
+      {#each [{ n: 'Pitch', s: sF, unit: ' Hz', b: favBandF, d: (v: number) => v.toFixed(0) }, { n: 'Resonance', s: sS, unit: ' %', b: favBandS, d: (v: number) => String(resPct(v)) }] as r (r.n)}
         <div class="dist" data-testid="fav-{r.n.toLowerCase()}">
           <span>{r.n}</span>
           <svg viewBox="0 0 {r.s.W} 44" aria-label="{r.n} of your favourite voices">

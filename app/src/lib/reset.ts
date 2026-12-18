@@ -5,6 +5,7 @@ import { THEME_KEY } from '../design/theme';
 import { MIC_KEY } from './micpref';
 import { GOAL_KEY } from './goal';
 import { STORAGE_SETTINGS_KEY } from './storageSettings';
+import { PERCEPTION_KEY } from './perceptionSetting';
 import { DRIVE_STATE_KEY } from './drive/state';
 import { listSessions } from './storage';
 
@@ -20,6 +21,7 @@ export const OWNED_STORAGE = {
     MIC_KEY,
     STORAGE_SETTINGS_KEY,
     DRIVE_STATE_KEY,
+    PERCEPTION_KEY,
   ],
   /// IndexedDB databases and the object stores in them.
   indexedDB: {
@@ -41,7 +43,7 @@ export async function ownedSummary(): Promise<{
   try {
     // The storage settings alone are not data to delete (they are removed with everything else, but never block "no data").
     for (const k of OWNED_STORAGE.localStorage)
-      if (k !== STORAGE_SETTINGS_KEY && k !== DRIVE_STATE_KEY && localStorage.getItem(k) !== null)
+      if (k !== STORAGE_SETTINGS_KEY && k !== DRIVE_STATE_KEY && k !== PERCEPTION_KEY && localStorage.getItem(k) !== null)
         localKeys.push(k);
   } catch {
     /* storage blocked: nothing to remove there */

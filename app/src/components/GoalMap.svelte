@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { resPct } from '../lib/resonance';
   // A small static map of the comparison voices (grey: no labels here) with your goal on it: the target area, where you
   // started, where you are (with the 95% range), favourite voices as stars, and lettered picks on the compare page.
   // Mockups: docs/design/mockups/goal-edit.html, goal-mix.html (freeMap). The full map is the Map page.
@@ -86,7 +87,7 @@
     {/each}
     {#each yt as t (t)}
       <line x1={P.l} x2={W - P.r} y1={ly(t)} y2={ly(t)} stroke="var(--grid)" />
-      <text x={P.l - 8} y={ly(t) + 4} text-anchor="end" class="tk">{t.toFixed(2)}</text>
+      <text x={P.l - 8} y={ly(t) + 4} text-anchor="end" class="tk">{resPct(t)}</text>
     {/each}
     {#if strips?.f0}
       <rect x={lx(strips.f0[0])} y={P.t} width={lx(strips.f0[1]) - lx(strips.f0[0])} height={h - P.t - P.b} fill="var(--surface-2)" stroke="var(--border-strong)" stroke-dasharray="3 3" />

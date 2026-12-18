@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { resPct, fmtRes } from '../lib/resonance';
   // The pitch x resonance plot: zoom and pan (d3-zoom), density regions at low zoom and dots above 2x, Delaunay picking with
   // an overlap chooser, you (diamond plus 95% region), your past sessions as a faded trail, keyboard and zoom controls.
   // Pure geometry lives in lib/mapgeom.ts; the filters give `mask`; selection is owned by the parent (`selected`).
@@ -269,7 +270,7 @@
   );
   /** The visible axis domain as printed text (also read by tests and screen readers). */
   const domainText = $derived(
-    `${fmt(dom.x[0])} to ${fmt(dom.x[1])} Hz, scale ${dom.y[1].toFixed(2)} to ${dom.y[0].toFixed(2)}`,
+    `${fmt(dom.x[0])} to ${fmt(dom.x[1])} Hz, resonance ${resPct(dom.y[1])} to ${resPct(dom.y[0])} %`,
   );
 
   const ell = $derived(
@@ -568,7 +569,7 @@
       color: g?.color ?? 'var(--ref-dot)',
       corpus: reference.corpus?.[i] ?? '',
       f0: reference.f0[i].toFixed(0),
-      scale: reference.scale[i].toFixed(2),
+      scale: String(resPct(reference.scale[i])),
       clip: reference.clip?.[i]
         ? d > 0
           ? `a ${d.toFixed(1)} s clip`
@@ -655,7 +656,7 @@
         class="tick"
         text-anchor="end"
         dominant-baseline="middle"
-        >{t.toFixed(2)}</text
+        >{resPct(t)}</text
       >
     {/each}
     {#each xTicks as t, ti (ti)}
@@ -683,7 +684,7 @@
       class="axis"
       text-anchor="middle"
     >
-      Resonance (scale)
+      Resonance (%)
     </text>
     {#if !preview}
       <!-- what the directions mean, not who is where -->
@@ -783,7 +784,7 @@
               href="#/session/{encodeURIComponent(p.id)}"
               class="pastlink"
               data-testid="past"
-              aria-label="Your session of {dayOf(p.date)}: {p.f0.toFixed(0)} Hz, scale {p.scale.toFixed(2)}. Open session"
+              aria-label="Your session of {dayOf(p.date)}: {p.f0.toFixed(0)} Hz, resonance {fmtRes(p.scale)}. Open session"
               onpointerenter={() => {
                 hoverPast = i;
                 hover = null;
@@ -951,7 +952,7 @@
     >
       <div><b>You</b></div>
       <div>
-        <b>{user.f0.toFixed(0)} Hz</b> · <b>{user.scale.toFixed(2)}</b>
+        <b>{user.f0.toFixed(0)} Hz</b> · <b>{fmtRes(user.scale)}</b>
       </div>
       <div class="xs muted">Click to select</div>
     </div>
@@ -983,7 +984,7 @@
         {/if}
       </div>
       <div>
-        <b>{p.f0.toFixed(0)} Hz</b> · <b>{p.scale.toFixed(2)}</b>
+        <b>{p.f0.toFixed(0)} Hz</b> · <b>{fmtRes(p.scale)}</b>
       </div>
       <div class="open">
         <ChevronRight size={14} aria-hidden="true" />Open session<kbd
@@ -1032,7 +1033,7 @@
               }
             />
           </svg>
-          {reference.f0[i].toFixed(0)} Hz, scale {reference.scale[i].toFixed(2)}
+          {reference.f0[i].toFixed(0)} Hz, resonance {fmtRes(reference.scale[i])}
           <span class="muted">{describe(i)}</span>
         </button>
       {/each}

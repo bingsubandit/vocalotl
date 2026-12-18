@@ -87,7 +87,7 @@ describe('Map v2 component', () => {
     await click(screen.getByTestId('plot'), sc.x(220), sc.y(1.15) + 5);
     const panel = screen.getByRole('complementary', { name: 'Selected voice' });
     expect(panel).toHaveTextContent('220 Hz');
-    expect(panel).toHaveTextContent('1.15');
+    expect(panel).toHaveTextContent('115');
     expect(panel).toHaveTextContent('Female voice');
     expect(panel).toHaveTextContent('LibriSpeech');
     expect(
@@ -96,7 +96,7 @@ describe('Map v2 component', () => {
     await click(screen.getByTestId('plot'), sc.x(200), sc.y(1.1));
     await fireEvent.click(
       within(panel).getByRole('button', {
-        name: 'Play voice: 200 Hz, scale 1.10',
+        name: 'Play voice: 200 Hz, resonance 110 %',
       }),
     );
     expect(toggle).toHaveBeenCalledWith('e');
@@ -117,7 +117,7 @@ describe('Map v2 component', () => {
     const plot = screen.getByTestId('plot');
     plot.focus();
     await fireEvent.keyDown(plot, { key: 'ArrowRight', shiftKey: true });
-    expect(screen.getByRole('status')).toHaveTextContent(/Hz, scale/);
+    expect(screen.getByRole('status')).toHaveTextContent(/Hz, resonance/);
     await fireEvent.keyDown(plot, { key: 'Enter' });
     expect(toggle).toHaveBeenCalledTimes(1);
     await fireEvent.keyDown(plot, { key: 'Escape' });

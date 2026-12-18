@@ -147,16 +147,16 @@ describe('VoiceMap', () => {
     const plot = screen.getByRole('application');
     await fireEvent.keyDown(plot, { key: 'Home' });
     expect(screen.getByRole('status')).toHaveTextContent(
-      'You: 150 Hz, scale 1.00',
+      'You: 150 Hz, resonance 100 %',
     );
     expect(screen.getByRole('status')).toHaveTextContent(
       '95% range 140 to 160',
     );
     expect(screen.getByRole('status')).toHaveTextContent(
-      '95% range 0.95 to 1.05',
+      '95% range 95 to 105',
     );
     await fireEvent.keyDown(plot, { key: 'ArrowRight', shiftKey: true });
-    expect(screen.getByRole('status')).toHaveTextContent(/Hz, scale/);
+    expect(screen.getByRole('status')).toHaveTextContent(/Hz, resonance/);
     expect(screen.getByRole('status')).toHaveTextContent(
       /(Fe)?[Mm]ale, (LibriSpeech|VCTK)/,
     );
