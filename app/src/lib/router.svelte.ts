@@ -1,12 +1,15 @@
 import { justSaved } from './sessionsStore.svelte';
 import { memoryAudio } from './storage';
-// Hash router: `#/` Home, `#/progress` Progress, `#/map` Map, `#/practice` (live pitch and guided drills), `#/practice/live` (live pitch), `#/practice/drill/<pitch|resonance|both>` (a guided drill; both are full-screen and belong to Practice in the navigation), `#/gallery` (component gallery, not in the navigation), `#/listen` (blinded listening audit, dev and test builds only like the gallery, not in the navigation), `#/settings`, `#/session/<id>` (the details page of one saved session, also the result right after a recording; not in the navigation). An unknown hash is Home. Static hosting needs no server rules.
+// Hash router: `#/` Home, `#/progress` Progress, `#/map` Map, `#/practice` (live pitch and guided drills), `#/practice/live` (live pitch), `#/practice/drill/<pitch|resonance|both>` (a guided drill; both are full-screen and belong to Practice in the navigation), `#/gallery` (component gallery, not in the navigation), `#/listen` (blinded listening audit, dev and test builds only like the gallery, not in the navigation), `#/goal` (choose a starting point), `#/goal/edit` (edit the goal; `?new=1` is step 2 of the first set-up), `#/goal/compare` (compare voices for the goal; belongs to Map), `#/settings`, `#/session/<id>` (the details page of one saved session, also the result right after a recording; not in the navigation). An unknown hash is Home. Static hosting needs no server rules.
 export type Route =
   | 'home'
   | 'progress'
   | 'map'
   | 'practice'
   | 'live'
+  | 'goal'
+  | 'goaledit'
+  | 'compare'
   | 'drill'
   | 'gallery'
   | 'settings'
@@ -72,6 +75,9 @@ export function parseHash(hash: string): Route {
   if (sessionIdOf(hash) !== null) return 'session';
   if (drillIdOf(hash) !== null) return 'drill';
   if (path === 'practice/live') return 'live';
+  if (path === 'goal') return 'goal';
+  if (path === 'goal/edit') return 'goaledit';
+  if (path === 'goal/compare') return 'compare';
   const id = ROUTES.find((r) => r.hash === `#/${path}`)?.id ?? 'home';
   // the component gallery and the listening audit are development tools: dev and test builds only, Home in the production build
   return (id === 'gallery' || id === 'listen') && !import.meta.env.DEV
@@ -109,3 +115,6 @@ export function startRouter(): () => void {
   window.addEventListener('hashchange', on);
   return () => window.removeEventListener('hashchange', on);
 }
+
+/// `#/goal/edit?new=1`: the details step of the first set-up (a step header with Back, not Cancel).
+export const goalNewOf = (hash: string): boolean => mapParam(hash, 'new') === '1';

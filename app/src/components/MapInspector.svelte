@@ -20,6 +20,9 @@
   import Swap from '@lucide/svelte/icons/arrow-left-right';
   import Locate from '@lucide/svelte/icons/locate-fixed';
   import ArrowUpRight from '@lucide/svelte/icons/arrow-up-right';
+  import Star from '@lucide/svelte/icons/star';
+  import CircleCheck from '@lucide/svelte/icons/circle-check';
+  import CircleAlert from '@lucide/svelte/icons/circle-alert';
 
   let {
     reference,
@@ -29,6 +32,10 @@
     sheet,
     onclose,
     onpick,
+    labels = true,
+    goal = null,
+    isFav = () => false,
+    onfav,
   }: {
     reference: Reference;
     user?: MapUser;
@@ -40,11 +47,18 @@
     onclose: () => void;
     /** Show a reference voice on the map (select it and centre it). */
     onpick: (i: number) => void;
+    /** Gender labels shown (off: "Comparison voice", a grey dot). */
+    labels?: boolean;
+    /** The goal's target bands. */
+    goal?: { f0: [number, number] | null; sc: [number, number] | null } | null;
+    isFav?: (clip: string) => boolean;
+    /** Star or unstar the voice; absent when there is no goal to hold favourites. */
+    onfav?: (clip: string) => void;
   } = $props();
 
   const i = $derived(selected?.kind === 'ref' ? selected.index : -1);
   const female = $derived(i >= 0 && reference.label[i] === 'F');
-  const group = $derived(female ? 'Female' : 'Male');
+  const group = $derived(!labels ? 'Comparison voice' : female ? 'Female' : 'Male');
   const dur = $derived(i >= 0 ? (reference.dur?.[i] ?? 0) : 0);
   const clip = $derived(i >= 0 ? (reference.clip?.[i] ?? '') : '');
   const source = $derived(
@@ -97,6 +111,42 @@
     );
     return near.map((n, k) => ({ j: n.index, ...r[k] }));
   });
+  // Your own 95% range turns each difference into a range: the voice against the two ends of your range.
+  const stRange = $derived(
+    user && i >= 0 && user.f0Ci
+      ? [
+          compareRatio(reference.f0[i] / user.f0Ci[1]).semitones,
+          compareRatio(reference.f0[i] / user.f0Ci[0]).semitones,
+        ]
+      : null,
+  );
+  const pctRange = $derived(
+    user && i >= 0
+      ? [
+          compareRatio(reference.scale[i] / user.ci[1]).percent,
+          compareRatio(reference.scale[i] / user.ci[0]).percent,
+        ]
+      : null,
+  );
+  // Where this voice sits against your target, one line per axis.
+  const inTarget = $derived.by(() => {
+    if (!goal || i < 0) return [];
+    const out: { ok: boolean; text: string }[] = [];
+    const chk = (name: string, v: number, b: [number, number] | null, d: number, u: string) => {
+      if (!b) return;
+      const t = `${b[0].toFixed(d)}–${b[1].toFixed(d)}${u}`;
+      out.push(
+        v < b[0]
+          ? { ok: false, text: `${name} below ${t}` }
+          : v > b[1]
+            ? { ok: false, text: `${name} above ${t}` }
+            : { ok: true, text: `${name} inside ${t}` },
+      );
+    };
+    chk('Pitch', reference.f0[i], goal.f0, 0, ' Hz');
+    chk('Resonance', reference.scale[i], goal.sc, 2, '');
+    return out;
+  });
   const fill = (v: number, full: number) =>
     `left:${v < 0 ? 50 - Math.min(48, (-v / full) * 48) : 50}%;width:${Math.min(48, (Math.abs(v) / full) * 48)}%`;
 
@@ -122,10 +172,23 @@
 {#snippet marker(isF: boolean, size = 14)}
   <svg width={size} height={size} viewBox="-8 -8 16 16" aria-hidden="true">
     <path
-      d={markerPath([[0, 0]], isF ? 'circle' : 'triangle', 5.5)}
-      fill={isF ? 'var(--female)' : 'var(--male)'}
+      d={markerPath([[0, 0]], !labels || isF ? 'circle' : 'triangle', 5.5)}
+      fill={!labels ? 'var(--text-muted)' : isF ? 'var(--female)' : 'var(--male)'}
     />
   </svg>
+{/snippet}
+{#snippet star()}
+  {#if onfav && clip}
+    <span class="favbtn" class:on={isFav(clip)}>
+      <IconButton
+        icon={Star}
+        label={isFav(clip) ? 'Remove from favourites' : 'Add to favourites'}
+        aria-pressed={isFav(clip)}
+        data-testid="inspector-fav"
+        onclick={() => onfav?.(clip)}
+      />
+    </span>
+  {/if}
 {/snippet}
 
 <aside
@@ -145,6 +208,7 @@
       <b class="name">{group} voice</b>
       <span class="xs muted">{source.replace('clip ', '')}</span>
       <span class="spacer"></span>
+      {@render star()}
       <IconButton icon={X} label="Close" onclick={onclose} />
     </div>
     <div class="row">
@@ -176,8 +240,9 @@
       {@render marker(female, 16)}
       <div class="grow">
         <h2>{group} voice</h2>
-        <div class="xs muted">{source}</div>
+        <div class="xs muted">{labels ? `${source} · self-reported` : source}</div>
       </div>
+      {@render star()}
       <IconButton icon={X} label="Close" onclick={onclose} />
     </div>
     <div class="row play">
@@ -216,6 +281,9 @@
           </div>
           <b class="num" data-testid="cmp-pitch">{sign(dSt, 1)} st</b>
         </div>
+        {#if stRange}
+          <div class="xs muted rng num">{sign(stRange[0], 1)} to {sign(stRange[1], 1)} st</div>
+        {/if}
         <div class="cmp">
           <span class="muted">Resonance</span>
           <div class="dbar" aria-hidden="true">
@@ -224,10 +292,27 @@
           </div>
           <b class="num" data-testid="cmp-res">{sign(dPct, 0)}%</b>
         </div>
+        {#if pctRange}
+          <div class="xs muted rng num">{sign(pctRange[0], 0)} to {sign(pctRange[1], 0)}%</div>
+        {/if}
         <p class="xs muted">{sentence}</p>
       </section>
     {:else}
       <p class="sm muted">Make a recording to compare this voice with yours.</p>
+    {/if}
+    {#if inTarget.length}
+      <section class="col" aria-label="Compared with your target" data-testid="vs-target">
+        <h3>Compared with your target</h3>
+        <ul class="tlist">
+          {#each inTarget as t (t.text)}
+            <li class="row sm">
+              <span class:ok={t.ok} class="mkc">
+                {#if t.ok}<CircleCheck size={16} aria-hidden="true" />{:else}<CircleAlert size={16} aria-hidden="true" />{/if}
+              </span>{t.text}
+            </li>
+          {/each}
+        </ul>
+      </section>
     {/if}
     {#if near.length}
       <section aria-label="Near this voice">
@@ -498,5 +583,33 @@
   }
   .empty {
     max-width: 24ch;
+  }
+  .rng {
+    margin: -4px 0 0 0;
+    text-align: right;
+  }
+  .tlist {
+    list-style: none;
+    margin: var(--sp-2) 0 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-1);
+  }
+  .mkc {
+    color: var(--text-muted);
+    display: inline-flex;
+  }
+  .mkc.ok {
+    color: var(--ok);
+  }
+  .favbtn :global(.iconbtn) {
+    color: var(--text-muted);
+  }
+  .favbtn.on :global(.iconbtn) {
+    color: var(--accent-link, var(--accent));
+  }
+  .favbtn.on :global(svg) {
+    fill: currentColor;
   }
 </style>

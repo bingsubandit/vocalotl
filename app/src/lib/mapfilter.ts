@@ -9,6 +9,8 @@ export interface Filters {
   vctk: boolean;
   /** Only voices that have a clip. */
   clipOnly: boolean;
+  /** Only your favourite voices (the goal's list). */
+  favOnly: boolean;
 }
 export const ALL_ON: Filters = {
   female: true,
@@ -16,6 +18,7 @@ export const ALL_ON: Filters = {
   librispeech: true,
   vctk: true,
   clipOnly: false,
+  favOnly: false,
 };
 
 const groupOk = (ref: Reference, i: number, f: Filters) =>
@@ -29,11 +32,23 @@ const dataOk = (ref: Reference, i: number, f: Filters) => {
 const clipOk = (ref: Reference, i: number, f: Filters) =>
   !f.clipOnly || !!ref.clip?.[i];
 
-/// True for every speaker that passes all three chip groups.
-export function visibleMask(ref: Reference, f: Filters): boolean[] {
+const favOk = (ref: Reference, i: number, f: Filters, favs: ReadonlySet<string>) =>
+  !f.favOnly || favs.has(ref.clip?.[i] ?? '\0');
+
+/// True for every speaker that passes all the chip groups. `favs`: clip names of the favourite voices.
+export function visibleMask(
+  ref: Reference,
+  f: Filters,
+  favs: ReadonlySet<string> = new Set(),
+): boolean[] {
   const m: boolean[] = [];
   for (let i = 0; i < ref.n; i++)
-    m.push(groupOk(ref, i, f) && dataOk(ref, i, f) && clipOk(ref, i, f));
+    m.push(
+      groupOk(ref, i, f) &&
+        dataOk(ref, i, f) &&
+        clipOk(ref, i, f) &&
+        favOk(ref, i, f, favs),
+    );
   return m;
 }
 

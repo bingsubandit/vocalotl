@@ -59,6 +59,13 @@
     describe: (i: number) => string;
     /** Preview only: a short pill below and right of your point (a session's date). */
     youLabel?: string;
+    /** Gender labels (the corpus's self-reported labels) drawn as colours and shapes; off: every voice is one grey dot. */
+    labels?: boolean;
+    /** The goal's target area (a null axis: the whole axis) and where you started; both optional. */
+    goal?: { f0: [number, number] | null; sc: [number, number] | null } | null;
+    start?: { f0: number; scale: number } | null;
+    /** Favourite voices (table indices), drawn as stars above everything else. */
+    favs?: number[];
   };
   let {
     reference,
@@ -75,6 +82,10 @@
     zoomed = $bindable(false),
     youLabel,
     describe,
+    labels = true,
+    goal = null,
+    start = null,
+    favs = [],
   }: Props = $props();
 
   const uid = $props.id();
@@ -92,6 +103,18 @@
       color: 'var(--male)',
     },
   ];
+  // Label-free: one neutral group. `*` matches every voice.
+  const NEUTRAL = {
+    label: '*',
+    name: 'Comparison voice',
+    shape: 'circle' as const,
+    color: 'var(--text-muted)',
+  };
+  const groups = $derived(labels ? GROUPS : [NEUTRAL]);
+  const inGroup = (g: { label: string }, i: number) =>
+    g.label === '*' || reference.label[i] === g.label;
+  const STAR =
+    'M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z';
   const MAX_K = 12;
 
   let wrap: HTMLDivElement | undefined = $state();
@@ -161,11 +184,11 @@
 
   // density regions (50% and 90%) of each group, in base px; drawn scaled by the zoom
   const regions = $derived(
-    GROUPS.map((g) => ({
+    groups.map((g) => ({
       ...g,
       paths: densityRegions(
         ids
-          .filter((i) => reference.label[i] === g.label)
+          .filter((i) => inGroup(g, i))
           .map((i) => [bx[i], by[i]] as [number, number]),
         W,
         H,
@@ -182,7 +205,7 @@
   const dotR = $derived(2 + 2.4 * fullDots);
 
   const groupIds = $derived(
-    GROUPS.map((g) => ids.filter((i) => reference.label[i] === g.label)),
+    groups.map((g) => ids.filter((i) => inGroup(g, i))),
   );
   // One path per group, built in zoomed units (k * base) and moved by the group's translate while panning, so a pan does
   // not rebuild the strings: they are rebuilt when k changes or the pan leaves the current window (WIN px cells; the
@@ -200,7 +223,7 @@
     const y1 = H - box.b + 6 - wy * WIN;
     const BX = bx;
     const BY = by;
-    return GROUPS.map((g, gi) => {
+    return groups.map((g, gi) => {
       let d = '';
       for (const i of groupIds[gi]) {
         const x = vk * BX[i];
@@ -517,7 +540,7 @@
       const [x, y] = toScreen(view, you.x, you.y);
       return { x, y, shape: 'you' as const, color: 'var(--text)' };
     }
-    const g = GROUPS.find((q) => q.label === reference.label[h.index]);
+    const g = groups.find((q) => inGroup(q, h.index));
     const [x, y] = toScreen(view, bx[h.index], by[h.index]);
     return {
       x,
@@ -537,7 +560,7 @@
   const hoverRef = $derived.by(() => {
     if (!hover || hover.kind !== 'ref') return null;
     const i = hover.index;
-    const g = GROUPS.find((q) => q.label === reference.label[i]);
+    const g = groups.find((q) => inGroup(q, i));
     const d = reference.dur?.[i] ?? 0;
     return {
       group: g?.name ?? '',
@@ -660,8 +683,15 @@
       class="axis"
       text-anchor="middle"
     >
-      Resonance scale
+      Resonance (scale)
     </text>
+    {#if !preview}
+      <!-- what the directions mean, not who is where -->
+      <text x={box.l} y={H - 6} class="axis dir">← lower</text>
+      <text x={W - box.r} y={H - 6} class="axis dir" text-anchor="end">higher →</text>
+      <text x={box.l + 6} y={box.t + 14} class="axis dir halo">↑ brighter</text>
+      <text x={box.l + 6} y={H - box.b - 8} class="axis dir halo">↓ darker</text>
+    {/if}
     <g clip-path="url(#clip-{uid})">
       <g
         transform="translate({view.x} {view.y}) scale({k})"
@@ -688,6 +718,27 @@
           />
         {/each}
       </g>
+      {#if goal && (goal.f0 || goal.sc) && !preview}
+        {@const gx0 = goal.f0 ? base.x(goal.f0[0]) : box.l}
+        {@const gx1 = goal.f0 ? base.x(goal.f0[1]) : W - box.r}
+        {@const gy0 = goal.sc ? base.y(goal.sc[1]) : box.t}
+        {@const gy1 = goal.sc ? base.y(goal.sc[0]) : H - box.b}
+        <g
+          transform="translate({view.x} {view.y}) scale({k})"
+          aria-hidden="true"
+        >
+          <rect
+            x={gx0}
+            y={gy0}
+            width={Math.max(1, gx1 - gx0)}
+            height={Math.max(1, gy1 - gy0)}
+            rx={8 / k}
+            class="gtarget"
+            vector-effect="non-scaling-stroke"
+            data-testid="map-target"
+          />
+        </g>
+      {/if}
       {#if user && you}
         <g
           transform="translate({view.x} {view.y}) scale({k})"
@@ -769,6 +820,13 @@
           {/if}
         {/each}
       {/if}
+      {#if start && !preview && Number.isFinite(start.f0) && Number.isFinite(start.scale)}
+        {@const [sx, sy] = toScreen(view, base.x(start.f0), base.y(start.scale))}
+        <g aria-hidden="true" data-testid="map-start">
+          <path d="M{sx} {sy - 7}l7 7l-7 7l-7 -7z" class="startmark" />
+          <text x={sx - 12} y={sy + 4} text-anchor="end" class="startlab">Start</text>
+        </g>
+      {/if}
       {#if user && you}
         {@const [ux, uy] = toScreen(view, you.x, you.y)}
 
@@ -840,6 +898,13 @@
           </g>
         </g>
       {/if}
+      <!-- favourites are drawn last, so a selected voice or you never hides a star -->
+      {#each favs as fi (fi)}
+        {@const [fx, fy] = toScreen(view, bx[fi], by[fi])}
+        <g transform="translate({fx - 8} {fy - 8}) scale(.6667)" aria-hidden="true" data-testid="map-fav">
+          <path d={STAR} class="favstar" />
+        </g>
+      {/each}
     </g>
   </svg>
 
@@ -954,12 +1019,16 @@
               d={
                 markerPath(
                   [[0, 0]],
-                  reference.label[i] === 'F' ? 'circle' : 'triangle',
+                  !labels || reference.label[i] === 'F' ? 'circle' : 'triangle',
                   5,
                 )
               }
               fill={
-                reference.label[i] === 'F' ? 'var(--female)' : 'var(--male)'
+                !labels
+                  ? 'var(--text-muted)'
+                  : reference.label[i] === 'F'
+                    ? 'var(--female)'
+                    : 'var(--male)'
               }
             />
           </svg>
@@ -1204,5 +1273,41 @@
   }
   .muted {
     color: var(--text-muted);
+  }
+  .gtarget {
+    fill: var(--accent-soft);
+    fill-opacity: 0.55;
+    stroke: var(--accent-data);
+    stroke-width: 2;
+    stroke-dasharray: 6 4;
+  }
+  .startmark {
+    fill: var(--surface);
+    stroke: var(--you);
+    stroke-width: 2;
+  }
+  .startlab {
+    font-size: 12px;
+    font-weight: 600;
+    fill: var(--text);
+    paint-order: stroke;
+    stroke: var(--surface);
+    stroke-width: 4px;
+    stroke-linejoin: round;
+  }
+  .favstar {
+    fill: var(--accent-data);
+    stroke: var(--surface);
+    stroke-width: 2.5;
+  }
+  .dir {
+    fill: var(--text);
+    font-weight: 600;
+  }
+  .halo {
+    paint-order: stroke;
+    stroke: var(--surface);
+    stroke-width: 4px;
+    stroke-linejoin: round;
   }
 </style>

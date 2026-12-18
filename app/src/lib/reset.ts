@@ -3,7 +3,7 @@
 // (reset.test.ts fails if the app code uses a vocalotl-* name that is not listed).
 import { THEME_KEY } from '../design/theme';
 import { MIC_KEY } from './micpref';
-import { TARGETS_KEY } from './progress';
+import { GOAL_KEY } from './goal';
 import { STORAGE_SETTINGS_KEY } from './storageSettings';
 import { DRIVE_STATE_KEY } from './drive/state';
 import { listSessions } from './storage';
@@ -12,10 +12,10 @@ import { listSessions } from './storage';
 export const LISTEN_DB = 'vocalotl-listening';
 
 export const OWNED_STORAGE = {
-  /// localStorage keys: pitch and resonance targets, theme, chosen microphone id, storage settings, Drive sync state
+  /// localStorage keys: the goal (what to work on), theme, chosen microphone id, storage settings, Drive sync state
   /// (no token: that lives in memory only).
   localStorage: [
-    TARGETS_KEY,
+    GOAL_KEY,
     THEME_KEY,
     MIC_KEY,
     STORAGE_SETTINGS_KEY,

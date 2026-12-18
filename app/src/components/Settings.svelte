@@ -62,6 +62,7 @@
   import { formatBytes } from '../lib/pcm';
   import { deleteAllVocalotlData, ownedSummary } from '../lib/reset';
   import { bumpSessions, sessionsRev } from '../lib/sessionsStore.svelte';
+  import { importGoal } from '../lib/goalStore.svelte';
   import {
     deleteAllAudio,
     importSessions,
@@ -152,8 +153,10 @@
         sessions: items,
         recordings,
         recordingOnly,
+        goal,
       } = parseExportFull(await f.text());
       const n = await importSessions(items, recordings, recordingOnly);
+      importGoal(goal);
       onMessage(
         `Imported ${n} new ${n === 1 ? 'session' : 'sessions'}${recordings.length ? ' with recordings' : ''}.`,
       );

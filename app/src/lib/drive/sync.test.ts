@@ -23,6 +23,8 @@ import {
   saveSession,
 } from '../storage';
 import { mkSession } from '../testkit';
+import { loadGoal, newGoal, saveGoal, setAim } from '../goal';
+import { goalState, reloadGoal } from '../goalStore.svelte';
 
 const enc = new TextEncoder();
 const dec = new TextDecoder();
@@ -495,5 +497,93 @@ describe('pending count', () => {
     expect(await pendingCount(true)).toBe(1);
     await syncNow();
     expect(await pendingCount(true)).toBe(0);
+  });
+});
+
+describe('the goal', () => {
+  const put = (goal = setAim(newGoal('custom'), 'f0', 'raise')) => {
+    saveGoal(goal);
+    reloadGoal();
+    return goal;
+  };
+  const files = () => [...g.drive('A').files.values()].filter((f) => f.appProperties?.kind === 'goal');
+
+  it('goes to Drive with the first sync, and a second device gets it', async () => {
+    const goal = put();
+    await syncNow({ interactive: true });
+    expect(files()).toHaveLength(1);
+    expect(dec.decode(files()[0].bytes)).toContain(goal.id);
+    // device 2: nothing here yet
+    localStorage.removeItem('vocalotl-goal');
+    reloadGoal();
+    clearDriveState();
+    dropToken();
+    await signIn();
+    expect(await syncNow()).toBe('done');
+    expect(loadGoal()?.id).toBe(goal.id);
+    expect(goalState.goal?.id).toBe(goal.id);
+  });
+
+  it('an edit here is pushed as a new revision', async () => {
+    put();
+    await syncNow({ interactive: true });
+    const rev = Number(files()[0].appProperties?.rev);
+    put(setAim(loadGoal()!, 'sc', 'lower'));
+    expect(await pendingCount(true)).toBeGreaterThan(0);
+    await syncNow();
+    expect(Number(files()[0].appProperties?.rev)).toBeGreaterThan(rev);
+    expect(await pendingCount(true)).toBe(0);
+  });
+
+  it('removing the goal leaves a delete marker, and the other device drops it', async () => {
+    put();
+    await syncNow({ interactive: true });
+    saveGoal(null);
+    reloadGoal();
+    await syncNow();
+    expect(files()[0].appProperties?.deleted).toBe('1');
+    expect(loadDriveState().items['goal/goal']).toBeUndefined();
+  });
+
+  it('a newer goal on Drive replaces an unchanged one here', async () => {
+    const mine = put();
+    await syncNow({ interactive: true });
+    const theirs = { ...mine, name: 'From elsewhere', updatedAt: mine.updatedAt + 5000 };
+    const f = files()[0];
+    f.bytes = enc.encode(JSON.stringify(theirs));
+    f.appProperties = { ...f.appProperties, rev: String(Number(f.appProperties?.rev) + 1) };
+    await syncNow();
+    expect(loadGoal()?.name).toBe('From elsewhere');
+  });
+
+  it('when both changed, the newer goal wins and the conflict is counted', async () => {
+    const mine = put();
+    await syncNow({ interactive: true });
+    const older = { ...mine, name: 'Older there', updatedAt: mine.updatedAt - 10_000 };
+    const f = files()[0];
+    f.bytes = enc.encode(JSON.stringify(older));
+    f.appProperties = { ...f.appProperties, rev: String(Number(f.appProperties?.rev) + 1) };
+    put({ ...mine, name: 'Newer here', updatedAt: mine.updatedAt + 1000 });
+    await syncNow();
+    expect(dec.decode(files()[0].bytes)).toContain('Newer here');
+    expect(loadGoal()?.name).toBe('Newer here');
+    expect(loadDriveState().lastConflicts).toBe(1);
+  });
+
+  it('an unreadable goal on Drive never replaces the one here', async () => {
+    const mine = put();
+    await syncNow({ interactive: true });
+    const f = files()[0];
+    f.bytes = enc.encode('not json');
+    f.appProperties = { ...f.appProperties, rev: String(Number(f.appProperties?.rev) + 1) };
+    put({ ...mine, name: 'Edited', updatedAt: mine.updatedAt + 1 });
+    await syncNow();
+    expect(loadGoal()?.name).toBe('Edited');
+  });
+
+  it('is not listed among the items you can view or delete one by one', async () => {
+    put();
+    await syncNow({ interactive: true });
+    expect((await driveDestination.list()).some((x) => x.id.includes('goal'))).toBe(false);
   });
 });

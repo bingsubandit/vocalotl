@@ -122,14 +122,19 @@ test('progress charts: points, target band, trend, tooltip, keyboard', async ({ 
     '6 sessions on 6 days',
   );
 
-  // target: none at first; set it with the dialog; it persists over a reload
+  // target: none at first; set it in the goal editor; it persists over a reload
   await expect(page.getByTestId('target-scale')).toHaveCount(0);
   await page.getByTestId('set-target').click();
-  await page.getByTestId('t-scale-lo').fill('1.1');
-  await page.getByTestId('t-scale-hi').fill('1.25');
-  await page.getByTestId('t-pitch-lo').fill('180');
-  await page.getByTestId('t-pitch-hi').fill('220');
-  await page.getByTestId('t-save').click();
+  await page.getByTestId('start-custom').click();
+  await page.getByTestId('goal-continue').click();
+  await page.getByTestId('aim-sc-target').click();
+  await page.getByTestId('num-sc-lo').fill('1.1');
+  await page.getByTestId('num-sc-hi').fill('1.25');
+  await page.getByTestId('aim-f0-target').click();
+  await page.getByTestId('num-f0-lo').fill('180');
+  await page.getByTestId('num-f0-hi').fill('220');
+  await page.getByTestId('goal-save').click();
+  await page.goto('./#/progress');
   await expect(page.getByTestId('target-scale')).toBeVisible();
   await expect(page.getByTestId('target-pitch')).toBeVisible();
   await page.reload();

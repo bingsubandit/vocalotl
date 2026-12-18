@@ -15,7 +15,8 @@
   import { dropWorker, LiveSession, warmUp } from '../lib/liveclient';
   import { HOP_S, reading } from '../lib/livepitch';
   import { complete, type Range } from '../lib/practice';
-  import { loadTargets } from '../lib/progress';
+  import { liveRange, startAndLatest } from '../lib/goal';
+  import { goalState } from '../lib/goalStore.svelte';
   import { listSessions } from '../lib/storage';
   import { media } from '../lib/media.svelte';
 
@@ -33,14 +34,21 @@
 
   onMount(() => {
     warmUp();
-    // The start of the range: your target from Progress if you set one, else Explore. The last check-in only suggests a number.
-    const t = loadTargets().pitch;
+    // The start of the range: the pitch part of your goal if it has one (a target, or Raise, Lower, Keep from your start session),
+    // else Explore. The last check-in only suggests a number.
+    const g = goalState.goal;
+    const t = liveRange(g, null);
     if (t) {
-      range = { aim: 'keep', lo: t[0], hi: t[1] };
+      range = t;
       fromTarget = true;
     }
     void listSessions().then(
       (all) => {
+        const r = liveRange(g, startAndLatest(g, all).base);
+        if (r && !fromTarget) {
+          range = r;
+          fromTarget = true;
+        }
         const last = all[0];
         const f = last?.result?.cues.f0MedianHz;
         if (f && Number.isFinite(f)) seed = Math.round(f);

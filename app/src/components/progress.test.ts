@@ -1,7 +1,8 @@
 import { fireEvent, render, screen, within } from '@testing-library/svelte';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { LocalPlayer } from '../lib/localplayer.svelte';
-import { TARGETS_KEY } from '../lib/progress';
+import { newGoal, setAim, withBand } from '../lib/goal';
+import { setGoal } from '../lib/goalStore.svelte';
 import {
   deleteAllAudio,
   deleteSession,
@@ -19,6 +20,7 @@ async function clean() {
   await deleteAllAudio();
   for (const s of await listSessions()) await deleteSession(s.id);
   localStorage.clear();
+  setGoal(null);
 }
 const weeks = (n: number) =>
   new Date(Date.now() - n * 7 * 86_400_000).toISOString();
@@ -60,10 +62,7 @@ describe('Progress page', () => {
       },
     ].entries())
       await saveSession(mkSession('s' + i, weeks(4 - i), o));
-    localStorage.setItem(
-      TARGETS_KEY,
-      JSON.stringify({ pitch: null, scale: [1.1, 1.3] }),
-    );
+    setGoal(withBand(setAim(newGoal('custom'), 'sc', 'target'), 'sc', 1.1, 1.3));
     render(Progress, { onopen: vi.fn() });
     await screen.findByTestId('charts');
     expect(screen.getAllByTestId('pt-pitch')).toHaveLength(4);
@@ -164,30 +163,12 @@ describe('Progress page', () => {
     expect(onopen.mock.calls[0][0].id).toBe('b');
   });
 
-  it('target editor: saves a target, rejects a reversed one with a sentence, clears', async () => {
+  it('the Goal button opens the goal page: the edit page when a goal is set, the start page when not', async () => {
     await saveSession(mkSession('a', weeks(3)));
     await saveSession(mkSession('b', weeks(1)));
     render(Progress, { onopen: vi.fn() });
-    await fireEvent.click(await screen.findByTestId('set-target'));
-    const lo = await screen.findByTestId('t-scale-lo');
-    await fireEvent.input(lo, { target: { value: '1.3' } });
-    await fireEvent.input(screen.getByTestId('t-scale-hi'), {
-      target: { value: '1.1' },
-    });
-    await fireEvent.click(screen.getByTestId('t-save'));
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'lower number must be below',
-    );
-    await fireEvent.input(lo, { target: { value: '1.1' } });
-    await fireEvent.input(screen.getByTestId('t-scale-hi'), {
-      target: { value: '1.3' },
-    });
-    await fireEvent.click(screen.getByTestId('t-save'));
-    await screen.findByTestId('target-scale');
-    expect(JSON.parse(localStorage.getItem(TARGETS_KEY)!)).toEqual({
-      pitch: null,
-      scale: [1.1, 1.3],
-    });
+    const link = await screen.findByTestId('set-target');
+    expect(link).toHaveAttribute('href', '#/goal');
   });
 
   it('rows are links to the session; the menu holds the size and deletes only after a confirm', async () => {

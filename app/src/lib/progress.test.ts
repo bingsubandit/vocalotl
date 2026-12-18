@@ -2,19 +2,14 @@ import { describe, expect, it } from 'vitest';
 import {
   baselineF0,
   calendar,
-  parseBand,
   semitones,
   series,
   timeDomain,
-  TARGETS_KEY,
-  loadTargets,
-  saveTargets,
   trends,
   summaryCards,
   inRange,
   hzTicks,
   timeAxis,
-  validBand,
   yScale,
 } from './progress';
 import { mkSession } from './testkit';
@@ -111,38 +106,6 @@ describe('trend sentence', () => {
     )!;
     expect(t.dir).toBe('up');
     expect(Math.round(t.change.rel * 100)).toBe(20);
-  });
-});
-
-describe('targets', () => {
-  it('validates bands', () => {
-    expect(validBand([150, 200])).toBe(true);
-    expect(validBand([200, 150])).toBe(false);
-    expect(validBand([0, 5])).toBe(false);
-    expect(validBand(null)).toBe(false);
-  });
-  it('parses the dialog fields with plain error sentences', () => {
-    expect(parseBand('', '', 'Pitch')).toEqual({ band: null });
-    expect(parseBand('150', '200,5', 'Pitch').band).toEqual([150, 200.5]);
-    expect(parseBand('150', '', 'Pitch').error).toMatch(/enter both numbers/);
-    expect(parseBand('210', '200', 'Pitch').error).toMatch(
-      /lower number must be below/,
-    );
-    expect(parseBand('a', '2', 'Resonance').error).toMatch(/^Resonance:/);
-  });
-  it('round-trips through storage and ignores damaged values', () => {
-    const mem = new Map<string, string>();
-    const store = {
-      getItem: (k: string) => mem.get(k) ?? null,
-      setItem: (k: string, v: string) => void mem.set(k, v),
-    };
-    expect(loadTargets(store)).toEqual({ pitch: null, scale: null });
-    saveTargets({ pitch: [160, 220], scale: null }, store);
-    expect(loadTargets(store)).toEqual({ pitch: [160, 220], scale: null });
-    mem.set(TARGETS_KEY, '{"pitch":[5,1],"scale":"x"}');
-    expect(loadTargets(store)).toEqual({ pitch: null, scale: null });
-    mem.set(TARGETS_KEY, 'not json');
-    expect(loadTargets(store)).toEqual({ pitch: null, scale: null });
   });
 });
 

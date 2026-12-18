@@ -4,7 +4,6 @@
   // the static embed (click opens #/map).
   import { onMount, tick } from 'svelte';
   import {
-    summarize,
     type Hit,
     type MapPast,
     type MapUser,
@@ -17,15 +16,19 @@
   } from '../lib/mapfilter';
   import type { Reference } from '../lib/reference';
   import { media } from '../lib/media.svelte';
-  import Dialog from '../design/Dialog.svelte';
   import IconButton from '../design/IconButton.svelte';
   import Segmented from '../design/Segmented.svelte';
   import MapPlot from './MapPlot.svelte';
   import MapFilters from './MapFilters.svelte';
   import MapInspector from './MapInspector.svelte';
   import MapOverview from './MapOverview.svelte';
+  import MapList from './MapList.svelte';
+  import { goalState, setGoal } from '../lib/goalStore.svelte';
+  import { targetBand, toggleFav } from '../lib/goal';
+  import Star from '@lucide/svelte/icons/star';
+  import Tag from '@lucide/svelte/icons/tag';
   import MapIcon from '@lucide/svelte/icons/map';
-  import Table2 from '@lucide/svelte/icons/table-2';
+  import ListIcon from '@lucide/svelte/icons/list';
   import ZoomIn from '@lucide/svelte/icons/zoom-in';
   import Plus from '@lucide/svelte/icons/plus';
   import Minus from '@lucide/svelte/icons/minus';
@@ -41,6 +44,7 @@
     youLabel,
     hasAudio = false,
     focusVoice = null,
+    start = null,
   }: {
     reference: Reference;
     user?: MapUser;
@@ -56,6 +60,8 @@
     hasAudio?: boolean;
     /** Clip name of a reference voice to select and centre on arrival (`#/map?voice=<clip>`). */
     focusVoice?: string | null;
+    /** Where you started (the goal's start session). */
+    start?: { f0: number; scale: number } | null;
   } = $props();
   // The table arrives as deep reactive state from the app; the map reads it thousands of times per frame, so it works on a
   // plain copy.
@@ -73,7 +79,7 @@
   );
   const VIEWS = [
     { id: 'plot', label: 'Map', icon: MapIcon },
-    { id: 'table', label: 'Table', icon: Table2 },
+    { id: 'list', label: 'List', icon: ListIcon },
   ];
   const GROUPS = [
     { label: 'F', name: 'Female' },
@@ -81,14 +87,27 @@
   ];
 
   let filters = $state<Filters>({ ...ALL_ON });
-  const mask = $derived(visibleMask(reference, filters));
-  const counts = $derived(chipCounts(reference, filters));
-  const summaries = $derived(
-    GROUPS.map((g) => summarize(reference, g.label, mask)),
+  // Gender labels are on unless switched off; the label-free view draws every voice as one grey dot.
+  let labels = $state(true);
+  let showTarget = $state(true);
+  const goal = $derived(goalState.goal);
+  const favClips = $derived(new Set(goal?.favs ?? []));
+  const favIdx = $derived(
+    (goal?.favs ?? [])
+      .map((c) => reference.clip?.indexOf(c) ?? -1)
+      .filter((i) => i >= 0),
   );
+  const tf = $derived(targetBand(goal, 'f0'));
+  const ts = $derived(targetBand(goal, 'sc'));
+  const hasTarget = $derived(!!tf || !!ts);
+  const mask = $derived(visibleMask(reference, filters, favClips));
+  const counts = $derived(chipCounts(reference, filters));
+  const toggleStar = (clip: string) => {
+    if (goal && clip) setGoal(toggleFav(goal, clip));
+  };
 
   let selected = $state<Hit | null>(null);
-  let view = $state<'plot' | 'table'>('plot');
+  let view = $state<'plot' | 'list'>('plot');
   let plot: MapPlot | undefined = $state();
   let zoomK = $state(1);
   let inView = $state(0);
@@ -96,8 +115,10 @@
   let viewport = $state({ x0: 0, y0: 0, x1: 1, y1: 1 });
 
   const GROUP_NAME = (i: number) =>
-    GROUPS.find((g) => g.label === reference.label[i])?.name ??
-    'Comparison voice';
+    labels
+      ? (GROUPS.find((g) => g.label === reference.label[i])?.name ??
+        'Comparison voice')
+      : 'Comparison voice';
   // "Female, LibriSpeech": the corpus part is left out (with its comma) when the table has none.
   const describeVoice = (i: number) =>
     [GROUP_NAME(i), reference.corpus?.[i]].filter(Boolean).join(', ');
@@ -169,7 +190,20 @@
         Make a recording to see where you are on the map.
       </p>
     {/if}
-    <MapFilters bind:filters {counts} />
+    <MapFilters
+      bind:filters
+      {counts}
+      bind:labels
+      bind:showTarget
+      {hasTarget}
+      favCount={goal ? favIdx.length : null}
+    />
+    {#if labels}
+      <p class="src xs muted" role="note" data-testid="labels-note">
+        <Tag size={14} aria-hidden="true" />Self-reported in the datasets. Not
+        used for your goal.
+      </p>
+    {/if}
     <p class="sr-only" aria-live="polite" data-testid="shown">
       Showing {counts.shown} of {counts.total} voices
     </p>
@@ -237,6 +271,10 @@
           {selected}
           onselect={(h) => (selected = h)}
           describe={describeVoice}
+          {labels}
+          goal={showTarget && hasTarget ? { f0: tf, sc: ts } : null}
+          {start}
+          favs={favIdx.filter((i) => mask[i])}
           bind:zoomK
           bind:inView
           bind:viewport
@@ -244,12 +282,37 @@
         />
       </section>
       <ul class="legend" aria-label="Legend">
-        <li><span class="mk f"></span>Female</li>
-        <li><span class="mk m"></span>Male</li>
+        {#if labels}
+          <li><span class="mk f"></span>Female (self-reported)</li>
+          <li><span class="mk m"></span>Male (self-reported)</li>
+        {:else}
+          <li>
+            <svg width="10" height="10" aria-hidden="true"
+              ><circle cx="5" cy="5" r="4" fill="var(--text-muted)" fill-opacity=".55" /></svg
+            >Comparison voice
+          </li>
+        {/if}
         {#if user}
           <li>
             <span class="mk you"></span>&nbsp;You (dashed line: 95% range)
           </li>
+        {/if}
+        {#if start}
+          <li>
+            <svg width="12" height="12" aria-hidden="true"
+              ><path d="M6 1L11 6L6 11L1 6Z" fill="none" stroke="currentColor" stroke-width="1.5" /></svg
+            >Start
+          </li>
+        {/if}
+        {#if hasTarget && showTarget}
+          <li>
+            <svg width="16" height="12" aria-hidden="true"
+              ><rect x="1" y="1" width="14" height="10" rx="2" fill="none" stroke="var(--accent-data)" stroke-width="1.5" stroke-dasharray="3 2" /></svg
+            >Your target
+          </li>
+        {/if}
+        {#if favIdx.length}
+          <li><Star size={14} aria-hidden="true" />Favourite</li>
         {/if}
         {#if trail.some((p) => p.id)}
           <li>
@@ -263,77 +326,21 @@
             >Earlier sessions, click to open
           </li>
         {/if}
-        <li class="about">
-          <Dialog
-            title="About the Female and Male labels"
-            trigger="About the labels"
-          >
-            <p>
-              Female and Male are the labels used by the two public voice
-              collections (LibriSpeech and VCTK). A person may describe
-              themselves differently.
-            </p>
-          </Dialog>
-        </li>
       </ul>
     {:else}
-      <table class="data">
-        <caption class="sr-only">
-          Voices on the map, with you included
-        </caption>
-        <thead>
-          <tr>
-            <th scope="col">Group</th>
-            <th scope="col">n</th>
-            <th scope="col">
-              Pitch in Hz: middle value (range of the middle 80%)
-            </th>
-            <th scope="col">
-              Resonance: middle value (range of the middle 80%)
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {#each summaries as g (g.label)}
-            <tr data-group={g.label}>
-              <th scope="row">
-                {GROUPS.find((x) => x.label === g.label)?.name}
-              </th>
-              <td data-testid="n-{g.label}">{g.n}</td>
-              {#if g.n}
-                <td>
-                  {g.f0Median.toFixed(0)} ({g.f0Lo.toFixed(0)} to
-                  {g.f0Hi.toFixed(0)})
-                </td>
-                <td>
-                  {g.scaleMedian.toFixed(2)} ({g.scaleLo.toFixed(2)} to
-                  {g.scaleHi.toFixed(2)})
-                </td>
-              {:else}
-                <td colspan="2" class="muted">No voices match these filters</td>
-              {/if}
-            </tr>
-          {/each}
-          {#if user}
-            <tr>
-              <th scope="row">You (95% range)</th>
-              <td>1</td>
-              <td>{user.f0.toFixed(0)}{fmtCi(user.f0Ci, 0)}</td>
-              <td>{user.scale.toFixed(2)}{fmtCi(user.ci, 2)}</td>
-            </tr>
-            {#each trail as p, i (i)}
-              <tr class="muted">
-                <th scope="row">
-                  Earlier session{p.date ? `, ${p.date.slice(0, 10)}` : ''}
-                </th>
-                <td>1</td>
-                <td>{p.f0.toFixed(0)}</td>
-                <td>{p.scale.toFixed(2)}</td>
-              </tr>
-            {/each}
-          {/if}
-        </tbody>
-      </table>
+      <MapList
+        {reference}
+        {mask}
+        {user}
+        favs={favClips}
+        canFav={!!goal}
+        {labels}
+        onfav={toggleStar}
+        onshow={(i) => {
+          view = 'plot';
+          pick(i);
+        }}
+      />
     {/if}
   </div>
   <MapInspector
@@ -344,6 +351,10 @@
     sheet={media.compact}
     onclose={closeInspector}
     onpick={pick}
+    {labels}
+    goal={hasTarget ? { f0: tf, sc: ts } : null}
+    isFav={(clip) => favClips.has(clip)}
+    onfav={goal ? toggleStar : undefined}
   />
 {/if}
 
@@ -367,15 +378,10 @@
     font-size: var(--fs-sm);
     padding-bottom: 2px;
   }
-  .about :global(.btn) {
-    min-height: 32px;
-    padding: 0 var(--sp-2);
-    border: 0;
-    background: transparent;
-    box-shadow: none;
-    color: var(--text-muted);
-    font-size: var(--fs-sm);
-    font-weight: var(--fw-medium);
+  .src {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-2);
   }
   .spacer {
     flex: 1;
@@ -435,9 +441,6 @@
     align-items: center;
     gap: 6px;
   }
-  .legend .about {
-    margin-left: auto;
-  }
   .mk {
     display: inline-block;
     flex: none;
@@ -482,22 +485,11 @@
   .preview:hover {
     box-shadow: var(--elev-2);
   }
-  .data {
-    border-collapse: collapse;
-    font-size: var(--text-sm);
-  }
-  .data th,
-  .data td {
-    padding: var(--sp-2) var(--sp-3);
-    border-bottom: 1px solid var(--border-soft);
-    text-align: left;
-  }
   .phone-only {
     display: none;
   }
   @media (max-width: 639px) {
     .desk-only,
-    .legend,
     .ov {
       display: none;
     }

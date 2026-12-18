@@ -8,6 +8,7 @@ import {
   loadAudio,
   type Session,
 } from './storage';
+import { loadGoal } from './goal';
 
 export async function downloadRecording(session: Session): Promise<void> {
   const r = await loadAudio(session.id);
@@ -26,9 +27,17 @@ export async function downloadRecording(session: Session): Promise<void> {
 export async function downloadExport(withAudio: boolean): Promise<number> {
   const sessions = await listSessions();
   const alone = withAudio ? await listRecordingOnly() : [];
-  if (!sessions.length && !alone.length) return 0;
+  const goal = loadGoal();
+  if (!sessions.length && !alone.length && !goal) return 0;
   const blob = new Blob(
-    [exportJson(sessions, withAudio ? await listAudio() : undefined, alone)],
+    [
+      exportJson(
+        sessions,
+        withAudio ? await listAudio() : undefined,
+        alone,
+        goal,
+      ),
+    ],
     { type: 'application/json' },
   );
   const a = document.createElement('a');

@@ -250,13 +250,13 @@ for (const width of [390, 800, 1440]) {
   }
 }
 
-test("delete everything is a full reset: targets, theme, microphone, listening ratings and sessions go, another site's data stays, a second open tab agrees", async ({ page, context }) => {
+test("delete everything is a full reset: goal, theme, microphone, listening ratings and sessions go, another site's data stays, a second open tab agrees", async ({ page, context }) => {
   await seedThree(page);
-  // the rest of what Vocalotl keeps: targets, theme, microphone, listening ratings; and data that is not ours
+  // the rest of what Vocalotl keeps: the goal, theme, microphone, listening ratings; and data that is not ours
   await page.evaluate(async () => {
     localStorage.setItem(
-      'vocalotl-targets',
-      '{"pitch":[160,220],"scale":null}',
+      'vocalotl-goal',
+      JSON.stringify({ v: 1, id: 'g', name: 'Goal', start: 'higher', baseId: null, obj: null, favs: [], updatedAt: 1 }),
     );
     localStorage.setItem('vocalotl-theme', 'dark');
     localStorage.setItem('vocalotl-mic', 'some-device');

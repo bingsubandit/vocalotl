@@ -4,15 +4,15 @@
   import {
     baselineF0,
     inRange,
-    loadTargets,
-    saveTargets,
     series,
     summaryCards,
     timeDomain,
     type RangeId,
-    type Targets,
   } from '../lib/progress';
   import { groupSpread } from '../lib/bands';
+  import { goalState } from '../lib/goalStore.svelte';
+  import { startAndLatest, targetBand } from '../lib/goal';
+  import Target from '@lucide/svelte/icons/target';
   import type { Reference } from '../lib/reference';
   import { signed } from '../lib/sessionview';
   import IconBadge from '../design/IconBadge.svelte';
@@ -30,7 +30,6 @@
   import Sparkline from './Sparkline.svelte';
   import TimeChart from './TimeChart.svelte';
   import CalendarStrip from './CalendarStrip.svelte';
-  import TargetEditor from './TargetEditor.svelte';
   import VoiceQualityProgress from './VoiceQualityProgress.svelte';
 
   const NO_POINTS: never[] = [];
@@ -58,11 +57,11 @@
   });
   const refresh = bumpSessions;
 
-  let targets = $state<Targets>(loadTargets());
-  function setTargets(t: Targets) {
-    targets = t;
-    saveTargets(t);
-  }
+  const goal = $derived(goalState.goal);
+  const targets = $derived({
+    pitch: targetBand(goal, 'f0'),
+    scale: targetBand(goal, 'sc'),
+  });
   let range = $state<RangeId>('3m');
   let selected = $state<string | null>(null);
   let origin = $state<'pitch' | 'scale' | null>(null);
@@ -83,8 +82,18 @@
         : [Date.now() - 30 * 864e5, Date.now()],
     ),
   );
-  const baseF0 = $derived(baselineF0(oldest));
-  const baseScale = $derived(oldest[0]?.result.cues.scale ?? null);
+  // Start: the goal's start session (the first session unless the goal names another)
+  const startSession = $derived(
+    goal?.baseId ? startAndLatest(goal, sessions ?? []).base : null,
+  );
+  const baseF0 = $derived(
+    startSession && Number.isFinite(startSession.result.cues.f0MedianHz)
+      ? startSession.result.cues.f0MedianHz
+      : baselineF0(oldest),
+  );
+  const baseScale = $derived(
+    (startSession ?? oldest[0])?.result.cues.scale ?? null,
+  );
   const cards = $derived(summaryCards(oldest));
   const hasTarget = $derived(!!targets.pitch || !!targets.scale);
   const byId = $derived(new Map(oldest.map((s) => [s.id, s])));
@@ -155,7 +164,12 @@
     <span class="spacer"></span>
     {#if ready}
       <Segmented label="Time range" bind:value={range} options={RANGES} />
-      <TargetEditor {targets} onsave={setTargets} />
+      <Button
+        variant="secondary"
+        icon={Target}
+        href={goal ? '#/goal/edit' : '#/goal'}
+        data-testid="set-target">Goal</Button
+      >
     {/if}
   </div>
   {#if ready && cards}

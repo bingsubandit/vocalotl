@@ -13,6 +13,10 @@
   import Badge from '../design/Badge.svelte';
   import Button from '../design/Button.svelte';
   import DistStrip from './DistStrip.svelte';
+  import GoalCard from './GoalCard.svelte';
+  import GoalStrip from './GoalStrip.svelte';
+  import { goalState } from '../lib/goalStore.svelte';
+  import { PARTS, partCi, startAndLatest, type PartId } from '../lib/goal';
   import MapPlot from './MapPlot.svelte';
   import Sparkline from './Sparkline.svelte';
   import CalendarStrip from './CalendarStrip.svelte';
@@ -55,6 +59,8 @@
     );
   });
   const sum = $derived(sessions ? summarize(sessions) : null);
+  const goal = $derived(goalState.goal);
+  const gsl = $derived(startAndLatest(goal, sessions ?? []));
   const now = new Date();
 
   const day = (t: Date | string) =>
@@ -337,7 +343,20 @@
                 <p class="miss">{describePitch(c).headline}</p>
               {/if}
             </div>
-            {#if Number.isFinite(v)}
+            {#if Number.isFinite(v) && goal}
+              {@const pid = (m.k === 'f0' ? 'f0' : 'sc') as PartId}
+              {@const bv = gsl.base ? (pid === 'f0' ? cues(gsl.base).f0MedianHz : cues(gsl.base).scale) : null}
+              <div class="strip" data-testid="goal-strip-{pid}">
+                <GoalStrip
+                  part={pid}
+                  obj={goal.obj ? goal.obj[pid] : 'explore'}
+                  base={bv !== null && Number.isFinite(bv) ? bv : null}
+                  now={v}
+                  {ci}
+                  baseCi={gsl.base ? partCi(cues(gsl.base), pid) : null}
+                />
+              </div>
+            {:else if Number.isFinite(v)}
               <div class="strip">
                 <DistStrip
                   metric={m.k as 'f0' | 'scale'}
@@ -353,9 +372,23 @@
           </div>
         {/each}
         <div class="legend">
-          <span><span class="mk f"></span>Female</span>
-          <span><span class="mk m"></span>Male</span>
-          <span><span class="mk you"></span>&nbsp;You</span>
+          {#if goal}
+            <span><span class="mk you"></span>&nbsp;Now, 95% range</span>
+            <span
+              ><svg width="4" height="14" aria-hidden="true"><line x1="2" x2="2" y1="0" y2="14" stroke="currentColor" stroke-dasharray="3 2" stroke-width="1.5" /></svg
+              >Start</span
+            >
+            {#if goal.obj && (goal.obj.f0.o === 'target' || goal.obj.sc.o === 'target')}
+              <span
+                ><svg width="16" height="12" aria-hidden="true"><rect x="1" y="1" width="14" height="10" rx="2" fill="var(--accent-soft)" stroke="var(--accent-data)" stroke-width="1.5" /></svg
+                >Target</span
+              >
+            {/if}
+          {:else}
+            <span><span class="mk f"></span>Female</span>
+            <span><span class="mk m"></span>Male</span>
+            <span><span class="mk you"></span>&nbsp;You</span>
+          {/if}
           <span class="spacer"></span>
           <button
             type="button"
@@ -368,6 +401,9 @@
         </div>
       </section>
 
+      {#if goal}
+        <GoalCard {goal} base={gsl.base} now={gsl.now} />
+      {:else}
       <section
         class="card link since"
         aria-labelledby="ch"
@@ -478,7 +514,11 @@
           <CalendarStrip {times} nWeeks={9} compact />
         </div>
       </section>
+      {/if}
     </div>
+    {#if !goal}
+      <a class="btn ghost setgoal" href="#/goal" data-testid="set-goal">Set a goal</a>
+    {/if}
 
     <section class="soon coming" aria-labelledby="pc">
       <Dumbbell size={20} aria-hidden="true" />
@@ -493,6 +533,9 @@
 {/if}
 
 <style>
+  .setgoal {
+    justify-self: start;
+  }
   .page-home {
     display: grid;
     gap: var(--sp-5);

@@ -49,7 +49,8 @@
     type Range,
     type Voice,
   } from '../lib/practice';
-  import { loadTargets } from '../lib/progress';
+  import { liveRange, startAndLatest } from '../lib/goal';
+  import { goalState } from '../lib/goalStore.svelte';
   import { listSessions } from '../lib/storage';
   import type { Reference } from '../lib/reference';
   import type { DrillId } from '../lib/router.svelte';
@@ -101,11 +102,17 @@
 
   onMount(() => {
     warmUp();
-    const t = loadTargets().pitch;
-    if (t && id !== 'resonance') range = { aim: 'keep', lo: t[0], hi: t[1] };
-    if (t && id === 'resonance') middle = mid(t[0], t[1]);
+    // the pitch part of your goal: a target, or Raise, Lower, Keep from your start session
+    const g = goalState.goal;
+    const apply = (t: ReturnType<typeof liveRange>) => {
+      if (!t) return;
+      if (id !== 'resonance') range = t;
+      else if (t.aim === 'keep' && t.lo && t.hi) middle = mid(t.lo, t.hi);
+    };
+    apply(liveRange(g, null));
     void listSessions().then(
       (all) => {
+        if (range.aim === 'explore' && middle === null) apply(liveRange(g, startAndLatest(g, all).base));
         const sc = all[0]?.result?.cues.scale;
         if (sc && Number.isFinite(sc)) seedScale = sc;
         const f = all[0]?.result?.cues.f0MedianHz;

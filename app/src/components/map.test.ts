@@ -37,29 +37,28 @@ const click = (plot: Element, x: number, y: number) =>
   fireEvent.click(plot, { clientX: x, clientY: y });
 
 describe('Map v2 component', () => {
-  it('filter chips show live counts and the table follows the same filters', async () => {
+  it('filter chips show live counts and the list follows the same filters', async () => {
     render(VoiceMap, { reference: ref, user });
-    expect(screen.getByRole('button', { name: /Female 4/ })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: /VCTK 4/ })).toHaveAttribute(
       'aria-pressed',
       'true',
     );
-    expect(screen.getByRole('button', { name: /VCTK 4/ })).toBeInTheDocument();
-    await fireEvent.click(screen.getByRole('button', { name: /Has clip/ }));
-    // 6 voices have a clip: 3 M (a, b, c), 3 F (e, g, h); the chips now count the clip voices
     expect(
-      screen.getByRole('button', { name: /Female 3/ }),
+      screen.getByRole('button', { name: /LibriSpeech 4/ }),
     ).toBeInTheDocument();
+    await fireEvent.click(screen.getByRole('button', { name: /Has clip/ }));
+    // 5 voices have a clip: a, b, c (VCTK), e (LibriSpeech), g (VCTK), h (LibriSpeech); the dataset chips now count the clip voices
     expect(screen.getByTestId('shown')).toHaveTextContent(
       'Showing 6 of 8 voices',
     );
-    await fireEvent.click(screen.getByRole('button', { name: /Male 3/ }));
+    await fireEvent.click(screen.getByRole('button', { name: /VCTK 4/ }));
     expect(screen.getByTestId('shown')).toHaveTextContent(
-      'Showing 3 of 8 voices',
+      'Showing 2 of 8 voices',
     );
-    await fireEvent.click(screen.getByRole('button', { name: 'Table' }));
-    expect(screen.getByTestId('n-F')).toHaveTextContent('3');
-    expect(screen.getByTestId('n-M')).toHaveTextContent('0');
-    expect(screen.getByRole('table')).toHaveTextContent(
+    await fireEvent.click(screen.getByRole('button', { name: 'List' }));
+    expect(screen.getAllByTestId('list-row')).toHaveLength(2);
+    await fireEvent.click(screen.getByRole('button', { name: /LibriSpeech 2/ }));
+    expect(screen.getByTestId('map-list')).toHaveTextContent(
       'No voices match these filters',
     );
   });

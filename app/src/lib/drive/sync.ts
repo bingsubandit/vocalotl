@@ -28,6 +28,8 @@ import {
   type Entry,
 } from './state';
 import { checkRecordingBytes, parseRow } from './validate';
+import { loadGoal, parseGoal, saveGoal, type Goal } from '../goal';
+import { reloadGoal } from '../goalStore.svelte';
 
 export interface SyncSummary {
   pushed: number;
@@ -252,6 +254,9 @@ async function doSync(opts: { allowAudio: boolean }): Promise<SyncSummary> {
     }
   }
 
+  // --- the goal
+  await syncGoal(byKey, st, sum);
+
   // --- recordings (re-read: sessions above may have been pulled, and new items enrolled)
   const recs = Object.values(loadDriveState().items).filter(
     (e) => e.kind === 'recording',
@@ -314,10 +319,96 @@ async function doSync(opts: { allowAudio: boolean }): Promise<SyncSummary> {
   return sum;
 }
 
+const GOAL_ITEM = itemKey('goal', 'goal');
+const goalText = (g: Goal) => JSON.stringify(g);
+
+/// The goal is one more item, id `goal`, moved by the same rules as a session (`decide`). Where both sides changed, the
+/// newer goal (`updatedAt`) wins instead of always the Drive copy: it is one small object a person edits on purpose.
+async function syncGoal(
+  byKey: Map<string, api.RemoteFile>,
+  st: ReturnType<typeof loadDriveState>,
+  sum: SyncSummary,
+) {
+  const B = st.items[GOAL_ITEM] ?? null;
+  const R = byKey.get(GOAL_ITEM) ?? null;
+  const g = loadGoal();
+  const hash = g ? fingerprint(goalText(g)) : '';
+  let d = decide(g ? { hash } : null, R, B);
+  let remote: Goal | null = null;
+  const readRemote = async () => {
+    if (!R) return null;
+    try {
+      remote = parseGoal(JSON.parse(new TextDecoder().decode(await api.download(R.fileId))));
+    } catch {
+      remote = null;
+    }
+    return remote;
+  };
+  try {
+    if (d.action === 'pull' && d.conflict && g && R && !R.deleted) {
+      const r = await readRemote();
+      if (r && g.updatedAt > r.updatedAt) d = { action: 'push', conflict: true };
+      else if (!r) d = { action: 'push', conflict: true }; // the Drive copy is unreadable: the one here is the one
+    }
+    if (d.conflict) sum.conflicts++;
+    if (d.action === 'drop' || (d.action === 'none' && !B && !g)) {
+      dropEntry(GOAL_ITEM);
+    } else if (d.action === 'push' && g) {
+      const rev = await put(GOAL_ITEM, 'goal', 'goal', enc.encode(goalText(g)), R, B);
+      setEntry(GOAL_ITEM, {
+        ...(B ?? { kind: 'goal', id: 'goal' }),
+        kind: 'goal',
+        id: 'goal',
+        fileId: loadDriveState().items[GOAL_ITEM]?.fileId,
+        rev,
+        hash,
+      });
+      sum.pushed++;
+    } else if (d.action === 'push-delete' && R) {
+      await api.upload(R.fileId, { kind: 'goal', id: 'goal', rev: R.rev + 1, deleted: true }, api.TOMBSTONE, false);
+      dropEntry(GOAL_ITEM);
+      sum.removed++;
+    } else if (d.action === 'pull' && R) {
+      const fresh = remote ?? (await readRemote());
+      if (!fresh) {
+        sum.skipped++; // a damaged goal in Drive: left alone
+        return;
+      }
+      saveGoal(fresh);
+      reloadGoal();
+      const back = loadGoal();
+      setEntry(GOAL_ITEM, {
+        kind: 'goal',
+        id: 'goal',
+        fileId: R.fileId,
+        rev: R.rev,
+        hash: fingerprint(goalText(back ?? fresh)),
+      });
+      sum.pulled++;
+    } else if (d.action === 'pull-delete') {
+      saveGoal(null);
+      reloadGoal();
+      dropEntry(GOAL_ITEM);
+      sum.removed++;
+    }
+  } catch (e) {
+    if (!(e instanceof Error) || e instanceof DriveError) throw e;
+    sum.skipped++;
+  }
+}
+
+/// 1 when the goal waits to go to Drive (changed, removed, or never uploaded), else 0. No network.
+function goalPending(): number {
+  const e = loadDriveState().items[GOAL_ITEM];
+  const g = loadGoal();
+  if (g) return !e || e.rev === 0 || e.hash !== fingerprint(goalText(g)) ? 1 : 0;
+  return e && e.rev > 0 ? 1 : 0;
+}
+
 /// Upload `bytes` as the next revision, read them back and compare. Returns the new revision.
 async function put(
   key: string,
-  kind: 'progress' | 'recording',
+  kind: 'progress' | 'recording' | 'goal',
   id: string,
   bytes: Uint8Array,
   R: api.RemoteFile | null,
@@ -363,6 +454,7 @@ export async function pendingCount(allowAudio: boolean): Promise<number> {
   const d = await db();
   let n = 0;
   for (const e of Object.values(st.items)) {
+    if (e.kind === 'goal') continue; // counted below
     const row = (await d.get('sessions', e.id)) as StoredRow | undefined;
     if (e.kind === 'progress') {
       if (row) {
@@ -374,7 +466,7 @@ export async function pendingCount(allowAudio: boolean): Promise<number> {
       if (allowAudio || e.explicit) n++;
     }
   }
-  return n;
+  return n + goalPending();
 }
 
 /// Is this item (a session id) fully in Drive? Used by the status line on the result: 'synced' | 'waiting'.
@@ -453,7 +545,7 @@ export interface RemoteItem {
 /// What Drive holds now (delete markers and the store file left out).
 export async function listRemoteItems(): Promise<RemoteItem[]> {
   return (await api.listAll())
-    .filter((r) => r.kind !== 'store' && !r.deleted)
+    .filter((r) => r.kind !== 'store' && r.kind !== 'goal' && !r.deleted)
     .map((r) => ({
       kind: r.kind as 'progress' | 'recording',
       id: r.id,

@@ -136,7 +136,7 @@ test.describe('desktop', () => {
     );
   });
 
-  test('filter chips: counts update live and match the table view', async ({ page }) => {
+  test('filter chips: counts update live, Gender labels switch the colours, the list follows the filters', async ({ page }) => {
     await openMap(page);
     const count = async (name: string) =>
       Number(
@@ -155,20 +155,20 @@ test.describe('desktop', () => {
         )![1],
       );
     const total = await shown();
-    expect(await count('Female')).toBe(await count('Female'));
-    expect((await count('Female')) + (await count('Male'))).toBe(total);
+    expect((await count('LibriSpeech')) + (await count('VCTK'))).toBe(total);
+    const labels = page.getByRole('button', { name: 'Gender labels' });
+    await expect(labels).toHaveAttribute('aria-pressed', 'true');
+    await labels.click();
+    await expect(labels).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.getByTestId('labels-note')).toHaveCount(0);
+    await labels.click();
     await page.getByRole('button', { name: /^LibriSpeech \d/ }).click();
-    expect(await shown()).toBeLessThan(total);
-    expect(await shown()).toBe((await count('Female')) + (await count('Male')));
+    expect(await shown()).toBe(await count('VCTK'));
     await page.getByRole('button', { name: /^Has clip \d/ }).click();
-    const f = await count('Female');
-    const m = await count('Male');
-    expect(await shown()).toBe(f + m);
-    await page.getByRole('button', { name: 'Table', exact: true }).click();
-    await expect(page.getByTestId('n-F')).toHaveText(String(f));
-    await expect(page.getByTestId('n-M')).toHaveText(String(m));
-    await page.getByRole('button', { name: /^Female \d/ }).click();
-    await expect(page.getByTestId('n-F')).toHaveText('0');
+    expect(await shown()).toBeLessThanOrEqual(await count('VCTK'));
+    await page.getByRole('button', { name: 'List', exact: true }).click();
+    await expect(page.getByTestId('map-list')).toBeVisible();
+    expect(await page.getByTestId('list-row').count()).toBeGreaterThan(0);
     await page.getByRole('button', { name: 'Map', exact: true }).click();
     await expect(page.getByTestId('plot')).toBeVisible();
   });
@@ -245,7 +245,7 @@ test.describe('desktop', () => {
     await expect(cmp.getByTestId('cmp-res')).toHaveText(/^[+−]?\d+%$|^0%$/);
   });
 
-  test('axe: no violations with a selection, the chooser open and the table', async ({ page }) => {
+  test('axe: no violations with a selection, the chooser open and the list', async ({ page }) => {
     await seed(page, TRAIL);
     await openMap(page);
     await page.getByTestId('plot').focus();

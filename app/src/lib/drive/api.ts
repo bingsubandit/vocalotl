@@ -8,7 +8,8 @@ import { API_URL, UPLOAD_URL } from './config';
 import { DriveError } from './errors';
 import { bearer, dropToken } from './gis';
 
-export type ItemKind = 'progress' | 'recording' | 'store';
+/// `goal`: the one goal of the person (id `goal`), a small JSON file like a session.
+export type ItemKind = 'progress' | 'recording' | 'store' | 'goal';
 
 export interface RemoteFile {
   fileId: string;
@@ -120,7 +121,7 @@ function parse(f: {
   const p = f.appProperties;
   if (!f.id || !p) return null;
   const kind = p.kind;
-  if (kind !== 'progress' && kind !== 'recording' && kind !== 'store')
+  if (kind !== 'progress' && kind !== 'recording' && kind !== 'store' && kind !== 'goal')
     return null;
   if (!p.id || !ID_RE.test(p.id)) return null;
   const rev = Number(p.rev);

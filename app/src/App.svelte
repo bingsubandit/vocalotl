@@ -61,6 +61,9 @@
   import Practice from './components/Practice.svelte';
   import LivePitch from './components/LivePitch.svelte';
   import Drill from './components/Drill.svelte';
+  import GoalStart from './components/GoalStart.svelte';
+  import GoalEdit from './components/GoalEdit.svelte';
+  import GoalCompare from './components/GoalCompare.svelte';
   import SettingsPage from './components/Settings.svelte';
   import SettingsIcon from '@lucide/svelte/icons/settings';
   import Findings from './components/Findings.svelte';
@@ -133,7 +136,12 @@
     'recording',
   ];
   // Live pitch and the drills are full-screen too; they draw their own header (components/PracticeShell.svelte).
-  const pfocus = $derived(router.route === 'live' || router.route === 'drill');
+  const pfocus = $derived(
+    router.route === 'live' ||
+      router.route === 'drill' ||
+      router.route === 'goal' ||
+      router.route === 'goaledit',
+  );
   const focus = $derived(router.route === 'home' && FOCUS_STEPS.includes(step));
   const stepIndex = $derived(
     step === 'passage' || step === 'recording' ? 1 : 0,
@@ -527,7 +535,11 @@
   class:compact={media.compact}
   class:inspector={router.route === 'map' && !focus && !media.compact}
 >
-  {#if router.route === 'live'}
+  {#if router.route === 'goal'}
+    <GoalStart />
+  {:else if router.route === 'goaledit'}
+    <GoalEdit {reference} />
+  {:else if router.route === 'live'}
     <LivePitch />
   {:else if router.route === 'drill' && router.drill}
     {#key router.drill}<Drill id={router.drill} {reference} />{/key}
@@ -586,6 +598,7 @@
     class:session={router.route === 'session'}
     class:wide={
       router.route === 'map' ||
+      router.route === 'compare' ||
       router.route === 'progress' ||
       router.route === 'session' ||
       router.route === 'settings' ||
@@ -603,6 +616,8 @@
       <Progress onopen={openSession} {reference} />
     {:else if router.route === 'map'}
       <MapPage {reference} />
+    {:else if router.route === 'compare'}
+      <GoalCompare {reference} />
     {:else if router.route === 'practice'}
       <Practice />
     {:else if router.route === 'settings'}

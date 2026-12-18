@@ -180,79 +180,8 @@ export function trends(
   return out;
 }
 
-// ---- Targets (stored on this device only)
-
+/** A target band [low, high] drawn on a chart (from the goal). */
 export type Band = [number, number];
-export interface Targets {
-  pitch: Band | null;
-  scale: Band | null;
-}
-export const TARGETS_KEY = 'vocalotl-targets';
-export const NO_TARGETS: Targets = { pitch: null, scale: null };
-
-export function validBand(b: unknown): b is Band {
-  return (
-    Array.isArray(b) &&
-    b.length === 2 &&
-    b.every((x) => typeof x === 'number' && Number.isFinite(x) && x > 0) &&
-    b[0] < b[1]
-  );
-}
-
-export function loadTargets(
-  store: Pick<Storage, 'getItem'> = localStorage,
-): Targets {
-  try {
-    const o = JSON.parse(
-      store.getItem(TARGETS_KEY) ?? 'null',
-    ) as Partial<Targets> | null;
-    return {
-      pitch: validBand(o?.pitch) ? o.pitch : null,
-      scale: validBand(o?.scale) ? o.scale : null,
-    };
-  } catch {
-    return { ...NO_TARGETS };
-  }
-}
-
-export function saveTargets(
-  t: Targets,
-  store: Pick<Storage, 'setItem'> = localStorage,
-) {
-  try {
-    store.setItem(TARGETS_KEY, JSON.stringify(t));
-  } catch {
-    /* private mode: the target lasts until the page closes */
-  }
-}
-
-/// Parse the two text fields of one target; empty both = no target. Returns an error sentence for the user.
-export function parseBand(
-  lo: string,
-  hi: string,
-  what: string,
-): { band: Band | null; error?: string } {
-  const a = lo.trim();
-  const b = hi.trim();
-  if (!a && !b) return { band: null };
-  const x = Number(a.replace(',', '.'));
-  const y = Number(b.replace(',', '.'));
-  if (
-    !a ||
-    !b ||
-    !Number.isFinite(x) ||
-    !Number.isFinite(y) ||
-    x <= 0 ||
-    y <= 0
-  )
-    return { band: null, error: `${what}: enter both numbers, above zero.` };
-  if (x >= y)
-    return {
-      band: null,
-      error: `${what}: the lower number must be below the upper one.`,
-    };
-  return { band: [x, y] };
-}
 
 // ---- Calendar strip
 

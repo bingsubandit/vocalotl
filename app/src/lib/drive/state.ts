@@ -6,7 +6,7 @@ export const DRIVE_STATE_KEY = 'vocalotl-drive';
 /// (0: never uploaded), `hash` a fingerprint of the local copy at that moment. A difference from the local copy now
 /// means "changed here"; a different revision on Drive means "changed there".
 export interface Entry {
-  kind: 'progress' | 'recording';
+  kind: 'progress' | 'recording' | 'goal';
   id: string;
   fileId?: string;
   rev: number;
@@ -67,7 +67,7 @@ export function parseState(text: string | null): DriveState {
       for (const [k, v] of Object.entries(o.items)) {
         const x = v as Partial<Entry>;
         if (
-          (x.kind === 'progress' || x.kind === 'recording') &&
+          (x.kind === 'progress' || x.kind === 'recording' || x.kind === 'goal') &&
           typeof x.id === 'string' &&
           typeof x.rev === 'number' &&
           typeof x.hash === 'string'

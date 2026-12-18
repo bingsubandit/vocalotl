@@ -104,16 +104,19 @@
 
   // Labels in the right margin: the Target label moves off the Start label when the two would touch.
   const startY = $derived(baseline ? ys(baseline) : 0);
+  const LAB_GAP = 20;
+  const labInside = (v: number) => Math.min(PH - 6, Math.max(6, v));
   const targetLabY = $derived.by(() => {
     if (!tband) return 0;
-    const mid = (bandTop + bandBot) / 2;
+    const mid = labInside((bandTop + bandBot) / 2);
     if (!baseline) return mid;
-    return Math.abs(mid - startY) < 16
-      ? mid <= startY
-        ? startY - 16
-        : startY + 16
-      : mid;
+    const s = labInside(startY);
+    if (Math.abs(mid - s) >= LAB_GAP) return mid;
+    // too close: the Target label steps away from Start, to the other side when there is no room
+    const away = mid <= s ? s - LAB_GAP : s + LAB_GAP;
+    return away < 6 || away > PH - 6 ? (mid <= s ? s + LAB_GAP : s - LAB_GAP) : away;
   });
+  const startLabY = $derived(labInside(startY));
   const mx = $derived(pw + 14);
   const line = $derived(
     pts.map((p, i) => `${i ? 'L' : 'M'}${x(p.t)} ${ys(p.v)}`).join(' '),
@@ -317,10 +320,10 @@
           {/if}
         {/each}
         {#if baseline}
-          <text class="mlab" x={mx + 24} y={startY} dy="0.32em">Start</text>
+          <text class="mlab" x={mx + 24} y={startLabY} dy="0.32em" data-testid="lab-start-{kind}">Start</text>
         {/if}
         {#if tband}
-          <text class="mlab tl" x={mx + 24} y={targetLabY} dy="0.32em"
+          <text class="mlab tl" x={mx + 24} y={targetLabY} dy="0.32em" data-testid="lab-target-{kind}"
             >Target</text
           >
         {/if}

@@ -41,7 +41,9 @@
     router.route !== 'session'
       ? router.route === 'live' || router.route === 'drill'
         ? 'practice'
-        : router.route
+        : router.route === 'compare'
+          ? 'map'
+          : router.route
       : justSaved.id === router.id
         ? 'home'
         : 'progress',

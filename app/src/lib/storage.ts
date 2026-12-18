@@ -4,6 +4,7 @@ import type { AnalysisResult } from './analysis';
 import type { CheckReport } from './dsp';
 import { fromBase64, STORE_RATE, toBase64 } from './pcm';
 import { validateRecording, validateRow } from './drive/validate';
+import { parseGoal, type Goal } from './goal';
 
 export const EXPORT_FORMAT = 'vocalotl-sessions/1';
 
@@ -249,6 +250,7 @@ export function exportJson(
   sessions: Session[],
   recordings?: AudioRecord[],
   recordingOnly: RecordingOnlyRow[] = [],
+  goal: Goal | null = null,
 ): string {
   const out: Record<string, unknown> = {
     format: EXPORT_FORMAT,
@@ -259,6 +261,7 @@ export function exportJson(
   };
   const alone = recordings ? recordingOnly : [];
   if (alone.length) out.recordingOnly = alone;
+  if (goal) out.goal = goal;
   if (recordings?.length)
     out.recordings = Object.fromEntries(
       recordings.map((r) => [
@@ -282,6 +285,8 @@ export function parseExportFull(text: string): {
   sessions: Session[];
   recordings: AudioRecord[];
   recordingOnly: RecordingOnlyRow[];
+  /** The goal in the file, checked field by field; null when there is none or it is not a valid goal. */
+  goal: Goal | null;
 } {
   let v: unknown;
   try {
@@ -335,7 +340,12 @@ export function parseExportFull(text: string): {
       return [];
     }
   });
-  return { sessions: checked, recordings, recordingOnly };
+  return {
+    sessions: checked,
+    recordings,
+    recordingOnly,
+    goal: parseGoal((v as { goal?: unknown }).goal),
+  };
 }
 
 /// Import: sessions with an id already stored are kept as they are. Returns how many were added.

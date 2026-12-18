@@ -6,7 +6,7 @@ import { THEME_KEY } from '../design/theme';
 import { LISTEN_DB, saveStored, loadStored } from './listen';
 import { MIC_KEY } from './micpref';
 import { STORAGE_SETTINGS_KEY } from './storageSettings';
-import { TARGETS_KEY } from './progress';
+import { GOAL_KEY } from './goal';
 import { deleteAllVocalotlData, OWNED_STORAGE, ownedSummary } from './reset';
 import {
   listAudio,
@@ -28,7 +28,7 @@ async function seed() {
     startedAt: 'x',
     ratings: { i1: { rating: 3, at: 't' } },
   } as never);
-  localStorage.setItem(TARGETS_KEY, '{"pitch":[160,220],"scale":null}');
+  localStorage.setItem(GOAL_KEY, '{"v":1}');
   localStorage.setItem(THEME_KEY, 'dark');
   localStorage.setItem(MIC_KEY, 'dev-1');
   localStorage.setItem(STORAGE_SETTINGS_KEY, '{"keepRecordings":true}');
@@ -58,7 +58,7 @@ describe('delete everything (full reset)', () => {
     const before = await ownedSummary();
     expect(before.sessions).toBe(2);
     expect(before.localKeys.sort()).toEqual(
-      [TARGETS_KEY, THEME_KEY, MIC_KEY].sort(),
+      [GOAL_KEY, THEME_KEY, MIC_KEY].sort(),
     );
     expect(before.listening).toBe(true);
 
@@ -123,12 +123,13 @@ describe('storage inventory', () => {
       .map((f) => f.slice(root.length + 1))
       .sort();
 
-  it('localStorage is used only by theme, micpref, progress (targets), the storage settings, the Drive sync state and reset', () => {
+  it('localStorage is used only by theme, micpref, the goal, the storage settings, the Drive sync state and reset', () => {
     expect(users(/\blocalStorage\b/)).toEqual([
       'design/theme.ts',
       'lib/drive/state.ts',
+      'lib/goal.ts',
+      'lib/goalStore.svelte.ts',
       'lib/micpref.ts',
-      'lib/progress.ts',
       'lib/reset.ts',
       'lib/storageSettings.ts',
     ]);

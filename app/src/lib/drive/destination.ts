@@ -33,6 +33,7 @@ import {
   listRemoteItems,
   runSync,
 } from './sync';
+import { onGoalChange } from '../goalStore.svelte';
 import { ID_RE } from './validate';
 
 const framed = () => {
@@ -264,11 +265,15 @@ export const driveDestination: StorageDestination = {
   },
   async list() {
     if (hasToken()) return remoteItems();
-    return Object.values(loadDriveState().items).map((e) => ({
-      kind: e.kind,
-      id: e.id,
-    }));
+    return Object.values(loadDriveState().items)
+      .filter((e) => e.kind !== 'goal')
+      .map((e) => ({ kind: e.kind as 'progress' | 'recording', id: e.id }));
   },
 };
+
+// A changed goal syncs like a saved session: in the background, when signed in.
+onGoalChange(() => {
+  if (loadDriveState().linked) void autoSync();
+});
 
 export { loadGis };
