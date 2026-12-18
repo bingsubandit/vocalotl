@@ -80,7 +80,7 @@ Pitch and resonance (report only; `change.ts` unchanged): same-day pitch SDC 0.5
 | pitch SDC: VCTK 0.6-1.2, LibriSpeech 0.8-1.8 st | VCTK 0.78, 0.46; LibriSpeech 2.07, 1.97 | 1 of 4 |
 | resonance SDC: VCTK 3.0-4.0, LibriSpeech 3-6% | 3.20, 3.79; 3.84, 4.10 | yes |
 
-## What changed in the app
+## What changed in the app (superseded by the lead decision below)
 
 `app/src/lib/voicequality.ts`: `VQ_BAND_DB.weight` 10.9 → 3.2 dB; breathiness stays 2.74 dB. `VQ_BAND_PROVISIONAL` is per measure (weight true, breathiness false). The "How this is measured" sentence now says "The weight size is provisional." (`provisionalNote()`). Card states, the baseline of 3 and the pitch gate are unchanged. With a 3.2 dB band, more weight changes read Higher or Lower, and the weight chart's scale narrows.
 
@@ -89,3 +89,15 @@ Pitch and resonance (report only; `change.ts` unchanged): same-day pitch SDC 0.5
 - Same day is not different days; the app applies the band across days.
 - LibriSpeech M has outlying pairs (robust SDC 1.34 against 2.28 dB); the registered SD-based figure is used.
 - VCTK Rainbow takes (about 35 s, read sentence by sentence) rarely reach the app's 150 corrected weight frames. The app fixture's continuous Rainbow read gives 456. Short or choppy reads may often be suppressed in the app too; not tested here.
+
+## Lead decision after scoring (2026-12-18)
+
+The same-day study (commit 4b438a1) was scored correctly under its registration, but it answers the wrong question for the app. The weight and breathiness card compares a recording with a baseline from earlier days on the same setup, so its noise band must include day-to-day variation. Same-day repeats leave that out: for pitch the same-day SDC was 0.5-2.0 st against 3.32 st across sessions, so day-to-day variation is large. Applying the same-day weight band (3.2 dB) would raise false "Higher/Lower" readings.
+
+Decision:
+- Weight band goes back to 10.9 dB (the cross-session SDC, which includes device changes and is conservative), provisional.
+- Breathiness stays 2.74 dB and goes back to provisional for the same reason.
+- `app/src/lib/voicequality.ts` keeps the per-measure provisional mechanism, both on; the "How this is measured" text says "The sizes are provisional."
+- The same-day figures above stay as results, not as app bands.
+
+Later work: the correct band (same device, different days) is not measured yet. It needs same-device multi-day data, e.g. the pilot or Common Voice sessions filtered to one device fingerprint via the private tables.

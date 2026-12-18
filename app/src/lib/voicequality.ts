@@ -14,20 +14,19 @@ export type VqKind = 'weight' | 'breath';
 /** Recordings that make the baseline. */
 export const BASELINE_N = 3;
 
-/// Noise band (dB): how far two readings of one voice on one setup can differ by chance. Rule and results:
-/// docs/research/prereg-vq-sameday.md, docs/research/vq-sameday-results.md (same-day repeats, LibriSpeech and VCTK dev speakers).
-/// Weight: the same-day SDC, largest upper 95% end over the scorable cells (LibriSpeech F 3.19 dB), rounded up: 3.2 dB. Still
-/// provisional: most VCTK takes had too few weight frames (not scorable), so studio and home microphone could not be compared.
-/// Breathiness: the same-day upper end (2.71 dB, rounded 2.8) is not below the cross-session SDC of Common Voice (M 2.74 dB,
-/// docs/research/voice-quality-comparison-results.md), so the band stays 2.74 dB; both corpora agree within 1.5x, so it is
-/// no longer provisional. The app does not know sex, so the larger value of the two sexes is used.
+/// Noise band (dB): how far two readings of one voice on one setup can differ by chance. The card compares a recording with a
+/// baseline from earlier days, so the band must include day-to-day variation. Both bands are the registered cross-session SDCs
+/// (docs/research/voice-quality-comparison-results.md): H1*-H2* F 6.23 and M 10.90, CPPS (vowels) 2.74. They include device
+/// changes, so they are conservative, and stay provisional. The same-day SDCs (3.2 and 2.8 dB,
+/// docs/research/vq-sameday-results.md) leave day-to-day variation out and are not used. The right band (same device,
+/// different days) is not measured yet. The app does not know sex, so the larger H1*-H2* value is used (it only widens the band).
 export const VQ_BAND_DB: Record<VqKind, number> = {
-  weight: 3.2,
+  weight: 10.9,
   breath: 2.74,
 };
 export const VQ_BAND_PROVISIONAL: Record<VqKind, boolean> = {
   weight: true,
-  breath: false,
+  breath: true,
 };
 
 /// The "provisional" sentence of the "How this is measured" text (with a trailing space), empty when no band is provisional.
