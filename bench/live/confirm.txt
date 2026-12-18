@@ -1,0 +1,19 @@
+units 560; base speakers 80; fuse on B: 80
+calibration constants (explore): {'L1@3': 0.0127, 'L1@6': 0.0116, 'L2@3': -0.0074, 'L2@6': -0.0162, 'L3_iy@1': -0.011, 'L3_uw@1': 0.0046}
+
+confirm: 60 listed speakers
+cand n cover bias biasF biasM r_ws LoA repSD warp(fuse) f0x0.7 f0x1.4 p95ms latency | pass
+L1@3 60 0.95 -0.004 -0.010 +0.001 0.76 [-0.158,+0.149] 0.039 0.86(0.94) -0.003 -0.003 5.5 211 | fail: r_within_sex,loa,repeat
+   bias 95% CI over speakers [-0.017, +0.008]; mean vs take A: sd 0.055; n repeat 60
+L1@6 60 1.00 -0.004 -0.010 +0.001 0.78 [-0.127,+0.118] 0.029 0.88(0.94) -0.001 -0.002 5.5 211 | fail: r_within_sex,loa
+   bias 95% CI over speakers [-0.016, +0.007]; mean vs take A: sd 0.053; n repeat 60
+L2@3 60 0.95 +0.010 -0.013 +0.033 0.50 [-0.178,+0.198] 0.058 0.59(0.94) +0.007 -0.001 4.3 208 | fail: sex_bias_diff,r_within_sex,loa,repeat,warp
+   bias 95% CI over speakers [-0.005, +0.026]; mean vs take A: sd 0.069; n repeat 60
+L2@6 60 1.00 +0.015 -0.000 +0.031 0.54 [-0.158,+0.188] 0.046 0.67(0.94) +0.007 -0.000 4.6 209 | fail: sex_bias_diff,r_within_sex,loa,repeat,warp
+   bias 95% CI over speakers [+0.000, +0.031]; mean vs take A: sd 0.067; n repeat 60
+L3_iy@1 56 0.86 -0.007 -0.008 -0.006 0.80 [-0.074,+0.061] 0.023 0.86(0.94) +0.005 -0.007 4.3 208 | fail: loa,coverage
+   bias 95% CI over speakers [-0.014, +0.000]; mean vs take A: sd 0.032; n repeat 52
+L3_uw@1 56 0.87 +0.008 +0.009 +0.006 0.55 [-0.126,+0.141] 0.024 0.79(0.91) +0.006 -0.005 4.4 208 | fail: r_within_sex,loa,coverage,warp
+   bias 95% CI over speakers [-0.007, +0.025]; mean vs take A: sd 0.065; n repeat 7
+
+Decision (confirm): DON'T SHIP
