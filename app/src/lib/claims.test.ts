@@ -17,7 +17,7 @@ describe('claims', () => {
     expect(c.comparable).toBe(true);
     expect(c.pitch).toMatchObject({ verdict: 'none', words: 'no clear change', nums: '168 → 193 Hz · +2.4 st' });
     expect(c.scale.verdict).toBe('none');
-    expect(c.scale.nums).toBe('0.94 → 0.99 · +5%');
+    expect(c.scale.nums).toBe('94 → 99 %');
   });
   it('a larger rise or drop is clear', () => {
     const up = claimsFor(S('a', '2026-01-01', tight(150)), S('b', '2026-02-01', tight(193)));

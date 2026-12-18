@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { resPct, fmtRes } from '../lib/resonance';
   import type { Reference } from '../lib/reference';
   import { listSessions, type Session } from '../lib/storage';
   import { sessionsRev } from '../lib/sessionsStore.svelte';
@@ -287,7 +288,8 @@
           {@const c = cues(sum.latest)}
           {@const v = m.k === 'f0' ? c.f0MedianHz : c.scale}
           {@const ci = m.k === 'f0' ? (c.f0MedianCi ?? null) : c.scaleCi}
-          {@const fmt = (n: number) => n.toFixed(m.k === 'f0' ? 0 : 2)}
+          {@const fmt = (n: number) =>
+            m.k === 'f0' ? n.toFixed(0) : String(resPct(n))}
           <div class="lrow">
             <div
               class="metric"
@@ -299,14 +301,14 @@
               {#if Number.isFinite(v)}
                 <div class="top">
                   <span class="val num">{fmt(v)}</span>
-                  <span class="unit">{m.k === 'f0' ? 'Hz' : 'scale'}</span>
+                  <span class="unit">{m.k === 'f0' ? 'Hz' : '%'}</span>
                   {#if m.k === 'f0'}
                     <span class="pillval">{noteName(v)}</span>
                   {/if}
                 </div>
                 {#if ci}
                   <div class="xs muted">
-                    95% range {fmt(ci[0])}–{fmt(ci[1])}
+                    95% range {fmt(ci[0])}–{fmt(ci[1])}{m.k === 'f0' ? '' : ' %'}
                   </div>
                 {/if}
               {:else}

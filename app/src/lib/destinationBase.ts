@@ -1,13 +1,13 @@
 // The storage destination interface (design: docs/design/storage-architecture.md) and "This browser", the destination
 // that wraps the IndexedDB stores (`sessions`, `audio`). Kept apart from the registry so that a cloud destination can
 // build on the local stores without a circular import.
-import { STORE_RATE } from './pcm';
 import {
   db,
   deleteAudio,
   deleteSession,
   loadAudio,
   requestPersistence,
+  saveAudio,
   saveSession,
   type RecordingOnlyRow,
   type Session,
@@ -77,7 +77,7 @@ export const browserDestination: StorageDestination = {
     const pcm = new Int16Array(
       bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength),
     );
-    await (await db()).put('audio', { id, rate: STORE_RATE, pcm });
+    await saveAudio(id, pcm);
     void requestPersistence();
   },
   async get(blob) {
@@ -110,4 +110,3 @@ export const browserDestination: StorageDestination = {
     return { usedBytes: e?.usage ?? 0, quotaBytes: e?.quota };
   },
 };
-

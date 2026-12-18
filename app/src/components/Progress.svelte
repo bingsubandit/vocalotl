@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { resPct, fmtRes } from '../lib/resonance';
   import { listSessions, type Session } from '../lib/storage';
   import { sessionsRev, bumpSessions } from '../lib/sessionsStore.svelte';
   import {
@@ -127,8 +128,8 @@
       });
     items.push({
       label: 'Resonance',
-      value: c.scale.toFixed(2),
-      range: range2(c.scaleCi[0], c.scaleCi[1], 2),
+      value: fmtRes(c.scale),
+      range: range2(resPct(c.scaleCi[0]), resPct(c.scaleCi[1]), 0),
     });
     return {
       when: `${dayStr(Date.parse(s.createdAt))} · ${s.source === 'file' ? 'from a file' : 'microphone'}`,
@@ -211,8 +212,8 @@
         kind="scale"
         title="Resonance"
         icon={Waves}
-        sub="scale"
-        unit=""
+        sub="% of the reference"
+        unit="%"
         digits={2}
         pts={reson}
         {domain}

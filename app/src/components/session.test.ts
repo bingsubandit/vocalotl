@@ -51,7 +51,7 @@ describe('SessionPage, from memory (a session the browser would not store)', () 
     ); // a result that could not be stored says so
     expect(screen.getByTestId('pitch')).toHaveTextContent('200');
     expect(screen.getByTestId('resonance')).toHaveTextContent(
-      '95% range 1.01–1.10',
+      '95% range 101–110 %',
     );
     expect(await screen.findByTestId('prediction')).toHaveTextContent(
       /not available yet/i,
@@ -280,7 +280,7 @@ describe('NearVoices rounding', () => {
     const rows = screen
       .getAllByRole('listitem')
       .map((r) => r.textContent ?? '');
-    expect(rows.some((t) => t.includes('188 Hz · 0.98'))).toBe(true);
-    expect(rows.filter((t) => /191\.\d Hz · 0\.98\d/.test(t))).toHaveLength(2);
+    expect(rows.some((t) => t.includes('188 Hz · 98 %'))).toBe(true);
+    expect(rows.filter((t) => /191\.\d Hz · 98\.\d %/.test(t))).toHaveLength(2);
   });
 });

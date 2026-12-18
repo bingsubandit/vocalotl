@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { resPct, fmtRes } from '../lib/resonance';
   // The inspector of the map: a side panel from 1024 px (an overlay on the medium layout, only while something is
   // selected) and a bottom sheet on a phone. It shows one reference voice (clip, "me, then this voice", values, how it
   // compares with you, nearby voices) or your session (its numbers and a link to its page). Not modal: the map stays usable.
@@ -55,7 +56,7 @@
           .join(' · '),
   );
   const what = (j: number, d = 0, e = 2) =>
-    `${reference.f0[j].toFixed(d)} Hz, scale ${reference.scale[j].toFixed(e)}`;
+    `${reference.f0[j].toFixed(d)} Hz, resonance ${e > 2 ? (reference.scale[j] * 100).toFixed(1) : Math.round(reference.scale[j] * 100)} %`;
 
   // The two differences from you. Bars are full at 6 semitones and at 12% (drawn scales, not thresholds).
   const dSt = $derived(
@@ -154,8 +155,8 @@
       <div class="grow">
         <b class="num xl">{reference.f0[i].toFixed(0)}</b>
         <span class="sm muted">Hz</span>
-        <b class="num xl gap">{reference.scale[i].toFixed(2)}</b>
-        <span class="sm muted">scale</span>
+        <b class="num xl gap">{resPct(reference.scale[i])}</b>
+        <span class="sm muted">%</span>
         {#if user}
           <div class="xs muted" data-testid="vs-you">
             {sign(dSt, 1)} st · {sign(dPct, 0)}% vs you
@@ -202,8 +203,8 @@
       </div>
       <div>
         <div class="xs muted">Resonance</div>
-        <span class="num big">{reference.scale[i].toFixed(2)}</span>
-        <span class="muted sm">scale</span>
+        <span class="num big">{resPct(reference.scale[i])}</span>
+        <span class="muted sm">%</span>
       </div>
     </div>
     {#if user}
@@ -238,14 +239,14 @@
             <li class="li">
               <ClipButton
                 clip={reference.clip?.[j] ?? ''}
-                what={`${n.f0} Hz, scale ${n.scale}`}
+                what={`${n.f0} Hz, resonance ${n.scale}`}
               />
               {@render marker(reference.label[j] === 'F', 12)}
               <span class="main-t num grow">{n.f0} Hz · {n.scale}</span>
               <IconButton
                 icon={Locate}
                 size={18}
-                label="Show {n.f0} Hz, scale {n.scale} on the map"
+                label="Show {n.f0} Hz, resonance {n.scale} on the map"
                 onclick={() => onpick(j)}
               />
             </li>
@@ -279,10 +280,10 @@
       </div>
       <div>
         <div class="xs muted">Resonance</div>
-        <span class="num big">{user.scale.toFixed(2)}</span>
-        <span class="muted sm">scale</span>
+        <span class="num big">{resPct(user.scale)}</span>
+        <span class="muted sm">%</span>
         <div class="xs muted">
-          95% range {user.ci[0].toFixed(2)} to {user.ci[1].toFixed(2)}
+          95% range {resPct(user.ci[0])} to {resPct(user.ci[1])} %
         </div>
       </div>
     </div>

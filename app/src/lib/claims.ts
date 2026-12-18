@@ -9,6 +9,7 @@ import {
   setupOf,
   type Change,
 } from './change';
+import { fmtRes, resPct } from './resonance';
 import type { Session } from './storage';
 
 const signed = (v: number, digits = 0) => {
@@ -83,7 +84,7 @@ export function claimsFor(a: Session, b: Session): Claims {
       verdict: v(sc),
       name: 'Resonance',
       words: WORDS[v(sc)],
-      nums: `${ca.scale.toFixed(2)} → ${cb.scale.toFixed(2)} · ${signed((cb.scale / ca.scale - 1) * 100)}%`,
+      nums: `${resPct(ca.scale)} → ${fmtRes(cb.scale)}`,
     },
   };
 }

@@ -47,6 +47,6 @@ describe('NearList', () => {
     });
     const rows = screen.getAllByRole('listitem').map((l) => l.textContent);
     expect(new Set(rows).size).toBe(rows.length);
-    expect(screen.getAllByText(/Hz, scale 0\.99\d$/).length).toBe(5);
+    expect(screen.getAllByText(/Hz, resonance 99\.\d %$/).length).toBe(5);
   });
 });

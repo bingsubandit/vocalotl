@@ -136,7 +136,7 @@ test('returning: check-in card, Latest, Since you started, Open session', async 
     'Start a new session; this one stays saved',
   );
   await expect(page.getByTestId('home-pitch')).toContainText('193');
-  await expect(page.getByTestId('home-resonance')).toContainText('0.99');
+  await expect(page.getByTestId('home-resonance')).toContainText('99 %');
   await expect(page.getByTestId('dist-strip')).toHaveCount(2);
   await expect(page.getByTestId('change-pitch')).toContainText('168 → 193 Hz · +2.4 st');
   await expect(page.getByTestId('change-pitch')).toContainText('Pitch: no clear change');

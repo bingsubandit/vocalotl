@@ -11,6 +11,8 @@ export type Route =
   | 'gallery'
   | 'settings'
   | 'listen'
+  | 'perception'
+  | 'evidence'
   | 'session';
 export const ROUTES: { id: Route; hash: string; label: string }[] = [
   { id: 'home', hash: '#/', label: 'Home' },
@@ -20,10 +22,17 @@ export const ROUTES: { id: Route; hash: string; label: string }[] = [
   { id: 'gallery', hash: '#/gallery', label: 'Component gallery' },
   { id: 'settings', hash: '#/settings', label: 'Settings' },
   { id: 'listen', hash: '#/listen', label: 'Listening audit' },
+  { id: 'perception', hash: '#/perception', label: 'How the estimate works' },
+  { id: 'evidence', hash: '#/perception/evidence', label: 'Evidence for the estimate' },
 ];
 /// The destinations shown in the navigation (the gallery and `#/listen`, an internal research tool, are reached by their address only; Settings has its own link at the foot of the sidebar and in the top bar).
 export const NAV_ROUTES = ROUTES.filter(
-  (r) => r.id !== 'gallery' && r.id !== 'settings' && r.id !== 'listen',
+  (r) =>
+    r.id !== 'gallery' &&
+    r.id !== 'settings' &&
+    r.id !== 'listen' &&
+    r.id !== 'perception' &&
+    r.id !== 'evidence',
 );
 
 function pathOf(hash: string): string {
@@ -38,6 +47,11 @@ export function sessionIdOf(hash: string): string | null {
 
 /// The session id of a Map address `#/map?session=<id>` (the map focused on that session), or null.
 export function mapSessionOf(hash: string): string | null {
+  return mapParam(hash, 'session');
+}
+
+/// The session of `#/perception?session=<id>` (the cues page for that session), or null.
+export function perceptionSessionOf(hash: string): string | null {
   return mapParam(hash, 'session');
 }
 
