@@ -50,6 +50,8 @@ const out = [
   'Opus (WebM) and AAC (MP4) at 24 kbit/s. The aligner model was trained on LibriSpeech with other',
   'open data (see docs/assets-inventory.md). The vowel norms and the speaker table are measurements',
   'derived from these corpora. The female and male labels are those of the corpora metadata.',
+  'The perception model (data/m3_model.json) holds aggregate statistics (class means and covariances,',
+  'no per-speaker values) measured on LibriSpeech, VCTK and Common Voice English (CC0-1.0).',
   'The licensors do not endorse Vocalotl.',
   '',
   rule,

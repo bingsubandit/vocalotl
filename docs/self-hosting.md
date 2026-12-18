@@ -6,14 +6,13 @@ What the official site does is in `.github/workflows/pages.yml`; this page is th
 
 ## Requirements
 
-- Git with Git LFS (`git lfs install`), Rust stable with the `wasm32-unknown-unknown` target, Node 22 and npm.
+- Git, Rust stable with the `wasm32-unknown-unknown` target, Node 22 and npm. (No Git LFS: the repository stores no LFS files.)
 - For the reference clips: the GitHub CLI (`gh`) or a browser, to download two release files.
 
 ## Build
 
 ```sh
 git clone https://github.com/vocalotl/vocalotl && cd vocalotl || exit
-git lfs install && git lfs pull        # if the clone reported LFS pointers
 
 # 1. the measurement core as WASM
 rustup target add wasm32-unknown-unknown
@@ -24,11 +23,13 @@ mkdir -p app/public/clips/webm app/public/clips/m4a
 gh release download clips-v2 -R vocalotl/vocalotl --pattern 'clips-*.tar' --dir /tmp/clips
 tar -xf /tmp/clips/clips-webm.tar -C app/public/clips/webm
 tar -xf /tmp/clips/clips-m4a.tar -C app/public/clips/m4a
+# without gh: download clips-webm.tar and clips-m4a.tar from the release page
+# https://github.com/vocalotl/vocalotl/releases/tag/clips-v2 into /tmp/clips
 
 # 3. the app
 cd app || exit
 npm ci
-npm run prepare-data     # copies the WASM modules, aligner weights, passage and graph, and builds data/reference.json
+npm run prepare-data     # copies the WASM modules, aligner weights, passage, graph and perception model; builds data/reference.json and THIRD-PARTY-NOTICES.txt
 npm run check && npm test
 npm run build            # output: app/dist
 ```
@@ -40,8 +41,9 @@ Serve `app/dist` from any static host, under any path (every URL is relative, `b
 | Input                                                             | Where it comes from                                                                                                                                                                                |
 | ----------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `crates/dsp` source, built to `vocalotl_dsp.wasm`                 | this repository (step 1)                                                                                                                                                                           |
-| aligner `align.wasm`, `align.bin`, `rainbow.graph`, `rainbow.txt` | committed in `crates/align/models` and `crates/align/data` (Git LFS or plain git, as stored)                                                                                                       |
-| speaker table (`reference.json`)                                  | built by `app/scripts/prepare-data.mjs` from `data/cues/*.speakers.v1.jsonl`, `data/splits/m3_speakers.json`, `data/validation/exclusions.json` and `data/clips/selection.v2.json` (all committed) |
+| aligner `align.wasm`, `align.bin`, `rainbow.graph`, `rainbow.txt` | committed in `crates/align/models` and `crates/align/data`                                                                                                                                         |
+| perception model `m3_model.json`                                  | committed `bench/m3/m3_model.json` (written by `bench/m3/export_app.py`; aggregates only)                                                                                                          |
+| speaker table (`reference.json`)                                  | built by `app/scripts/prepare-data.mjs` from `data/cues/*.speakers.v3.jsonl`, `data/splits/m3_speakers.json`, `data/validation/exclusions.json` and `data/clips/selection.v2.json` (all committed) |
 | reference clips                                                   | GitHub release `clips-v2` (`clips-webm.tar`, `clips-m4a.tar`), built by `.github/workflows/clips.yml` from LibriSpeech and VCTK (rules in `data/clips/README.md`); never committed                 |
 | listening audit audio                                             | release `listening-v1`, built by `listening.yml`; only for the development-only `#/listen` page. `pages.yml` does not use it; leave it out of a self-hosted copy                                   |
 

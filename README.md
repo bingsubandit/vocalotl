@@ -1,25 +1,33 @@
 # Vocalotl
 
-A free, open-source voice analysis project, built by trans people with the team's consent, for anyone exploring their voice. It measures pitch and resonance from a read passage, shows how sure each reading is, and places you among reference voices. Everything is analysed in your browser; recordings stay on your device unless you export them. There is no account, no tracking and no server copy.
+A free, open-source voice analysis project, built by trans people with the team's consent, for anyone exploring their voice. It measures pitch and resonance from a read passage, shows how sure each reading is, places you among reference voices, and offers live pitch practice. Everything is analysed in your browser; recordings stay on your device unless you export them. There is no account, no tracking and no server copy.
 
 Live site: https://vocalotl.github.io/vocalotl/ (early version 0.1.0). Contributors may choose whether to disclose their identity; this is voluntary.
 
 ## What works today
 
-Available in the site:
+Available:
 
-- Recording the Rainbow Passage with the microphone (unprocessed audio requested), or uploading a file; a short sound check first, with plain-language findings about level, clipping, noise, gating and band limits.
-- Pitch (median, upper range, variability) and a resonance scale, each with a 95% range, and what the reading means.
-- A map of your voice among about 2000 reference speakers from two open corpora (LibriSpeech, VCTK), with playable clips. The female and male labels are corpus metadata, not self-descriptions.
-- Sessions saved in your browser with an optional saved recording, history and charts, pitch and resonance targets, JSON export and import, delete of recordings or of everything.
+- Rainbow Passage check-in (microphone or file) with a short sound check: level, clipping, noise, gating, band limit, hum.
+- Pitch (median, upper range, variability) and resonance, each with a 95% range.
+- Progress claims on Progress, Home and Session: a change counts only above 3.8 st (pitch) or 7.6 % (resonance) and the reading's own uncertainty. Takes on a different microphone or setup are not compared.
+- Goals: five starting points (feminine, masculine, androgynous, custom, explore), an aim per part, favourite voices.
+- Map of about 2000 reference voices (LibriSpeech, VCTK) with playable clips, a list view and a label-free view. The female and male labels are corpus metadata.
+- Practice: live pitch against your own range, and three drills (pitch, resonance, both). Nothing is recorded or stored.
+- History in this browser (recordings only if you choose), export and import, full reset.
 
-Experimental (in the repository, limited or unfinished):
+Experimental (marked in the app):
 
-- The aligner and measurement core are validated on open corpora only (see below); accuracy on other recording conditions and on trans and non-binary voices is not established.
-- The perceived-gender estimate (the M3 model) is evaluated but is **not in the app**: the site shows no such number. Results of the locked tests, each scored once, are in `bench/m3/results/locked/`; protocol and decisions in `bench/m3/DECISIONS.md` and `docs/research/`.
-- The blinded listening audit page (`#/listen`) and the component gallery exist only in development builds; the public build shows Home for both addresses.
+- Perceived-gender estimate: optional, hideable for good, words only (no percentages). It uses corpus-labelled voices; agreement with human listeners is still being tested.
+- Weight and breathiness: change against your own first recordings on the same setup only, never against other voices (the comparison failed its registered test).
+- Everything is validated on open corpora only; accuracy on other devices and on trans and non-binary voices is not established.
 
-Planned, not built: guided practice exercises; the perceived-gender estimate in the app; a vocal weight measure; optional sync to your own Google Drive on the public site (built, but switched off behind a build flag until it has been tested with a real Google account; it is not encrypted by Vocalotl, and Vocalotl keeps no server copy); any voluntary research participation. Nothing about these is claimed to work.
+Planned or off:
+
+- Google Drive sync: built, off on the public site until tested with a real Google account (`VITE_CLOUD_STORAGE=1` turns it on). Not encrypted by Vocalotl; no server copy.
+- Live resonance, multi-session progress alerts, research participation.
+
+The listening audit (`#/listen`) and the component gallery are in development builds only.
 
 ## Privacy
 
@@ -29,7 +37,7 @@ Analysis runs on the device. The site makes requests only for its own files and 
 
 - Source: this repository; each deploy is a commit of `main` (`.github/workflows/pages.yml`).
 - Measurement method version: 2, resonance by the `fuse` estimator (`app/src/lib/method.ts`). Sessions record the version that measured them, as provenance only: nothing is recomputed.
-- Validation and evaluation: `data/validation/README.md` (data checks), `bench/RESULTS_v3.md` (resonance estimator: `fuse` beat the earlier m0avg by the pre-registered rule on synthetic, LibriSpeech and Common Voice test sets; earlier report `bench/RESULTS_v2.md`), `docs/research/pitch-sdc-locked-results.md` (day-to-day change limits, scored once on a locked set: resonance 7.6%, pitch 3.8 st, no claim across microphones; multi-session alerts not scorable, not shipped), `bench/m3/results/locked/` (perception model, not in the app), `docs/research/` (protocols and decisions). Results are reported as measured, on held-out data where stated.
+- Validation and evaluation: `data/validation/README.md` (data checks), `bench/RESULTS_v3.md` (resonance estimator: `fuse` beat the earlier m0avg by the pre-registered rule on synthetic, LibriSpeech and Common Voice test sets; earlier report `bench/RESULTS_v2.md`), `docs/research/pitch-sdc-locked-results.md` (day-to-day change limits, scored once on a locked set: resonance 7.6%, pitch 3.8 st, no claim across microphones; multi-session alerts not scorable, not shipped), `bench/m3/results/locked/` (perception model; the app ships the frozen core model, `bench/m3/DECISIONS.md` A5), `docs/research/` (protocols and decisions). Results are reported as measured, on held-out data where stated.
 - Self-hosting and build from a clean checkout: `docs/self-hosting.md`.
 - Project plan: `docs/plan.md` (a plan, parts of which are not built). Design system: `docs/design/design-system.md`.
 
