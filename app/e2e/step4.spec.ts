@@ -112,10 +112,10 @@ test('progress charts: points, target band, trend, tooltip, keyboard', async ({ 
   // a pitch rise no longer marks a point or adds a note (owner, 2026-12-15)
   await expect(page.getByTestId('flag-note')).toHaveCount(0);
   await expect(page.getByTestId('trend-scale')).toContainText(
-    'Resonance: clear change',
+    'Resonance: clear rise',
   );
   await expect(page.getByTestId('trend-pitch')).toContainText(
-    'Pitch: +10 Hz since you started',
+    'Pitch: no clear change',
   );
   await expect(page.getByTestId('session-row')).toHaveCount(6);
   await expect(page.getByTestId('calendar')).toContainText(

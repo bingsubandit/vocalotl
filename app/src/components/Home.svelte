@@ -4,10 +4,10 @@
   import { sessionsRev } from '../lib/sessionsStore.svelte';
   import { bumpSessions } from '../lib/sessionsStore.svelte';
   import { groupBands } from '../lib/bands';
-  import { direction } from '../lib/change';
+  import { claimsFor } from '../lib/claims';
+  import ClaimMark from './ClaimMark.svelte';
   import { describePitch, noteName } from '../lib/describe';
   import { summarize } from '../lib/summary';
-  import { semitones, trends } from '../lib/progress';
   import { visibleMask, ALL_ON } from '../lib/mapfilter';
   import IconBadge from '../design/IconBadge.svelte';
   import Badge from '../design/Badge.svelte';
@@ -23,9 +23,6 @@
   import History from '@lucide/svelte/icons/history';
   import ChartSpline from '@lucide/svelte/icons/chart-spline';
   import ChevronRight from '@lucide/svelte/icons/chevron-right';
-  import MoveUpRight from '@lucide/svelte/icons/move-up-right';
-  import MoveDownRight from '@lucide/svelte/icons/move-down-right';
-  import Equal from '@lucide/svelte/icons/equal';
   import ShieldCheck from '@lucide/svelte/icons/shield-check';
   import Info from '@lucide/svelte/icons/info';
   import Ear from '@lucide/svelte/icons/ear';
@@ -83,28 +80,7 @@
       ? sum.latest.result.flags.filter((f) => f.level === 'problem').length
       : 0,
   );
-  const dir = $derived(sum?.change ? direction(sum.change) : 'none');
-  const pct = $derived(
-    sum?.change ? Math.abs(sum.change.rel * 100).toFixed(0) : '',
-  );
-  const signed = (v: number, digits = 0) => {
-    const r = Number(v.toFixed(digits));
-    return `${r > 0 ? '+' : r < 0 ? '−' : ''}${Math.abs(r).toFixed(digits)}`;
-  };
-  // Pitch since the first session, as a plain difference (its reliable-change verdict, lib/change.ts SDC_F0_REL, has no
-  // approved slot in the mockups yet).
-  const pitchClear = $derived(
-    sum?.change
-      ? trends([sum.first, sum.latest]).some((t) => t.kind === 'pitch')
-      : false,
-  );
-  const pitch = $derived.by(() => {
-    if (!sum?.change) return null;
-    const a = cues(sum.first).f0MedianHz;
-    const b = cues(sum.latest).f0MedianHz;
-    if (!Number.isFinite(a) || !Number.isFinite(b)) return { missing: true };
-    return { missing: false, a, b, d: b - a, st: semitones(b, a) };
-  });
+  const claims = $derived(sum?.change ? claimsFor(sum.first, sum.latest) : null);
   const pitchPoints = $derived(
     sessions
       ? [...sessions]
@@ -391,89 +367,43 @@
               label="Resonance over 1 session, latest {cues(sum.latest).scale.toFixed(2)}"
             />
           {:else}
-            <div class="trend" data-testid="change-pitch">
-              {#if pitch?.missing}
-                <span class="ic flat"
-                  ><Equal size={20} aria-hidden="true"
-                /></span>
+            {#if claims && !claims.comparable}
+              <div class="trend" data-testid="change-nocomp">
+                <ClaimMark verdict="nocomp" />
                 <div class="grow">
-                  <b>Pitch not compared</b>
-                  <div class="small muted">
-                    Pitch could not be measured in the first or the latest
-                    session.
+                  <b>Not compared</b>
+                  <div class="small muted">Different mic</div>
+                </div>
+              </div>
+            {:else if claims}
+              {#each [claims.pitch, claims.scale] as c (c.kind)}
+                <div class="trend" data-testid={c.kind === 'pitch' ? 'change-pitch' : 'change-scale'}>
+                  <ClaimMark verdict={c.verdict} />
+                  <div class="grow">
+                    <b>{c.name}: {c.words}</b>
+                    {#if c.verdict !== 'missing'}
+                      <div class="small muted">{c.nums}</div>
+                    {/if}
+                  </div>
+                  <div class="sp">
+                    {#if c.kind === 'pitch'}
+                      <Sparkline
+                        testid="sparkline-pitch"
+                        showBand={false}
+                        points={pitchPoints}
+                        label="Pitch over {pitchPoints.length} sessions, latest {cues(sum.latest).f0MedianHz.toFixed(0)} Hz"
+                      />
+                    {:else}
+                      <Sparkline
+                        showBand={false}
+                        points={sum.points}
+                        label="Resonance over {sum.points.length} {sum.points.length === 1 ? 'session' : 'sessions'}, latest {cues(sum.latest).scale.toFixed(2)}"
+                      />
+                    {/if}
                   </div>
                 </div>
-              {:else if pitch}
-                <span class="ic flat">
-                  {#if Math.round(pitch.d!) > 0}
-                    <MoveUpRight size={20} aria-hidden="true" />
-                  {:else if Math.round(pitch.d!) < 0}
-                    <MoveDownRight size={20} aria-hidden="true" />
-                  {:else}
-                    <Equal size={20} aria-hidden="true" />
-                  {/if}
-                </span>
-                <div class="grow">
-                  <b>Pitch {signed(pitch.d!)} Hz</b>
-                  <div class="small muted">
-                    {pitch.a!.toFixed(0)} → {pitch.b!.toFixed(0)} Hz ·
-                    {signed(pitch.st!, 1)} st{#if !pitchClear}
-                      · no clear change yet{/if}
-                  </div>
-                </div>
-              {/if}
-              <div class="sp">
-                <Sparkline
-                  testid="sparkline-pitch"
-                  showBand={false}
-                  points={pitchPoints}
-                  label="Pitch over {pitchPoints.length} sessions, latest {cues(sum.latest).f0MedianHz.toFixed(0)} Hz"
-                />
-              </div>
-            </div>
-            <div class="trend">
-              <span
-                class="ic"
-                class:up={dir !== 'none'}
-                class:flat={dir === 'none'}
-              >
-                {#if dir === 'up'}
-                  <MoveUpRight size={20} aria-hidden="true" />
-                {:else if dir === 'down'}
-                  <MoveDownRight size={20} aria-hidden="true" />
-                {:else}
-                  <Equal size={20} aria-hidden="true" />
-                {/if}
-              </span>
-              <div class="grow">
-                {#if dir === 'none'}
-                  <b>Resonance: no clear change yet</b>
-                  <div class="small muted">
-                    {cues(sum.first).scale.toFixed(2)} →
-                    {cues(sum.latest).scale.toFixed(2)}
-                    · The change is small enough that it may be measurement
-                    error.
-                  </div>
-                {:else}
-                  <b
-                    >Resonance: clear change, {pct}%
-                    {dir === 'up' ? 'higher' : 'lower'}</b
-                  >
-                  <div class="small muted">
-                    {cues(sum.first).scale.toFixed(2)} →
-                    {cues(sum.latest).scale.toFixed(2)}
-                    · The change is larger than the usual measurement error.
-                  </div>
-                {/if}
-              </div>
-              <div class="sp">
-                <Sparkline
-                  showBand={false}
-                  points={sum.points}
-                  label="Resonance over {sum.points.length} {sum.points.length === 1 ? 'session' : 'sessions'}, latest {cues(sum.latest).scale.toFixed(2)}"
-                />
-              </div>
-            </div>
+              {/each}
+            {/if}
           {/if}
           <CalendarStrip {times} nWeeks={9} compact />
         </div>
@@ -835,22 +765,6 @@
   }
   .trend b {
     display: block;
-  }
-  .ic {
-    display: grid;
-    place-items: center;
-    width: 40px;
-    height: 40px;
-    border-radius: var(--r-md);
-    flex: none;
-  }
-  .ic.up {
-    background: var(--accent-soft);
-    color: var(--accent-link, var(--accent));
-  }
-  .ic.flat {
-    background: var(--accent-soft);
-    color: var(--accent-link, var(--accent));
   }
   .sp {
     width: 140px;

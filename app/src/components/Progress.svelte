@@ -7,14 +7,15 @@
     loadTargets,
     saveTargets,
     series,
-    summaryCards,
     timeDomain,
     type RangeId,
     type Targets,
   } from '../lib/progress';
   import { groupSpread } from '../lib/bands';
   import type { Reference } from '../lib/reference';
-  import { signed } from '../lib/sessionview';
+  import { claimsFor, comparableDay, otherSetupIds } from '../lib/claims';
+  import ClaimMark from './ClaimMark.svelte';
+  import ClaimsHow from './ClaimsHow.svelte';
   import IconBadge from '../design/IconBadge.svelte';
   import Segmented from '../design/Segmented.svelte';
   import ChartSpline from '@lucide/svelte/icons/chart-spline';
@@ -23,9 +24,6 @@
   import AudioLines from '@lucide/svelte/icons/audio-lines';
   import Waves from '@lucide/svelte/icons/waves';
   import Calendar from '@lucide/svelte/icons/calendar';
-  import MoveUpRight from '@lucide/svelte/icons/move-up-right';
-  import MoveDownRight from '@lucide/svelte/icons/move-down-right';
-  import Equal from '@lucide/svelte/icons/equal';
   import History from './History.svelte';
   import Sparkline from './Sparkline.svelte';
   import TimeChart from './TimeChart.svelte';
@@ -85,7 +83,11 @@
   );
   const baseF0 = $derived(baselineF0(oldest));
   const baseScale = $derived(oldest[0]?.result.cues.scale ?? null);
-  const cards = $derived(summaryCards(oldest));
+  const claims = $derived(
+    ready ? claimsFor(oldest[0], oldest[oldest.length - 1]) : null,
+  );
+  const sameSince = $derived(comparableDay(oldest));
+  const other = $derived(otherSetupIds(oldest));
   const hasTarget = $derived(!!targets.pitch || !!targets.scale);
   const byId = $derived(new Map(oldest.map((s) => [s.id, s])));
 
@@ -158,80 +160,33 @@
       <TargetEditor {targets} onsave={setTargets} />
     {/if}
   </div>
-  {#if ready && cards}
-    <div class="trends" data-testid="trend">
-      <div class="card tcard" data-testid="trend-pitch">
-        <span class="ic flat">
-          {#if cards.pitch.missing || Math.round(cards.pitch.diff) === 0}
-            <Equal size={20} aria-hidden="true" />
-          {:else if cards.pitch.diff > 0}
-            <MoveUpRight size={20} aria-hidden="true" />
-          {:else}
-            <MoveDownRight size={20} aria-hidden="true" />
-          {/if}
-        </span>
-        <div>
-          {#if cards.pitch.missing}
-            <b>Pitch: not compared</b>
+  {#if ready && claims}
+    <div class="trends" class:one={!claims?.comparable} data-testid="trend">
+      {#if claims && !claims.comparable}
+        <div class="card tcard" data-testid="trend-nocomp">
+          <ClaimMark verdict="nocomp" size={44} />
+          <div>
+            <b>Not compared</b>
             <div class="sm muted">
-              Pitch could not be measured in the first or the latest session.
+              Different mic{#if sameSince}&nbsp;· same mic since {sameSince}{/if}
             </div>
-          {:else}
-            <b
-              >{
-                Math.round(cards.pitch.diff) === 0
-                  ? 'Pitch: about the same as when you started'
-                  : `Pitch: ${signed(cards.pitch.diff)} Hz since you started`
-              }</b
-            >
-            <div class="sm muted">
-              {cards.pitch.from.toFixed(0)} → {cards.pitch.to.toFixed(0)} Hz ({
-              signed(cards.pitch.st, 1)} semitones){#if cards.pitch.dir === 'none'}<span class="hide-sm"
-                  >. No clear change yet</span
-                >{/if}.
-            </div>
-          {/if}
+          </div>
         </div>
-      </div>
-      <div class="card tcard" data-testid="trend-scale">
-        <span
-          class="ic"
-          class:up={cards.scale.dir !== 'none'}
-          class:flat={cards.scale.dir === 'none'}
-        >
-          {#if cards.scale.dir === 'up'}
-            <MoveUpRight size={20} aria-hidden="true" />
-          {:else if cards.scale.dir === 'down'}
-            <MoveDownRight size={20} aria-hidden="true" />
-          {:else}
-            <Equal size={20} aria-hidden="true" />
-          {/if}
-        </span>
-        <div>
-          {#if cards.scale.dir === 'none'}
-            <b>Resonance: no clear change yet</b>
-            <div class="sm muted">
-              {cards.scale.from.toFixed(2)} → {cards.scale.to.toFixed(2)
-              }<span class="hide-sm"
-                >. The change may be measurement error. Keep recording to find
-                out</span
-              >.
+      {:else if claims}
+        {#each [claims.pitch, claims.scale] as c (c.kind)}
+          <div class="card tcard" data-testid="trend-{c.kind === 'pitch' ? 'pitch' : 'scale'}">
+            <ClaimMark verdict={c.verdict} size={44} />
+            <div>
+              <b>{c.name}: {c.words}</b>
+              {#if c.verdict !== 'missing'}
+                <div class="sm muted">{c.nums}</div>
+              {/if}
             </div>
-          {:else}
-            <b
-              >Resonance: clear change, {cards.scale.pct.toFixed(0)}%
-              {cards.scale.dir === 'up' ? 'higher' : 'lower'}</b
-            >
-            <div class="sm muted">
-              {cards.scale.from.toFixed(2)} → {cards.scale.to.toFixed(2)
-              }<span class="hide-sm"
-                >. The change is larger than the usual measurement error</span
-              >.
-            </div>
-          {/if}
-        </div>
-      </div>
+          </div>
+        {/each}
+      {/if}
     </div>
+    <ClaimsHow />
     <div class="charts" data-testid="charts">
       <TimeChart
         kind="pitch"
@@ -247,6 +202,7 @@
         female={groupSpread(reference, 'F', 'f0')}
         male={groupSpread(reference, 'M', 'f0')}
         {tipOf}
+        {other}
         onopen={openId}
         bind:selected
         bind:origin
@@ -265,6 +221,7 @@
         female={groupSpread(reference, 'F', 'scale')}
         male={groupSpread(reference, 'M', 'scale')}
         {tipOf}
+        {other}
         onopen={openId}
         bind:selected
         bind:origin
@@ -297,6 +254,21 @@
           /></svg
         >Start</span
       >
+      {#if other.size}
+        <span
+          ><svg width="16" height="16" aria-hidden="true">
+            <circle
+              cx="8"
+              cy="8"
+              r="5"
+              fill="var(--surface)"
+              stroke="var(--text-muted)"
+              stroke-width="2"
+              stroke-dasharray="3 2"
+            /></svg
+          >Other mic</span
+        >
+      {/if}
       {#if hasTarget}
         <span
           ><svg width="18" height="12" aria-hidden="true">
@@ -401,26 +373,13 @@
     grid-template-columns: 1fr 1fr;
     gap: var(--sp-4);
   }
+  .trends.one {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .tcard {
     display: flex;
     gap: var(--sp-3);
     align-items: flex-start;
-  }
-  .tcard .ic {
-    display: grid;
-    place-items: center;
-    width: 44px;
-    height: 44px;
-    border-radius: var(--r-md);
-    flex: none;
-  }
-  .ic.up {
-    background: var(--accent-soft);
-    color: var(--accent-link, var(--accent));
-  }
-  .ic.flat {
-    background: var(--surface-2);
-    color: var(--text-muted);
   }
   .sm {
     font-size: var(--fs-sm);
@@ -521,15 +480,8 @@
     .pagehead > .spacer {
       display: none;
     }
-    .hide-sm {
-      display: none;
-    }
     .tcard {
       padding: var(--sp-3);
-    }
-    .tcard .ic {
-      width: 36px;
-      height: 36px;
     }
     .trends {
       gap: var(--sp-2);

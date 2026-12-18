@@ -106,13 +106,13 @@ describe('SessionPage, a stored session', () => {
     const cmp = screen.getByTestId('compare');
     expect(cmp).toHaveTextContent('Change to latest');
     expect(screen.getByTestId('compare-pitch')).toHaveTextContent(
-      'Pitch +0.3 st',
+      'Pitch no clear change',
     );
     expect(screen.getByTestId('compare-pitch')).toHaveTextContent(
-      '190 → 193 Hz · difference only',
+      '190 → 193 Hz · +0.3 st',
     );
     expect(screen.getByTestId('compare-resonance')).toHaveTextContent(
-      'small enough that it may be measurement error',
+      'Resonance no clear change',
     );
     expect(await screen.findByTestId('waveform')).toBeInTheDocument();
     // the compare chip hides and shows the panel and keeps its state in aria-expanded
