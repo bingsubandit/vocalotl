@@ -16,6 +16,9 @@ on:
         description: 'plumbing test: a few speakers, 2 training minutes, synthetic human-label corpora, no VCTK'
         type: boolean
         default: false
+      model_run:
+        description: 'only gate and decide again: run id whose align-model (and relabel-human) artifacts are used (after a gate-side fix; nothing is retrained or rescored)'
+        default: ''
       publish_run:
         description: 'only publish: run id whose mfa-labels artifact becomes the release mfa-labels-v1'
         default: ''
@@ -35,7 +38,7 @@ env:
 
 jobs:
   plan:
-    if: ${{ inputs.publish_run == '' }}
+    if: ${{ inputs.publish_run == '' && inputs.model_run == '' }}
     runs-on: ubuntu-latest
     outputs:
       matrix: ${{ steps.m.outputs.matrix }}
@@ -318,6 +321,7 @@ jobs:
 
   gate:
     needs: train
+    if: ${{ always() && inputs.publish_run == '' && (inputs.model_run != '' || needs.train.result == 'success') }}
     runs-on: ubuntu-latest
     timeout-minutes: 300
     steps:
@@ -333,6 +337,8 @@ jobs:
         with:
           name: align-model
           path: ${{ runner.temp }}/new
+          run-id: ${{ inputs.model_run || github.run_id }}
+          github-token: ${{ github.token }}
       - name: Tools
         run: |
           sudo apt-get update -q || true; sudo apt-get install -y -q ffmpeg espeak-ng
@@ -408,13 +414,13 @@ jobs:
 
   decide:
     needs: [eval-human, gate]
-    if: ${{ !inputs.smoke }}
+    if: ${{ always() && !inputs.smoke && inputs.publish_run == '' && needs.gate.result == 'success' && (inputs.model_run != '' || needs.eval-human.result == 'success') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with: { lfs: false }
       - uses: actions/download-artifact@v4
-        with: { name: relabel-human, path: h }
+        with: { name: relabel-human, path: h, run-id: "${{ inputs.model_run || github.run_id }}", github-token: "${{ github.token }}" }
       - uses: actions/download-artifact@v4
         with: { name: relabel-gate, path: g }
       - run: |
