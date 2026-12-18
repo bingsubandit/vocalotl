@@ -244,7 +244,7 @@ test('focus mode: the sound check hides the navigation, shows the stepper, and l
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('./');
   await page.getByTestId('nav-record').click();
-  await expect(page.getByTestId('run-check')).toBeVisible();
+  await expect(page.getByTestId('phase')).toBeVisible();
   await expect(
     page.getByRole('navigation', { name: 'Main', exact: true }),
   ).toHaveCount(0);
@@ -252,7 +252,6 @@ test('focus mode: the sound check hides the navigation, shows the stepper, and l
   await expect(
     steps.getByRole('listitem').filter({ hasText: 'Sound check' }),
   ).toHaveAttribute('aria-current', 'step');
-  await page.getByTestId('run-check').click();
   await expect(page.getByTestId('phase')).toBeVisible();
   await page.getByTestId('focus-close').click();
   await expect(page.getByTestId('confirm-leave')).toBeVisible();

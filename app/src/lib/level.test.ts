@@ -2,13 +2,15 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
+  CHECK_S,
+  LEAD_S,
   LevelTracker,
+  VOWEL_S,
   checkPhase,
   clock,
   expectedReadingS,
   meterPos,
   phaseFrac,
-  phaseLeft,
   zoneOf,
 } from './level';
 import { loadDsp } from './dsp';
@@ -67,13 +69,12 @@ describe('level meter', () => {
 });
 
 describe('sound check timing', () => {
-  it('walks quiet, vowel, quiet over 9 s', () => {
+  it('walks quiet, vowel, quiet over 5 s', () => {
+    expect(CHECK_S).toBe(5);
     expect(checkPhase(0)).toBe(0);
-    expect(checkPhase(2.5)).toBe(1);
-    expect(checkPhase(6.5)).toBe(2);
-    expect(phaseLeft(0)).toBe(3);
-    expect(phaseLeft(6.4)).toBe(1);
-    expect(phaseFrac(4.5)).toBeCloseTo(0.5, 6);
+    expect(checkPhase(LEAD_S)).toBe(1);
+    expect(checkPhase(LEAD_S + VOWEL_S)).toBe(2);
+    expect(phaseFrac(LEAD_S + VOWEL_S / 2)).toBeCloseTo(0.5, 6);
   });
 });
 

@@ -42,7 +42,6 @@
   import Reading from './components/Reading.svelte';
   import {
     CHECK_S,
-    SILENCE_S,
     VOWEL_S,
     clock as fmtClock,
     expectedReadingS,
@@ -82,7 +81,6 @@
   type Step =
     | 'start'
     | 'first-use'
-    | 'check-intro'
     | 'checking'
     | 'check-result'
     | 'passage'
@@ -134,7 +132,6 @@
   // Focus mode (sound check, reading): navigation is hidden, a stepper and a close button take its place.
   const FOCUS_STEPS: Step[] = [
     'first-use',
-    'check-intro',
     'checking',
     'check-result',
     'passage',
@@ -296,12 +293,12 @@
     }
     try {
       await openChosen(savedMic());
-      step = 'check-intro';
+      beginCheck();
     } catch (e) {
       error = explainError(e);
     }
   }
-  // Another microphone: the sound check is per microphone, so it starts again from its intro.
+  // Another microphone: the sound check is per microphone, so it starts again.
   async function pickMic(id: string) {
     if (id === micId || step === 'checking' || step === 'recording') return;
     error = '';
@@ -310,7 +307,7 @@
       mic = null;
       rememberMic(id);
       await openChosen(id);
-      step = 'check-intro';
+      beginCheck();
     } catch (e) {
       error = explainError(e);
       reset();
@@ -334,8 +331,32 @@
     clipShare = tracker.clipShare();
   }
 
+  // Microphones whose check passed earlier in this page visit (kept in memory only): their check is not asked again.
+  const checkedMics = new Map<string, { report: CheckReport; flags: Flag[] }>();
+  const micKey = () => micId ?? micLabel;
+  // The check starts at once; a microphone checked earlier in this visit goes straight to the passage.
+  function beginCheck() {
+    const known = checkedMics.get(micKey());
+    if (known) {
+      sessionCheck = known.report;
+      checkFlags = known.flags;
+      step = 'passage';
+    } else void runCheck();
+  }
+  // Skip: no check is kept, as for a recording that never had one, and nothing is remembered for the next recording.
+  function skipCheck() {
+    clearInterval(timer);
+    recorder?.stop();
+    recorder = null;
+    sessionCheck = null;
+    checkFlags = [];
+    step = 'passage';
+  }
+
   async function runCheck() {
     if (!mic) return;
+    sessionCheck = null;
+    checkFlags = [];
     step = 'checking';
     elapsed = 0;
     recorder = startTake(mic);
@@ -357,10 +378,12 @@
         sessionCheck.findings,
         settingsFlag({ ...REQUESTED }, mic.settings as Record<string, unknown>),
       );
+      if (!blocked) checkedMics.set(micKey(), { report: sessionCheck, flags: checkFlags });
       step = 'check-result';
     } catch (e) {
-      error = explainError(e);
-      step = 'check-intro';
+      const msg = explainError(e);
+      reset();
+      error = msg;
     }
   }
   const blocked = $derived(
@@ -673,15 +696,9 @@
       />
     {:else if step === 'first-use'}
       <FirstUse oncontinue={() => void firstUseDone()} />
-    {:else if step === 'check-intro' || step === 'checking' || step === 'check-result'}
+    {:else if step === 'checking' || step === 'check-result'}
       <SoundCheck
-        stage={
-          step === 'check-intro'
-            ? 'intro'
-            : step === 'checking'
-              ? 'checking'
-              : 'result'
-        }
+        stage={step === 'checking' ? 'checking' : 'result'}
         {elapsed}
         {pos}
         {zone}
@@ -690,7 +707,7 @@
         report={sessionCheck}
         bind:saveSession={saveThis}
         {locked}
-        onstart={runCheck}
+        onskip={skipCheck}
         onagain={runCheck}
         oncontinue={() => (step = 'passage')}
       />

@@ -21,7 +21,10 @@ export interface Tile {
 
 /// The eight recording checks as tiles. They come from the stored check report and the passage statistics; a finding the
 /// report lacks (older sessions, a recording too short) is "not checked", never "fine".
-export function checkTiles(r: AnalysisResult): Tile[] {
+///
+/// `noiseChecked` is false for a microphone session whose sound check was skipped (no `sessionCheck` is stored): the noise
+/// tile then shows the same "not checked" state as a check that could not run.
+export function checkTiles(r: AnalysisResult, noiseChecked = true): Tile[] {
   const c = r.checks;
   const fs = c?.findings ?? [];
   const st = (id: string) => fs.find((f) => f.id === id)?.status;
@@ -63,7 +66,7 @@ export function checkTiles(r: AnalysisResult): Tile[] {
     tile(
       'noise',
       'Background noise',
-      st('noise'),
+      noiseChecked ? st('noise') : undefined,
       `Voice ${Math.round(c?.snr_db ?? 0)} dB louder than noise`,
       `Voice ${Math.round(c?.snr_db ?? 0)} dB louder than noise`,
     ),

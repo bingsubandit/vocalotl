@@ -162,9 +162,8 @@ test("core use works with the network cut off and makes no request: record, anal
   // record with the fake microphone, analyse
   await page.getByTestId("start-mic").click();
   const t0 = Date.now();
-  await page.getByTestId("run-check").click();
   await expect(
-    page.getByRole("heading", { name: "Sound check result" }),
+    page.getByTestId('check-result'),
   ).toBeVisible({ timeout: 30_000 });
   await page.getByTestId("continue").click();
   await page.getByTestId("start-reading").click();
@@ -404,9 +403,8 @@ test("no Content-Security-Policy violation while recording, analysing, replaying
   // record with the fake microphone (this loads the AudioWorklet), analyse
   await page.getByTestId("start-mic").click();
   const t0 = Date.now();
-  await page.getByTestId("run-check").click();
   await expect(
-    page.getByRole("heading", { name: "Sound check result" }),
+    page.getByTestId('check-result'),
   ).toBeVisible({ timeout: 30_000 });
   await page.getByTestId("continue").click();
   await page.getByTestId("start-reading").click();

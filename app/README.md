@@ -7,7 +7,7 @@ Live: https://vocalotl.github.io/vocalotl/ (GitHub Pages, deployed from `main` b
 ## What it does
 
 1. Raw capture (`echoCancellation`, `noiseSuppression`, `autoGainControl` and `voiceIsolation` off), or upload a file.
-2. Sound check at the start of a session (about 9 s: silence, a held vowel, silence), then the passage; both are checked
+2. Sound check at the start of a session (5 s: quiet, a held vowel, quiet; skippable, and not repeated for a microphone checked earlier in the visit), then the passage; both are checked
    (`crates/dsp/src/checks.rs`: level, clipping, noise and SNR, gating, gain pumping, band limit, Voice Isolation signature),
    each problem with a plain-language fix and its effect on the numbers.
 3. The aligner (`crates/align`, WASM) finds the vowels; `crates/dsp` (WASM) gives F0 median, upper range (p90) and
