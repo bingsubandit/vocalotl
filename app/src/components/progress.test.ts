@@ -75,14 +75,14 @@ describe('Progress page', () => {
     expect(screen.queryByTestId('target-pitch')).toBeNull();
     // 1.0 -> 1.14 is a 14% rise, above both the noise and the 7.6% SDC
     expect(screen.getByTestId('trend-scale')).toHaveTextContent(
-      'Resonance: clear change, 14% higher',
+      'Resonance: clear rise',
+    );
+    expect(screen.getByTestId('trend-scale')).toHaveTextContent(
+      '100 → 114 %',
     );
     // pitch: the plain difference, and the registered rule (3.8 st) does not confirm +10 Hz (about 0.9 st)
     expect(screen.getByTestId('trend-pitch')).toHaveTextContent(
-      'Pitch: +10 Hz since you started',
-    );
-    expect(screen.getByTestId('trend-pitch')).toHaveTextContent(
-      'No clear change yet',
+      'Pitch: no clear change',
     );
     expect(screen.getAllByTestId('session-row')).toHaveLength(4);
     expect(screen.getByTestId('calendar')).toHaveTextContent(
@@ -96,10 +96,7 @@ describe('Progress page', () => {
     render(Progress, { onopen: vi.fn() });
     await screen.findByTestId('charts');
     expect(screen.getByTestId('trend-scale')).toHaveTextContent(
-      'Resonance: no clear change yet',
-    );
-    expect(screen.getByTestId('trend-scale')).toHaveTextContent(
-      'The change may be measurement error',
+      'Resonance: no clear change',
     );
   });
 

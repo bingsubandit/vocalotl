@@ -2,7 +2,7 @@
   // Settings (design v3 step 7, `docs/design/mockups/settings.html`): appearance, your data (what is stored, export,
   // import, delete), the measurement method, about and credits. Every destructive action asks first and says what
   // happened in a toast.
-  import { onMount } from 'svelte';
+  import { onMount, untrack } from 'svelte';
   import SunMoon from '@lucide/svelte/icons/sun-moon';
   import Monitor from '@lucide/svelte/icons/monitor';
   import Sun from '@lucide/svelte/icons/sun';
@@ -28,6 +28,12 @@
   import CloudCheck from '@lucide/svelte/icons/cloud-check';
   import CloudUpload from '@lucide/svelte/icons/cloud-upload';
   import CloudOff from '@lucide/svelte/icons/cloud-off';
+  import LogOut from '@lucide/svelte/icons/log-out';
+  import GitFork from '@lucide/svelte/icons/git-fork';
+  import LoaderCircle from '@lucide/svelte/icons/loader-circle';
+  import AudioLines from '@lucide/svelte/icons/audio-lines';
+  import History from '@lucide/svelte/icons/history';
+  import { AlertDialog } from 'bits-ui';
   import Unplug from '@lucide/svelte/icons/unplug';
   import WifiOff from '@lucide/svelte/icons/wifi-off';
   import RefreshCw from '@lucide/svelte/icons/refresh-cw';
@@ -43,6 +49,7 @@
     clearAudioCache,
     deleteDriveData,
     deleteItem,
+    dismissConflicts,
     deleteRemoteRecordings,
     fetchRemote,
     keepHere,
@@ -271,6 +278,7 @@
     if (cloud) void refreshDriveUi();
   });
   const SYNC_ICON = { ok: CloudCheck, pending: CloudUpload, failed: CloudOff, reconnect: Unplug, offline: WifiOff };
+  const driveSignedOut = $derived(driveUi.signedOut);
   const view = $derived(syncView());
   const SyncIcon = $derived(SYNC_ICON[view.key]);
   let driveBusy = $state(false);
@@ -308,16 +316,35 @@
       driveUi.movable.sessions + driveUi.movable.recordings > 0,
   );
 
-  // View: what is saved in Drive, with Download and Delete for each
+  // Saved copies: what is in Drive, newest first, with Download and Delete for each
   let viewOpen = $state(false);
   let items = $state<Awaited<ReturnType<typeof remoteItems>> | null>(null);
-  async function loadItems() {
-    items = (await withDrive(remoteItems)) ?? items;
+  let loadError = $state(false);
+  let showAll = $state(false);
+  const SHOWN = 6;
+  async function loadItems(quiet = false) {
+    loadError = false;
+    if (!quiet) items = null; // Refresh and Retry show "Loading"
+    const got = await withDrive(remoteItems);
+    if (got === undefined) loadError = true;
+    else items = got;
   }
   async function toggleView() {
     viewOpen = !viewOpen;
-    if (viewOpen) await loadItems();
+    if (viewOpen) {
+      showAll = false;
+      await loadItems();
+    }
   }
+  const whenOf = (id: string) => {
+    const s = sessions.find((x) => x.id === id);
+    return s ? Date.parse(s.createdAt) : 0;
+  };
+  const sorted = $derived(
+    items ? [...items].sort((a, b) => whenOf(b.id) - whenOf(a.id)) : [],
+  );
+  const shown = $derived(showAll ? sorted : sorted.slice(0, SHOWN));
+  const totalBytes = $derived(sorted.reduce((n, x) => n + x.bytes, 0));
   const dayText = (id: string) => {
     const s = sessions.find((x) => x.id === id);
     return s
@@ -342,16 +369,13 @@
       saveBlob(new Blob([encodeWav(pcm, rate) as BlobPart], { type: 'audio/wav' }), `vocalotl-recording-${id}.wav`);
     }
   }
-  // Delete in the Drive list removes the Drive copy only. A recording that exists only in Drive asks first.
+  // Delete in the list removes the Drive copy only, and always asks: "Stays on this device." (a recording that exists only
+  // in Drive says it is the only copy).
   let driveDelOpen = $state(false);
-  let driveDel = $state<{ kind: 'progress' | 'recording'; id: string } | null>(null);
+  let driveDel = $state<{ kind: 'progress' | 'recording'; id: string; only: boolean } | null>(null);
   async function deleteOne(kind: 'progress' | 'recording', id: string) {
-    if (kind === 'recording' && (await recordingOnlyInDrive(id))) {
-      driveDel = { kind, id };
-      driveDelOpen = true;
-      return;
-    }
-    await doDeleteOne(kind, id);
+    driveDel = { kind, id, only: kind === 'recording' && (await recordingOnlyInDrive(id)) };
+    driveDelOpen = true;
   }
   async function doDeleteOne(kind: 'progress' | 'recording', id: string) {
     const ok = await withDrive(async () => {
@@ -361,12 +385,38 @@
     if (!ok) return;
     localPlayer.forget(id);
     bumpSessions();
-    await loadItems();
-    onMessage(
-      kind === 'recording'
-        ? 'Deleted the recording from Google Drive.'
-        : 'Deleted the session from Google Drive. It stays on this device.',
-    );
+    await loadItems(true);
+    onMessage(kind === 'recording' ? 'Deleted the recording from Drive.' : 'Deleted from Drive.');
+  }
+  // keep the list current after a change elsewhere (a sync, a delete of recordings)
+  $effect(() => {
+    void sessionsRev.n;
+    untrack(() => {
+      if (viewOpen && items !== null) void loadItems(true);
+    });
+  });
+
+  // Conflict notice: the items named, dismissed with "Got it"
+  const conflictNames = $derived(
+    driveUi.conflictIds
+      .map((id) => sessions.find((x) => x.id === id))
+      .filter((x): x is Session => !!x)
+      .map((x) => `Session ${new Date(x.createdAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}`),
+  );
+
+  // Sign out: a dialog only when items are waiting
+  let outOpen = $state(false);
+  function askSignOut() {
+    if (driveUi.pending > 0) outOpen = true;
+    else void doSignOut();
+  }
+  const waitingText = $derived.by(() => {
+    const { sessions: s, recordings: r } = driveUi.pendingParts;
+    return [s ? plural(s, 'session') : '', r ? plural(r, 'recording') : ''].filter(Boolean).join(', ');
+  });
+  async function syncFromDialog() {
+    outOpen = false;
+    await doSync();
   }
 
   // Delete: recordings in Drive; Sign out
@@ -379,13 +429,14 @@
     clearAudioCache();
     onMessage(`Deleted ${plural(n, 'recording')} from Google Drive. Your results are kept.`);
     bumpSessions();
-    if (viewOpen) await loadItems();
+    if (viewOpen) await loadItems(true);
   }
   async function doSignOut() {
+    outOpen = false;
     await signOut();
     clearAudioCache();
     viewOpen = false;
-    onMessage('Signed out of Google. What is saved in Google Drive stays there.');
+    onMessage('Signed out. Drive copies stay.');
   }
 </script>
 
@@ -426,8 +477,23 @@
       <div class="srow">
         <span class="ic"><Cloud size={20} aria-hidden="true" /></span>
         <div class="t"><b>Google account</b></div>
-        <Badge kind="ok">Signed in</Badge>
+        <div class="btns">
+          <Badge kind="ok">Signed in</Badge>
+          <Button variant="secondary" icon={LogOut} onclick={askSignOut} data-testid="sign-out">Sign out</Button>
+        </div>
       </div>
+      {#if driveUi.conflicts > 0}
+        <div class="notice" role="status" data-testid="drive-conflict">
+          <span class="nic"><GitFork size={20} aria-hidden="true" /></span>
+          <div class="t">
+            <b>{driveUi.conflicts} changed on two devices</b>
+            <span>
+              Drive copy kept{#if conflictNames.length}: {conflictNames.join(', ')}{/if}
+            </span>
+          </div>
+          <Button variant="ghost" onclick={() => void dismissConflicts()} data-testid="conflict-ok">Got it</Button>
+        </div>
+      {/if}
       <div class="srow" data-testid="sync-row" data-sync={view.key}>
         <span class="ic"><SyncIcon size={20} aria-hidden="true" /></span>
         <div class="t">
@@ -468,9 +534,7 @@
         <div class="srow detail" data-testid="sync-detail-more">
           <span class="ic"></span>
           <div class="t">
-            <span
-              >{driveUi.error?.message} Nothing was lost: what is waiting stays on this device and uploads at the next sync.</span
-            >
+            <span>{driveUi.error?.message} Nothing lost: it uploads at the next sync.</span>
           </div>
         </div>
       {/if}
@@ -486,31 +550,69 @@
       {/if}
       <div class="srow">
         <span class="ic"><FolderLock size={20} aria-hidden="true" /></span>
-        <div class="t"><b>See what is saved</b></div>
-        <Button variant="secondary" aria-expanded={viewOpen} disabled={driveBusy} onclick={toggleView} data-testid="drive-view">View</Button>
+        <div class="t"><b>Saved copies</b></div>
+        <Button variant="secondary" aria-expanded={viewOpen} disabled={driveBusy && !viewOpen} onclick={toggleView} data-testid="drive-view">{viewOpen ? 'Hide' : 'View'}</Button>
       </div>
       {#if viewOpen}
+        <div class="lhead" data-testid="drive-list-head">
+          <b>
+            {#if items}{items.length} · {size(totalBytes)}{:else}Saved in Drive{/if}
+          </b>
+          <Button variant="ghost" icon={RefreshCw} disabled={driveBusy} onclick={() => loadItems()} data-testid="drive-refresh">Refresh</Button>
+        </div>
         <ul class="items" aria-label="Saved in Google Drive" data-testid="drive-items">
-          {#if items === null}
-            <li class="srow"><span class="t"><span>Loading…</span></span></li>
+          {#if loadError}
+            <li class="srow" data-testid="drive-error">
+              <span class="ic"><CloudOff size={20} aria-hidden="true" /></span>
+              <div class="t"><b>Could not load</b></div>
+              <Button variant="primary" icon={RefreshCw} onclick={() => loadItems()} data-testid="drive-retry">Retry</Button>
+            </li>
+          {:else if items === null}
+            <li class="srow" data-testid="drive-loading" aria-busy="true">
+              <span class="ic"><LoaderCircle size={20} aria-hidden="true" /></span>
+              <div class="t"><b>Loading</b></div>
+            </li>
           {:else if items.length === 0}
-            <li class="srow" data-testid="drive-empty"><span class="t"><span>Nothing is saved in Google Drive.</span></span></li>
+            <li class="srow" data-testid="drive-empty">
+              <span class="ic"><Cloud size={20} aria-hidden="true" /></span>
+              <div class="t"><b>Nothing saved</b></div>
+            </li>
           {:else}
-            {#each items as it (it.kind + it.id)}
+            {#each shown as it (it.kind + it.id)}
               <li class="srow" data-testid="drive-item" data-kind={it.kind}>
+                <span class="ic">
+                  {#if it.kind === 'recording'}<AudioLines size={20} aria-hidden="true" />{:else}<History size={20} aria-hidden="true" />{/if}
+                </span>
                 <div class="t">
-                  <b>{it.kind === 'recording' ? 'Recording' : 'Session'}, {dayText(it.id)}</b>
+                  <b>{it.kind === 'recording' ? 'Recording' : 'Session'} · {dayText(it.id)}</b>
                   <span>{size(it.bytes)}</span>
                 </div>
                 <div class="btns">
                   <Button variant="secondary" icon={Download} aria-label="Download {it.kind === 'recording' ? 'recording' : 'session'}, {dayText(it.id)}" disabled={driveBusy} onclick={() => downloadItem(it.kind, it.id)}>Download</Button>
-                  <Button variant="danger-outline" aria-label="Delete {it.kind === 'recording' ? 'recording' : 'session'}, {dayText(it.id)}" disabled={driveBusy || framed} onclick={() => deleteOne(it.kind, it.id)}>Delete</Button>
+                  <Button variant="danger-outline" icon={Trash2} aria-label="Delete {it.kind === 'recording' ? 'recording' : 'session'}, {dayText(it.id)}" disabled={driveBusy || framed} onclick={() => deleteOne(it.kind, it.id)}>Delete</Button>
                 </div>
               </li>
             {/each}
+            {#if !showAll && sorted.length > SHOWN}
+              <li class="srow more">
+                <Button variant="ghost" onclick={() => (showAll = true)} data-testid="drive-more">Show {sorted.length - SHOWN} more</Button>
+              </li>
+            {/if}
           {/if}
         </ul>
       {/if}
+    </section>
+  {:else if cloud && driveSignedOut}
+    <section class="card group" aria-labelledby="g-drive" data-testid="drive-signedout">
+      <h2 id="g-drive">{cloud.displayName}</h2>
+      <div class="srow">
+        <span class="ic"><Unplug size={20} aria-hidden="true" /></span>
+        <div class="t">
+          <b>Signed out</b>
+          {#if driveUi.pending > 0}<span data-testid="signedout-waiting">{waitingText} waiting on this device</span>{/if}
+        </div>
+        <Button variant="primary" icon={Cloud} disabled={framed || driveBusy} onclick={() => void doSync()} data-testid="signedout-signin">Sign in with Google</Button>
+      </div>
     </section>
   {/if}
 
@@ -547,16 +649,6 @@
           disabled={!driveUi.linked || framed || driveBusy}
           onclick={() => (cloudRecOpen = true)}
           data-testid="delete-cloud-recordings">Delete</Button
-        >
-      </div>
-      <div class="srow" class:dis={!driveUi.linked}>
-        <span class="ic"><Unplug size={20} aria-hidden="true" /></span>
-        <div class="t"><b>Sign out of {cloud.displayName}</b></div>
-        <Button
-          variant="secondary"
-          disabled={!driveUi.linked}
-          onclick={doSignOut}
-          data-testid="sign-out">Sign out</Button
         >
       </div>
     {/if}
@@ -730,8 +822,8 @@
 />
 <ConfirmDialog
   bind:open={driveDelOpen}
-  title="Delete this recording for good?"
-  body="This recording is only in Google Drive. Once it is deleted there it is gone for good. Your results are kept."
+  title="Delete from Drive?"
+  body={driveDel?.only ? 'Only copy. Gone for good.' : 'Stays on this device.'}
   confirm="Delete"
   cancel="Cancel"
   onconfirm={() => {
@@ -740,6 +832,28 @@
   }}
   testid="confirm-delete-drive-item"
 />
+<AlertDialog.Root bind:open={outOpen}>
+  <AlertDialog.Portal>
+    <AlertDialog.Overlay class="overlay" />
+    <AlertDialog.Content class="dialog" data-testid="confirm-sign-out">
+      <AlertDialog.Title class="dialog-title">Sign out?</AlertDialog.Title>
+      <AlertDialog.Description class="waiting">
+        <CloudUpload size={20} aria-hidden="true" />
+        <span data-testid="waiting-list">{waitingText} waiting</span>
+      </AlertDialog.Description>
+      <p class="muted so-note">Stays on this device.</p>
+      <div class="so-actions">
+        <Button variant="primary" icon={RefreshCw} disabled={!driveUi.online || driveUi.busy} onclick={syncFromDialog} data-testid="so-sync">Sync now</Button>
+        <Button variant="secondary" icon={LogOut} onclick={doSignOut} data-testid="so-out">Sign out</Button>
+        <AlertDialog.Cancel>
+          {#snippet child({ props })}
+            <Button variant="ghost" {...props}>Cancel</Button>
+          {/snippet}
+        </AlertDialog.Cancel>
+      </div>
+    </AlertDialog.Content>
+  </AlertDialog.Portal>
+</AlertDialog.Root>
 <ConfirmDialog
   bind:open={cloudRecOpen}
   title="Delete recordings in Google Drive?"
@@ -799,6 +913,52 @@
   }
   .dis {
     opacity: 0.6;
+  }
+  .notice {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-3);
+    margin: var(--sp-2) var(--sp-4);
+    padding: var(--sp-3) var(--sp-4);
+    border-left: 4px solid var(--accent);
+    border-radius: var(--r-md);
+    background: var(--accent-soft);
+  }
+  .nic {
+    display: grid;
+    color: var(--accent-link, var(--accent));
+  }
+  .lhead {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sp-3);
+    padding: var(--sp-2) var(--sp-5);
+    background: var(--surface-2);
+    border-top: 1px solid var(--border);
+    font-variant-numeric: tabular-nums;
+  }
+  .more {
+    justify-content: center;
+    min-height: 0;
+  }
+  :global(.waiting) {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-3);
+    font-weight: var(--fw-semibold);
+  }
+  .so-note {
+    margin: 0;
+  }
+  .so-actions {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-2);
+    margin-top: var(--sp-3);
+  }
+  .so-actions > :global(.btn) {
+    width: 100%;
   }
   .items {
     list-style: none;

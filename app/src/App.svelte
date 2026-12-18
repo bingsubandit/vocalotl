@@ -53,6 +53,9 @@
   import { listMics, rememberMic, savedMic, type MicInfo } from './lib/micpref';
   import Home from './components/Home.svelte';
   import AppNav from './design/AppNav.svelte';
+  import DriveChip from './components/DriveChip.svelte';
+  import { FEATURES } from './lib/features';
+  import { startLiveSync } from './lib/drive/destination';
   import FocusHeader from './design/FocusHeader.svelte';
   import Toast from './design/Toast.svelte';
   import ConfirmDialog from './design/ConfirmDialog.svelte';
@@ -197,6 +200,8 @@
     });
   });
   // Sound check and recording share the timer slot; the passage text is needed for the expected length.
+  // Drive: sync when the app opens, when the page is visible again and when the connection returns (only with a token).
+  onMount(() => (FEATURES.cloudStorage ? startLiveSync() : undefined));
   onMount(() => {
     const stopRouter = startRouter();
     const stopMedia = startMedia();
@@ -621,6 +626,7 @@
     tabindex="-1"
     bind:this={mainEl}
   >
+    {#if FEATURES.cloudStorage && !focus}<DriveChip />{/if}
     {#if error}
       <p class="notice" role="alert" data-testid="error">{error}</p>
     {/if}

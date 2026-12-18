@@ -101,7 +101,7 @@ describe('Home with sessions', () => {
     render(Home, props());
     await waitFor(() =>
       expect(screen.getByTestId('change')).toHaveTextContent(
-        'Resonance: clear change, 15% higher',
+        'Resonance: clear rise',
       ),
     );
   });
@@ -111,7 +111,7 @@ describe('Home with sessions', () => {
     render(Home, props());
     await waitFor(() =>
       expect(screen.getByTestId('change')).toHaveTextContent(
-        'Resonance: no clear change yet',
+        'Resonance: no clear change',
       ),
     );
   });
@@ -125,7 +125,7 @@ describe('returning Home', () => {
     const change = await screen.findByTestId('change');
     await waitFor(() =>
       expect(screen.getByTestId('change-pitch')).toHaveTextContent(
-        'Pitch 0 Hz',
+        'Pitch: no clear change',
       ),
     );
     expect(change).toHaveTextContent('Since you started');

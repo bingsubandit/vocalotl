@@ -4,19 +4,23 @@ import { isFramed } from '../framed';
 import { storageSettings } from '../settingsStore.svelte';
 import { onAuthChange, hasToken } from './gis';
 import { loadDriveState } from './state';
-import { itemSynced, pendingCount, unenrolled } from './sync';
+import { itemSynced, pendingParts, unenrolled } from './sync';
 
 export const driveUi = $state({
   /// Signed in at least once, and not signed out since.
   linked: false,
+  /// Signed out on purpose (the signed-out card shows what still waits here).
+  signedOut: false,
   /// A token is held now (this page); false after a reload until the next click.
   signedIn: false,
   busy: false,
   pending: 0,
+  pendingParts: { sessions: 0, recordings: 0 },
   lastSyncAt: null as number | null,
   error: null as { kind: string; message: string } | null,
   online: typeof navigator === 'undefined' ? true : navigator.onLine,
   conflicts: 0,
+  conflictIds: [] as string[],
   /// Local items from before Drive was chosen (the Move offer).
   movable: { sessions: 0, recordings: 0 },
   moveDeclined: false,
@@ -27,16 +31,19 @@ export const driveUi = $state({
 export async function refreshDriveUi() {
   const st = loadDriveState();
   driveUi.linked = st.linked && !st.signedOut;
+  driveUi.signedOut = st.signedOut;
   driveUi.signedIn = hasToken();
   driveUi.lastSyncAt = st.lastSyncAt ?? null;
   driveUi.error = st.lastError ?? null;
   driveUi.conflicts = st.lastConflicts;
+  driveUi.conflictIds = st.lastConflictIds;
   driveUi.moveDeclined = st.moveDeclined;
   driveUi.online = navigator.onLine;
   driveUi.framed = isFramed();
   try {
     // items wait here also before the first sign-in (Drive chosen, not yet signed in)
-    driveUi.pending = await pendingCount(storageSettings.keepRecordings);
+    driveUi.pendingParts = await pendingParts(storageSettings.keepRecordings);
+    driveUi.pending = driveUi.pendingParts.sessions + driveUi.pendingParts.recordings;
     driveUi.movable = await unenrolled();
   } catch {
     /* storage unavailable */
@@ -50,6 +57,11 @@ if (typeof addEventListener === 'function') {
   addEventListener('online', () => void refreshDriveUi());
   addEventListener('offline', () => void refreshDriveUi());
 }
+
+/// "Tap to sync": signed in before and linked, but this page holds no token (a reload, or it lapsed). A sync needs a tap
+/// because the Google pop-up may only open from one.
+export const needsTap = () =>
+  driveUi.linked && !driveUi.signedIn && !driveUi.framed && driveUi.online;
 
 export type SyncKey = 'ok' | 'pending' | 'failed' | 'reconnect' | 'offline';
 
@@ -101,9 +113,7 @@ export function syncView(): { key: SyncKey; title: string; detail: string } {
   return {
     key: 'ok',
     title: 'Up to date',
-    detail: driveUi.conflicts
-      ? `${last} ${driveUi.conflicts} ${driveUi.conflicts === 1 ? 'item' : 'items'} changed on two devices; the Google Drive copy was kept.`
-      : last,
+    detail: last,
   };
 }
 

@@ -10,7 +10,6 @@ import {
   loadTargets,
   saveTargets,
   trends,
-  summaryCards,
   inRange,
   hzTicks,
   timeAxis,
@@ -169,32 +168,6 @@ describe('calendar strip', () => {
   });
 });
 
-describe('summary cards', () => {
-  const a = S('a', '2026-01-01', {
-    f0MedianHz: 168,
-    f0MedianCi: [160, 176],
-    scale: 0.94,
-    scaleCi: [0.9, 0.98],
-  });
-  it('pitch is a plain difference, resonance a verdict only when reliable', () => {
-    const near = S('b', '2026-02-01', {
-      f0MedianHz: 193,
-      f0MedianCi: [185, 201],
-      scale: 0.99,
-      scaleCi: [0.95, 1.03],
-    });
-    const c = summaryCards([a, near])!;
-    expect(c.pitch.diff).toBe(25);
-    expect(c.pitch.st).toBeCloseTo(12 * Math.log2(193 / 168), 6);
-    expect(c.scale.dir).toBe('none');
-    const far = S('c', '2026-02-01', { scale: 1.2, scaleCi: [1.18, 1.22] });
-    expect(summaryCards([a, far])!.scale.dir).toBe('up');
-  });
-  it('is null with one session', () => {
-    expect(summaryCards([a])).toBeNull();
-  });
-});
-
 describe('time range and axes', () => {
   const now = Date.parse('2026-12-13T12:00:00Z');
   it('1M, 3M and All keep sessions by age', () => {
@@ -221,27 +194,3 @@ describe('time range and axes', () => {
   });
 });
 
-describe('pitch card verdict (registered rule, 3.8 st)', () => {
-  const mk = (id: string, day: number, f0: number, rate = 16000) =>
-    ({
-      id,
-      createdAt: new Date(2026, 11, day).toISOString(),
-      source: 'file',
-      device: { userAgent: 'u', sampleRate: rate },
-      appVersion: 't',
-      methodVersion: 2,
-      result: {
-        cues: {
-          f0MedianHz: f0,
-          f0MedianCi: [f0 * 0.99, f0 * 1.01],
-          scale: 1,
-          scaleCi: [0.99, 1.01],
-        },
-      },
-    }) as never;
-  it('+10 Hz is no clear change; +60 Hz (about 4.5 st) is; a different setup is not', () => {
-    expect(summaryCards([mk('a', 1, 190), mk('b', 5, 200)])!.pitch.dir).toBe('none');
-    expect(summaryCards([mk('a', 1, 190), mk('b', 5, 250)])!.pitch.dir).toBe('up');
-    expect(summaryCards([mk('a', 1, 190), mk('b', 5, 250, 48000)])!.pitch.dir).toBe('none');
-  });
-});
