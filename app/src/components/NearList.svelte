@@ -14,7 +14,7 @@
     const at = (d: number, e: number) =>
       near.map(
         (n) =>
-          `${reference.f0[n.index].toFixed(d)}|${reference.scale[n.index].toFixed(e)}`,
+          `${reference.f0[n.index].toFixed(d)}|${Math.round(reference.scale[n.index] * (e > 2 ? 1000 : 100))}`,
       );
     const coarse = at(0, 2);
     const tie = coarse.some((c, i) => coarse.indexOf(c) !== i);
@@ -26,7 +26,7 @@
         i,
         clip: reference.clip?.[i] ?? '',
         f0: reference.f0[i].toFixed(d),
-        scale: reference.scale[i].toFixed(e),
+        scale: e > 2 ? `${(reference.scale[i] * 100).toFixed(1)} %` : `${Math.round(reference.scale[i] * 100)} %`,
         group: reference.label[i] === 'F' ? 'Female' : 'Male',
         corpus: reference.corpus?.[i] ?? '',
         dur: dur > 0 ? `${dur.toFixed(1)} s` : '',
@@ -44,8 +44,8 @@
     <ol class="near">
       {#each rows as r (r.i)}
         <li>
-          <ClipButton clip={r.clip} what="{r.f0} Hz, scale {r.scale}" />
-          <span class="num">{r.f0} Hz, scale {r.scale}</span>
+          <ClipButton clip={r.clip} what="{r.f0} Hz, resonance {r.scale}" />
+          <span class="num">{r.f0} Hz, resonance {r.scale}</span>
           <span class="meta small muted">
             {r.group}
             {#if r.corpus}

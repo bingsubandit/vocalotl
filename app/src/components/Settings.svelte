@@ -18,6 +18,9 @@
   import Button from '../design/Button.svelte';
   import Segmented from '../design/Segmented.svelte';
   import Switch from '../design/Switch.svelte';
+  import Ear from '@lucide/svelte/icons/ear';
+  import FlaskConical from '@lucide/svelte/icons/flask-conical';
+  import { perception, setPerception } from '../lib/perceptionStore.svelte';
   import StorageDecisions from './StorageDecisions.svelte';
   import DeleteEverythingDialog from './DeleteEverythingDialog.svelte';
   import HardDrive from '@lucide/svelte/icons/hard-drive';
@@ -593,6 +596,28 @@
         data-testid="import"
         >Import</Button
       >
+    </div>
+  </section>
+
+  <section class="card group" aria-labelledby="g-perception" data-testid="perception-settings">
+    <h2 id="g-perception">Perception estimate</h2>
+    <div class="srow">
+      <span class="ic"><Ear size={20} aria-hidden="true" /></span>
+      <div class="t">
+        <b id="perc-sw">Show how a recording may sound</b
+        ><span id="perc-sd">{perception.setting === 'on' ? 'On' : perception.setting === 'off' ? 'Hidden' : 'Not chosen yet'}</span>
+      </div>
+      <Switch
+        labelledby="perc-sw"
+        aria-describedby="perc-sd"
+        data-testid="perception-switch"
+        bind:checked={() => perception.setting === 'on', (v) => setPerception(v ? 'on' : 'off')}
+      />
+    </div>
+    <div class="srow">
+      <span class="ic"><FlaskConical size={20} aria-hidden="true" /></span>
+      <div class="t"><b>Cues and evidence</b></div>
+      <a class="btn secondary" href="#/perception" data-testid="perception-settings-link">Read</a>
     </div>
   </section>
 

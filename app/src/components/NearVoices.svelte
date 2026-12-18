@@ -70,7 +70,7 @@
     <ol class="list">
       {#each rows as r (r.i)}
         <li class="li">
-          <ClipButton clip={r.clip} what="{r.f0} Hz, scale {r.scale}" />
+          <ClipButton clip={r.clip} what="{r.f0} Hz, resonance {r.scale}" />
           <span class="mk" class:f={r.female} class:m={!r.female}>
             <span class="sr-only">{r.female ? 'Female' : 'Male'}</span>
           </span>
@@ -82,7 +82,7 @@
           <a
             class="iconbtn locate"
             href={mapHref(r.clip, sessionId)}
-            aria-label="Show {r.f0} Hz, scale {r.scale} on the map"
+            aria-label="Show {r.f0} Hz, resonance {r.scale} on the map"
             title="Show on map"
           >
             <Locate size={18} aria-hidden="true" />

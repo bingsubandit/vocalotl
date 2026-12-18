@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { resPct, fmtRes } from '../lib/resonance';
   import { scaleLinear, scaleLog } from 'd3-scale';
   import { kde } from '../lib/kde';
   import type { Bands } from '../lib/bands';
@@ -90,7 +91,7 @@
     if (Math.abs(v - x(value)) < 40) v = x(value) + (v < x(value) ? -44 : 44);
     return v;
   };
-  const fmt = (v: number) => (log ? v.toFixed(0) : v.toFixed(2));
+  const fmt = (v: number) => (log ? v.toFixed(0) : String(resPct(v)));
   const summary = $derived(
     `${label}: you ${fmt(value)}${ci ? `, 95% range ${fmt(ci[0])} to ${fmt(ci[1])}` : ''}. Middle half of ` +
       [
@@ -118,7 +119,7 @@
     {#each ticks as t (t)}
       <line class="gl" x1={x(t)} x2={x(t)} y1={MID - A - 4} y2={MID + A + 4} />
       <text class="tick" x={x(t)} y={H - 4} text-anchor="middle"
-        >{log ? t : t.toFixed(1)}</text
+        >{log ? t : resPct(t)}</text
       >
     {/each}
     {#if reference}

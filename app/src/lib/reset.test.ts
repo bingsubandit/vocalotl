@@ -128,6 +128,7 @@ describe('storage inventory', () => {
       'design/theme.ts',
       'lib/drive/state.ts',
       'lib/micpref.ts',
+      'lib/perceptionSetting.ts',
       'lib/progress.ts',
       'lib/reset.ts',
       'lib/storageSettings.ts',
