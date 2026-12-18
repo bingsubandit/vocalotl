@@ -6,7 +6,7 @@
       long TextGrids -> rows (identifier, duration, phones, start, end): ARPAbet without stress, upper case; silence and gaps '[SIL]',
       MFA's spoken-noise / OOV phone 'spn' '[UNK]'; intervals tile [0, duration] (a leading / trailing gap becomes '[SIL]').
       Utterances of the corpus without a TextGrid are listed in SHARD.missing.txt.
-  mfa_labels.py merge   --shards DIR --out DIR --provenance JSON_IN
+  mfa_labels.py merge   --shard-dir DIR --out DIR --provenance JSON_IN
       All shard parquets of a subset -> train100.parquet, dev.parquet, test.parquet (the names train/fetch_data.sh uses), sorted by identifier,
       plus PROVENANCE.json (counts, missing utterances, sha256 of every file) and SHA256SUMS.
 """
@@ -140,7 +140,7 @@ def merge(a):
     os.makedirs(a.out, exist_ok=True)
     counts = {}
     for subset, name in SUBSET_FILE.items():
-        parts = sorted(glob.glob(f'{a.shards}/**/{subset}.*.parquet', recursive=True))
+        parts = sorted(glob.glob(f'{a.shard_dir}/**/{subset}.*.parquet', recursive=True))
         if not parts:
             continue
         df = pd.concat([pd.read_parquet(p) for p in parts]).sort_values('identifier').reset_index(drop=True)
@@ -165,6 +165,6 @@ if __name__ == '__main__':
     ap.add_argument('cmd', choices=['prep', 'convert', 'merge'])
     ap.add_argument('--libri'); ap.add_argument('--out'); ap.add_argument('--corpus'); ap.add_argument('--textgrids')
     ap.add_argument('--shard', type=int, default=0); ap.add_argument('--shards', type=int, default=1); ap.add_argument('--limit-speakers', type=int, default=0)
-    ap.add_argument('--provenance')
+    ap.add_argument('--provenance'); ap.add_argument('--shard-dir')
     a = ap.parse_args()
     {'prep': prep, 'convert': convert, 'merge': merge}[a.cmd](a)

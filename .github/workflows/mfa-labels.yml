@@ -142,7 +142,7 @@ jobs:
               licence="CC BY 4.0 (derived from LibriSpeech, CC BY 4.0; made with MFA, MIT, and its English models, CC BY 4.0)",
           ), open("prov.json", "w"), indent=1)
           PY
-          python3 crates/align/train/mfa_labels.py merge --shards shards --out labels --provenance prov.json
+          python3 crates/align/train/mfa_labels.py merge --shard-dir shards --out labels --provenance prov.json
           cat labels/SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
