@@ -31,6 +31,8 @@ export interface DriveState {
   lastError?: { kind: string; message: string };
   /// Items where both sides changed in the last sync (the Drive copy was kept).
   lastConflicts: number;
+  /// Session ids of those items, to name them in the notice.
+  lastConflictIds: string[];
 }
 
 export const emptyState = (): DriveState => ({
@@ -40,6 +42,7 @@ export const emptyState = (): DriveState => ({
   items: {},
   moveDeclined: false,
   lastConflicts: 0,
+  lastConflictIds: [],
 });
 
 export const itemKey = (kind: Entry['kind'], id: string) => `${kind}/${id}`;
@@ -60,6 +63,8 @@ export function parseState(text: string | null): DriveState {
     if (typeof o.storeId === 'string') s.storeId = o.storeId;
     if (typeof o.lastSyncAt === 'number') s.lastSyncAt = o.lastSyncAt;
     if (typeof o.lastConflicts === 'number') s.lastConflicts = o.lastConflicts;
+    if (Array.isArray(o.lastConflictIds))
+      s.lastConflictIds = o.lastConflictIds.filter((x): x is string => typeof x === 'string').slice(0, 50);
     const e = o.lastError as { kind?: unknown; message?: unknown } | undefined;
     if (e && typeof e.kind === 'string' && typeof e.message === 'string')
       s.lastError = { kind: e.kind, message: e.message };

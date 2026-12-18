@@ -301,7 +301,9 @@ describe('sync', () => {
     expect((await listSessions())[0].fileName).toBe('edited-there.wav');
     expect(loadDriveState().lastConflicts).toBe(1);
     await refreshDriveUi();
-    expect(syncView().detail).toMatch(/1 item changed on two devices/);
+    expect(loadDriveState().lastConflictIds).toEqual(['s1']);
+    expect(driveUi.conflicts).toBe(1);
+    expect(driveUi.conflictIds).toEqual(['s1']);
   });
 
   it('an edit is not lost to a delete made on another device', async () => {

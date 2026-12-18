@@ -112,10 +112,10 @@ test('progress charts: points, target band, trend, tooltip, keyboard', async ({ 
   // a pitch rise no longer marks a point or adds a note (owner, 2026-12-15)
   await expect(page.getByTestId('flag-note')).toHaveCount(0);
   await expect(page.getByTestId('trend-scale')).toContainText(
-    'Resonance: clear change',
+    'Resonance: clear rise',
   );
   await expect(page.getByTestId('trend-pitch')).toContainText(
-    'Pitch: +10 Hz since you started',
+    'Pitch: no clear change',
   );
   await expect(page.getByTestId('session-row')).toHaveCount(6);
   await expect(page.getByTestId('calendar')).toContainText(
@@ -142,6 +142,7 @@ test('progress charts: points, target band, trend, tooltip, keyboard', async ({ 
 
   // hover shows the tooltip of the nearest session in the chart under the pointer
   const dots = page.getByTestId('pt-scale').locator('circle.dot');
+  await dots.nth(3).scrollIntoViewIfNeeded(); // the claim cards and "How we decide" push the chart down
   const box = (await dots.nth(3).boundingBox())!;
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await expect(page.getByTestId('tip-scale')).toContainText('108 %');

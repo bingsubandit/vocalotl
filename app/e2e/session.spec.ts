@@ -149,10 +149,10 @@ test('every session has a page: open one from Progress, step with the arrows, op
   ).toHaveAttribute('aria-current', 'page');
   await expect(page.getByTestId('compare')).toContainText('Change to latest');
   await expect(page.getByTestId('compare-pitch')).toContainText(
-    '186 → 193 Hz · difference only',
+    '186 → 193 Hz · +0.6 st',
   );
   await expect(page.getByTestId('compare-resonance')).toContainText(
-    'small enough that it may be measurement error',
+    'Resonance no clear change',
   );
   // no stored recording: one line, and the numbers stay
   await expect(page.getByTestId('no-recording')).toContainText(

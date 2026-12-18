@@ -127,6 +127,57 @@ async function autoSync() {
   await syncNow();
 }
 
+// --- Immediate sync: the app syncs by itself when it opens, when the page is visible again and when the connection
+// returns, but only while this page holds a token. Without one (a reload, or the token lapsed) nothing happens until the
+// person taps "Tap to sync": a Google pop-up may only open from a tap, and no token or refresh token is stored.
+export const LIVE_GAP_MS = 10_000;
+let lastLive = 0;
+/// One background sync, if signed in here and online. Debounced; never runs beside another sync.
+export async function liveSync(
+  now = Date.now(),
+): Promise<'skipped' | SyncOutcome> {
+  const st = loadDriveState();
+  if (!st.linked || st.signedOut || !hasToken() || !navigator.onLine) {
+    await refreshDriveUi();
+    return 'skipped';
+  }
+  if (inflight) {
+    again = true; // the sync running now is followed by one more
+    return 'skipped';
+  }
+  if (now - lastLive < LIVE_GAP_MS) return 'skipped';
+  lastLive = now;
+  return syncNow();
+}
+/// Start the triggers (call once, when the app opens). Returns the function that stops them.
+export function startLiveSync(): () => void {
+  const onVisible = () => {
+    if (document.visibilityState === 'visible') void liveSync();
+  };
+  const onOnline = () => void liveSync();
+  document.addEventListener('visibilitychange', onVisible);
+  window.addEventListener('online', onOnline);
+  void refreshDriveUi().then(() => liveSync());
+  return () => {
+    document.removeEventListener('visibilitychange', onVisible);
+    window.removeEventListener('online', onOnline);
+  };
+}
+/// The "Tap to sync" tap: sign in, then sync.
+export const tapSync = () => syncNow({ interactive: true });
+export function resetLiveSync() {
+  lastLive = 0;
+}
+
+/// A conflict notice was read: clear it.
+export async function dismissConflicts() {
+  updateDriveState((s) => {
+    s.lastConflicts = 0;
+    s.lastConflictIds = [];
+  });
+  await refreshDriveUi();
+}
+
 /// Sign out of this browser: the token is revoked (Google removes this app's access to the account) and dropped. What
 /// is saved in Drive stays; what is waiting stays here.
 export async function signOut(): Promise<void> {

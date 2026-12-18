@@ -14,7 +14,10 @@
   import { localPlayer } from '../lib/localplayer.svelte';
   import { media } from '../lib/media.svelte';
   import { downloadRecording } from '../lib/download';
-  import { checkTiles, compare, signed, verdict } from '../lib/sessionview';
+  import { checkTiles, signed, verdict } from '../lib/sessionview';
+  import { claimsFor } from '../lib/claims';
+  import ClaimMark from './ClaimMark.svelte';
+  import ClaimsHow from './ClaimsHow.svelte';
   import {
     deleteAudio,
     deleteSession,
@@ -225,8 +228,7 @@
       ? { from: session, to: latest, label: 'Change to latest' }
       : null;
   });
-  const cmpData = $derived(cmp ? compare(cmp.from, cmp.to) : null);
-  const cmpReliable = $derived(!!cmpData?.scale.change?.reliable);
+  const cmpClaims = $derived(cmp ? claimsFor(cmp.from, cmp.to) : null);
   const cmpOther = $derived(
     cmp ? (cmp.from === session ? cmp.to : cmp.from) : null,
   );
@@ -511,7 +513,7 @@
       <p class="small muted" role="status" data-testid="saved-note">{note}</p>
     {/if}
 
-    {#if showCmp && cmp && cmpData && cmpOther}
+    {#if showCmp && cmp && cmpClaims && cmpOther}
       <section
         class="cmp"
         id="cmp"
@@ -527,37 +529,22 @@
           {/if}
           <span class="muted fw4">{dayOf(cmpOther.createdAt)}</span>
         </div>
-        <div class="m" data-testid="compare-pitch">
-          <AudioLines size={16} aria-hidden="true" class="ic" />
-          {#if cmpData.pitch}
-            <span
-              >Pitch <b>{signed(cmpData.pitch.st, 1)} st</b></span
-            >
-            <span class="muted"
-              >{cmpData.pitch.a.toFixed(0)} → {cmpData.pitch.b.toFixed(0)} Hz ·
-              difference only</span
-            >
-          {:else}
-            <span><b>Pitch not compared</b></span>
-            <span class="muted"
-              >Pitch could not be measured in one or both sessions.</span
-            >
-          {/if}
-        </div>
-        <div class="m" data-testid="compare-resonance">
-          <Waves size={16} aria-hidden="true" class="ic" />
-          <span
-            >Resonance <b>{signed(cmpData.scale.rel)}%</b></span
-          >
-          <span class="muted"
-            >{resPct(cmpData.scale.a)} → {fmtRes(cmpData.scale.b)} ·
-            {
-              cmpReliable
-                ? 'larger than the usual measurement error'
-                : 'small enough that it may be measurement error'
-            }</span
-          >
-        </div>
+        {#if !cmpClaims.comparable}
+          <div class="m nc" data-testid="compare-nocomp">
+            <ClaimMark verdict="nocomp" size={28} />
+            <span><b>Not compared</b></span>
+            <span class="muted">Different mic</span>
+          </div>
+        {:else}
+          {#each [cmpClaims.pitch, cmpClaims.scale] as c (c.kind)}
+            <div class="m" data-testid={c.kind === 'pitch' ? 'compare-pitch' : 'compare-resonance'}>
+              <ClaimMark verdict={c.verdict} size={28} />
+              <span>{c.name} <b>{c.words}</b></span>
+              {#if c.verdict !== 'missing'}<span class="muted">{c.nums}</span>{/if}
+            </div>
+          {/each}
+          <ClaimsHow />
+        {/if}
       </section>
     {/if}
 

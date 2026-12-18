@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { mkdirSync } from 'node:fs';
 import { FakeGoogle } from './support/fakeGoogle';
 import { mockGoogle, type GoogleMock } from './support/googleRoutes';
 
@@ -295,7 +296,7 @@ test.describe('connect and sync', () => {
     await expect(page.getByTestId('sync-detail')).toContainText('Your Google storage is full.');
     await expect(page.getByTestId('sync-now')).toHaveText('Retry');
     await page.getByTestId('sync-details').click();
-    await expect(page.getByTestId('sync-detail-more')).toContainText('Nothing was lost');
+    await expect(page.getByTestId('sync-detail-more')).toContainText('Nothing lost');
     const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice']).analyze();
     expect(axe.violations.map((v) => v.id)).toEqual([]);
     m.g.faults = [];
@@ -391,7 +392,11 @@ test.describe('conflicts, a second device, a different account', () => {
     g2.bytes = new TextEncoder().encode('{"deleted":true}');
     g2.appProperties = { ...g2.appProperties, rev: '2', deleted: '1' };
     await page.getByTestId('sync-now').click();
-    await expect(page.getByTestId('sync-detail')).toContainText('1 item changed on two devices; the Google Drive copy was kept.');
+    const note = page.getByTestId('drive-conflict');
+    await expect(note).toContainText('1 changed on two devices');
+    await expect(note).toContainText('Drive copy kept');
+    await note.getByRole('button', { name: 'Got it' }).click();
+    await expect(note).toHaveCount(0);
     expect(await dbCount(page, 'sessions')).toBe(1);
     const name = await page.evaluate(
       () => new Promise<string>((ok) => {
@@ -444,6 +449,7 @@ test.describe('conflicts, a second device, a different account', () => {
     const items = page.getByTestId('drive-item');
     await expect(items).toHaveCount(3);
     await items.filter({ hasText: 'Session' }).first().getByRole('button', { name: /Delete/ }).click();
+    await page.getByTestId('confirm-delete-drive-item').getByRole('button', { name: 'Delete' }).click();
     await expect(items).toHaveCount(2);
     await items.filter({ hasText: 'Recording' }).getByRole('button', { name: /Delete/ }).click();
     await page.getByTestId('confirm-delete-drive-item').getByRole('button', { name: 'Delete' }).click();
@@ -513,7 +519,7 @@ test.describe('view, delete, sign out, reset', () => {
     // Delete in the list removes the Drive copy only. The recording lives only in Drive (moved): asks first, "gone for good".
     await items.filter({ hasText: 'Recording' }).getByRole('button', { name: /Delete/ }).click();
     const dlg = page.getByTestId('confirm-delete-drive-item');
-    await expect(dlg).toContainText('gone for good');
+    await expect(dlg).toContainText('Gone for good');
     await dlg.getByRole('button', { name: 'Cancel' }).click();
     expect(driveFiles('recording', false)).toBe(1); // cancel changes nothing
     await items.filter({ hasText: 'Recording' }).getByRole('button', { name: /Delete/ }).click();
@@ -521,8 +527,10 @@ test.describe('view, delete, sign out, reset', () => {
     await expect(items).toHaveCount(2);
     expect(driveFiles('recording', false)).toBe(0);
     expect(driveFiles('progress', false)).toBe(2); // the sessions stay
-    // a session: no dialog; the Drive copy goes, the session stays on this device
+    // a session: the dialog says it stays on this device; the Drive copy goes
     await items.filter({ hasText: 'Session' }).first().getByRole('button', { name: /Delete/ }).click();
+    await expect(dlg).toContainText('Stays on this device.');
+    await dlg.getByRole('button', { name: 'Delete' }).click();
     await expect(items).toHaveCount(1);
     expect(driveFiles('progress', false)).toBe(1);
     expect(await dbCount(page, 'sessions')).toBe(2);
@@ -533,7 +541,7 @@ test.describe('view, delete, sign out, reset', () => {
     expect(await dbCount(page, 'sessions')).toBe(2);
   });
 
-  test('Delete in the list for a recording that is also on this device needs no dialog and keeps the local audio', async ({ page }) => {
+  test('Delete in the list for a recording that is also on this device says it stays, and keeps the local audio', async ({ page }) => {
     await signInOnSettings(page, [sessionOf('k1', 1, true)]);
     await page.getByTestId('move').click();
     await expect(toast(page, 'Moved to Google Drive.')).toBeVisible();
@@ -542,8 +550,9 @@ test.describe('view, delete, sign out, reset', () => {
     await page.getByTestId('drive-view').click();
     const items = page.getByTestId('drive-item');
     await items.filter({ hasText: 'Recording' }).getByRole('button', { name: /Delete/ }).click();
+    await expect(page.getByTestId('confirm-delete-drive-item')).toContainText('Stays on this device.');
+    await page.getByTestId('confirm-delete-drive-item').getByRole('button', { name: 'Delete' }).click();
     await expect(items).toHaveCount(1); // the session item remains
-    await expect(page.getByTestId('confirm-delete-drive-item')).toHaveCount(0);
     expect(driveFiles('recording', false)).toBe(0);
     expect(await dbCount(page, 'audio')).toBe(1);
     expect(await dbCount(page, 'sessions')).toBe(1);
@@ -577,7 +586,7 @@ test.describe('view, delete, sign out, reset', () => {
     await page.getByTestId('move').click();
     await expect(toast(page, 'Moved to Google Drive.')).toBeVisible();
     await page.getByTestId('sign-out').click();
-    await expect(toast(page, 'Signed out of Google.')).toBeVisible();
+    await expect(toast(page, 'Signed out.')).toBeVisible();
     await expect(page.getByTestId('drive-group')).toHaveCount(0);
     await expect(page.getByTestId('sign-in-drive')).toBeVisible();
     expect(await page.evaluate(() => (window as never as { __fakeGoogle: { revoked: string[] } }).__fakeGoogle.revoked)).toEqual(['tok:A:1']);
@@ -679,5 +688,157 @@ test.describe('safety', () => {
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       expect(overflow, `overflow at ${w}`).toBeLessThanOrEqual(0);
     }
+  });
+});
+
+// ---- Drive card states (docs/design/mockups/settings-drive.html, trimmed) and immediate sync (owner round 2)
+const SHOTS = process.env.CLAIMS_SHOTS;
+async function a11y(page: Page, where: string) {
+  const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice']).analyze();
+  expect(r.violations.map((v) => `${where} ${v.id}: ${v.nodes.map((n) => n.target).join(' | ')}`)).toEqual([]);
+  const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(over, `${where}: overflow`).toBeLessThanOrEqual(0);
+}
+async function snap(page: Page, name: string, w: number, scheme: string) {
+  if (SHOTS && w === 390 && scheme === 'light') {
+    mkdirSync(SHOTS, { recursive: true });
+    await page.screenshot({ path: `${SHOTS}/drive-${name}-390.png`, fullPage: true });
+  }
+}
+
+test.describe('Drive card states', () => {
+  for (const w of [390, 1440]) {
+    for (const scheme of ['light', 'dark'] as const) {
+      test(`states at ${w} px, ${scheme}`, async ({ page }) => {
+        test.setTimeout(240_000);
+        await page.setViewportSize({ width: w, height: 900 });
+        await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
+        const rows = Array.from({ length: 8 }, (_, i) => sessionOf(`d${i}`, 8 - i, i === 0));
+        await signInOnSettings(page, rows);
+        await page.getByTestId('move').click();
+        await expect(toast(page, 'Moved to Google Drive.')).toBeVisible();
+
+        // list: newest first, count and size, 6 shown and "Show 3 more" (8 sessions + 1 recording)
+        await page.getByTestId('drive-view').click();
+        await expect(page.getByTestId('drive-item')).toHaveCount(6);
+        await expect(page.getByTestId('drive-list-head')).toContainText('9 ·');
+        await expect(page.getByTestId('drive-more')).toHaveText('Show 3 more');
+        await expect(page.getByTestId('drive-item').first()).toContainText('Session');
+        await a11y(page, 'list');
+        await snap(page, 'list', w, scheme);
+        await page.getByTestId('drive-more').click();
+        await expect(page.getByTestId('drive-item')).toHaveCount(9);
+
+        // delete confirm: short, says the copy stays
+        await page.getByTestId('drive-item').first().getByRole('button', { name: /Delete/ }).click();
+        const dlg = page.getByTestId('confirm-delete-drive-item');
+        await expect(dlg).toContainText('Delete from Drive?');
+        await expect(dlg).toContainText('Stays on this device.');
+        await a11y(page, 'confirm');
+        await snap(page, 'confirm', w, scheme);
+        await dlg.getByRole('button', { name: 'Cancel' }).click();
+        expect(driveFiles('progress', false)).toBe(8);
+
+        // loading
+        await page.route('https://www.googleapis.com/**', async (r) => {
+          await new Promise((ok) => setTimeout(ok, 1500));
+          await r.fallback();
+        });
+        await page.getByTestId('drive-refresh').click();
+        await expect(page.getByTestId('drive-loading')).toBeVisible();
+        await a11y(page, 'loading');
+        await snap(page, 'loading', w, scheme);
+        await expect(page.getByTestId('drive-loading')).toHaveCount(0);
+        await page.unroute('https://www.googleapis.com/**');
+
+        // error with Retry
+        m.g.fail({ when: 'GET', status: 403, reason: 'forbidden', times: 50 });
+        await page.getByTestId('drive-refresh').click();
+        await expect(page.getByTestId('drive-error')).toBeVisible();
+        await a11y(page, 'error');
+        await snap(page, 'error', w, scheme);
+        m.g.faults.length = 0;
+        await page.getByTestId('drive-retry').click();
+        await expect(page.getByTestId('drive-item').first()).toBeVisible();
+        await page.getByTestId('drive-view').click(); // Hide
+
+        // conflict notice: names the item, Got it
+        await patchRow(page, 'd1', { fileName: 'here.wav' });
+        const f = m.g.drive('A').props('progress', 'd1')!;
+        const row = JSON.parse(new TextDecoder().decode(f.bytes));
+        f.bytes = new TextEncoder().encode(JSON.stringify({ ...row, fileName: 'there.wav' }));
+        f.appProperties = { ...f.appProperties, rev: '2' };
+        await page.getByTestId('sync-now').click();
+        const note = page.getByTestId('drive-conflict');
+        await expect(note).toContainText('1 changed on two devices');
+        await expect(note).toContainText('Session');
+        await a11y(page, 'conflict');
+        await snap(page, 'conflict', w, scheme);
+        await note.getByRole('button', { name: 'Got it' }).click();
+        await expect(note).toHaveCount(0);
+
+        // a change waits on this device; after a reload this page holds no token: the chip, then sign-out with items waiting
+        await patchRow(page, 'd2', { fileName: 'waiting.wav' });
+        await page.reload();
+        await expect(page.getByTestId('tap-sync')).toBeVisible();
+        await a11y(page, 'chip');
+        await snap(page, 'chip', w, scheme);
+        await page.getByTestId('sign-out').click();
+        const out = page.getByTestId('confirm-sign-out');
+        await expect(out).toContainText('1 session waiting');
+        await expect(out).toContainText('Stays on this device.');
+        await expect(out.getByTestId('so-sync')).toBeVisible();
+        await a11y(page, 'sign-out');
+        await snap(page, 'signout', w, scheme);
+        await out.getByRole('button', { name: 'Cancel' }).click();
+
+        // signed out card
+        await page.getByTestId('sign-out').click();
+        await page.getByTestId('so-out').click();
+        await expect(page.getByTestId('drive-signedout')).toBeVisible();
+        await expect(page.getByTestId('signedout-waiting')).toContainText('1 session waiting');
+        await a11y(page, 'signed out');
+        await snap(page, 'signedout', w, scheme);
+      });
+
+      test(`empty at ${w} px, ${scheme}`, async ({ page }) => {
+        await page.setViewportSize({ width: w, height: 900 });
+        await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
+        await signInOnSettings(page, []);
+        await page.getByTestId('drive-view').click();
+        await expect(page.getByTestId('drive-empty')).toBeVisible();
+        await a11y(page, 'empty');
+        await snap(page, 'empty', w, scheme);
+      });
+    }
+  }
+});
+
+test.describe('immediate sync', () => {
+  test('after a reload nothing opens by itself: one chip, a tap signs in and syncs; then visible and online events sync without a tap', async ({ page }) => {
+    test.setTimeout(120_000);
+    await signInOnSettings(page, [sessionOf('i1', 2)]);
+    await page.getByTestId('move').click();
+    await expect(toast(page, 'Moved to Google Drive.')).toBeVisible();
+    await page.goto('./');
+    await page.reload();
+    await expect(page.getByTestId('tap-sync')).toBeVisible();
+    const before = m.google.length;
+    await page.waitForTimeout(600);
+    expect(m.google.length).toBe(before); // no popup, no request
+    const reqs0 = await page.evaluate(() => (window as never as { __fakeGoogle?: { requests: unknown[] } }).__fakeGoogle?.requests.length ?? 0);
+    expect(reqs0).toBe(0);
+    await page.getByTestId('tap-sync').click();
+    await expect(page.getByTestId('tap-sync')).toHaveCount(0);
+    const synced = m.g.log.length;
+    // a change made on another device is pulled when the page is visible again (after the 10 s gap) and when online returns
+    await page.waitForTimeout(10_500);
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await expect.poll(() => m.g.log.length).toBeGreaterThan(synced);
+    const afterVisible = m.g.log.length;
+    await page.waitForTimeout(10_500);
+    await page.evaluate(() => window.dispatchEvent(new Event('online')));
+    await expect.poll(() => m.g.log.length).toBeGreaterThan(afterVisible);
+    expect(m.stray).toEqual([]);
   });
 });

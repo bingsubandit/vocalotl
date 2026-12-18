@@ -36,6 +36,8 @@ export interface SyncSummary {
   pulled: number;
   removed: number;
   conflicts: number;
+  /** Session ids of the conflicts (progress items only). */
+  conflictIds: string[];
   skipped: number;
 }
 
@@ -135,6 +137,7 @@ async function doSync(opts: { allowAudio: boolean }): Promise<SyncSummary> {
     pulled: 0,
     removed: 0,
     conflicts: 0,
+    conflictIds: [],
     skipped: 0,
   };
   const remote = await api.listAll();
@@ -198,7 +201,10 @@ async function doSync(opts: { allowAudio: boolean }): Promise<SyncSummary> {
     }
     const hash = row ? fingerprint(rowText(row)) : '';
     const d = decide(row ? { hash } : null, R, B);
-    if (d.conflict) sum.conflicts++;
+    if (d.conflict) {
+      sum.conflicts++;
+      sum.conflictIds.push(id);
+    }
     try {
       if (d.action === 'drop' || (d.action === 'none' && !B && !row)) {
         dropEntry(key);
@@ -314,6 +320,7 @@ async function doSync(opts: { allowAudio: boolean }): Promise<SyncSummary> {
   updateDriveState((s) => {
     s.lastSyncAt = Date.now();
     s.lastConflicts = sum.conflicts;
+    s.lastConflictIds = sum.conflictIds.slice(0, 50);
     delete s.lastError;
   });
   return sum;
@@ -449,24 +456,32 @@ async function put(
 // ---------------------------------------------------------------------------------------------------------------
 // What is waiting, without the network.
 
-export async function pendingCount(allowAudio: boolean): Promise<number> {
+export async function pendingParts(
+  allowAudio: boolean,
+): Promise<{ sessions: number; recordings: number }> {
   const st = loadDriveState();
   const d = await db();
-  let n = 0;
+  const n = { sessions: 0, recordings: 0 };
   for (const e of Object.values(st.items)) {
     if (e.kind === 'goal') continue; // counted below
     const row = (await d.get('sessions', e.id)) as StoredRow | undefined;
     if (e.kind === 'progress') {
       if (row) {
-        if (e.rev === 0 || e.hash !== fingerprint(rowText(row))) n++;
-      } else if (e.rev > 0) n++;
+        if (e.rev === 0 || e.hash !== fingerprint(rowText(row))) n.sessions++;
+      } else if (e.rev > 0) n.sessions++;
     } else if (!hasRecording(row)) {
-      if (e.rev > 0) n++;
+      if (e.rev > 0) n.recordings++;
     } else if (await d.get('audio', e.id)) {
-      if (allowAudio || e.explicit) n++;
+      if (allowAudio || e.explicit) n.recordings++;
     }
   }
-  return n + goalPending();
+  n.sessions += goalPending(); // the goal waits like one more progress item
+  return n;
+}
+
+export async function pendingCount(allowAudio: boolean): Promise<number> {
+  const p = await pendingParts(allowAudio);
+  return p.sessions + p.recordings;
 }
 
 /// Is this item (a session id) fully in Drive? Used by the status line on the result: 'synced' | 'waiting'.

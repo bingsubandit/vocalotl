@@ -35,6 +35,7 @@
     target,
     female = null,
     male = null,
+    other = new Set<string>(),
     selected = $bindable(null),
     origin = $bindable(null),
     tipOf,
@@ -52,6 +53,8 @@
     target: Band | null;
     female?: Spread | null;
     male?: Spread | null;
+    /** Sessions recorded on another microphone or setup than the latest: drawn hollow and dashed. */
+    other?: Set<string>;
     selected: string | null;
     /** Which chart the user is working in: only that one shows the card (both show the guide line). */
     origin: Kind | null;
@@ -368,6 +371,7 @@
             {/if}
             <circle
               class="dot"
+              class:other={other.has(p.id)}
               cx={x(p.t)}
               cy={ys(p.v)}
               r={i === pts.length - 1 ? 7 : 5.5}
@@ -529,6 +533,11 @@
     fill: var(--accent-data);
     stroke: var(--surface);
     stroke-width: 2;
+  }
+  .dot.other {
+    fill: var(--surface);
+    stroke: var(--text-muted);
+    stroke-dasharray: 3 2;
   }
   .ring {
     fill: none;
