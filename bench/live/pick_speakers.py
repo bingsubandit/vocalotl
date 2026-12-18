@@ -1,5 +1,5 @@
 """Speakers of the live resonance research (docs/research/prereg-live-resonance.md). Standard library only.
-   python3 -I bench/live/select.py > bench/live/speakers.json   (run from the repo root)
+   python3 -I bench/live/pick_speakers.py > bench/live/speakers.json   (run from the repo root)
 Fresh dev speakers: LibriSpeech train-clean-360, M3 dev folds 0-4 of data/splits/m3_speakers.json, not touched or disputed, and in no list
 under bench/real/ (the M3b fit, every locked test list). Per sex, ordered by sha256("20261218:live:<speaker>"): the first 10 explore
 (calibration), the next 30 confirm (scored once)."""
