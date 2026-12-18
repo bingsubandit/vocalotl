@@ -231,6 +231,7 @@ test.describe('desktop 1440', () => {
     await seed(page);
     await page.goto('./#/session/s4');
     const near = page.getByRole('region', { name: /Voices near/ });
+    await near.locator('summary').click(); // the list is a closed disclosure
     const locate = near.getByRole('link', { name: /on the map$/ }).first();
     await expect(locate).toBeVisible();
     const href = await locate.getAttribute('href');

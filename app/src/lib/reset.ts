@@ -1,6 +1,7 @@
 // Everything Vocalotl itself stores in this browser, and the full reset. Other sites' data is never touched: only the
 // names listed here are removed. When a new key or database is added anywhere in the app, add it to OWNED_STORAGE
 // (reset.test.ts fails if the app code uses a vocalotl-* name that is not listed).
+import { announceSessionsChanged } from './crosstab';
 import { THEME_KEY } from '../design/theme';
 import { MIC_KEY } from './micpref';
 import { GOAL_KEY } from './goal';
@@ -124,5 +125,6 @@ export async function deleteAllVocalotlData(): Promise<number> {
   } catch {
     /* storage blocked */
   }
+  announceSessionsChanged();
   return n;
 }

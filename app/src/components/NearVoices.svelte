@@ -8,6 +8,7 @@
   import ClipButton from './ClipButton.svelte';
   import { mapHref } from '../lib/router.svelte';
   import Locate from '@lucide/svelte/icons/locate-fixed';
+  import ChevronDown from '@lucide/svelte/icons/chevron-down';
   import Users from '@lucide/svelte/icons/users';
 
   let {
@@ -57,16 +58,15 @@
 </script>
 
 {#if rows.length}
-  <section class="card near" aria-labelledby="near-h">
-    <div class="card-head">
+  <section class="card near" aria-labelledby="near-h" data-testid="near-voices">
+  <details>
+    <summary class="card-head">
       <span class="ico"><Users size={18} aria-hidden="true" /></span>
       <h2 id="near-h">{title}</h2>
       <span class="spacer"></span>
-      <span class="xs muted"
-        >{rows.length} closest voices of
-        {reference.n.toLocaleString('en')}</span
-      >
-    </div>
+      <span class="xs muted num">{rows.length}</span>
+      <span class="chev"><ChevronDown size={20} aria-hidden="true" /></span>
+    </summary>
     <ol class="list">
       {#each rows as r (r.i)}
         <li class="li">
@@ -90,6 +90,7 @@
         </li>
       {/each}
     </ol>
+  </details>
   </section>
 {/if}
 
@@ -98,7 +99,23 @@
     display: flex;
     align-items: center;
     gap: var(--sp-2);
-    margin-bottom: var(--sp-3);
+    cursor: pointer;
+    list-style: none;
+    min-height: var(--touch);
+  }
+  .card-head::-webkit-details-marker {
+    display: none;
+  }
+  .chev {
+    display: inline-flex;
+    color: var(--text-muted);
+    transition: transform var(--dur-base) var(--ease-standard);
+  }
+  details[open] .chev {
+    transform: rotate(180deg);
+  }
+  .list {
+    margin-top: var(--sp-3);
   }
   .card-head h2 {
     margin: 0;

@@ -53,8 +53,8 @@ test('skip: straight to the passage, the result says noise not checked, the next
   await expect(page.getByTestId('check-result')).toHaveCount(0);
   await readAndStop(page, t0);
   // no sound check is stored, and the Recording checks card says so
-  await page.getByTestId('checks').locator('summary').click();
-  await expect(page.getByTestId('check-noise')).toContainText('Background noise');
+  await page.getByTestId('checks').locator('summary').first().click();
+  await expect(page.getByTestId('check-noise')).toContainText('Noise');
   await expect(page.getByTestId('check-noise')).toContainText('not checked');
   await expect(page.getByTestId('check-noise')).toHaveClass(/skip/);
   // nothing is remembered: the next recording starts the check again
@@ -70,7 +70,7 @@ test('a completed check shows the noise result on the card', async ({ page }) =>
   await expect(page.getByTestId('check-result')).toBeVisible({ timeout: 15_000 });
   await page.getByTestId('continue').click();
   await readAndStop(page, t0);
-  await page.getByTestId('checks').locator('summary').click();
+  await page.getByTestId('checks').locator('summary').first().click();
   await expect(page.getByTestId('check-noise')).not.toContainText('not checked');
 });
 

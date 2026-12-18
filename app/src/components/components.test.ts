@@ -42,7 +42,7 @@ const result: AnalysisResult = {
 
 describe('Findings', () => {
   it('lists what to do and what it does to the numbers', () => {
-    render(Findings, { flags: result.flags });
+    render(Findings, { flags: result.flags, caveat: true });
     expect(
       screen.getByText(/Use the built-in microphone or a wired one/),
     ).toBeInTheDocument();

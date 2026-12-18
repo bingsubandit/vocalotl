@@ -47,7 +47,7 @@ test('focus flow: nav hidden, stepper, focus moves, keyboard start and stop', as
   await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
   // result: four check chips with verdicts; the 16 kHz fixture trips the microphone chip only
   const chips = page.getByTestId('check-chips').locator('li');
-  await expect(chips).toHaveCount(4);
+  await expect(chips).toHaveCount(5); // voice, volume, loudness, noise, mic
   await expect(page.getByTestId('chip-mic')).toHaveClass(/bad/);
   await expect(page.getByTestId('chip-clipping')).toHaveClass(/ok/);
 

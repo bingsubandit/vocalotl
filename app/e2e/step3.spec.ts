@@ -83,10 +83,9 @@ test('a played clip fills its ring in step with the audio', async ({ page }) => 
   await page.goto('./');
   await page.getByTestId('file-input').setInputFiles(fixture);
   await expect(page.getByTestId('pitch')).toBeVisible({ timeout: 90_000 });
-  const first = page
-    .getByRole('region', { name: 'Voices near you' })
-    .getByRole('button')
-    .first();
+  const near = page.getByRole('region', { name: 'Voices near you' });
+  await near.locator('summary').click(); // the list is a closed disclosure
+  const first = near.getByRole('button').first();
   await first.click();
   await expect(first).toHaveAttribute('data-state', 'playing', {
     timeout: 20_000,

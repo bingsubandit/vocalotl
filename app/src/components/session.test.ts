@@ -50,9 +50,7 @@ describe('SessionPage, from memory (a session the browser would not store)', () 
       'Nothing from this session is saved.',
     ); // a result that could not be stored says so
     expect(screen.getByTestId('pitch')).toHaveTextContent('200');
-    expect(screen.getByTestId('resonance')).toHaveTextContent(
-      '95% range 101–110 %',
-    );
+    expect(screen.getByTestId('resonance')).toHaveTextContent('101–110 %');
     expect(await screen.findByTestId('prediction')).toHaveTextContent(
       /not available yet/i,
     );
@@ -63,7 +61,6 @@ describe('SessionPage, from memory (a session the browser would not store)', () 
     expect(chip).toHaveAttribute('aria-expanded', 'false');
     await fireEvent.click(chip);
     expect(chip).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByText(/still being tested/)).toBeInTheDocument();
     expect(
       screen.getByText(/Use the built-in microphone or a wired one/),
     ).toBeInTheDocument();
@@ -214,7 +211,7 @@ describe('session view helpers', () => {
     const t = Object.fromEntries(checkTiles(s.result).map((x) => [x.id, x]));
     expect(t.level).toMatchObject({ status: 'ok', value: '−18 dB' });
     expect(t.clipping.value).toBe('none');
-    expect(t.noise.value).toBe('Voice 31 dB louder than noise');
+    expect(t.noise.value).toBe('31 dB');
     expect(t.gate.status).toBe('ok');
     expect(t.agc).toMatchObject({ status: 'skip', value: 'not checked' });
     expect(t.band.value).toBe('present');

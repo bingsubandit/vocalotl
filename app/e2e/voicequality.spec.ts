@@ -148,7 +148,7 @@ test('session card, within noise: the dot, "Within noise", the values and no dir
   await expect(page.getByTestId('vq-breath-verdict')).toHaveText('Within noise');
   // direction wording only inside the disclosure
   await expect(card).not.toContainText(/lighter|airier|clearer/);
-  await card.getByRole('button', { name: 'How this is measured' }).click();
+  await page.getByTestId('how-measured').locator('summary').click();
   const how = page.getByTestId('vq-how');
   await expect(how).toContainText('usually goes with a lighter, airier sound');
   await expect(how).toContainText('cannot tell a light voice from a breathy one');
@@ -181,9 +181,11 @@ test('session card, not enough recordings: the plain value and its limit, how ma
   await page.goto('./#/session/a2');
   await expect(row(page, 'weight')).toHaveAttribute('data-state', 'nobase');
   await expect(row(page, 'weight')).toContainText('6.2 dB');
-  await expect(page.getByTestId('vq-weight-limit')).toContainText('±5.0 dB error');
-  await expect(page.getByTestId('vq-weight-limit')).toContainText('±10.9 dB by chance');
-  await expect(page.getByTestId('vq-breath-limit')).toContainText('±2.7 dB by chance');
+  // the limit is the shaded band on the bar (its numbers are in the bar's label), not a "±" line beside the value
+  await expect(page.getByTestId('vq-weight-limit')).toHaveAttribute('aria-label', /±5\.0 dB error/);
+  await expect(page.getByTestId('vq-weight-limit')).toHaveAttribute('aria-label', /±10\.9 dB by chance/);
+  await expect(page.getByTestId('vq-breath-limit')).toHaveAttribute('aria-label', /±2\.7 dB by chance/);
+  await expect(page.getByTestId('vq-card')).not.toContainText('±');
   await expect(row(page, 'weight')).toContainText('No baseline 2/3');
   await expect(page.getByTestId('vq-weight-verdict')).toHaveCount(0);
 });
@@ -258,7 +260,7 @@ for (const width of [390, 1440]) {
         await page.goto(`./#/session/${sid}`);
         await expect(page.getByTestId('vq-card')).toBeVisible();
         await scan(`session ${name}`);
-        await page.getByTestId('vq-card').getByRole('button', { name: 'How this is measured' }).click();
+        await page.getByTestId('how-measured').locator('summary').click();
         await scan(`session ${name} disclosure`);
         await page.goto('./#/progress');
         await expect(page.getByTestId('trend')).toBeVisible().catch(() => {});

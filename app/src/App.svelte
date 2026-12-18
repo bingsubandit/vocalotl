@@ -32,10 +32,16 @@
   import type { TakeStatus } from './lib/sessionsStore.svelte';
   import { activeDestination, placeName, saveTake } from './lib/destination';
   import { placeDisabled, savePlan } from './lib/storageSettings';
-  import { storageSettings, updateSettings } from './lib/settingsStore.svelte';
+  import { reloadSettings, storageSettings, updateSettings } from './lib/settingsStore.svelte';
   import FirstUse from './components/FirstUse.svelte';
     import { bumpSessions, justSaved } from './lib/sessionsStore.svelte';
-  import { applyTheme, loadTheme, type Theme } from './design/theme';
+  import { applyTheme, loadTheme, THEME_KEY, type Theme } from './design/theme';
+  import { listenToOtherTabs } from './lib/crosstab';
+  import { STORAGE_SETTINGS_KEY } from './lib/storageSettings';
+  import { PERCEPTION_KEY } from './lib/perceptionSetting';
+  import { GOAL_KEY } from './lib/goal';
+  import { reloadPerception } from './lib/perceptionStore.svelte';
+  import { reloadGoal } from './lib/goalStore.svelte';
   import IconBadge from './design/IconBadge.svelte';
   import AudioLines from '@lucide/svelte/icons/audio-lines';
   import SoundCheck from './components/SoundCheck.svelte';
@@ -76,6 +82,7 @@
   import SessionPage from './components/SessionPage.svelte';
   import { router, startRouter } from './lib/router.svelte';
   import CircleCheck from '@lucide/svelte/icons/circle-check';
+  import CircleAlert from '@lucide/svelte/icons/circle-alert';
 
   const VERSION = '0.1.0';
   type Step =
@@ -125,6 +132,7 @@
           ? unsavedStatus
           : 'none';
   let message = $state('');
+  let messageError = $state(false);
   let mainEl: HTMLElement | undefined = $state();
   let timer: ReturnType<typeof setInterval> | undefined;
   const base = import.meta.env.BASE_URL;
@@ -179,6 +187,20 @@
       (r === 'home' && st === 'results' && unsaved?.id === p.id);
     if (!here) untrack(() => void endDelete());
   });
+  // Another tab changed the sessions or a setting: follow it (nothing here writes back, so the tabs cannot loop).
+  onMount(() =>
+    listenToOtherTabs(bumpSessions, (key) => {
+      const all = key === null;
+      if (all || key === STORAGE_SETTINGS_KEY) reloadSettings();
+      if (all || key === PERCEPTION_KEY) reloadPerception();
+      if (all || key === GOAL_KEY) reloadGoal();
+      if (all || key === THEME_KEY) {
+        theme = loadTheme();
+        document.documentElement.toggleAttribute('data-theme', false);
+        if (theme !== 'auto') document.documentElement.setAttribute('data-theme', theme);
+      }
+    }),
+  );
   onMount(() => {
     const onHide = () => void commitDelete();
     window.addEventListener('pagehide', onHide);
@@ -523,6 +545,9 @@
       }
     } catch (e) {
       error = explainError(e);
+      // back to the passage with a clean timer ("0:00", Press Start), not the length of the take that failed
+      elapsed = 0;
+      level = 0;
       step = source === 'microphone' ? 'passage' : 'start';
     }
   }
@@ -656,7 +681,10 @@
       <SettingsPage
         {theme}
         onTheme={setTheme}
-        onMessage={(m) => (message = m)}
+        onMessage={(m, kind) => {
+          messageError = kind === 'error';
+          message = m;
+        }}
         version={VERSION}
       />
     {:else if router.route === 'perception'}
@@ -763,7 +791,8 @@
     <div class="toasts" class:high={media.compact && !focus}>
       <Toast
         {message}
-        icon={CircleCheck}
+        icon={messageError ? CircleAlert : CircleCheck}
+        error={messageError}
         ms={6000}
         onclose={() => (message = '')}
       />

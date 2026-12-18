@@ -89,6 +89,7 @@
     clipping: 'Loudness',
     noise: 'Noise',
     mic: 'Mic',
+    voice: 'Voice',
   };
   const STATE: Record<Verdict, string> = {
     ok: 'fine',
@@ -96,6 +97,7 @@
     skipped: 'not checked',
   };
   const GROUPS: Record<string, string[]> = {
+    voice: ['voice-held'],
     level: ['level'],
     clipping: ['clipping'],
     noise: ['noise', 'hum'],
@@ -106,7 +108,7 @@
       let v: Verdict = verdict(GROUPS[key]);
       if (key === 'mic' && flags.some((f) => f.id === 'settings-ignored'))
         v = 'bad';
-      return { key, verdict: v, text: TEXT[key], state: STATE[v] };
+      return { key, verdict: v, text: key === 'voice' && v === 'bad' ? 'No voice' : TEXT[key], state: STATE[v] };
     }),
   );
   // Any chip with a problem, or a blocking one, is "Needs a look".
@@ -220,7 +222,7 @@
       </h1>
     </div>
     {@render chiplist()}
-    {#if flags.length}<Findings {flags} />{/if}
+    {#if flags.length}<Findings {flags} caveat />{/if}
     <div class="cta">
       <Button icon={RotateCcw} variant="secondary" onclick={onagain}
         >Again</Button
