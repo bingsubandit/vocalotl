@@ -10,6 +10,8 @@ on:
         "data/cues/**",
         "data/splits/**",
         "data/clips/**",
+        "data/validation/exclusions.json",
+        "bench/m3/m3_model.json",
         ".github/workflows/pages.yml"
       ]
   workflow_dispatch:
