@@ -410,6 +410,40 @@ test.describe('conflicts, a second device, a different account', () => {
     expect(name).toBe('there.wav');
   });
 
+  test('the goal syncs: it goes to Drive with the first sync, a second device gets it, a later edit follows', async ({ page, browser }) => {
+    const goal = { v: 1, id: 'g1', name: 'Brighter', start: 'higher', baseId: null, obj: { f0: { o: 'raise' }, p90: { o: 'ignore' }, var: { o: 'ignore' }, sc: { o: 'raise' } }, favs: [], updatedAt: Date.now() };
+    await page.goto('./');
+    await expect(page.getByTestId('start-mic')).toBeVisible();
+    await seed(page, [sessionOf('g1s', 2)]);
+    await page.evaluate((g) => localStorage.setItem('vocalotl-goal', JSON.stringify(g)), goal);
+    await page.reload();
+    await openSettings(page);
+    await page.getByTestId('sign-in-drive').click();
+    await expect(page.getByTestId('sync-now')).toHaveText('Sync now');
+    await expect(title(page)).toHaveText('Up to date');
+    expect(driveFiles('goal', false)).toBe(1);
+    const ctx2 = await browser.newContext({ storageState: driveSettings(), permissions: ['microphone'] });
+    await mockGoogle(ctx2, ORIGIN, m.g);
+    const p2 = await ctx2.newPage();
+    await p2.goto('./');
+    await openSettings(p2);
+    await p2.getByTestId('sign-in-drive').click();
+    await expect(p2.getByTestId('sync-now')).toHaveText('Sync now');
+    await expect(title(p2)).toHaveText('Up to date');
+    expect(await p2.evaluate(() => JSON.parse(localStorage.getItem('vocalotl-goal') ?? 'null')?.name)).toBe('Brighter');
+    // the goal page on the second device shows it
+    await p2.goto('./#/goal/edit');
+    await expect(p2.getByTestId('goal-name')).toHaveValue('Brighter');
+    // an edit there reaches Drive at once (the save syncs when Drive is connected)
+    await p2.getByTestId('goal-name').fill('Brighter still');
+    await p2.getByTestId('goal-save').click();
+    await expect.poll(() => m.g.drive('A').count('goal', false)).toBe(1);
+    await expect
+      .poll(() => [...m.g.drive('A').files.values()].some((f) => f.appProperties?.kind === 'goal' && new TextDecoder().decode(f.bytes).includes('Brighter still')))
+      .toBe(true);
+    await ctx2.close();
+  });
+
   test('a second device (a new browser context, same Google account) sees the first one\'s items', async ({ page, browser }) => {
     await signInOnSettings(page, [sessionOf('d1', 2), sessionOf('d2', 1, true)]);
     await page.getByTestId('move').click();
