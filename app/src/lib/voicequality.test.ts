@@ -156,10 +156,10 @@ describe('wording and scale', () => {
     expect(lastTwoOut(mk([-12, -13]).points)).toBe('lower');
     expect(lastTwoOut(mk([12, -13]).points)).toBeNull();
     expect(lastTwoOut(mk([12, 1]).points)).toBeNull();
-    expect(chartCaption(mk([12, 13]))).toMatch(/last 2 recordings are above the band.*Keep recording/);
-    expect(chartCaption(mk([1, -2]))).toMatch(/within noise/);
-    expect(chartCaption(mk([12, 1, 2]))).toBe('1 of 3 recordings since your baseline is outside the band.');
-    expect(chartCaption(mk([]))).toMatch(/No recordings after/);
+    expect(chartCaption(mk([12, 13]))).toBe('Last 2 above the band');
+    expect(chartCaption(mk([1, -2]))).toBe('All within noise');
+    expect(chartCaption(mk([12, 1, 2]))).toBe('1 of 3 outside');
+    expect(chartCaption(mk([]))).toBe('Baseline only');
   });
   it('picks a round span that holds the band and the changes', () => {
     expect(spanFor(10.9, [3])).toBe(25);
@@ -167,8 +167,8 @@ describe('wording and scale', () => {
     expect(spanFor(2.74, [9])).toBe(10);
   });
   it('states the limit of a plain reading', () => {
-    expect(limitText('weight', 120)).toContain('4.1 dB');
-    expect(limitText('weight', null)).not.toContain('off by');
+    expect(limitText('weight', 120)).toContain('\u00b14.1 dB error');
+    expect(limitText('weight', null)).not.toContain('error');
     expect(limitText('breath', 120)).toContain('2.7 dB');
     expect(signedDb(-1.25)).toBe('\u22121.3');
     expect(signedDb(0)).toBe('+0.0');

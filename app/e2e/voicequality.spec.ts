@@ -140,31 +140,40 @@ test('session card, within noise: the dot, "Within noise", the values and no dir
   const card = page.getByTestId('vq-card');
   await expect(card).toContainText('Weight and breathiness');
   await expect(card).toContainText('Experimental');
-  await expect(card).toContainText('Not compared with other voices.');
   await expect(row(page, 'weight')).toHaveAttribute('data-state', 'compared');
   // weight baseline mean 5 (4.5, 5, 5.5), reading 8.4: +3.4, inside the 10.9 dB band
   await expect(page.getByTestId('vq-weight-verdict')).toHaveText('Within noise');
-  await expect(row(page, 'weight')).toContainText('+3.4 dB from your baseline');
-  await expect(row(page, 'weight')).toContainText('under 10.9 dB');
+  await expect(row(page, 'weight')).toContainText('+3.4 dB');
   // breathiness baseline 14, reading 14.5: +0.5 inside 2.7 dB
   await expect(page.getByTestId('vq-breath-verdict')).toHaveText('Within noise');
-  await expect(row(page, 'breath')).toContainText('under 2.7 dB');
   // direction wording only inside the disclosure
   await expect(card).not.toContainText(/lighter|airier|clearer/);
   await card.getByRole('button', { name: 'How this is measured' }).click();
   const how = page.getByTestId('vq-how');
   await expect(how).toContainText('usually goes with a lighter, airier sound');
   await expect(how).toContainText('cannot tell a light voice from a breathy one');
+  await expect(how).toContainText('never compared with other voices');
+  await expect(how).toContainText('about 10.9 dB');
   // no gender or health claim in the card
   await expect(card).not.toContainText(/female|male|gender|health claim/i);
 });
 
-test('session card, shift: outside the band reads Higher than your baseline (breathiness)', async ({ page }) => {
+test('session card stays short: no more than 40 words in any state', async ({ page }) => {
+  for (const [list, sid] of [[NOISE, 'n6'], [SHIFT, 'n6'], [NOBASE, 'a2'], [GAPS, 'n6'], [DEVICE, 'n6']] as const) {
+    await page.evaluate(() => indexedDB.deleteDatabase('vocalotl')).catch(() => {});
+    await seed(page, list);
+    await page.goto(`./#/session/${sid}`);
+    const text = await page.getByTestId('vq-card').innerText();
+    expect(text.split(/\s+/).filter(Boolean).length, text).toBeLessThanOrEqual(40);
+  }
+});
+
+test('session card, shift: outside the band reads Higher (breathiness)', async ({ page }) => {
   await seed(page, SHIFT);
   await page.goto('./#/session/n6');
-  await expect(page.getByTestId('vq-breath-verdict')).toHaveText('Higher than your baseline');
+  await expect(page.getByTestId('vq-breath-verdict')).toHaveText('Higher');
   await expect(page.getByTestId('vq-weight-verdict')).toHaveText('Within noise');
-  await expect(row(page, 'breath')).toContainText('+3.1 dB from your baseline');
+  await expect(row(page, 'breath')).toContainText('+3.1 dB');
 });
 
 test('session card, not enough recordings: the plain value and its limit, how many you have', async ({ page }) => {
@@ -172,28 +181,28 @@ test('session card, not enough recordings: the plain value and its limit, how ma
   await page.goto('./#/session/a2');
   await expect(row(page, 'weight')).toHaveAttribute('data-state', 'nobase');
   await expect(row(page, 'weight')).toContainText('6.2 dB');
-  await expect(page.getByTestId('vq-weight-limit')).toContainText('off by up to 5.0 dB');
-  await expect(page.getByTestId('vq-weight-limit')).toContainText('about 10.9 dB');
-  await expect(page.getByTestId('vq-breath-limit')).toContainText('about 2.7 dB');
-  await expect(row(page, 'weight')).toContainText('You have 2.');
+  await expect(page.getByTestId('vq-weight-limit')).toContainText('±5.0 dB error');
+  await expect(page.getByTestId('vq-weight-limit')).toContainText('±10.9 dB by chance');
+  await expect(page.getByTestId('vq-breath-limit')).toContainText('±2.7 dB by chance');
+  await expect(row(page, 'weight')).toContainText('No baseline 2/3');
   await expect(page.getByTestId('vq-weight-verdict')).toHaveCount(0);
 });
 
 test('session card, gaps: not measured, and pitch out of range', async ({ page }) => {
   await seed(page, GAPS);
   await page.goto('./#/session/n6');
-  await expect(row(page, 'weight')).toContainText('Not measured in this recording.');
+  await expect(row(page, 'weight')).toContainText('Not measured');
   await expect(row(page, 'breath')).toHaveAttribute('data-state', 'f0');
-  await expect(row(page, 'breath')).toContainText('pitch out of your usual range');
+  await expect(row(page, 'breath')).toContainText('Pitch out of range');
 });
 
 test('session card, another microphone: not compared; a baseline recording says so', async ({ page }) => {
   await seed(page, DEVICE);
   await page.goto('./#/session/n6');
   await expect(row(page, 'weight')).toHaveAttribute('data-state', 'device');
-  await expect(row(page, 'weight')).toContainText('different microphone or setup');
+  await expect(row(page, 'weight')).toContainText('Other mic');
   await page.goto('./#/session/b2');
-  await expect(row(page, 'weight')).toContainText('One of the first 3 recordings');
+  await expect(row(page, 'weight')).toContainText('Baseline');
 });
 
 test('progress: one chart per measure with the caption; one setup change is marked', async ({ page }) => {
@@ -202,9 +211,9 @@ test('progress: one chart per measure with the caption; one setup change is mark
   const charts = page.getByTestId('vq-progress');
   await expect(charts).toContainText('Weight and breathiness');
   await expect(page.getByTestId('vq-chart-weight')).toBeVisible();
-  await expect(page.getByTestId('vq-caption-weight')).toContainText('within noise');
+  await expect(page.getByTestId('vq-caption-weight')).toHaveText('All within noise');
   await expect(page.getByTestId('vq-caption-breath')).toContainText(
-    'The last 2 recordings are above the band. Keep recording to see whether it holds.',
+    'Last 2 above the band',
   );
   // the existing verdict cards do not mention voice quality
   await expect(page.getByTestId('trend')).not.toContainText(/weight|breath/i);
@@ -215,11 +224,10 @@ test('progress: one chart per measure with the caption; one setup change is mark
 test('progress: before 3 recordings a grey card; other microphones are marked, not plotted', async ({ page }) => {
   await seed(page, NOBASE);
   await page.goto('./#/progress');
-  await expect(page.getByTestId('vq-progress-nobase')).toContainText('Needs 3 recordings on one microphone');
-  await expect(page.getByTestId('vq-progress-nobase')).toContainText('You have 2.');
+  await expect(page.getByTestId('vq-progress-nobase')).toContainText('No baseline 2/3');
   await seed(page, DEVICE);
   await page.goto('./#/progress');
-  await expect(page.getByTestId('vq-progress')).toContainText('Different microphone, not compared');
+  await expect(page.getByTestId('vq-progress')).toContainText('Other mic');
 });
 
 for (const width of [390, 1440]) {

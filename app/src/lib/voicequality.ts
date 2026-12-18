@@ -189,18 +189,15 @@ export function lastTwoOut(points: VqPoint[]): 'higher' | 'lower' | null {
     : null;
 }
 
-/// One sentence under a Progress chart, descriptive only (no rule).
+/// A 2-4 word caption under a Progress chart, descriptive only (no rule).
 export function chartCaption(m: VqMeasure): string {
   const c = m.points.filter((p) => p.state === 'compared' && !p.inBaseline);
   if (!m.baseline) return '';
-  if (!c.length) return 'No recordings after your baseline yet.';
+  if (!c.length) return 'Baseline only';
   const two = lastTwoOut(m.points);
-  if (two)
-    return `The last 2 recordings are ${two === 'higher' ? 'above' : 'below'} the band. Keep recording to see whether it holds.`;
+  if (two) return `Last 2 ${two === 'higher' ? 'above' : 'below'} the band`;
   const out = c.filter((p) => p.out).length;
-  return out === 0
-    ? 'All recordings are within noise, so none of them shows a change.'
-    : `${out} of ${c.length} recordings since your baseline ${out === 1 ? 'is' : 'are'} outside the band.`;
+  return out === 0 ? 'All within noise' : `${out} of ${c.length} outside`;
 }
 
 /// The vertical half-range (dB) of a chart or track: the smallest round value that holds the band twice over and every change.
@@ -210,17 +207,11 @@ export function spanFor(bandDb: number, changes: number[]): number {
   return SPANS.find((s) => s >= need) ?? Math.ceil(need / 10) * 10;
 }
 
-/// The stated limit of a plain reading (before a baseline exists), in one sentence.
+/// The stated limit of a plain reading (before a baseline exists), as a short line: chance spread, and tracker error for weight.
 export function limitText(kind: VqKind, f0Hz: number | null): string {
-  const band = VQ_BAND_DB[kind].toFixed(1);
-  const same = `Two recordings of the same voice often differ by about ${band} dB by chance.`;
-  if (kind === 'weight') {
-    const e = trackerWorstErrorDb(f0Hz);
-    return e === null
-      ? same
-      : `${same} On test sounds at this pitch the measurement alone could be off by up to ${e.toFixed(1)} dB.`;
-  }
-  return same;
+  const chance = `\u00b1${VQ_BAND_DB[kind].toFixed(1)} dB by chance`;
+  const e = kind === 'weight' ? trackerWorstErrorDb(f0Hz) : null;
+  return e === null ? chance : `${chance} \u00b7 \u00b1${e.toFixed(1)} dB error`;
 }
 
 export const signedDb = (x: number) =>

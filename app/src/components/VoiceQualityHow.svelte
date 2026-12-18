@@ -17,16 +17,26 @@
     <p>
       We compare each recording with the average of your first 3 recordings on
       the same microphone, at a similar pitch (within {VQ_F0_RANGE_ST.toFixed(1)}
-      semitones). The dashed band shows how much two recordings of the same
-      voice can differ by chance: about {VQ_BAND_DB.weight.toFixed(1)} dB for
-      weight and {VQ_BAND_DB.breath.toFixed(1)} dB for breathiness in our tests.
-      The sizes are provisional. Only differences outside the band show.
+      semitones). The value is the change from that average, in dB. Until you
+      have 3, the plain reading is shown.
+    </p>
+    <p>
+      The shaded band shows how much two recordings of the same voice can differ
+      by chance: about {VQ_BAND_DB.weight.toFixed(1)} dB for weight and {VQ_BAND_DB.breath.toFixed(1)}
+      dB for breathiness in our tests. The sizes are provisional. A change
+      inside the band is within noise. At some pitches the weight measurement
+      itself can also be off by several dB.
     </p>
     <p>
       A higher weight number usually goes with a lighter, airier sound, and a
       higher breathiness number usually goes with a clearer sound. One weight
       number cannot tell a light voice from a breathy one, so read it together
       with the breathiness number.
+    </p>
+    <p>
+      These measures change from one recording to the next. They are never
+      compared with other voices, say nothing about your health, and do not
+      feed the gender estimate, the verdicts or Home.
     </p>
   </Collapsible>
 </div>
