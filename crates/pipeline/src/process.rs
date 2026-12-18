@@ -566,6 +566,12 @@ impl UttOut {
     pub fn native_rate(&self) -> Option<u32> {
         self.aligned.as_ref().map(|a| a.native_rate)
     }
+    /// The 16 kHz audio and the aligned vowel intervals (label, start s, end s) of a usable utterance (research binaries only).
+    pub fn audio_and_vowels(&self) -> Option<(&[f32], Vec<(String, f64, f64)>)> {
+        self.aligned
+            .as_ref()
+            .map(|a| (a.pcm.as_slice(), a.vowels.iter().map(|v| (v.label.clone(), v.start, v.end)).collect()))
+    }
 }
 
 pub fn process_utt(model: &Model, dict: &Dict, u: &UttIn, cfg: &Config) -> UttOut {
