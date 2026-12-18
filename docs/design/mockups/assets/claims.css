@@ -33,3 +33,10 @@
 .vqpc .cap{font-size:var(--fs-xs);color:var(--text-muted)}
 .vqsvg text{font-family:var(--font-sans);font-size:11px;fill:var(--text-muted);font-variant-numeric:tabular-nums}
 @media (max-width:639px){.vqhead .vd{margin-left:0;flex-basis:100%}}
+
+/* as built: How we decide */
+.disc .rates{list-style:none;margin:var(--sp-2) 0;padding:0;display:flex;flex-direction:column;gap:var(--sp-2)}
+.disc .rates li{display:grid;grid-template-columns:110px 1fr 40px;gap:var(--sp-3);align-items:center;font-size:var(--fs-sm)}
+.disc .rates .bar{height:8px;border-radius:var(--r-full);background:var(--surface-2);overflow:hidden}.disc .rates .bar i{display:block;height:100%;background:var(--accent-data)}
+.disc .rates b{text-align:right;font-variant-numeric:tabular-nums}
+.disc .cap{color:var(--text-muted);font-size:var(--fs-sm)}

@@ -2,7 +2,7 @@
   import { onMount, tick, untrack } from 'svelte';
   import { decodeFile } from './lib/audio';
   import { openMic, REQUESTED, type Mic, type Recorder } from './lib/capture';
-  import { analyze, checkAudio, resample16k } from './lib/client';
+  import { analyze, analyzeFile, checkAudio, resample16k } from './lib/client';
   import { preloadWhenIdle } from './lib/preload';
   import { METHOD_VERSION } from './lib/method';
   import { RATE } from './lib/analysis';
@@ -31,11 +31,20 @@
     undoDelete,
   } from './lib/deferredDelete.svelte';
   import type { TakeStatus } from './lib/sessionsStore.svelte';
+  import {
+    DEFAULT_PASSAGE,
+    PASSAGES,
+    loadLastPassage,
+    passageCounts,
+    passageOf,
+    saveLastPassage,
+    type PassageId,
+  } from './lib/passages';
   import { activeDestination, placeName, saveTake } from './lib/destination';
   import { placeDisabled, savePlan } from './lib/storageSettings';
   import { reloadSettings, storageSettings, updateSettings } from './lib/settingsStore.svelte';
   import FirstUse from './components/FirstUse.svelte';
-    import { bumpSessions, justSaved } from './lib/sessionsStore.svelte';
+    import { bumpSessions, justSaved, sessionsRev } from './lib/sessionsStore.svelte';
   import { applyTheme, loadTheme, THEME_KEY, type Theme } from './design/theme';
   import { listenToOtherTabs } from './lib/crosstab';
   import { STORAGE_SETTINGS_KEY } from './lib/storageSettings';
@@ -99,7 +108,32 @@
   let error = $state('');
   let theme = $state<Theme>(loadTheme());
   let reference = $state<Reference | null>(null);
-  let passageText = $state('');
+  // The text to read: the one used last (the tiles on the reading screen change it). Every text is fetched at start, so
+  // the offline preload holds them all.
+  const firstPassage = loadLastPassage() ?? DEFAULT_PASSAGE;
+  let passage = $state<PassageId>(firstPassage);
+  let texts = $state<Record<string, string>>({});
+  const passageText = $derived(texts[passage] ?? '');
+  let counts = $state(passageCounts([]));
+  // The text of your last session (or the remembered one): picking another says once that it is compared only with itself.
+  let usual = $state<PassageId>(firstPassage);
+  const sayOnce = $derived(
+    passage !== usual &&
+      PASSAGES.some((p) => p.id !== passage && counts[p.id] > 0),
+  );
+  $effect(() => {
+    void sessionsRev.n;
+    void listSessions().then(
+      (l) => {
+        counts = passageCounts(l);
+        // nothing remembered in this browser (or storage is blocked): start from your latest session's text
+        if (!loadLastPassage() && l.length && untrack(() => step) === 'start') {
+          passage = usual = passageOf(l[0]);
+        }
+      },
+      () => {},
+    );
+  });
   let mic: Mic | null = null;
   let recorder: Recorder | null = null;
   let level = $state(0);
@@ -248,11 +282,12 @@
       (t) => (thr = t),
       () => (thr = null),
     ));
-    loads.push(
-      fetch(`${base}data/rainbow.txt`)
-        .then((r) => r.text())
-        .then((t) => (passageText = t.trim())),
-    );
+    for (const p of PASSAGES)
+      loads.push(
+        fetch(`${base}data/${p.text}`)
+          .then((r) => r.text())
+          .then((t) => (texts[p.id] = t.trim())),
+      );
     preloadWhenIdle(loads);
     return () => {
       clearInterval(timer);
@@ -454,11 +489,18 @@
     step = 'analyzing';
     error = '';
     try {
-      const result = await analyze(audio, rate);
+      let used = passage;
+      let result;
+      if (source === 'file') {
+        // a file is of any text: found by the gate on each graph, the last one used first
+        ({ passage: used, result } = await analyzeFile(audio, rate, usual));
+        passage = used;
+      } else result = await analyze(audio, rate, used);
       const s: Session = {
         id: newId(),
         createdAt: new Date().toISOString(),
         source,
+        passage: used,
         fileName,
         device: {
           userAgent: navigator.userAgent,
@@ -474,6 +516,8 @@
         appVersion: VERSION,
         methodVersion: METHOD_VERSION,
       };
+      saveLastPassage(used);
+      usual = used;
       memoryAudio.clear();
       let pcm: Int16Array | null = null;
       try {
@@ -745,6 +789,9 @@
     {:else if step === 'passage' || step === 'recording'}
       <Reading
         text={passageText}
+        bind:passage
+        {counts}
+        {sayOnce}
         recording={step === 'recording'}
         {elapsed}
         expected={expectedS}

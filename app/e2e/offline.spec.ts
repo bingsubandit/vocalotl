@@ -102,13 +102,14 @@ test('audio contexts: resumed inside the tap, never more than 2 open over 10 mic
   test.setTimeout(240_000);
   await page.addInitScript(() => {
     const w = window as unknown as {
-      __ctx: { open: number; max: number; resumes: { active: boolean; state: string }[] };
+      __ctx: { open: number; max: number; resumes: { active: boolean; state: string }[]; created: { sticky: boolean; state: string }[] };
     };
-    w.__ctx = { open: 0, max: 0, resumes: [] };
+    w.__ctx = { open: 0, max: 0, resumes: [], created: [] };
     const Orig = window.AudioContext;
     window.AudioContext = class extends Orig {
       constructor(...a: ConstructorParameters<typeof Orig>) {
         super(...a);
+        w.__ctx.created.push({ sticky: navigator.userActivation.hasBeenActive, state: this.state });
         w.__ctx.max = Math.max(w.__ctx.max, ++w.__ctx.open);
       }
       close() {
@@ -138,15 +139,19 @@ test('audio contexts: resumed inside the tap, never more than 2 open over 10 mic
     await page.getByTestId('live-stop').click();
     await page.getByRole('button', { name: 'Close' }).click();
   }
-  await page.waitForTimeout(500);
-  const c = await page.evaluate(
-    () => (window as unknown as { __ctx: { open: number; max: number; resumes: { active: boolean; state: string }[] } }).__ctx,
-  );
-  console.log(`contexts: max open ${c.max}, open now ${c.open}, resumes ${c.resumes.length}`);
+  // Contexts close asynchronously, and under load the last close can land late: poll for the final count (the limit itself is
+  // not relaxed); `max` and `resumes` only grow, so they are read once the count has settled.
+  type Ctx = { open: number; max: number; resumes: { active: boolean; state: string }[]; created: { sticky: boolean; state: string }[] };
+  const read = () => page.evaluate(() => (window as unknown as { __ctx: Ctx }).__ctx);
+  await expect.poll(async () => (await read()).open, { timeout: 15_000 }).toBeLessThanOrEqual(1);
+  const c = await read();
+  console.log(`contexts: max open ${c.max}, open now ${c.open}, resumes ${c.resumes.length}, states ${c.resumes.map((r) => r.state[0] + (r.active ? '+' : '-')).join(' ')}`);
   expect(c.max).toBeLessThanOrEqual(2);
   expect(c.open).toBeLessThanOrEqual(1);
   expect(c.resumes.length).toBeGreaterThanOrEqual(10);
   // the first resume of each open happens while the tap's activation is live (the spare starts suspended)
   expect(c.resumes.filter((r) => r.active).length).toBeGreaterThanOrEqual(10);
-  expect(c.resumes.some((r) => r.state === 'suspended')).toBe(true);
+  // A context made before the page has had any tap starts suspended (Chromium); when the page was activated earlier (under
+  // load the preload can come after other input) it starts running, and there is nothing suspended to resume.
+  if (c.created.some((x) => !x.sticky)) expect(c.resumes.some((r) => r.state === 'suspended')).toBe(true);
 });

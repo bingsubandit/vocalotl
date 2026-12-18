@@ -1,6 +1,7 @@
-// What Home says about a list of sessions (newest first): the latest, the first (baseline), the change in resonance
+// What Home says about a list of sessions (newest first): the latest, the oldest session of the latest one's text (baseline), the change in resonance
 // since the first session, and the points for the sparkline. Pure.
 import type { Session } from './storage';
+import { passageOf } from './passages';
 import { reliableChange, SDC_SCALE_REL, setupOf, type Change } from './change';
 
 export interface HomeSummary {
@@ -11,10 +12,25 @@ export interface HomeSummary {
   points: { t: number; v: number; lo: number; hi: number }[];
 }
 
+/// The session the latest one is compared with, by the rule Progress uses: the oldest session of the latest one's text (a
+/// session without a text is Rainbow); when the latest is the only one of its text, the oldest session on the same microphone
+/// (another text), else the oldest, so the card says why: text or mic.
+export function comparableFirst(newestFirst: Session[]): Session {
+  const latest = newestFirst[0];
+  const earlier = newestFirst.slice(1).reverse();
+  const mic = (s: Session) => setupOf(s).split('|').slice(1).join('|');
+  return (
+    earlier.find((s) => passageOf(s) === passageOf(latest)) ??
+    earlier.find((s) => mic(s) === mic(latest)) ??
+    earlier[0] ??
+    latest
+  );
+}
+
 export function summarize(sessionsNewestFirst: Session[]): HomeSummary | null {
   if (!sessionsNewestFirst.length) return null;
   const latest = sessionsNewestFirst[0];
-  const first = sessionsNewestFirst[sessionsNewestFirst.length - 1];
+  const first = comparableFirst(sessionsNewestFirst);
   const rd = (s: Session) => ({
     value: s.result.cues.scale,
     ci: s.result.cues.scaleCi,

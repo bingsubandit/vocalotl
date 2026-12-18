@@ -1,0 +1,41 @@
+{
+  "passages": [
+    {
+      "id": "rainbow",
+      "name": "Rainbow",
+      "icon": "rainbow",
+      "text": "rainbow.txt",
+      "graph": "rainbow.graph",
+      "source": "Rainbow Passage, first paragraph (Fairbanks 1960)",
+      "licence": "confirmed fine by the owner 2026-12-18"
+    },
+    {
+      "id": "wind",
+      "name": "North Wind",
+      "icon": "wind",
+      "text": "wind.txt",
+      "graph": "wind.graph",
+      "source": "The North Wind and the Sun, Townsend 1867 wording (Project Gutenberg #21), moral left out",
+      "licence": "public domain",
+      "pronunciations": { "wayfaring": "W EY F EH R IH NG" }
+    },
+    {
+      "id": "bakery",
+      "name": "Bakery",
+      "icon": "croissant",
+      "text": "bakery.txt",
+      "graph": "bakery.graph",
+      "source": "written for Vocalotl",
+      "licence": "MIT, with the repository"
+    },
+    {
+      "id": "storm",
+      "name": "Storm",
+      "icon": "cloud-rain-wind",
+      "text": "storm.txt",
+      "graph": "storm.graph",
+      "source": "written for Vocalotl",
+      "licence": "MIT, with the repository"
+    }
+  ]
+}

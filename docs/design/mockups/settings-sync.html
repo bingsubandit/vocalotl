@@ -6,12 +6,17 @@
 .set{max-width:760px;width:100%;margin:0 auto;display:flex;flex-direction:column;gap:var(--sp-5)}
 .group{padding:0;overflow:hidden}
 .group h2{font-size:var(--fs-sm);font-family:var(--font-sans);text-transform:uppercase;letter-spacing:.06em;color:var(--text-muted);padding:var(--sp-4) var(--sp-5) var(--sp-2)}
-@media (max-width:639px){.sstate{padding:var(--sp-3) var(--sp-4)}}
+@media (max-width:639px){.srow{flex-wrap:wrap;padding:var(--sp-3) var(--sp-4)}.srow>.row{margin-left:52px}}
+.srow{display:flex;align-items:center;gap:var(--sp-4);padding:var(--sp-3) var(--sp-5);min-height:64px}.srow+.srow{border-top:1px solid var(--border)}
+.srow .ic{display:grid;place-items:center;width:36px;height:36px;border-radius:var(--r-sm);background:var(--surface-2);color:var(--text-muted);flex:none}
+.srow .t{flex:1;min-width:0}.srow .t b{display:block}.srow .t span.d{display:block;font-size:var(--fs-sm);color:var(--text-muted)}
 </style></head>
 <body data-page="settings"><div class="app"><main class="main"><div class="set">
 <div class="pagehead"><div><div class="sub">Settings · Cloud sync</div><h1>Sync states</h1></div></div>
 <section class="card group" aria-labelledby="g1"><h2 id="g1">Status row</h2><div id="rows"></div></section>
 </div></main></div>
 <script>shell();
-document.getElementById('rows').innerHTML=['ok','pending','failed','reconnect','offline'].map(k=>`<div class="sstate"><span data-i="${SYNC[k].i}" data-s="22" style="color:var(--text-muted)"></span><div class="t"><div class="sync"><span class="st">${syncStatus(k)}</span></div><span class="d">${SYNC[k].d}</span></div><div class="row" style="gap:var(--sp-2);flex-wrap:wrap">${syncButtons(k)}</div></div>`).join('');
+const IC={ok:'cloud-check',pending:'cloud-upload',failed:'cloud-off',reconnect:'unplug',offline:'wifi-off'},BTN={ok:['secondary','refresh-cw','Sync now'],pending:['primary','refresh-cw','Sync now'],failed:['primary','refresh-cw','Retry'],reconnect:['primary','cloud','Sign in'],offline:['secondary','refresh-cw','Sync now']};
+// As built: icon, bold status, one short line, one button (Failed also has Details).
+document.getElementById('rows').innerHTML=['ok','pending','failed','reconnect','offline'].map(k=>`<div class="srow"><span class="ic" data-i="${IC[k]}"></span><div class="t"><b>${SYNC[k].t}</b><span class="d">${SYNC[k].d}</span></div><div class="row" style="gap:var(--sp-2);flex-wrap:wrap"><button class="btn btn-${BTN[k][0]}" data-i="${BTN[k][1]}" data-s="16">${BTN[k][2]}</button>${k==='failed'?'<button class="btn btn-secondary" data-i="info" data-s="16">Details</button>':''}</div></div>`).join('');
 </script></body></html>

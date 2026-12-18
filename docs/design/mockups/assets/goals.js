@@ -12,19 +12,19 @@ const st=(a,b)=>12*Math.log2(b/a);window.stDiff=st;
 window.CUES=[
  {id:'f0',name:'Pitch',ic:'audio-lines',help:'Middle of your speaking pitch',unit:'Hz',base:168,baseci:[162,174],now:193,ci:[183,204],dom:[120,260],log:true,ticks:[120,150,180,210,240],fmt:v=>Math.round(v)+''},
  {id:'p90',name:'Upper pitch',ic:'trending-up',help:'Your highest 10% of pitch',unit:'Hz',base:214,baseci:[205,223],now:252,ci:[240,263],dom:[150,330],log:true,ticks:[150,200,250,300],fmt:v=>Math.round(v)+''},
- {id:'var',name:'Pitch movement',ic:'activity',help:'How much your pitch moves while you read',unit:'st',base:2.6,baseci:[2.3,2.9],now:3.1,ci:[2.8,3.4],dom:[1,5],log:false,ticks:[1,2,3,4,5],fmt:v=>v.toFixed(1)},
- {id:'sc',name:'Resonance',ic:'waves',help:'How bright or dark your voice sounds. Higher is brighter.',unit:'scale',base:0.94,baseci:[0.91,0.97],now:0.99,ci:[0.95,1.28],dom:[0.82,1.20],log:false,ticks:[0.85,0.95,1.05,1.15],fmt:v=>v.toFixed(2)}];
+ {id:'var',name:'Pitch movement',ic:'activity',help:'How much it moves',unit:'st',base:2.6,baseci:[2.3,2.9],now:3.1,ci:[2.8,3.4],dom:[1,5],log:false,ticks:[1,2,3,4,5],fmt:v=>v.toFixed(1)},
+ {id:'sc',name:'Resonance',ic:'waves',help:'Higher is brighter',unit:'%',base:0.96,baseci:[0.93,0.99],now:1.01,ci:[0.93,1.11],dom:[0.82,1.20],log:false,ticks:[0.85,0.95,1.05,1.15],fmt:v=>Math.round(v*100)}];
 window.CUE=Object.fromEntries(CUES.map(c=>[c.id,c]));
 // Measures that exist in the code but are not shown in the app yet (plan: experimental). Listed, never selectable.
-window.LATER=[['Vocal weight','gauge','Being tested. Shown later as change from your baseline only.'],['Brightness of “s”','audio-waveform','Being tested.'],['Vowel spread','scan-search','Being tested.']];
+window.LATER=[['Vocal weight','gauge','Being tested.'],['Brightness of “s”','audio-waveform','Being tested.'],['Vowel spread','scan-search','Being tested.']];
 
 // Starting points. Named by what changes; the hint is optional (open question 1 for the owner).
 window.STARTS=[
- {id:'higher',name:'Higher and brighter',d:'Raise pitch and resonance from where you start.',hint:'Often chosen for a more feminine voice',obj:{f0:{o:'raise'},p90:{o:'raise'},var:{o:'ignore'},sc:{o:'raise'}}},
- {id:'lower',name:'Lower and darker',d:'Lower pitch and resonance from where you start.',hint:'Often chosen for a more masculine voice',obj:{f0:{o:'lower'},p90:{o:'lower'},var:{o:'ignore'},sc:{o:'lower'}}},
- {id:'mix',name:'A mix of both',d:'Choose pitch and resonance separately, from voices you like.',hint:'Often chosen for an androgynous voice',obj:{f0:{o:'target',lo:165,hi:185},p90:{o:'ignore'},var:{o:'keep'},sc:{o:'target',lo:1.02,hi:1.08}}},
- {id:'custom',name:'Set each part yourself',d:'Every part starts switched off.',obj:{f0:{o:'ignore'},p90:{o:'ignore'},var:{o:'ignore'},sc:{o:'ignore'}}},
- {id:'explore',name:'Just explore',d:'No target. See what changes, with no score.',obj:null}];
+ {id:'higher',name:'Higher and brighter',d:'Raise pitch and resonance.',hint:'Often chosen for a more feminine voice',obj:{f0:{o:'raise'},p90:{o:'raise'},var:{o:'ignore'},sc:{o:'raise'}}},
+ {id:'lower',name:'Lower and darker',d:'Lower pitch and resonance.',hint:'Often chosen for a more masculine voice',obj:{f0:{o:'lower'},p90:{o:'lower'},var:{o:'ignore'},sc:{o:'lower'}}},
+ {id:'mix',name:'A mix of both',d:'Set each from voices you like.',hint:'Often chosen for an androgynous voice',obj:{f0:{o:'target',lo:165,hi:185},p90:{o:'ignore'},var:{o:'keep'},sc:{o:'target',lo:1.02,hi:1.08}}},
+ {id:'custom',name:'Set each part yourself',d:'Every part starts off.',obj:{f0:{o:'ignore'},p90:{o:'ignore'},var:{o:'ignore'},sc:{o:'ignore'}}},
+ {id:'explore',name:'Just explore',d:'No target, no score.',obj:null}];
 window.START=Object.fromEntries(STARTS.map(s=>[s.id,s]));
 
 // Profiles drawn in the mockups.
@@ -89,7 +89,7 @@ window.freeMap=function(el,o){const W=o.w||el.clientWidth||900,H=o.h||Math.round
  const pts=REF.filter(p=>p[0]>=xd[0]&&p[0]<=xd[1]&&p[1]>=yd[0]&&p[1]<=yd[1]);let s='';
  const xt=(o.xticks||[120,150,180,210,250]).filter(t=>t>=xd[0]&&t<=xd[1]);const yt=[];for(let v=Math.ceil(yd[0]/0.05)*0.05;v<=yd[1]+1e-9;v+=0.05)yt.push(+v.toFixed(2));
  s+=xt.map(t=>`<line x1="${lx(t)}" x2="${lx(t)}" y1="${P.t}" y2="${H-P.b}" class="gl"/><text x="${lx(t)}" y="${H-P.b+16}" text-anchor="middle">${t}</text>`).join('');
- s+=yt.map(t=>`<line x1="${P.l}" x2="${W-P.r}" y1="${ly(t)}" y2="${ly(t)}" class="gl"/><text x="${P.l-8}" y="${ly(t)+4}" text-anchor="end">${t.toFixed(2)}</text>`).join('');
+ s+=yt.map(t=>`<line x1="${P.l}" x2="${W-P.r}" y1="${ly(t)}" y2="${ly(t)}" class="gl"/><text x="${P.l-8}" y="${ly(t)+4}" text-anchor="end">${Math.round(t*100)}</text>`).join('');
  if(o.strips){const S=o.strips;if(S.f0)s+=`<rect x="${lx(S.f0[0])}" y="${P.t}" width="${lx(S.f0[1])-lx(S.f0[0])}" height="${H-P.t-P.b}" fill="var(--surface-2)" stroke="var(--border-strong)" stroke-dasharray="3 3"/>`;if(S.sc)s+=`<rect x="${P.l}" y="${ly(S.sc[1])}" width="${W-P.l-P.r}" height="${ly(S.sc[0])-ly(S.sc[1])}" fill="var(--surface-2)" stroke="var(--border-strong)" stroke-dasharray="3 3"/>`;}
  const r=o.r||3.4,op=o.op||0.32;
  for(const p of pts){const px=lx(p[0]).toFixed(1),py=ly(p[1]).toFixed(1);
@@ -110,7 +110,7 @@ window.freeMap=function(el,o){const W=o.w||el.clientWidth||900,H=o.h||Math.round
  // descriptive axes: what the direction means, not who is there
  const halo='paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round;font-weight:600';
  s+=`<text x="${(P.l+W-P.r)/2}" y="${H-8}" text-anchor="middle" style="font-weight:600;fill:var(--text)">Pitch (Hz)</text><text x="${P.l}" y="${H-8}" style="font-weight:600">← lower</text><text x="${W-P.r}" y="${H-8}" text-anchor="end" style="font-weight:600">higher →</text>`;
- s+=`<g transform="translate(14 ${(P.t+H-P.b)/2}) rotate(-90)"><text text-anchor="middle" style="font-weight:600;fill:var(--text)">Resonance (scale)</text></g><text x="${P.l+6}" y="${P.t+14}" style="${halo}">↑ brighter</text><text x="${P.l+6}" y="${H-P.b-8}" style="${halo}">↓ darker</text>`;
+ s+=`<g transform="translate(14 ${(P.t+H-P.b)/2}) rotate(-90)"><text text-anchor="middle" style="font-weight:600;fill:var(--text)">Resonance</text></g><text x="${P.l+6}" y="${P.t+14}" style="${halo}">↑ brighter</text><text x="${P.l+6}" y="${H-P.b-8}" style="${halo}">↓ darker</text>`;
  el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${o.aria||'Map of comparison voices by pitch and resonance'}">${s}</svg>`;return {x:lx,y:ly,count:pts.length};};
 window.STARPATH='M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z';
 
@@ -124,10 +124,10 @@ window.clipLen=i=>(3+((i*37)%40)/10).toFixed(1);
 // Status words follow change.ts: resonance gets a verdict, pitch measures only a difference. Distance to a target is a position, not a grade.
 window.goalRows=function(key,opt){opt=opt||{};const P=PROFILES[key],out=[];
  for(const c of CUES){const ob=P.obj?P.obj[c.id]:{o:'none'};if(ob.o==='ignore')continue;
-  const from=`${c.fmt(c.base)} → ${c.fmt(c.now)}${c.unit==='scale'?'':' '+c.unit}`;let tag='',stt='',sub='';
+  const from=`${c.fmt(c.base)} → ${c.fmt(c.now)}${' '+c.unit}`;let tag='',stt='',sub='';
   if(ob.o==='target'){tag=`<span class="objtag t">${icon('target',12)}Target ${c.fmt(ob.lo)}–${c.fmt(ob.hi)}</span>`;
-   if(c.now>ob.hi){stt=`<span class="state n">${icon('arrow-up',16)}Above target</span>`;sub=`${c.fmt(c.now-ob.hi)}${c.unit==='scale'?'':' '+c.unit} above · 95% range ${c.fmt(c.ci[0])}–${c.fmt(c.ci[1])} reaches it`;}
-   else if(c.now<ob.lo){stt=`<span class="state n">${icon('arrow-down',16)}Below target</span>`;sub=`${c.fmt(ob.lo-c.now)}${c.unit==='scale'?'':' '+c.unit} below · 95% range ${c.fmt(c.ci[0])}–${c.fmt(c.ci[1])} reaches it`;}
+   if(c.now>ob.hi){stt=`<span class="state n">${icon('arrow-up',16)}Above target</span>`;sub=`${c.fmt(c.now-ob.hi)}${' '+c.unit} above · 95% range ${c.fmt(c.ci[0])}–${c.fmt(c.ci[1])} reaches it`;}
+   else if(c.now<ob.lo){stt=`<span class="state n">${icon('arrow-down',16)}Below target</span>`;sub=`${c.fmt(ob.lo-c.now)}${' '+c.unit} below · 95% range ${c.fmt(c.ci[0])}–${c.fmt(c.ci[1])} reaches it`;}
    else{stt=`<span class="state ok">${icon('circle-check',16)}In target</span>`;sub=`95% range ${c.fmt(c.ci[0])}–${c.fmt(c.ci[1])}`;}}
   else if(ob.o==='none'){sub=`95% range ${c.fmt(c.ci[0])}–${c.fmt(c.ci[1])}`;} // Explore: numbers only (owner, review 1 Q6)
   else{tag=`<span class="objtag">${icon(ob.o==='raise'?'arrow-up':ob.o==='lower'?'arrow-down':'equal',12)}${OBJNAME[ob.o]}</span>`;

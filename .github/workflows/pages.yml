@@ -41,7 +41,7 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: app/package-lock.json
-      - name: Reference clips (release clips-v2, built by clips.yml; never committed)
+      - name: Reference clips (release clips-v2, built by clips.yml; never committed; the unreferenced ones are pruned below)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -51,15 +51,19 @@ jobs:
           tar -xf "$RUNNER_TEMP/clips/clips-webm.tar" -C app/public/clips/webm
           tar -xf "$RUNNER_TEMP/clips/clips-m4a.tar" -C app/public/clips/m4a
           du -sh app/public/clips/webm app/public/clips/m4a
+      - name: espeak-ng (synthetic readings of every passage, made at test time, for the passage tests)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq espeak-ng
       - name: Install, check, unit tests, build
         working-directory: app
         run: |
           set -e
           npm ci
           npm run prepare-data
+          npm run prune-clips
           npm run check
           npm test
           npm run build
+          node scripts/clips.mjs check dist/clips
       - name: End-to-end tests (Chromium, fake microphone)
         working-directory: app
         run: |

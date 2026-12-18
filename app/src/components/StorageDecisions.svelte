@@ -25,7 +25,7 @@
     destinationId?: string;
     destinations: StorageDestination[];
     idPrefix?: string;
-    /** Settings: the switch names speak for themselves; the one-line explanations stay on the first-use screen. */
+    /** Settings: the switch names speak for themselves; the one-line explanations, the "Cloud storage" label and the sign-in note stay on the first-use screen. */
     compact?: boolean;
   } = $props();
 
@@ -100,26 +100,27 @@
           <span class="rd" aria-hidden="true"></span>
           <span class="body">
             <b><HardDrive size={18} aria-hidden="true" />{d.displayName}</b>
-            <span class="d">{BLURB[d.id] ?? ''}</span>
+            {#if !compact}<span class="d">{BLURB[d.id] ?? ''}</span>{/if}
           </span>
         </RadioGroup.Item>
       </div>
     {/each}
     {#if cloud.length}
-      <div class="grouplabel">Cloud storage</div>
+      {#if !compact}<div class="grouplabel">Cloud storage</div>{/if}
       {#each cloud as d (d.id)}
         <div class="cbox" class:sel={destinationId === d.id}>
           <RadioGroup.Item value={d.id} class="choice" disabled={none}>
             <span class="rd" aria-hidden="true"></span>
             <span class="body">
               <b><Cloud size={18} aria-hidden="true" />{d.displayName}</b>
-              <span class="d">{BLURB[d.id] ?? ''}</span>
+              {#if !compact}<span class="d">{BLURB[d.id] ?? ''}</span>{/if}
             </span>
           </RadioGroup.Item>
           {#if d.needsConnection}
             <div class="extra">
               {#if signedIn(d)}
-                <Badge kind="ok">Signed in</Badge>
+                <!-- Settings (compact): the Drive group right below says it; the badge would repeat it. -->
+                {#if !compact}<Badge kind="ok">Signed in</Badge>{/if}
               {:else}
                 <Button
                   variant={destinationId === d.id && !none
@@ -127,9 +128,10 @@
                     : 'secondary'}
                   disabled={none || framed || signing}
                   onclick={() => signIn(d)}
-                  data-testid="sign-in-{d.id}">Sign in with Google</Button
+                  aria-label="Sign in with Google"
+                  data-testid="sign-in-{d.id}">{compact ? 'Sign in' : 'Sign in with Google'}</Button
                 >
-                {#if destinationId === d.id && !none}
+                {#if destinationId === d.id && !none && !compact}
                   <span class="d"
                     >Recordings stay on this device until you sign in.</span
                   >

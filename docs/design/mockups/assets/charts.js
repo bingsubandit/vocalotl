@@ -15,7 +15,7 @@ window.strip=function(el,o){const W=el.clientWidth||o.w||560,hasLab=o.labels!==f
  const ridge=(g,sgn)=>{const pts=S[g][k].map((v,i)=>[x(grid[i]),mid+sgn*(4+v/mx*(A-4))]);return `M${x(grid[0])} ${mid+sgn*4}`+pts.map(p=>`L${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join('')+`L${x(grid[80])} ${mid+sgn*4}Z`;};
  const q=g=>S[g][isF0?'f0':'scale'];
  const iqr=(g,sgn)=>{const v=q(g);return `<line x1="${x(v[1])}" x2="${x(v[3])}" y1="${mid+sgn*4}" y2="${mid+sgn*4}" stroke="var(--${g==='F'?'female':'male'})" stroke-width="4" stroke-linecap="round"/>`;};
- const ticks=(isF0?(W<420?[100,150,200,300]:[100,150,200,250,300]):(W<420?[0.8,1.0,1.2]:[0.8,0.9,1.0,1.1,1.2,1.3])).map(t=>`<line x1="${x(t)}" x2="${x(t)}" y1="${mid-A-4}" y2="${mid+A+4}" class="gl"/><text x="${x(t)}" y="${H-4}" text-anchor="middle">${isF0?t:t.toFixed(1)}</text>`).join('');
+ const ticks=(isF0?(W<420?[100,150,200,300]:[100,150,200,250,300]):(W<420?[0.8,1.0,1.2]:[0.8,0.9,1.0,1.1,1.2,1.3])).map(t=>`<line x1="${x(t)}" x2="${x(t)}" y1="${mid-A-4}" y2="${mid+A+4}" class="gl"/><text x="${x(t)}" y="${H-4}" text-anchor="middle">${isF0?t:Math.round(t*100)}</text>`).join('');
  const y=o.you,lo=o.lo,hi=o.hi;
  const you=`<rect x="${x(lo)}" y="${mid-7}" width="${x(hi)-x(lo)}" height="14" rx="7" fill="var(--you-halo)"/>
   <line x1="${x(y)}" x2="${x(y)}" y1="${mid-A-4}" y2="${mid+A+4}" stroke="var(--you)" stroke-width="1.5"/>
@@ -35,7 +35,7 @@ window.scatter=function(el,o){const W=o.w||el.clientWidth||900,H=o.h||Math.round
  const xt=(o.xticks||(W<500?[100,200,300]:[60,70,80,90,100,120,150,200,250,300])).filter(t=>t>=xd[0]&&t<=xd[1]);const step=(yd[1]-yd[0])>0.3?(H<300?0.2:0.1):0.05;
  const yt=[];for(let v=Math.ceil(yd[0]/step)*step;v<=yd[1]+1e-9;v+=step)yt.push(+v.toFixed(2));
  if(!o.bare){s+=xt.map(t=>`<line x1="${x(t)}" x2="${x(t)}" y1="${P.t}" y2="${H-P.b}" class="gl"/><text x="${x(t)}" y="${H-P.b+18}" text-anchor="middle">${t}</text>`).join('');
- s+=yt.map(t=>`<line x1="${P.l}" x2="${W-P.r}" y1="${y(t)}" y2="${y(t)}" class="gl"/><text x="${P.l-8}" y="${y(t)+4}" text-anchor="end">${t.toFixed(2)}</text>`).join('');}
+ s+=yt.map(t=>`<line x1="${P.l}" x2="${W-P.r}" y1="${y(t)}" y2="${y(t)}" class="gl"/><text x="${P.l-8}" y="${y(t)+4}" text-anchor="end">${Math.round(t*100)}</text>`).join('');}
  if(o.regions){for(const g of ['M','F']){const P2=window.REF.filter(p=>p[2]===g).map(p=>[Math.log(p[0]),p[1]]);const n=P2.length;
    const mx=P2.reduce((a,p)=>a+p[0],0)/n,my=P2.reduce((a,p)=>a+p[1],0)/n;let sxx=0,syy=0,sxy=0;for(const p of P2){sxx+=(p[0]-mx)**2;syy+=(p[1]-my)**2;sxy+=(p[0]-mx)*(p[1]-my);}sxx/=n;syy/=n;sxy/=n;
    for(const [c,fill] of [[2.146,'band'],[1.177,'band-core']]){let d='';for(let i=0;i<=64;i++){const t=i/64*2*Math.PI;const L1=Math.sqrt(sxx),rho=sxy/Math.sqrt(sxx*syy);const u=Math.cos(t),v=Math.sin(t);const lx=mx+c*L1*u,ly=my+c*Math.sqrt(syy)*(rho*u+Math.sqrt(1-rho*rho)*v);d+=(i?'L':'M')+x(Math.exp(lx)).toFixed(1)+' '+y(ly).toFixed(1);}
@@ -52,7 +52,7 @@ if(o.you){const u=o.you,cx=x(u.f0),cy=y(u.sc),rl=cx-x(u.f0ci[0]),rr=x(u.f0ci[1])
    if(o.cmp&&o.you){s+=`<line x1="${x(o.you.f0)}" y1="${y(o.you.sc)}" x2="${px}" y2="${py}" stroke="var(--text)" stroke-width="1.5" stroke-dasharray="2 3"/>`;}}
  if(o.hover){const p=o.hover,px=x(p[0]),py=y(p[1]);s+=`<path d="${tri(px,py,r*1.7)}" fill="var(--male)" stroke="var(--surface)" stroke-width="2"/><circle cx="${px}" cy="${py}" r="11" fill="none" stroke="var(--male)" stroke-width="1.5"/>`;}
  if(o.goal){const g=o.goal;s+=`<rect x="${x(g.f0[0])}" y="${y(g.sc[1])}" width="${x(g.f0[1])-x(g.f0[0])}" height="${y(g.sc[0])-y(g.sc[1])}" rx="10" fill="none" stroke="var(--accent-data)" stroke-width="2" stroke-dasharray="6 4"/><text x="${x(g.f0[0])+8}" y="${y(g.sc[1])+16}" style="fill:var(--accent-link,var(--accent));font-weight:600">Goal</text>`;}
- if(!o.bare)s+=`<text x="${(P.l+W-P.r)/2}" y="${H-6}" text-anchor="middle" style="font-weight:600">Pitch (Hz, log scale)</text><text transform="translate(14 ${(P.t+H-P.b)/2}) rotate(-90)" text-anchor="middle" style="font-weight:600">Resonance scale</text>`;
+ if(!o.bare)s+=`<text x="${(P.l+W-P.r)/2}" y="${H-6}" text-anchor="middle" style="font-weight:600">Pitch</text><text transform="translate(14 ${(P.t+H-P.b)/2}) rotate(-90)" text-anchor="middle" style="font-weight:600">Resonance</text>`;
  el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${o.aria||'Map of reference voices'}">${s}</svg>`;return {x,y,count:pts.length};};
 
 /* Time series with per-session 95% bars, baseline, target band, and a group margin strip on the right. */
@@ -60,7 +60,7 @@ window.series=function(el,o){const W=el.clientWidth||o.w||900,H=o.h||230,P={l:W<
  const t0=new Date('2026-10-14'),t1=new Date('2026-12-16');const x=v=>P.l+(new Date(v)-t0)/(t1-t0)*(W-P.l-P.r);
  const isF0=o.metric==='f0',yd=isF0?[140,240]:[0.86,1.20];const y=isF0?logS(yd,[H-P.b,P.t]):linS(yd,[H-P.b,P.t]);
  const yt=isF0?[150,175,200,225]:[0.9,1.0,1.1,1.2];let s='';
- s+=yt.map(t=>`<line x1="${P.l}" x2="${W-P.r}" y1="${y(t)}" y2="${y(t)}" class="gl"/><text x="${P.l-8}" y="${y(t)+4}" text-anchor="end">${isF0?t:t.toFixed(2)}</text>`).join('');
+ s+=yt.map(t=>`<line x1="${P.l}" x2="${W-P.r}" y1="${y(t)}" y2="${y(t)}" class="gl"/><text x="${P.l-8}" y="${y(t)+4}" text-anchor="end">${isF0?t:Math.round(t*100)}</text>`).join('');
  const months=[['2026-11-01','Nov'],['2026-12-01','Dec']];s+=months.map(m=>`<line x1="${x(m[0])}" x2="${x(m[0])}" y1="${P.t}" y2="${H-P.b}" class="gl"/><text x="${x(m[0])+4}" y="${H-10}">${m[1]}</text>`).join('')+`<text x="${P.l+4}" y="${H-10}">Oct</text>`;
  const tg=o.target;if(tg){const a=y(tg[1]),b=y(tg[0]);s+=`<rect x="${P.l}" y="${Math.max(P.t,a)}" width="${W-P.l-P.r}" height="${b-Math.max(P.t,a)}" fill="var(--accent-soft)"/><line x1="${P.l}" x2="${W-P.r}" y1="${Math.max(P.t,a)}" y2="${Math.max(P.t,a)}" stroke="var(--accent-data)" stroke-dasharray="2 3"/><line x1="${P.l}" x2="${W-P.r}" y1="${b}" y2="${b}" stroke="var(--accent-data)" stroke-dasharray="2 3"/>`;}
  const base=isF0?S[0].f0:S[0].sc;s+=`<line x1="${P.l}" x2="${W-P.r}" y1="${y(base)}" y2="${y(base)}" stroke="var(--text-muted)" stroke-dasharray="6 4"/>`;

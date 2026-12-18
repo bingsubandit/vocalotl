@@ -1,6 +1,6 @@
 # app: the vocalotl web app (M4, first step)
 
-A static in-browser app: record the Rainbow Passage, check the audio, measure pitch and resonance, and see yourself on a
+A static in-browser app: read one of four short texts (Rainbow Passage, North Wind, Bakery, Storm), check the audio, measure pitch and resonance, and see yourself on a
 pitch x resonance map among reference speakers. No server; recordings and sessions stay in the browser (IndexedDB).
 Live: https://vocalotl.github.io/vocalotl/ (GitHub Pages, deployed from `main` by `.github/workflows/pages.yml`).
 

@@ -4,8 +4,9 @@
 import { DEFAULTS, loadAligner, type Aligner } from '@align/align.js';
 import { loadDsp, type CheckReport, type Dsp, type Interval } from './dsp';
 import { medianF0Ci } from './bootstrap';
-import { assessPassage, MIN_F0_VOICED_S, type Flag } from './quality';
+import { assessPassage, MIN_F0_VOICED_S, passesGate, type Flag } from './quality';
 import { voiceMeasures, type VoiceMeasures } from './voice';
+import { DEFAULT_PASSAGE, type PassageId } from './passages';
 
 export const RATE = 16000;
 /// Phone classes of the aligner (crates/align/train/classes.json), as crates/pipeline/src/text.rs.
@@ -69,7 +70,8 @@ export const MIN_DUR_FRAMES = 4;
 export interface Engines {
   dsp: Dsp;
   aligner: Aligner;
-  graph: number[][][];
+  /** The word graph of every passage, by passage id. */
+  graphs: Record<string, number[][][]>;
 }
 
 export interface Cues {
@@ -132,17 +134,19 @@ export async function createEngines(urls: {
   dsp: string;
   alignWasm: string;
   alignModel: string;
-  graph: string;
+  /** Word graph file of each passage, by passage id. */
+  graphs: Record<string, string>;
 }): Promise<Engines> {
-  const [dspBytes, graphText, aligner] = await Promise.all([
+  const ids = Object.keys(urls.graphs);
+  const [dspBytes, graphTexts, aligner] = await Promise.all([
     fetch(urls.dsp).then((r) => r.arrayBuffer()),
-    fetch(urls.graph).then((r) => r.text()),
+    Promise.all(ids.map((id) => fetch(urls.graphs[id]).then((r) => r.text()))),
     loadAligner(urls.alignWasm, urls.alignModel),
   ]);
   return {
     dsp: await loadDsp(dspBytes),
     aligner,
-    graph: parseGraph(graphText),
+    graphs: Object.fromEntries(ids.map((id, i) => [id, parseGraph(graphTexts[i])])),
   };
 }
 
@@ -191,19 +195,56 @@ export function extractIntervals(
   return { vowels, speech, noise, s: s_, garbage, vowelConf };
 }
 
-/// Align the passage in a 16 kHz recording and cut it into the intervals the dsp needs. Throws the plain errors of the pipeline.
-export function alignPassage(eng: Engines, pcm: Float32Array) {
-  const { T, lp } = eng.aligner.posteriors(pcm);
+/// Align the chosen passage in a 16 kHz recording and cut it into the intervals the dsp needs. Throws the plain errors of the pipeline.
+export function alignPassage(
+  eng: Engines,
+  pcm: Float32Array,
+  passageId: PassageId = DEFAULT_PASSAGE,
+  post?: ReturnType<Aligner['posteriors']>,
+) {
+  const graph = eng.graphs[passageId];
+  if (!graph) throw new Error('no-alignment');
+  const { T, lp } = post ?? eng.aligner.posteriors(pcm);
   const minFrames =
-    eng.graph.reduce((a, w) => a + Math.min(...w.map((v) => v.length)), 0) *
+    graph.reduce((a, w) => a + Math.min(...w.map((v) => v.length)), 0) *
     MIN_DUR_FRAMES;
   if (T < minFrames) throw new Error('too-short');
-  eng.aligner.setGraph(eng.graph, DEFAULTS.d);
+  eng.aligner.setGraph(graph, DEFAULTS.d);
   const al = eng.aligner.align(lp, T, DEFAULTS);
   if (al.visits.length === 0) throw new Error('no-alignment');
-  const iv = extractIntervals(al.segs, eng.graph);
+  const iv = extractIntervals(al.segs, graph);
   if (iv.vowels.length === 0) throw new Error('no-vowels');
-  return { al, iv };
+  return { al, iv, graph };
+}
+
+/// Which text a recording is of: the passages are tried in the order given (the last one used first) and the first whose
+/// alignment passes the gate (`passesGate`) wins; null when none does. The posteriors are computed once; only the alignment
+/// is repeated, so a file of another text costs one alignment per text tried, not a second analysis.
+export function detectPassage(
+  eng: Engines,
+  audio: Float32Array,
+  rate: number,
+  order: PassageId[],
+): PassageId | null {
+  const pcm = rate === RATE ? audio : eng.dsp.resample(audio, rate, RATE);
+  const post = eng.aligner.posteriors(pcm);
+  const dur = pcm.length / RATE;
+  for (const id of order) {
+    try {
+      const { al, iv, graph } = alignPassage(eng, pcm, id, post);
+      if (
+        passesGate({
+          wordsFound: new Set(al.visits.map((v) => v.word)).size,
+          wordsInScript: graph.length,
+          garbageFrac: iv.garbage / dur,
+        })
+      )
+        return id;
+    } catch {
+      // the pipeline's plain errors also rule a text out
+    }
+  }
+  return null;
 }
 
 /// The request of `Dsp.analyze` for an aligned passage (the same one the parity test sends natively and in the browser).
@@ -228,10 +269,11 @@ export function analyzeRecording(
   eng: Engines,
   audio: Float32Array,
   rate: number,
+  passageId: PassageId = DEFAULT_PASSAGE,
 ): AnalysisResult {
   const checks = eng.dsp.check(audio, rate);
   const pcm = rate === RATE ? audio : eng.dsp.resample(audio, rate, RATE);
-  const { al, iv } = alignPassage(eng, pcm);
+  const { al, iv, graph } = alignPassage(eng, pcm, passageId);
   // The pitch statistics use the frames inside the aligned speech only; the mains line found in the aligner's silences is taken
   // out of the audio before the pitch is tracked (crates/dsp/src/hum.rs, analysis.rs).
   const an = eng.dsp.analyze(pcm, RATE, analysisRequest(iv));
@@ -246,7 +288,7 @@ export function analyzeRecording(
     a.length ? a.reduce((s, x) => s + x, 0) / a.length : NaN;
   const passage: PassageStats = {
     durationS: dur,
-    wordsInScript: eng.graph.length,
+    wordsInScript: graph.length,
     wordsFound: new Set(al.visits.map((v) => v.word)).size, // a repeated word has two visits, counted once
     garbageFrac: iv.garbage / dur,
     creakFrac: an.f0.creak_frac,

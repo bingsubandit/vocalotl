@@ -8,6 +8,7 @@ import {
   SDC_SCALE_REL,
   setupOf,
   type Change,
+  type NotComparable,
 } from './change';
 import { fmtRes, resPct } from './resonance';
 import type { Session } from './storage';
@@ -36,8 +37,10 @@ export interface Claim {
 export interface Claims {
   pitch: Claim;
   scale: Claim;
-  /** False when the two sessions used different microphones or setups: no verdict for either measure. */
+  /** False when the two sessions used different microphones, setups or texts: no verdict for either measure. */
   comparable: boolean;
+  /** Why not: another microphone or setup ('mic'), or another passage ('text'). */
+  why: NotComparable | null;
 }
 
 const WORDS: Record<Verdict, string> = {
@@ -70,6 +73,7 @@ export function claimsFor(a: Session, b: Session): Claims {
   const pv: Verdict = pitchOk ? v(pc) : 'missing';
   return {
     comparable: (sc?.comparable ?? true) && (pc?.comparable ?? true),
+    why: sc?.why ?? pc?.why ?? null,
     pitch: {
       kind: 'pitch',
       verdict: pv,

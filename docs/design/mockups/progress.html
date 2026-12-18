@@ -27,15 +27,15 @@
 <body data-page="progress"><div class="app"><main class="main"><div class="wrap" style="gap:var(--sp-5)">
 <div class="pagehead"><h1>Progress</h1><span class="sub">7 sessions since 18 Oct</span><span class="spacer"></span>
  <div class="seg" role="group" aria-label="Time range"><button aria-pressed="false">1M</button><button aria-pressed="true">3M</button><button aria-pressed="false">All</button></div>
- <button class="btn btn-secondary" data-i="target" data-s="18">Targets</button></div>
+ <button class="btn btn-secondary" data-i="target" data-s="18">Goal</button></div>
 <div class="trends" id="tr">
  <div class="card tcard"><span class="ic flat" data-i="move-up-right"></span><div><b>Pitch: +25 Hz since you started</b><div class="sm muted">168 → 193 Hz (+2.4 semitones)<span class="hide-sm">. A plain difference: pitch has no measurement-noise check yet</span>.</div></div></div>
- <div class="card tcard"><span class="ic flat" data-i="equal"></span><div><b>Resonance: no clear change yet</b><div class="sm muted">0.94 → 0.99<span class="hide-sm">. Still within measurement noise; keep recording</span>.</div></div></div>
+ <div class="card tcard"><span class="ic flat" data-i="equal"></span><div><b>Resonance: no clear change yet</b><div class="sm muted">0.94 → 99<span class="hide-sm">. Still within measurement noise; keep recording</span>.</div></div></div>
 </div>
 <div id="cn"></div>
 <section class="card chartcard" aria-labelledby="c1"><div class="card-head"><span class="ico" data-i="audio-lines" data-s="16"></span><h2 id="c1">Pitch</h2><span class="xs muted">Hz, median per session</span></div><div class="chart" id="p1"></div>
  <div class="ctip" id="tip" style="display:none"></div></section>
-<section class="card chartcard" aria-labelledby="c2"><div class="card-head"><span class="ico" data-i="waves" data-s="16"></span><h2 id="c2">Resonance</h2><span class="xs muted">scale</span></div><div class="chart" id="p2"></div></section>
+<section class="card chartcard" aria-labelledby="c2"><div class="card-head"><span class="ico" data-i="waves" data-s="16"></span><h2 id="c2">Resonance</h2><span class="xs muted">% of the reference</span></div><div class="chart" id="p2"></div></section>
 <div class="legend"><span><svg width="18" height="14"><rect x="5" y="0" width="8" height="14" rx="4" fill="var(--accent-data)" fill-opacity=".28"/><circle cx="9" cy="7" r="4" fill="var(--accent-data)"/></svg>Session, 95% range</span><span><svg width="22" height="6"><line x1="0" x2="22" y1="3" y2="3" stroke="var(--text-muted)" stroke-dasharray="6 4"/></svg>Start</span><span><svg width="18" height="12"><rect width="18" height="12" rx="2" fill="var(--accent-soft)" stroke="var(--accent-data)" stroke-dasharray="2 2"/></svg>Target</span><span><svg width="14" height="14"><circle cx="7" cy="7" r="5" fill="none" stroke="var(--accent-data)" stroke-width="2"/></svg>Pitch 2+ semitones above start: resonance reads slightly high</span><span><span class="mk f"></span><span class="mk m"></span>&nbsp;Typical female / male range</span></div>
 <div id="vqp" style="display:flex;flex-direction:column;gap:var(--sp-4)"></div>
 <div class="lower">
@@ -45,7 +45,7 @@
 </div>
 </div></main></div>
 <script>shell();
-if(CL.v){document.getElementById('tr').innerHTML=CL.progress();document.getElementById('cn').innerHTML=CL.claimNote()+CL.how();}
+{document.getElementById('tr').innerHTML=CL.progress();document.getElementById('cn').innerHTML=CL.claimNote()+CL.how();}
 if(CL.q){document.getElementById('vqp').innerHTML=VQ.progress(CL.q);}
 const Q=new URLSearchParams(location.search),HOV=Q.get('hover')==='1',desk=innerWidth>=640;
 if(Q.get('menu')==='1')document.getElementById('menu').style.display='block';
@@ -56,5 +56,5 @@ if(HOV&&desk){const p=a.pts[5],t=document.getElementById('tip');t.style.display=
 const cp=calendar(document.getElementById('calg'),{weeks:12,hoverIso:(!HOV&&desk)?'2026-12-02':null});
 if(!HOV&&desk){const [cx,cy]=cp['2026-12-02'];document.querySelector('.calwrap').insertAdjacentHTML('beforeend',`<span class="tip" style="left:${cx}px;top:${cy-8}px;transform:translate(-50%,-100%)">Wed 2 Dec · Open session</span>`);}
 const R=[...SESSIONS].reverse();const fmt=d=>new Date(d+'T12:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
-document.getElementById('rows').innerHTML=R.map((s,i)=>`<div class="li ${i==1&&!HOV?'is-hover':''}" ${i==1?'title="Open session"':''}><a class="open" href="#" style="width:96px;flex:none" aria-label="Open session, ${fmt(s.d)}"><div class="main-t sm">${fmt(s.d)}</div><div class="xs muted">${i==4?'from a file':'microphone'}</div></a><span class="pillval">${s.f0} Hz</span><span class="pillval">${s.sc.toFixed(2)}</span><span class="spacer"></span>${i<2?'<span class="muted" title="Recording kept" data-i="file-audio" data-s="16"></span>':''}${i==0?'<span class="badge accent">Latest</span>':''}<button class="iconbtn desk-only" aria-label="Actions for ${fmt(s.d)}" data-i="ellipsis"></button><span class="go" data-i="chevron-right" data-s="18"></span></div>`).join('');
+document.getElementById('rows').innerHTML=R.map((s,i)=>`<div class="li ${i==1&&!HOV?'is-hover':''}" ${i==1?'title="Open session"':''}><a class="open" href="#" style="width:96px;flex:none" aria-label="Open session, ${fmt(s.d)}"><div class="main-t sm">${fmt(s.d)}</div><div class="xs muted">${i==4?'from a file':'microphone'}</div></a><span class="pillval">${s.f0} Hz</span><span class="pillval">${Math.round(s.sc*100)} %</span><span class="spacer"></span>${i<2?'<span class="muted" title="Recording kept" data-i="file-audio" data-s="16"></span>':''}${i==0?'<span class="badge accent">Latest</span>':''}<button class="iconbtn desk-only" aria-label="Actions for ${fmt(s.d)}" data-i="ellipsis"></button><span class="go" data-i="chevron-right" data-s="18"></span></div>`).join('');
 </script></body></html>

@@ -79,9 +79,9 @@ export function whenText(ms: number | null, now = new Date()): string {
 
 /// The one state the sync row shows (docs/design/mockups/settings-sync.html): title, a line under it, and its tone.
 export function syncView(): { key: SyncKey; title: string; detail: string } {
-  const last = driveUi.lastSyncAt
-    ? `Last synced ${whenText(driveUi.lastSyncAt)}.`
-    : 'Not synced yet.';
+  // the line under "Up to date" is only the time ("today at 07:59"); the longer form is for the failure note
+  const when = driveUi.lastSyncAt ? whenText(driveUi.lastSyncAt) : 'Not synced yet';
+  const last = driveUi.lastSyncAt ? `Last synced ${when}.` : 'Not synced yet.';
   if (!driveUi.online)
     return {
       key: 'offline',
@@ -108,12 +108,12 @@ export function syncView(): { key: SyncKey; title: string; detail: string } {
     return {
       key: 'pending',
       title: `${driveUi.pending} ${driveUi.pending === 1 ? 'change' : 'changes'} waiting`,
-      detail: last,
+      detail: when,
     };
   return {
     key: 'ok',
     title: 'Up to date',
-    detail: last,
+    detail: when,
   };
 }
 

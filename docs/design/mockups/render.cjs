@@ -17,8 +17,8 @@ const variants = [
 ];
 const dark = ['result', 'session', 'map', 'progress']; // session-dark = the 2 Dec session
 // Storage and sync round (2026-12-15). Variants are [page, query, output name, widths, only, themes].
-pages.push('first-use', 'upgrade-notice', 'settings-data', 'settings-sync', 'settings-delete');
-dark.push('first-use', 'upgrade-notice', 'settings-data', 'settings-sync', 'settings-delete');
+pages.push('first-use', 'settings-data', 'settings-sync', 'settings-delete');
+dark.push('first-use', 'settings-data', 'settings-sync', 'settings-delete');
 variants.push(
   ['result-status', 's=res', 'result-status-res', [1440, 390], , ['light', 'dark']],
   ['result-status', 's=rec', 'result-status-rec', [1440, 390]],
@@ -27,11 +27,12 @@ variants.push(
   ['result-status', 's=failed', 'result-status-failed', [1440, 390]],
   ['result-status', 's=none', 'result-status-none', [1440, 390]],
   ['result-status', 's=deleted', 'result-status-deleted', [1440, 390], , ['light', 'dark']],
-  ['soundcheck', 's=off', 'soundcheck-off', [1440, 390], , ['light', 'dark']],
-  ['soundcheck', 's=locked', 'soundcheck-locked', [1440, 390]],
+  ['soundcheck', 's=ok', 'soundcheck-ok', [1440, 390], , ['light', 'dark']],
+  ['soundcheck', 's=result', 'soundcheck-result', [1440, 390]],
   ['first-use', 'd=drive', 'first-use-drive', [1440, 390]],
   ['first-use', 'rec=0&prog=0', 'first-use-off', [1440, 390]],
   ['settings-data', 'c=off', 'settings-data-off', [1440, 390], , ['light', 'dark']],
+  ['settings-data', 'sync=pending&conflict=1', 'settings-data-pending', [1440, 390]],
   ['session-audio', 's=none', 'session-audio-none', [1440, 390], , ['light', 'dark']],
   ['session-audio', 's=cloud', 'session-audio-cloud', [1440, 390]],
   ['progress-audio', '', 'progress-audio', [1440, 390], , ['light', 'dark']],
@@ -71,10 +72,8 @@ variants.push(
   ['perception-result', 's=hidden', 'perception-result-hidden', [1440]],
   ['perception-result', 's=hide-dialog', 'perception-result-hide-dialog', [1440, 390], 'viewport'],
   ['perception-result', 'menu=1', 'perception-result-menu', [1440], 'viewport'],
-  ['perception-why', 's=less', 'perception-why-less', [1440]],
-  ['perception-why', 'm=1', 'perception-why-missing', [1440, 390]],
   ['perception-result', 'm=1', 'perception-result-missing', [1440, 390]],
-  ['perception-why', 'exp=none', 'perception-why-noexp', [1440]],
+  ['result', 'p=shown', 'result-perception', [1440, 390], , ['light', 'dark']],
   ['perception-settings', 's=off', 'perception-settings-off', [1440, 390]],
   ['practice-live', 's=ready', 'practice-live-ready', [1440, 390]],
   ['practice-live', 's=uncertain', 'practice-live-uncertain', [1440, 390]],

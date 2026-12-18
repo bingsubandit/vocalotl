@@ -1,3 +1,5 @@
+> Mockups updated to match the build on 2026-12-18.
+
 # Owner review 1: goals, label-free map, comparing takes (M4b)
 
 Phase 1 mockups, 2026-12-15. No app code. Critique and accessibility pass: `goals-self-critique.md`. Sources in `mockups/`; add `?theme=dark` to any page.

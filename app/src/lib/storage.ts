@@ -6,6 +6,7 @@ import type { CheckReport } from './dsp';
 import { fromBase64, STORE_RATE, toBase64 } from './pcm';
 import { validateRecording, validateRow } from './drive/validate';
 import { parseGoal, type Goal } from './goal';
+import type { PassageId } from './passages';
 
 export const EXPORT_FORMAT = 'vocalotl-sessions/1';
 
@@ -14,6 +15,8 @@ export interface Session {
   createdAt: string;
   source: 'microphone' | 'file';
   fileName?: string;
+  /// The text that was read (`passages.ts`). Absent: Rainbow. Sessions of different texts are not compared (`change.ts`).
+  passage?: PassageId;
   device: {
     userAgent: string;
     label?: string;
