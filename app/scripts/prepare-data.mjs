@@ -29,8 +29,14 @@ fs.writeFileSync(
 );
 copy('crates/align/models/vocalotl_align.wasm', 'align.wasm');
 copy('crates/align/models/align.bin', 'align.bin');
-copy('crates/align/data/rainbow.graph', 'rainbow.graph');
-copy('crates/align/data/rainbow.txt', 'rainbow.txt');
+// Every passage (crates/align/data/passages.json): its text and its word graph (train/make_passage_graphs.py).
+copy('crates/align/data/passages.json', 'passages.json');
+for (const p of JSON.parse(
+  fs.readFileSync(path.join(root, 'crates/align/data/passages.json'), 'utf8'),
+).passages) {
+  copy(`crates/align/data/${p.graph}`, p.graph);
+  copy(`crates/align/data/${p.text}`, p.text);
+}
 // M3c: the frozen voice-quality model (aggregates only), written by bench/m3/export_app.py and committed.
 copy('bench/m3/m3_model.json', 'm3_model.json');
 

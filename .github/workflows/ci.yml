@@ -13,6 +13,18 @@ jobs:
           lfs: false
       - name: Clip selection rule tests
         run: python3 -I data/clips/test_select.py
+  passage-graphs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+      - name: Every passage graph is rebuilt from its text and CMUdict, byte-identical to the shipped file
+        run: |
+          set -e
+          python3 -m pip install --quiet numpy
+          curl -sSL --retry 5 -o "$RUNNER_TEMP/cmudict.dict" https://raw.githubusercontent.com/cmusphinx/cmudict/master/cmudict.dict
+          cd crates/align/train && CMUDICT="$RUNNER_TEMP/cmudict.dict" python3 -m unittest test_passage_graphs -v
   m3-export:
     runs-on: ubuntu-latest
     steps:
@@ -39,6 +51,8 @@ jobs:
         run: python3 -m pip install --quiet numpy && python3 bench/test_voice_quality_compare.py
       - name: Cue repeatability script on synthetic sessions
         run: python3 bench/test_cue_repeatability.py
+      - name: Same-day repeat bands script on synthetic takes
+        run: python3 -I bench/vq_sameday/test_analyze.py
   crates:
     runs-on: ubuntu-latest
     steps:

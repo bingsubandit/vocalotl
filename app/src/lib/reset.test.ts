@@ -123,13 +123,14 @@ describe('storage inventory', () => {
       .map((f) => f.slice(root.length + 1))
       .sort();
 
-  it('localStorage is used only by theme, micpref, the goal, the storage settings, the Drive sync state and reset', () => {
+  it('localStorage is used only by theme, micpref, the goal, the storage settings, the text last read, the Drive sync state and reset', () => {
     expect(users(/\blocalStorage\b/)).toEqual([
       'design/theme.ts',
       'lib/drive/state.ts',
       'lib/goal.ts',
       'lib/goalStore.svelte.ts',
       'lib/micpref.ts',
+      'lib/passages.ts',
       'lib/perceptionSetting.ts',
       'lib/reset.ts',
       'lib/storageSettings.ts',

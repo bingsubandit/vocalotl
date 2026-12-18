@@ -14,6 +14,8 @@
   import Ellipsis from '@lucide/svelte/icons/ellipsis';
   import FileAudio from '@lucide/svelte/icons/file-audio';
   import ChevronRight from '@lucide/svelte/icons/chevron-right';
+  import PassageMark from './PassageMark.svelte';
+  import { passageInfo } from '../lib/passages';
 
   // The session list of the Progress page (design v3): one row per session, newest first. The whole row is one link to
   // that session's page (a stretched link; the `...` button sits above it). Deleting asks first, in one shared dialog.
@@ -74,6 +76,7 @@
         data-testid="session-row"
         title="Open session"
       >
+        <PassageMark id={s.passage} size={28} label={passageInfo(s.passage).name} />
         <a
           class="open"
           href={href(s)}

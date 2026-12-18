@@ -6,10 +6,11 @@ import {
   RATE,
   type Engines,
 } from './analysis';
+import { PASSAGES, type PassageId } from './passages';
 
 export type Request =
   | { id: number; type: 'check'; audio: Float32Array; rate: number }
-  | { id: number; type: 'analyze'; audio: Float32Array; rate: number }
+  | { id: number; type: 'analyze'; audio: Float32Array; rate: number; passage: PassageId }
   | { id: number; type: 'resample'; audio: Float32Array; rate: number };
 
 let engines: Promise<Engines> | null = null;
@@ -34,7 +35,10 @@ function load(): Promise<Engines> {
     dsp: new URL('dsp.wasm', base).href,
     alignWasm: new URL('align.wasm', base).href,
     alignModel: new URL('align.bin', base).href,
-    graph: new URL('rainbow.graph', base).href,
+    // every passage's graph (about 1 KB each), so the choice on the reading screen needs no request at analysis time
+    graphs: Object.fromEntries(
+      PASSAGES.map((p) => [p.id, new URL(p.graph, base).href]),
+    ),
   });
   engines.catch(() => (engines = null)); // a failed load is tried again at the next use
   return engines;
@@ -55,7 +59,7 @@ self.onmessage = async (e: MessageEvent<Request>) => {
         ? withHeldVoice(eng.dsp.check(m.audio, m.rate), eng.dsp.f0Track(m.audio, m.rate))
         : m.type === 'resample'
           ? eng.dsp.resample(m.audio, m.rate, RATE)
-          : analyzeRecording(eng, m.audio, m.rate);
+          : analyzeRecording(eng, m.audio, m.rate, m.passage);
     self.postMessage({ id: m.id, ok: true, result });
   } catch (err) {
     self.postMessage({

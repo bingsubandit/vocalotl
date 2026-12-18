@@ -1,6 +1,7 @@
 // Everything that comes from Drive (or from an import file) is untrusted input: a stolen token could write to the
 // folder, and a file can be edited by hand. Rows are checked and only known fields are copied
 // (docs/design/drive-security-review.md section 3.10).
+import { isPassageId } from '../passages';
 import type { AudioRecord, RecordingOnlyRow, Session, StoredRow } from '../storage';
 
 export const ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
@@ -80,8 +81,11 @@ export function validateRow(v: unknown, id?: string): StoredRow {
     if (!fin(v.methodVersion)) throw new Error('methodVersion');
     if (v.sessionCheck !== undefined && !isObj(v.sessionCheck))
       throw new Error('sessionCheck');
+    if (v.passage !== undefined && !isPassageId(v.passage))
+      throw new Error('passage');
     return {
       ...common,
+      ...(v.passage !== undefined ? { passage: v.passage } : {}),
       ...(v.sessionCheck ? { sessionCheck: v.sessionCheck as never } : {}),
       result: v.result as never,
       methodVersion: v.methodVersion,

@@ -21,6 +21,10 @@ path = "src/bin/dump.rs"
 name = "vocalotl-tokens"
 path = "src/bin/tokens.rs"
 
+[[bin]]
+name = "vocalotl-live"
+path = "src/bin/live.rs"
+
 [dependencies]
 vocalotl-align = { path = "../align" }
 vocalotl-dsp = { path = "../dsp" }

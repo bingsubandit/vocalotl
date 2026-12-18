@@ -1,0 +1,47 @@
+# Same-day repeat takes from LibriSpeech (public, CC BY 4.0) for docs/research/prereg-vq-sameday.md: two consecutive stretches of
+# one chapter per dev-fold speaker (bench/vq_sameday/libri_halves.py), measured with the app's pipeline. Output: the cue lines as
+# an artifact (public data; no locked-set speaker is read). The analysis (bench/vq_sameday/analyze.py) is run on it once.
+name: vq-sameday
+on:
+  workflow_dispatch: {}
+jobs:
+  libri:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+      - name: Rust toolchain
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+      - name: Build vocalotl-cues
+        working-directory: crates/pipeline
+        env:
+          VOCALOTL_GIT_SHA: ${{ github.sha }}
+        run: |
+          if grep -qw avx2 /proc/cpuinfo && grep -qw fma /proc/cpuinfo && grep -qw bmi2 /proc/cpuinfo; then
+            export RUSTFLAGS="-C target-cpu=x86-64-v3"
+          fi
+          cargo build --release
+      - name: CMUdict (pinned by sha256)
+        run: |
+          curl -sSL --fail --retry 5 -o cmudict.dict https://raw.githubusercontent.com/cmusphinx/cmudict/master/cmudict.dict
+          echo "81917843c7f44ce2b094ac63873c2c7a4cf802040792c455ba3ca406891c3d22  cmudict.dict" | sha256sum -c -
+      - name: ffmpeg
+        run: command -v ffmpeg || (sudo apt-get update -qq || true; sudo apt-get install -y -qq ffmpeg)
+      - name: Manifest (two takes per speaker)
+        timeout-minutes: 60
+        run: |
+          mkdir -p out
+          python3 -I bench/vq_sameday/libri_halves.py data/splits/m3_speakers.json bench/real/m3b_test_list_v3.json work | tee out/counts.json
+      - name: Extract cues
+        run: |
+          crates/pipeline/target/release/vocalotl-cues --manifest work/manifest.tsv --cmudict cmudict.dict \
+            --scale-method 2 --out out/vq_sameday_librispeech.jsonl 2>&1 | tail -5 | tee out/summary.txt
+          sha256sum out/vq_sameday_librispeech.jsonl | tee -a out/summary.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vq-sameday-librispeech
+          path: out/

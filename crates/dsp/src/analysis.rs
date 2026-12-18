@@ -271,7 +271,7 @@ pub struct Analysis {
     pub model_cues: crate::cues::ModelCues,
 }
 
-const FUSE_MODELS: &str = include_str!("../../../data/m3b/models_real_dev.json");
+pub const FUSE_MODELS: &str = include_str!("../../../data/m3b/models_real_dev.json");
 /// Minimum token duration of the frozen fuse models (s).
 const FUSE_MIN_DUR: f64 = 0.04;
 /// Bootstrap draws of the fuse reading.

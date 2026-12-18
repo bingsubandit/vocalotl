@@ -8,7 +8,7 @@ Live site: https://vocalotl.github.io/vocalotl/ (early version 0.1.0). Contribut
 
 Available:
 
-- Rainbow Passage check-in (microphone or file) with a short sound check: level, clipping, noise, gating, band limit, hum.
+- Reading check-in (Rainbow Passage, North Wind, Bakery or Storm) (microphone or file) with a short sound check: level, clipping, noise, gating, band limit, hum.
 - Pitch (median, upper range, variability) and resonance, each with a 95% range.
 - Progress claims on Progress, Home and Session: a change counts only above 3.8 st (pitch) or 7.6 % (resonance) and the reading's own uncertainty. Takes on a different microphone or setup are not compared.
 - Goals: five starting points (feminine, masculine, androgynous, custom, explore), an aim per part, favourite voices.

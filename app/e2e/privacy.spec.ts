@@ -98,7 +98,7 @@ test("fresh visit: only the site's own files, GET only, no query strings, no bod
     { timeout: 30_000 },
   );
   const names = seen.map((r) => r.url.pathname.split("/").pop());
-  for (const f of ["dsp.wasm", "align.wasm", "align.bin", "rainbow.graph", "m3_model.json", "reference.json"])
+  for (const f of ["dsp.wasm", "align.wasm", "align.bin", "rainbow.graph", "wind.graph", "bakery.graph", "storm.graph", "rainbow.txt", "wind.txt", "bakery.txt", "storm.txt", "m3_model.json", "reference.json"])
     expect(names, `preloaded ${f}`).toContain(f);
 
   const base = new URL(baseURL!);

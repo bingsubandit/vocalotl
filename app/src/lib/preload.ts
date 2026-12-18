@@ -1,7 +1,7 @@
 // Offline core use after the page has loaded (docs/plan.md, privacy acceptance tests). When the page is idle after load
 // it fetches everything the analysis and live practice need, so no request is made at analysis time: the analysis and
-// live-pitch workers start now and keep what they load (dsp, aligner, passage graph), the recorder worklet is loaded in
-// a spare audio context, and the data files of the screens (reference table, thresholds, passage text, voice-quality
+// live-pitch workers start now and keep what they load (dsp, aligner, the word graph of every passage), the recorder worklet is loaded in
+// a spare audio context, and the data files of the screens (reference table, thresholds, every passage text, voice-quality
 // model) are fetched into memory. Reference audio clips are not fetched: they stay play-on-demand. Same origin only.
 import { warmAnalysis } from './client';
 import { warmLive } from './liveclient';

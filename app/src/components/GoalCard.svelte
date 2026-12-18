@@ -12,6 +12,7 @@
   import ArrowDown from '@lucide/svelte/icons/arrow-down';
   import Equal from '@lucide/svelte/icons/equal';
   import CircleCheck from '@lucide/svelte/icons/circle-check';
+  import EqualNot from '@lucide/svelte/icons/equal-not';
   import MoveUpRight from '@lucide/svelte/icons/move-up-right';
   import Mic from '@lucide/svelte/icons/mic';
   import { goalRows, PARTS, fmtPart, unitOf, type Goal } from '../lib/goal';
@@ -22,7 +23,7 @@
   const rows = $derived(goalRows(goal, base, now));
   const explore = $derived(!goal.obj);
   const ICON = { 'audio-lines': AudioLines, 'trending-up': TrendingUp, activity: Activity, waves: Waves };
-  const STATE = { 'circle-check': CircleCheck, 'arrow-up': ArrowUp, 'arrow-down': ArrowDown, equal: Equal, 'move-up-right': MoveUpRight, mic: Mic };
+  const STATE = { 'circle-check': CircleCheck, 'arrow-up': ArrowUp, 'arrow-down': ArrowDown, equal: Equal, 'move-up-right': MoveUpRight, mic: Mic, 'equal-not': EqualNot };
   const date = $derived(
     base ? new Date(base.createdAt).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' }) : '',
   );

@@ -5,7 +5,7 @@ set -e
 D=${1:-data}; shift || true
 W=${*:-libri evalsets rirs demand cmudict fleurs}
 M=https://openslr.elda.org/resources      # OpenSLR mirror (www.openslr.org is slower)
-HF=https://huggingface.co/datasets/anyspeech/librispeech_MFA_alignments/resolve/main/data
+L=https://github.com/vocalotl/vocalotl/releases/download/mfa-labels-v1   # our MFA phone labels (CC BY 4.0), made by .github/workflows/mfa-labels.yml
 mkdir -p "$D"
 have() { case " $W " in *" $1 "*) return 0;; esac; return 1; }
 stream() {   # stream URL DIR : download + extract, retry the whole transfer
@@ -17,14 +17,14 @@ stream() {   # stream URL DIR : download + extract, retry the whole transfer
 if have libri; then
   mkdir -p "$D/train" "$D/ref"
   [ -d "$D/train/LibriSpeech/train-clean-100" ] || stream $M/12/train-clean-100.tar.gz "$D/train"
-  [ -f "$D/ref/train100.parquet" ] || curl -sSL --retry 5 -o "$D/ref/train100.parquet" $HF/train.clean.100-00000-of-00001-5b3234239fcb3b9d.parquet
+  [ -f "$D/ref/train100.parquet" ] || curl -sSL --retry 5 -o "$D/ref/train100.parquet" $L/train100.parquet
 fi
 if have evalsets; then
   mkdir -p "$D/dev" "$D/test" "$D/ref"
   [ -d "$D/dev/LibriSpeech/dev-clean" ] || stream $M/12/dev-clean.tar.gz "$D/dev"
   [ -d "$D/test/LibriSpeech/test-clean" ] || stream $M/12/test-clean.tar.gz "$D/test"
-  [ -f "$D/ref/dev.parquet" ] || curl -sSL --retry 5 -o "$D/ref/dev.parquet" $HF/dev.clean-00000-of-00001-2989bd68edb9ffdb.parquet
-  [ -f "$D/ref/test.parquet" ] || curl -sSL --retry 5 -o "$D/ref/test.parquet" $HF/test.clean-00000-of-00001-35bbc6f2952efd6e.parquet
+  [ -f "$D/ref/dev.parquet" ] || curl -sSL --retry 5 -o "$D/ref/dev.parquet" $L/dev.parquet
+  [ -f "$D/ref/test.parquet" ] || curl -sSL --retry 5 -o "$D/ref/test.parquet" $L/test.parquet
 fi
 if have cmudict; then
   mkdir -p "$D/cmudict"

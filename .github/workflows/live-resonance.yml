@@ -1,0 +1,48 @@
+# Live resonance research (docs/research/prereg-live-resonance.md): fetch the fresh LibriSpeech dev speakers (bench/live/fetch.py), make the
+# WORLD copies, and run the saved-take fuse and the live candidates (vocalotl-live). One JSONL of readings per shard; no audio is uploaded.
+name: live-resonance
+on:
+  workflow_dispatch:
+    inputs:
+      shards:
+        default: "[0,1,2,3]"
+      nshards:
+        default: "4"
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(inputs.shards) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install numpy scipy soundfile pyworld "setuptools<81"
+      - name: ffmpeg
+        run: command -v ffmpeg || (sudo apt-get update -qq || true; sudo apt-get install -y -qq ffmpeg)
+      - name: Rust
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          cd crates/pipeline && cargo build --release --bin vocalotl-live
+      - name: CMUdict (pinned by sha256)
+        run: |
+          curl -sSL --fail --retry 5 -o cmudict.dict https://raw.githubusercontent.com/cmusphinx/cmudict/master/cmudict.dict
+          echo "81917843c7f44ce2b094ac63873c2c7a4cf802040792c455ba3ca406891c3d22  cmudict.dict" | sha256sum -c -
+      - name: fetch
+        run: python3 bench/live/fetch.py bench/live/speakers.json work ${{ matrix.shard }}/${{ inputs.nshards }}
+      - name: live
+        run: crates/pipeline/target/release/vocalotl-live --manifest work/manifest.tsv --cmudict cmudict.dict --out live.jsonl --threads 4
+      - run: gzip -k live.jsonl && ls -la live.jsonl.gz && sha256sum live.jsonl.gz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: live-resonance-${{ matrix.shard }}
+          path: live.jsonl.gz
+          retention-days: 30
+          compression-level: 0
